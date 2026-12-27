@@ -96,6 +96,56 @@ static func kur(parent: Node3D, liste: Array, tohum := 1) -> MeshInstance3D:
 	return mi
 
 
+## Yığılmış tomruklar (ekseni yerel x, dibi y = 0). Her birinin çapı, boyu, dönüşü ve ucunun kayması ayrıdır; üstteki altındaki
+## ikisinin arasına oturur. Kurulur: Kutuk.istif(ata, {"alt": 4, "kat": 3, "r": 0.21, "boy": 3.5}, tohum)
+## Ayarlar: alt (en alt sıra) · kat (sıra sayısı) · r, boy (ortalama) · fark (çap ve boy oynaması, oran) · gor (m)
+static func istif(parent: Node3D, ayar := {}, tohum := 1) -> MeshInstance3D:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum * 31 + 5
+	var alt: int = ayar.get("alt", 4)
+	var fark: float = ayar.get("fark", 0.16)
+	var ro: float = ayar.get("r", 0.21)
+	var boy: float = ayar.get("boy", 3.5)
+	var sira: Array = []      # Vector3(z, y, r)
+	var z := 0.0
+	for i in alt:
+		var r := ro * rn.randf_range(1.0 - fark, 1.0 + fark)
+		z += r if i == 0 else r + (sira[-1] as Vector3).z
+		sira.append(Vector3(z, r, r))
+	var orta := z * 0.5 + ro * 0.5
+	var liste: Array = []
+	for k in int(ayar.get("kat", 3)):
+		for s: Vector3 in sira:
+			var u := boy * 0.5 * rn.randf_range(1.0 - fark, 1.0 + fark * 0.4)
+			var kay := rn.randf_range(-0.14, 0.14)
+			var don := rn.randf_range(-0.035, 0.035)
+			var uclar := [Vector3(kay - u, s.y, s.x - orta - don), Vector3(kay + u, s.y, s.x - orta + don)]
+			if rn.randf() < 0.5:
+				uclar.reverse()      # kök ucu bir o yana, bir bu yana
+			liste.append([uclar[0], uclar[1], s.z])
+		var ust: Array = []
+		for i in sira.size() - 1:
+			var a: Vector3 = sira[i]
+			var b: Vector3 = sira[i + 1]
+			var r := ro * rn.randf_range(1.0 - fark, 1.0 + fark * 0.5)
+			# İki daireye birden değen daire: alttakilerin arasına oturur
+			var pa := Vector2(a.x, a.y)
+			var ab := Vector2(b.x, b.y) - pa
+			var d := ab.length()
+			var da := (r + a.z) * 0.97
+			var db := (r + b.z) * 0.97
+			var t := (da * da - db * db + d * d) / (2.0 * d)
+			var h := sqrt(maxf(da * da - t * t, 0.0))
+			var q := pa + ab / d * t + Vector2(-ab.y, ab.x) / d * h
+			ust.append(Vector3(q.x, q.y, r))
+		sira = ust
+		if sira.is_empty():
+			break
+	var mi := kur(parent, liste, tohum)
+	mi.visibility_range_end = ayar.get("gor", 175.0)
+	return mi
+
+
 static func _uc_mat() -> StandardMaterial3D:
 	if _uc == null:
 		_uc = StandardMaterial3D.new()

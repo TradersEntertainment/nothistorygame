@@ -57,7 +57,7 @@ static func iste(d: String) -> void:
 	else:
 		_is[d] = [WorkerThreadPool.add_task(func() -> void:
 			var a := AG.new()
-			a.kur(kiyi_yolu(_oku(d)))
+			a.kur(yol_kat(_oku(d), preload("res://scripts/acikdunya/halic_eksen.gd").EK_YOL))
 			a.meydan_kur()                     # bir kez, burada: kopyalar ortak kullanır
 			kutu.append(a), false, "yol_agi_eski"), kutu, 0]
 
@@ -120,11 +120,10 @@ static func _yolu_ac(iz: Dictionary, pl: PackedVector2Array, r: float) -> void:
 	iz["occ"] = occ
 
 
-## Eski dünyanın pişmiş ağına Haliç'in kuzey kıyı yolu (17o→18): tarif yürünen yolun üstünden gitsin (ağ kıyıdan 160 m içeride
-## dolaşıyordu). Yolun her köşesi en yakın patikaya da bağlanır; yola her yerden girilip çıkılır. Son 200 metresi dünyada koydur,
-## karayı 18'in kendi arazisi kurar: köprüyle aynı kapının ardındadır (18, tarif.kapi("kopru", true) ile ikisini birden açar).
-static func kiyi_yolu(v: Dictionary) -> Dictionary:
-	const KIYI := preload("res://scripts/acikdunya/halic_eksen.gd").EKSEN
+## Pişmiş yol ağına sonradan bir yol katar (y: veri, bugün halic_eksen.gd EK_YOL): tarif yürünen yolun üstünden gitsin. Yolun her
+## köşesi en yakın patikaya da bağlanır; yola her yerden girilip çıkılır. y: "cizgi" [(x, z)…] · "kapi" ağdaki geçidin adı, "kapi_z" çizginin
+## bu z'den ötesi geçit kapalıyken yoktur (karası bölümün kendi arazisidir) · "son" [(x, z)…] çizginin ucundan geçidin başına, eşyanın arasından
+static func yol_kat(v: Dictionary, y: Dictionary) -> Dictionary:
 	var o := v.duplicate()
 	var p: PackedVector2Array = (v["p"] as PackedVector2Array).duplicate()
 	var e: PackedInt32Array = (v["e"] as PackedInt32Array).duplicate()
@@ -140,11 +139,11 @@ static func kiyi_yolu(v: Dictionary) -> Dictionary:
 	a.engel_kur(v.get("engel", PackedVector2Array()))
 	var kopru := -1
 	for i in (v["kapilar"] as Array).size():
-		if v["kapilar"][i]["ad"] == "kopru":
+		if v["kapilar"][i]["ad"] == y["kapi"]:
 			kopru = i
 	var once := -1
-	for q: Vector2 in KIYI:
-		var dolgu := once >= 0 and p[once].y > -300.0
+	for q: Vector2 in y["cizgi"]:
+		var dolgu := once >= 0 and p[once].y > float(y["kapi_z"])
 		if dolgu and kopru < 0:
 			break
 		var bu := p.size()
@@ -156,15 +155,22 @@ static func kiyi_yolu(v: Dictionary) -> Dictionary:
 			if u < uz and not a.engelli(p[i], q):
 				uz = u
 				yakin = i
-		for b: Array in [[once, AG.KOPRU if dolgu else AG.YOL, 6.0], [yakin, AG.PATIKA, 3.0]]:
+		# Son parça da karadan geçen yoldur: "köprü" türünde at yavaş sayılıyor, altın iz çadırların içinden geçen patikaya sapıyordu
+		for b: Array in [[once, AG.YOL, 6.0], [yakin, AG.PATIKA, 3.0]]:
 			if int(b[0]) >= 0:
 				e.append_array([int(b[0]), bu])
 				t.append(int(b[1]))
 				w.append(float(b[2]))
 				k.append(kopru if dolgu else -1)
 		once = bu
-	# Yolun ucundan köprünün başına
-	var bas: Variant = (v["yer"] as Dictionary).get("kopru")
+	for q: Vector2 in y["son"] if kopru >= 0 else []:
+		p.append(q)
+		e.append_array([once, p.size() - 1])
+		t.append(AG.YOL)
+		w.append(4.0)
+		k.append(kopru)
+		once = p.size() - 1
+	var bas: Variant = (v["yer"] as Dictionary).get(y["kapi"])
 	for i in (v["p"] as PackedVector2Array).size() if kopru >= 0 and bas is Vector2 else 0:
 		if p[i].distance_to(bas) < 1.0:
 			e.append_array([once, i])

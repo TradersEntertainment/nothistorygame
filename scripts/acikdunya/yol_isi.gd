@@ -1,14 +1,21 @@
 extends Node3D
-## AÇIK DÜNYA · YOL KENARINDA KISA İŞ: attan inip E ile yapılan, sözsüz, isteğe bağlı iki iş.
+## ORTAK PARÇA · YOL KENARINDA KISA İŞ: attan inip E ile yapılan, sözsüz, isteğe bağlı iş. Hazır iki iş ve dışarıdan verilen iş.
 ##   kur(ebeveyn, "su", yer, {"ses": …})        yer: suyun yüzü (ebeveyn yereli). Avuç dalar, iki yudum içilir
 ##   kur(ebeveyn, "kutuk", yer, {"r", "boy", "yon": açı, "yol": m, "isci": Person})   yer: kütüğün altındaki zemin. Kütük yerel
-##       +z'ye doğru üç itişte istife varır; işçi başıyla selam verir, iki akçe
+##       +z'ye doğru üç itişte istife varır; işçi başıyla selam verir, karşılığı verilir
+##   kur(ebeveyn, "yeni_ad", yer, {"yap": Callable(oyuncu, hud, dugum), "kez": 1, "istem": "UI_…"})   kodsuz tür: işin hareketi
+##       (await edilir) çağırandadır; istem, tekrar sayısı, el bırakma ve karşılık burada
+## Her işte: "zemin" (x, z) → y dünya (YerSor) · "istem" yazı anahtarı · "kez" kaç kez yapılır (0: hep) · "odul" {"miktar": akçe, "yazi": anahtar} ya da Callable (boş: yok)
+##   · "kutu" bakılan kutunun boyu. Verilmeyenler ISLER'den gelir
 ## İşler görevle ilgilenmez: istem yalnız bakınca çıkar, at üstünde çıkmaz (Player.odak_kapali).
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const YanIs := preload("res://scripts/acikdunya/yan_is.gd")
 const ITIS := 3
-const AKCE := 2
+const ISLER := {"su": {"istem": "UI_YOLIS_SU", "kez": 0, "odul": {}},
+	"kutuk": {"istem": "UI_YOLIS_KUTUK", "kez": ITIS, "odul": {"miktar": 2, "yazi": "UI_YOLIS_AKCE"}}}
+const Kutuk := preload("res://scripts/level/kutuk.gd")
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 const COMEL := 1.02      # itenin göz yüksekliği (kütüğün üstüne eğilir)
 const ARKA := 0.62       # kütüğün ekseninden geride durduğu yer
 
@@ -37,7 +44,10 @@ static func kur(ebeveyn: Node3D, p_tur: String, yer: Vector3, p_ek := {}) -> Nod
 
 func _ready() -> void:
 	_kimlik = "yolis:%s:%d" % [tur, get_instance_id()]
-	if tur == "su":
+	var a: Dictionary = ISLER.get(tur, {"istem": "", "kez": 1, "odul": {}}).duplicate()
+	a.merge(ek, true)
+	ek = a
+	if tur != "kutuk":
 		Props.interactable(self, _kimlik, ek.get("kutu", Vector3(0.9, 0.5, 0.9)), Vector3.ZERO)
 	else:
 		var r: float = ek.get("r", 0.24)
@@ -46,7 +56,8 @@ func _ready() -> void:
 		_kutuk.position.y = r * 0.94
 		_ag = Node3D.new()
 		_kutuk.add_child(_ag)
-		Slipway.kutuk(_ag, r, float(ek.get("boy", 3.4)), Vector3.ZERO, Vector3(0, 0, 90), Color("7a5634"))
+		var yari := Vector3(float(ek.get("boy", 3.4)) * 0.5, 0, 0)
+		Kutuk.kur(_ag, [[-yari, yari, r]], int(ek.get("tohum", 11)))
 		Mutfak.kati(_kutuk, Vector3(float(ek.get("boy", 3.4)), r * 2.0, r * 2.0), Vector3.ZERO)
 		Props.interactable(_kutuk, _kimlik, Vector3(float(ek.get("boy", 3.4)), r * 2.0 + 0.3, r * 2.0 + 0.3), Vector3(0, 0.05, 0))
 	_bagla.call_deferred()
@@ -77,14 +88,14 @@ func _birak() -> void:
 
 
 func bitti() -> bool:
-	return tur == "kutuk" and _kac >= ITIS
+	return int(ek["kez"]) > 0 and _kac >= int(ek["kez"])
 
 
 func _odak(id: String) -> void:
 	_sil()
 	if _mesgul or id != _kimlik or bitti() or not is_instance_valid(_hud) or _pl.focus_id != id:
 		return
-	_hud.set_prompt(tr("UI_YOLIS_" + tur.to_upper()))
+	_hud.set_prompt(tr(ek["istem"]))
 	_istem = _hud.prompt_text()
 
 
@@ -99,10 +110,17 @@ func _yap(id: String) -> void:
 		return
 	_sil()
 	_mesgul = true
-	if tur == "su":
-		await _ic()
-	else:
-		await _it()
+	match tur:
+		"su":
+			await _ic()
+		"kutuk":
+			await _it()
+		_:
+			if (ek.get("yap", Callable()) as Callable).is_valid():
+				await (ek["yap"] as Callable).call(_pl, _hud, self)
+			_kac += 1
+			if bitti():
+				_karsilik()
 	_mesgul = false
 	if is_inside_tree() and is_instance_valid(_pl):
 		_odak(_pl.focus_id)
@@ -118,7 +136,7 @@ func _ic() -> void:
 	var gogus := Vector3(0.0, -0.27, -0.46)
 	t.position = gogus
 	_pl.avuclarla(Vector3(-0.045, -0.02, 0.0), Vector3(0.045, -0.02, 0.0), t)
-	var yuz := Mutfak.fici_suyu(t, Vector3(0, 0.022, -0.035), 0.036)
+	var yuz := _avuc_suyu(t, Vector3(0, 0.024, -0.1), 0.036)
 	yuz.visible = false
 	var tw := t.create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(t, "position", su, 0.5)
@@ -143,10 +161,32 @@ func _ic() -> void:
 		_pl.release_both()
 
 
+## Avuçta birikmiş bir yudum su: duru, altındaki parmaklar görünür (fıçının koyu su yüzü avuçta mavi bir düğme gibi duruyordu)
+static func _avuc_suyu(t: Node3D, p: Vector3, r: float) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r * 0.55
+	c.height = 0.008
+	c.radial_segments = 20
+	c.rings = 0
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.80, 0.88, 0.88, 0.32)
+	m.roughness = 0.06
+	m.metallic_specular = 0.8
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	mi.material_override = m
+	mi.position = p
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.add_child(mi)
+	return mi
+
+
 ## Kütüğün arkasına geçilir, çömelinir, iki elle dayanılıp yüklenilir: kütük ağır başlar, yuvarlanır, durur
 func _it() -> void:
 	var r: float = ek.get("r", 0.24)
-	var adim: float = float(ek.get("yol", 2.4)) / ITIS
+	var adim: float = float(ek.get("yol", 2.4)) / (int(ek["kez"]) if int(ek["kez"]) > 0 else ITIS)
 	var yan := clampf(_kutuk.to_local(_pl.global_position).x, -0.8, 0.8)
 	_pl.pinned = true
 	_pl.velocity = Vector3.ZERO
@@ -161,15 +201,15 @@ func _it() -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_pl, "global_position", yer.call(z0), 0.45)
 	tw.parallel().tween_property(_pl, "rotation:y", _pl.rotation.y + wrapf(yaw - _pl.global_rotation.y, -PI, PI), 0.45)
-	tw.parallel().tween_property(_pl.camera, "rotation:x", -0.52, 0.45)
+	tw.parallel().tween_property(_pl.camera, "rotation:x", -0.62, 0.45)
 	tw.parallel().tween_property(_pl, "eye_height", COMEL, 0.45)
 	await tw.finished
 	if not is_instance_valid(_pl) or not is_inside_tree():
 		return
-	# Avuçlar kütüğün oyuncuya bakan üst yanında
-	var a := deg_to_rad(38.0)
-	var el := Vector3(0, sin(a), -cos(a)) * (r + 0.015)
-	_pl.hold_both(Vector3(yan + 0.24, 0, 0) + el, Vector3(yan - 0.24, 0, 0) + el, _kutuk)
+	# Avuçlar kütüğün üstünde, oyuncuya yakın yanda; avuç yüzeye yatar
+	var a := deg_to_rad(62.0)
+	var el := Vector3(0, sin(a), -cos(a)) * (r * 1.05 + 0.032)      # kabuk pürüzlüdür: yarıçapı biraz taşar
+	_pl.dayan(Vector3(yan + 0.24, 0, 0) + el, Vector3(yan - 0.24, 0, 0) + el, _kutuk)
 	Audio.sfx("zorlan", -9.5, 1.05)
 	Audio.sfx_at("wood_creak", _kutuk, -3.0, 0.9)
 	var don0 := _ag.rotation.x
@@ -189,7 +229,7 @@ func _it() -> void:
 	_pl.release_both()
 	tw = create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_pl, "eye_height", goz0, 0.4)
-	tw.parallel().tween_property(_pl.camera, "rotation:x", -0.3 if _kac < ITIS else -0.05, 0.4)
+	tw.parallel().tween_property(_pl.camera, "rotation:x", -0.05 if bitti() else -0.3, 0.4)
 	await tw.finished
 	if not is_instance_valid(_pl):
 		return
@@ -200,11 +240,20 @@ func _it() -> void:
 		var k: Node3D = ek.get("isci")
 		if is_instance_valid(k):
 			k.call("emote", "nod")
-		YanIs.kese_ver(AKCE)
-		_hud._toast("+" + tr("MG_HAG_AKCE") % AKCE, Color("ffcf4a"), 3.0)
+		_karsilik()
+
+
+func _karsilik() -> void:
+	var o: Variant = ek["odul"]
+	if o is Callable:
+		(o as Callable).call(self)
+	elif o is Dictionary and int((o as Dictionary).get("miktar", 0)) > 0:
+		YanIs.kese_ver(int(o["miktar"]))
+		if is_instance_valid(_hud):
+			_hud._toast(tr(o.get("yazi", "UI_YOLIS_AKCE")) % int(o["miktar"]), Color("ffcf4a"), 3.0)
 		Audio.sfx("ui_confirm", -10.0)
 
 
 func _zemin(p: Vector3) -> float:
-	var f: Callable = ek.get("zemin", Callable())
-	return float(f.call(p)) if f.is_valid() else global_position.y
+	var f := YerSor.bic(ek.get("zemin", Callable()))      # ayar > bölümün zemini; ikisi de yoksa düz yer
+	return float(f.call(p.x, p.z)) if f.is_valid() else global_position.y

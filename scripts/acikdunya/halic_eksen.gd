@@ -10,8 +10,8 @@ const EKSEN := [Vector2(-924.5, -1112), Vector2(-926.8, -1098), Vector2(-927.5, 
 ## boşluk altmış-seksen metreyi geçmesin diye konur; yeni yer = yeni satır
 const YERLER := [["deve", -1062.0, -9.5, "springs"], ["nobet", -1010.0, 7.0, "springs"], ["bag", -808.0, 11.0, "springs"],
 	["keci", -732.0, 9.0, "springs"], ["istif", -657.0, 6.8, "springs"],
-	["kuyu", -580.0, 6.5, "horn_bridge"], ["keci", -497.0, 9.0, "horn_bridge"], ["deve", -420.0, -10.0, "horn_bridge"],
-	["nobet", -352.0, 7.0, "horn_bridge"], ["istif", -282.0, 6.5, "horn_bridge"], ["bag", -238.0, -13.0, "horn_bridge"],
+	["kuyu", -580.0, 6.5, "horn_bridge"], ["bag", -497.0, -11.0, "horn_bridge"], ["deve", -420.0, -10.0, "horn_bridge"],
+	["nobet", -352.0, 7.0, "horn_bridge"], ["istif", -282.0, 6.5, "horn_bridge"], ["keci", -238.0, 8.5, "horn_bridge"],
 	["fici", -188.0, 7.5, "horn_bridge"]]
 
 ## Yol ağına eklenen parça (yol_kaynak.yol_kat). "son": yolun ucundan köprü başına; fıçı duvarının ucundan dolanır, istiflerin arasından
