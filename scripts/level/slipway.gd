@@ -3592,7 +3592,7 @@ func _build_crews() -> void:
 			herder.set_meta("no_talk", true)
 			herder.set_meta("no_turn", true)
 			add_child(herder)
-			_goad(herder)
+			load("res://scripts/npc/uvendire.gd").kur(herder)
 			_grips.append({"who": herder, "frame": team, "pts": [Vector3(1.28, 1.12, -0.5)], "tut": {"r": 0.35, "normal": Vector3(-1.0, -0.4, 0.0), "kay": Vector3(-0.33, -0.13, 0.0)}})
 			var tdict := {"team": team, "herder": herder, "side": side, "s0": s0, "s": s0 + 3.0, "start": s0 + 3.0, "end": s0 - 3.0, "moving": false,
 				"ip": ip, "ip_b": ib}
@@ -4073,20 +4073,6 @@ static func _kutuk_doku_uret() -> ImageTexture:
 	im.generate_mipmaps()
 	_kutuk_doku = ImageTexture.create_from_image(im)
 	return _kutuk_doku
-
-
-## Sürücünün üvendiresi: sağ elde, ucunda küçük demir mıh
-func _goad(sol: Soldier) -> void:
-	var el: Node3D = sol.rig.elbow_r if sol.rig else null
-	if el == null:
-		return
-	var g := Node3D.new()
-	el.add_child(g)
-	g.position = Vector3(0, -0.28, 0.06)
-	Props.cyl(g, 0.02, 1.9, Vector3(0, 0.55, 0), Color("6a4a2c"), Vector3.ZERO, 5)
-	Props.cyl(g, 0.012, 0.08, Vector3(0, 1.53, 0), Color("4a4d52"), Vector3.ZERO, 4)
-	if EsyaModel.k38_el(g, "uvendire") != null:
-		g.set_meta("esya_tur", "rod")
 
 
 func _place_sled(sd: Dictionary) -> void:

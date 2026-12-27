@@ -1092,24 +1092,13 @@ func _pot_flies(at: Vector3) -> void:
 	DostTepki.tehdit(get_tree(), at, "tas")
 
 
-## Oyuncunun başı noktaya yumuşakça döner
-func _bak_yumusak(nokta: Vector3) -> void:
-	if Stage.fast():
-		player.face(nokta)
-		return
-	var to := nokta - player.camera.global_position
-	var tw := player.create_tween().set_parallel(true)
-	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI), 0.5).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player.camera, "rotation:x", atan2(to.y, Vector2(to.x, to.z).length()), 0.5).set_trans(Tween.TRANS_SINE)
-
-
 ## 3. Ateş çömlekleri: güverteye üç ateş düşer. Fıçıdan kova, ateşe iki kova.
 func _fire_phase() -> void:
 	phase = "fire"
 	# Çömlekler düşerken oyuncu serbesttir: atanı görür, düşen ilk ateşe hemen koşabilir (üçü de düşene dek donuk seyrediyordu)
 	player.frozen = Stage.fast()
 	hud.soz_akisi([["SPK_CATTANEO", "D29_C_FIRE"]], {"is": true})
-	_bak_yumusak(carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 1.2, BORDA.z - 6.2)))      # atışlar oradan
+	Stage.oyuncu_don(player, carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 1.2, BORDA.z - 6.2)), 0.5)      # atışlar oradan
 	fires_left = 0
 	var spots := [Vector3(-1.8, 0, -4.6), Vector3(0.6, 0, -1.6), Vector3(-1.6, 0, 1.2)]
 	for i in FIRES:
@@ -1840,7 +1829,7 @@ func _ruzgar_gelir() -> void:
 		var y := ana.global_position
 		var g := player.camera.global_position
 		y.y = minf(y.y - 1.5, g.y + 0.65 * Vector2(y.x - g.x, y.z - g.z).length())
-		_bak_yumusak(y)
+		Stage.oyuncu_don(player, y, 0.5)
 	_kaptan_goster(carrack.to_global(Vector3(SeaBattle.RAIL_X, DECK, 1.0)))
 	var tw := create_tween()
 	tw.tween_method(func(k: float) -> void:

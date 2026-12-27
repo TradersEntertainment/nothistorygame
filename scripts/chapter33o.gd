@@ -334,7 +334,7 @@ func _scaffold() -> void:
 					# basamak basamak (ortak tırmanma animasyonu; merdiven 2'nin basamak hattı: 0,4 m aralık, geriye yatık)
 					soz_t = 0.0
 					hud.set_objective(tr("UI_OBJ33O_BEKLE"))      # merdiven dolu: çıkılamayan yere işaret koyulmaz
-					_bak_yumusak(climber.global_position + Vector3(0, 2.4, 0))
+					Stage.oyuncu_don(player, climber.global_position + Vector3(0, 2.4, 0), 0.5)
 					ca = CLIMB.attach(climber, null, 0.0, "33o")
 					ca.set_line(Vector3.ZERO, Vector3(0, 8.0, -0.48), Vector3(0, 0, 1), 0.3, 0.4, 0.7, level.ladder2)
 					ca.blend_from(climber.global_position, 0.3)
@@ -449,17 +449,6 @@ func _scaffold() -> void:
 	hud.set_objective("")
 	player.disable_climb()
 	player.frozen = true
-
-
-## Baş noktaya yarım saniyede döner (oyuncu serbestken)
-func _bak_yumusak(nokta: Vector3) -> void:
-	if Stage.fast():
-		player.face(nokta)
-		return
-	var to := nokta - player.camera.global_position
-	var tw := player.create_tween().set_parallel(true)
-	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI), 0.5).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player.camera, "rotation:x", atan2(to.y, Vector2(to.x, to.z).length()), 0.5).set_trans(Tween.TRANS_SINE)
 
 
 func _break_ladder() -> void:
@@ -916,7 +905,7 @@ func _sultana_in() -> void:
 	hud.set_objective("")
 	await hud.soz_bitsin()
 	if is_instance_valid(sultan):
-		_bak_yumusak(sultan.global_position + Vector3(0, 1.6, 0))
+		Stage.oyuncu_don(player, sultan.global_position + Vector3(0, 1.6, 0), 0.5)
 	await hud.soz_akisi([["SPK_FATIH", "D33O_F_01"], ["SPK_TOLGA", "D33O_T_04"]])
 	# Ara bölüm (Edirne, 1444; Büro'nun kalibrasyon atlaması): Fatih havuzdaki adamı tanır. Sekiz yıl geçmiştir, Tolga için
 	# iki saat.
@@ -1389,7 +1378,7 @@ func _board() -> void:
 	await yan.finished
 	Audio.sfx("wood_creak", -8.0, 0.9)
 	boat.create_tween().tween_property(boat, "rotation:z", 0.0, 0.8).from(0.06)
-	_bak_yumusak(genoa.to_global(lad_local + Vector3(0, 2.4, 0)))
+	Stage.oyuncu_don(player, genoa.to_global(lad_local + Vector3(0, 2.4, 0)), 0.5)
 	player.sit_view(false)      # ayağa kalkar
 	# Oturduğu yerden merdivene geçer
 	var gec := create_tween()
@@ -1476,7 +1465,7 @@ func _board() -> void:
 		player.global_position = genoa.to_global(q), 0.0, 1.0, 0.05 if Stage.fast() else 1.1)
 	if not Stage.fast():
 		asma.parallel().tween_callback(player.release_both).set_delay(0.6)
-		asma.parallel().tween_callback(func(): _bak_yumusak(genoese.global_position + Vector3(0, 1.5, 0))).set_delay(0.45)
+		asma.parallel().tween_callback(func(): Stage.oyuncu_don(player, genoese.global_position + Vector3(0, 1.5, 0), 0.5)).set_delay(0.45)
 	await asma.finished
 	player.release_both()
 	player.stow_hands(false)

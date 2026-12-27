@@ -323,7 +323,7 @@ func _kic_topu() -> void:
 		# Oyuncu başka yana bakıyorsa başı topa döner (yay çizerken top görüşün dışında kalıyordu)
 		var on := -player.camera.global_basis.z * Vector3(1, 0, 1)
 		if not GameState.autotest and on.angle_to((_top.global_position - player.global_position) * Vector3(1, 0, 1)) > deg_to_rad(38.0):
-			_bak(_top.global_position, 0.7)
+			Stage.oyuncu_don(player, _top.global_position, 0.7)
 			dondu = true
 		var ucus := clampf(_top.global_position.distance_to(galley.global_position) / 52.0, 0.5, 2.2)
 		var varis := _d + _speed * (TOP_UYARI + ucus)
@@ -533,7 +533,7 @@ func _run() -> void:
 			yanas = true
 			_baltacilar_kos()
 			if not GameState.autotest:
-				_bak(carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP, 0)), 1.8)
+				Stage.oyuncu_don(player, carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP, 0)), 1.8)
 	meter.enabled = false
 	hud.set_objective("")
 	phase = "alongside"
@@ -839,7 +839,7 @@ func _climb() -> void:
 		if Stage.fast():
 			player.face(bakis)
 		else:
-			_bak(bakis, 0.5)
+			Stage.oyuncu_don(player, bakis, 0.5)
 		var bel := balta.to_global(Vector3(-0.5, 1.4, 1.2))
 		Audio.sfx("whoosh_fly", -10.0, 1.3)
 		await _fly_hook(bel, rail_pt, Vector3.INF, func(k: float) -> Vector3: return bel.lerp(low_pt, smoothstep(0.4, 1.0, k)))
@@ -851,7 +851,7 @@ func _climb() -> void:
 	if GameState.autotest:
 		player.face(balta.global_position + Vector3(0, 1.5, 0))      # konuşan Baltaoğlu kadrajda (karakanın bordası vardı)
 	else:
-		_bak(balta.global_position + Vector3(0, 1.5, 0), 0.8)
+		Stage.oyuncu_don(player, balta.global_position + Vector3(0, 1.5, 0), 0.8)
 	_kovaci_gelir(hz)
 	if not GameState.autotest:
 		player.frozen = false
@@ -1144,7 +1144,7 @@ func _sultan() -> void:
 	if Stage.fast():
 		player.face(sultan.global_position + Vector3(0, 1.8, 0))    # "Kıyıya bakın!" denirken kıyı kadrajda
 	else:
-		_bak(sultan.global_position + Vector3(0, 1.8, 0), 0.7)
+		Stage.oyuncu_don(player, sultan.global_position + Vector3(0, 1.8, 0), 0.7)
 	hud.soz_akisi([["SPK_BALTA", "D29O_B_SHORE"]])
 	if not Stage.fast():
 		var yer := _sultan_yeri()
@@ -1212,7 +1212,7 @@ func _gun() -> void:
 	if Stage.fast():
 		player.face(balta.global_position + Vector3(0, 1.5, 0))
 	else:
-		_bak(balta.global_position + Vector3(0, 1.5, 0), 0.5)
+		Stage.oyuncu_don(player, balta.global_position + Vector3(0, 1.5, 0), 0.5)
 	var tufek := Handover.tufek_goster(balta)      # "Al şunu" derken tüfek Baltaoğlu'nun elinde
 	await hud.soz_akisi([["SPK_BALTA", "D29O_B_GUN"]])
 	player.frozen = true
@@ -1244,7 +1244,7 @@ func _wind() -> void:
 	phase = "wind"
 	var ruzgar := create_tween().set_parallel(true)
 	if not Stage.fast():
-		_bak(carrack.to_global(Vector3(-1.0, 10.5, -1.0)), 0.6)      # "Yelkenler kıpırdıyor"
+		Stage.oyuncu_don(player, carrack.to_global(Vector3(-1.0, 10.5, -1.0)), 0.6)      # "Yelkenler kıpırdıyor"
 	ruzgar.tween_method(func(k: float):
 		for s in ships:
 			SeaBattle.fill_sails(s, k), 0.0, 0.6, 5.0).set_trans(Tween.TRANS_SINE)
@@ -1297,15 +1297,6 @@ func _gemiler(t: float) -> void:
 		ships[i].global_position = (_giris_yer[i] as Vector3) + (YOL_SON - YOL_BAS) * k
 	if _zincir:
 		_zincir.position.y = -3.6 * smoothstep(0.3, 2.2, t)
-
-
-## Oyuncunun başı noktaya yumuşakça döner
-func _bak(nokta: Vector3, sn: float) -> void:
-	var to := nokta - player.global_position
-	var yaw := player.rotation.y + wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
-	var tw := player.create_tween().set_parallel(true)
-	tw.tween_property(player, "rotation:y", yaw, sn).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player.camera, "rotation:x", atan2(to.y - player.eye_height, Vector2(to.x, to.z).length()), sn).set_trans(Tween.TRANS_SINE)
 
 
 func _process(delta: float) -> void:

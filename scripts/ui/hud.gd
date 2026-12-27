@@ -1910,7 +1910,8 @@ func _kart_tehlike() -> bool:
 
 
 ## Açık kart tehlike başlayınca 0,3 sn'de söner; okunacak kadar kalmadıysa sonra yeniden açılır
-func _kart_gozle(p: Control, tw: Tween, id: String, sira: int) -> void:
+## ac: kartı yeniden açan çağrı (yerine yenisi geldiyse kendisi hiçbir şey yapmaz)
+func _kart_gozle(p: Control, tw: Tween, ac: Callable) -> void:
 	var t := 0.0
 	while is_instance_valid(p) and not p.is_queued_for_deletion() and is_inside_tree():
 		if _kart_tehlike():
@@ -1919,8 +1920,8 @@ func _kart_gozle(p: Control, tw: Tween, id: String, sira: int) -> void:
 			var s := _tw()
 			s.tween_property(p, "modulate:a", 0.0, 0.3)
 			s.tween_callback(p.queue_free)
-			if t < KART_OKUNDU and sira == _lore_sira:
-				lore_page(id)
+			if t < KART_OKUNDU:
+				ac.call()
 			return
 		await get_tree().process_frame
 		if is_inside_tree() and not get_tree().paused:
@@ -1988,15 +1989,24 @@ func lore_page(id: String) -> void:
 	tw.tween_interval(0.05 if _fast() else KART_SURE)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
-	_kart_gozle(p, tw, id, sira)
+	_kart_gozle(p, tw, func() -> void:
+		if sira == _lore_sira:
+			lore_page(id))
 
 
 ## Keşif kartı (Yaşayan İstanbul, docs/CITY_LIFE.md §2): bir tarihî yapıya ilk kez yaklaşınca üstte ortada yapının
 ## adı ve kısa tarihi. Tarih Defteri sayfasıyla aynı kâğıt üslubu; birkaç saniye kalır, oyunu durdurmaz.
 var _disc_panel: Control
+var _disc_sira := 0
 
 
 func discovery_card(name_key: String, info_key: String, found: int, total: int) -> void:
+	_disc_sira += 1
+	var sira := _disc_sira
+	while _kart_tehlike():
+		await get_tree().process_frame
+		if not is_inside_tree() or sira != _disc_sira:
+			return
 	if is_instance_valid(_disc_panel):
 		_disc_panel.queue_free()
 	var p := PanelContainer.new()
@@ -2051,6 +2061,9 @@ func discovery_card(name_key: String, info_key: String, found: int, total: int) 
 	tw.tween_interval(0.05 if _fast() else 7.0)
 	tw.tween_property(p, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(p.queue_free)
+	_kart_gozle(p, tw, func() -> void:
+		if sira == _disc_sira:
+			discovery_card(name_key, info_key, found, total))
 
 
 ## Tarih Defteri yazısı: düzeltilmiş hâli varsa o (strings.csv'de var olan satır ezilmez, yanına "_V2" eklenir)

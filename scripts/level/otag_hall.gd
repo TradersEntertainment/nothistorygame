@@ -16,6 +16,7 @@ const PAGE_AT_THRONE := Vector3(0.4, 0.0, -5.45)
 const PAGE_AT_TOLGA := Vector3(0.7, 0.0, -2.0)     # Tolga'dan 1,6 m (0,9 m'de uzun külahı kadrajın yarısını kapatıyordu)
 ## W19 adım 16: elden ele sunuşta iç oğlanı kürsünün önüne dek gelir (kürsünün ön kenarı z -5,8; PAGE_AT_THRONE'da Fatih'e
 ## 1,3 m, eller buluşamıyordu) ve verenin bu kadar önünde durur
+const Pileli := preload("res://scripts/level/pileli.gd")
 const PAGE_SUN := Vector3(0.25, 0.0, -5.62)
 const DEVIR_ARA := 1.0
 ## Sultan eşyaya bakarken iç oğlanının beklediği yer: kürsünün önünde bir adım yanda, Sultan'ı örtmez
@@ -234,7 +235,7 @@ func _tent_dokulu() -> void:
 	var MK := preload("res://scripts/level/mutfak.gd")
 	for s: float in [-1.0, 1.0]:      # beli bağlı pileli kumaş (yassı kırmızı bir kutuydu)
 		var pz := RADIUS - 0.12
-		pileli(self, Vector3(s * 2.1, 0, pz), Vector3(s * 0.75, 0, pz), 0.03, 4.55, "otag_tavan", Color(0.95, 0.8, 0.8), {"pile": 4.5, "derin": 0.09, "topla": 0.62, "aski": 6, "sark": 0.05, "karo": 1.6, "dik": 2.6})
+		Pileli.kur(self, Vector3(s * 2.1, 0, pz), Vector3(s * 0.75, 0, pz), 0.03, 4.55, "otag_tavan", Color(0.95, 0.8, 0.8), {"pile": 4.5, "derin": 0.09, "topla": 0.62, "aski": 6, "sark": 0.05, "karo": 1.6, "dik": 2.6})
 		Props.ring(self, 0.15, 0.185, Vector3(s * 1.76, 2.62, pz), Color("c79a3a"), Vector3(0, 0, s * 12.0))      # bağı: sırma kuşak
 	MK.direkler(self, [[Vector3(-2.3, 4.6, RADIUS - 0.12), Vector3(2.3, 4.6, RADIUS - 0.12), 0.045]], Color("b8893a"), 3)
 	# Dışarısı (girişten görünen gün ışığı)
@@ -416,59 +417,6 @@ func _dilimli_tavan() -> void:
 	Props.ring(self, RADIUS - 0.1, RADIUS - 0.03, Vector3(0, 4.98, 0), Color("b8893a"))
 
 
-## Pileli, sarkan kumaş levha (perde, zokak, sancak bezi): a → b arası, y0 … y1. Desen dokusu MekanDoku'dan; iki yüzlü.
-## opts: pile (m başına), derin (pile derinliği, m), karo (u, m), dik (v karo sayısı; 0 = boy boyunca tek), sark (askılar arası
-## üst kenar sarkması, m), aski (askı aralığı sayısı), topla (alt/orta toplanma 0…1: iki yana toplanmış perde)
-static var _pile_mat := {}
-static func pileli(parent: Node3D, a: Vector3, b: Vector3, y0: float, y1: float, ad: String, ton := Color.WHITE, opts := {}) -> MeshInstance3D:
-	var key := "%s|%s" % [ad, ton.to_html()]
-	if not _pile_mat.has(key):
-		var pm := MekanDoku.mat(ad, ton, true).duplicate() as StandardMaterial3D
-		pm.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-		pm.backlight_enabled = true
-		pm.backlight = Color(0.16, 0.08, 0.05)
-		_pile_mat[key] = pm
-	var L := Vector2(b.x - a.x, b.z - a.z).length()
-	var yon := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
-	var dik := Vector3(-yon.z, 0, yon.x)
-	var pile: float = opts.get("pile", 3.0)
-	var derin: float = opts.get("derin", 0.05)
-	var karo: float = opts.get("karo", float(MekanDoku.KARO.get(ad, 2.0)))
-	var dk: float = opts.get("dik", 0.0)
-	var sark: float = opts.get("sark", 0.03)
-	var aski: int = opts.get("aski", 3)
-	var topla: float = opts.get("topla", 0.0)
-	var u0: float = opts.get("u0", 0.0)
-	var nx := clampi(int(L * pile * 7.0), 10, 160)
-	var ny := 7
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in ny + 1:
-		var v := float(j) / ny
-		for i in nx + 1:
-			var t := float(i) / nx
-			var x := t * L
-			var ust := y1 - sark * absf(sin(t * aski * PI))
-			var w := derin * (0.35 + 0.65 * v) * (sin(x * pile * TAU + 0.9 * sin(x * 2.3)) * 0.7 + 0.3 * sin(x * pile * 3.1 + 1.7))
-			var k := 1.0 - topla * sin(clampf(v * 1.35, 0.0, 1.0) * PI) * 0.8      # beli bağlı perde
-			st.set_uv(Vector2(u0 + x / karo, v * (dk if dk > 0.0 else 1.0)))
-			st.add_vertex(Vector3(a.x, 0, a.z) + yon * (x * k) + dik * w + Vector3(0, lerpf(ust, y0 + 0.012 * sin(x * 9.0), v), 0))
-	for j in ny:
-		for i in nx:
-			var p := j * (nx + 1) + i
-			for q: int in [p, p + 1, p + nx + 1, p + 1, p + nx + 2, p + nx + 1]:
-				st.add_index(q)
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "Pile_" + ad
-	mi.mesh = st.commit()
-	mi.material_override = _pile_mat[key]
-	mi.set_meta("mekan_doku", ad)
-	mi.set_meta("no_bake", true)
-	parent.add_child(mi)
-	return mi
-
-
 ## G26b: dokulu zemin (ahşap döşeme) ve kilim halılar (dörtgen; halı modeli 0,2 m kalın çıktı: DÜZELTME 19 "< 3 cm, yoksa
 ## dörtgen + kilim"). Kilimin bordürü uzun kenarlarda (v halının eni boyunca tek karo).
 func _floor_dokulu() -> void:
@@ -544,7 +492,7 @@ func _taht_kursusu(t: Vector3) -> void:
 	MK.direkler(self, y, Color("c79a3a"), 8)
 	MK.hali(self, Vector3(0, 0.681, orta + 0.02), 90.0, Vector2(L - 0.08, 3.7), {"gd": GD_OTAG})
 	# Önden sarkan sırmalı örtü
-	pileli(self, Vector3(-1.1, 0, on + 0.045), Vector3(1.1, 0, on + 0.045), 0.2, 0.7, "otag_tavan", Color(0.95, 0.8, 0.8), {"pile": 0.8, "derin": 0.018, "aski": 0, "karo": 1.5, "dik": 2.0})
+	Pileli.kur(self, Vector3(-1.1, 0, on + 0.045), Vector3(1.1, 0, on + 0.045), 0.2, 0.7, "otag_tavan", Color(0.95, 0.8, 0.8), {"pile": 0.8, "derin": 0.018, "aski": 0, "karo": 1.5, "dik": 2.0})
 	var ps: Array = [[Vector3(-1.1, 0.205, on + 0.05), Vector3(1.1, 0.205, on + 0.05), 0.014]]
 	for i in 37:
 		var px := -1.08 + i * 0.06
@@ -572,7 +520,7 @@ func _build_throne() -> void:
 	if dokulu():
 		var zw := -sqrt(RADIUS * RADIUS - 1.5 * 1.5) + 0.12
 		# Sırığa asılı ağır kumaş: üstte halkalı sırık, hafif kıvrım, altta sırma püskül şeridi (düz bir levhaydı)
-		pileli(self, Vector3(-1.5, 0, zw), Vector3(1.5, 0, zw), 1.3, 4.76, "otag_tavan", Color(1.0, 0.86, 0.86), {"pile": 1.1, "derin": 0.035, "aski": 6, "sark": 0.045, "karo": 1.5, "dik": 2.0})
+		Pileli.kur(self, Vector3(-1.5, 0, zw), Vector3(1.5, 0, zw), 1.3, 4.76, "otag_tavan", Color(1.0, 0.86, 0.86), {"pile": 1.1, "derin": 0.035, "aski": 6, "sark": 0.045, "karo": 1.5, "dik": 2.0})
 		var MK2 := preload("res://scripts/level/mutfak.gd")
 		# Sırık duvar kemerlerinin sivri uçlarının üstünde (4,3'teyken iki beyaz uç perdenin ardından çıkıyordu)
 		MK2.direkler(self, [[Vector3(-1.66, 4.8, zw + 0.02), Vector3(1.66, 4.8, zw + 0.02), 0.035]], Color("b8893a"), 4)

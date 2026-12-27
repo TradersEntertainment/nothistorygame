@@ -1075,7 +1075,7 @@ func _build_oxen() -> void:
 		var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 		herder.set_meta("no_talk", true)
 		add_child(herder)
-		_goad(herder)
+		load("res://scripts/npc/uvendire.gd").kur(herder)
 		var x0 := -9.0 - i * 4.0
 		var z := HAUL_Z + 8.5 + i * 3.6
 		_ox_teams.append({"team": team, "oxen": oxen, "herder": herder, "x": x0, "z": z, "end": -3.0 - i * 4.0, "bellow": randf_range(3.0, 9.0)})
@@ -1399,20 +1399,6 @@ func _tick_oxen(delta: float) -> void:
 		if float(t["bellow"]) <= 0.0:
 			t["bellow"] = randf_range(6.0, 14.0)
 			((t["oxen"] as Array).pick_random() as Ox).bellow()
-
-
-## Sürücünün üvendiresi: sağ elde, ucunda küçük demir mıh (Bölüm 2 slipway._goad gibi)
-func _goad(sol: Soldier) -> void:
-	var el: Node3D = sol.rig.elbow_r if sol.rig else null
-	if el == null:
-		return
-	var g := Node3D.new()
-	el.add_child(g)
-	g.position = Vector3(0, -0.28, 0.06)
-	Props.cyl(g, 0.02, 1.9, Vector3(0, 0.55, 0), Color("6a4a2c"), Vector3.ZERO, 5)
-	Props.cyl(g, 0.012, 0.08, Vector3(0, 1.53, 0), Color("4a4d52"), Vector3.ZERO, 4)
-	if EsyaModel.k38_el(g, "uvendire") != null:
-		g.set_meta("esya_tur", "rod")
 
 
 ## Batarya zemini (yayma P4): siper dibinde kazık çukurlarının çamuru, kızak yolunda çamur ve ayak izi, gelinen yolda
