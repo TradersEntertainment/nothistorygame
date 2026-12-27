@@ -49,7 +49,7 @@ func _process(dt: float) -> void:
 	var goz: Vector3 = (pl as Node3D).global_position
 	var ks: Array = []
 	for g in GDeri._hepsi:
-		if is_instance_valid(g) and g.model != null and is_instance_valid(g.kisi) and g.skel != null and (g.kisi as Node3D).is_visible_in_tree() \
+		if is_instance_valid(g) and g.model != null and is_instance_valid(g.kisi) and g.skel != null and _gorunur(g.kisi) \
 				and (g.kisi as Node3D).global_position.distance_to(goz) < MENZIL and not (g.kisi as Node3D).has_meta("corpse"):
 			ks.append(g)
 	_sayac[0] += 1
@@ -323,6 +323,11 @@ func _exit_tree() -> void:
 	PhysicsServer3D.free_rid(_uzay)
 
 
+## Ağaçta ve görünür (is_visible_in_tree ağaçtan alınmış, silinmeyi bekleyen kişiye de evet der; yerini sormak motor hatası basıyordu)
+func _gorunur(k: Node3D) -> bool:
+	return k.is_inside_tree() and k.is_visible_in_tree()
+
+
 ## Perde açık mı (oyuncu sahneyi görüyor)
 func _acik() -> bool:
 	return is_instance_valid(hud) and hud._fade.color.a < 0.9 and not LoadingScreen.kapsam_acik()
@@ -336,7 +341,7 @@ func _bebek_bak() -> void:
 	if c == null:
 		return
 	for g in GDeri._kayit:
-		if not is_instance_valid(g) or g._hazir or not is_instance_valid(g.kisi) or not (g.kisi as Node3D).is_visible_in_tree():
+		if not is_instance_valid(g) or g._hazir or not is_instance_valid(g.kisi) or not _gorunur(g.kisi):
 			continue
 		var p: Vector3 = (g.kisi as Node3D).global_position + Vector3(0, 1.2, 0)
 		if c.global_position.distance_to(p) > 45.0 or not c.is_position_in_frustum(p):
