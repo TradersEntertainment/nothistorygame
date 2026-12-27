@@ -31,6 +31,45 @@ func basla(c: Node, p: Node, senaryo: String, klasor: String) -> void:
 	get_tree().quit()
 
 
+## Aynı açılışta başka bölüme geçer (kuyruk doluyken): senaryonun sonunda. Kareler `klasor`a, sıra baştan
+func yeni(bolum: String, bayrak: Dictionary, senaryo: String, klasor: String) -> void:
+	print("DO BOLUM BITTI %.0f sn" % t)
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	for e in ["move_forward", "sprint", "interact"]:
+		Input.action_release(e)
+	var eski := ch
+	pl = null
+	ch = null
+	eski.queue_free()
+	for i in 6:
+		await get_tree().process_frame
+	for b in bayrak:
+		GameState.flags[b] = bayrak[b]
+	GameState._snapshots.clear()      # aynı bölüm yeniden açılınca ilk açılışın bayraklarına dönmesin
+	yer = klasor
+	n = 0
+	t = 0.0
+	DirAccess.make_dir_recursive_absolute(yer)
+	var c: Node = (load("res://scenes/chapter%s.tscn" % bolum) as PackedScene).instantiate()
+	get_tree().root.add_child(c)
+	var u := 0.0
+	while not is_instance_valid(c.get("player")) and u < 240.0:
+		await get_tree().create_timer(0.5).timeout
+		u += 0.5
+	await get_tree().create_timer(1.0).timeout
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	ch = c
+	pl = c.get("player")
+	print("DO YENI BOLUM ", bolum)
+	var g := GDScript.new()
+	g.source_code = FileAccess.get_file_as_string(senaryo)
+	if g.reload() != OK:
+		print("DO SENARYO BOZUK ", senaryo)
+		return
+	await g.new().k(self, ch, pl)
+
+
 func _process(d: float) -> void:
 	if not is_instance_valid(pl):
 		return

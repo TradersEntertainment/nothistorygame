@@ -99,21 +99,9 @@ const YOL_GERI := 5.6        # oyuncu mazgalın bu kadar gerisinde başlar, nöb
 ## (sur.stauroma_xs) FICI_PAY'dan yakın konmaz: fıçıların karşısına düşünce yol kapanıyordu
 const MANGAL_ARD := [1.7, 1.4]
 const FICI_PAY := 2.6
+const FICI_SIPER := preload("res://scripts/level/fici_siper.gd")
+const SIPER_PAY := 0.35      # siperin gedik kenarından uzaklığı (m)
 const MANGAL_KATI := Vector3(0.36, 0.65, 0.36)      # yanından geçilsin (yol 1,7 m)
-
-
-## Yeni sette sur yolunda verilen x'e en yakın dış mazgal açıklığının x'i (iki diş arası). Yeni dış surun dişleri insan
-## boyu: oyuncu ilk karede bir dişin tam karşısındaydı, ordugâh yalnız yandaki açıklıktan görünüyordu (kare/c25_yeni ilk
-## tur an_01). Eski sette (alçak korkuluk) x aynen.
-func _mazgal_x(x: float) -> float:
-	var best := sur.dis_yol_x(x)
-	var bd := INF
-	for m: Dictionary in sur.a.mazgallar("dis"):
-		var mx: float = (m["ayak"]["yerel"] as Vector3).x + sur.ofs.x
-		if absf(mx - x) < bd and sur.dis_yol_bos(mx):
-			bd = absf(mx - x)
-			best = mx
-	return best
 
 
 func _ready() -> void:
@@ -938,7 +926,7 @@ func _build_walls_night() -> void:
 	# Yanındaki nöbetçi (konuşur). Gece sahnesiyle birlikte kalkar (eskiden bölümün kökündeydi: surlar kaldırılınca
 	# Ayasofya'nın üstünde 8 m havada kalıyordu)
 	var d := Garrison.man(_night, Vector3(-7.4, LandWalls.OUTER_H, 14.75) if sur.eski_mi
-		else Vector3(_mazgal_x(YOL_NOBETCI_X), sur.dis_yol_y(), sur.dis_yol_ic_z()), 0.1, 2501, "spear")
+		else Vector3(sur.mazgal_x(YOL_NOBETCI_X), sur.dis_yol_y(), sur.dis_yol_ic_z()), 0.1, 2501, "spear")
 	_surdaki = d
 	d.set_meta("spk", "SPK_DEFENDER")
 	d.remove_meta("no_talk")
@@ -948,6 +936,9 @@ func _build_walls_night() -> void:
 			c.queue_free()
 	# Nöbetçinin mangalı: sur yolunda tek sıcak ışık yoktu, taşlar simsiyah kalıyordu (gece nöbetinin ateşi)
 	if not sur.eski_mi and Mutfak.acik():
+		# Yol gedikte biter: toprak dolu fıçılar kapatır (gezen oyuncu yıkığın kenarından düşüp yola geri konuyordu)
+		var sx := -(sur.gedik_bosluk() + SIPER_PAY)
+		FICI_SIPER.kur(_night, Vector3(sx, sur.dis_yol_y(), sur.dis_sur_z0() + IstSurlar.PARAPET_T), Vector3(sx, sur.dis_yol_y(), sur.dis_sur_z1() - IstSurlar.PARAPET_T), {"tohum": 25})
 		var ficilar := sur.stauroma_xs(walls)
 		for k in 2:
 			var mx: float = d.position.x + MANGAL_ARD[0] if k == 0 else YOL_OYUNCU_X - YOL_GERI - MANGAL_ARD[1]
@@ -1150,7 +1141,7 @@ func _walls_night() -> void:
 	phase = "walls"
 	var y0 := (LandWalls.OUTER_H if sur.eski_mi else sur.dis_yol_y()) + 0.05
 	var z0 := 14.9 if sur.eski_mi else sur.dis_yol_z()
-	var kx := YOL_OYUNCU_X if sur.eski_mi else _mazgal_x(YOL_OYUNCU_X)
+	var kx := YOL_OYUNCU_X if sur.eski_mi else sur.mazgal_x(YOL_OYUNCU_X)
 	# Sur yolu boyunca, nöbetçiye doğru bakarak başlar (mazgalın önünde, ordugâha dönük konuyordu: iş baştan bitmişti)
 	player.global_position = Vector3(sur.dis_yol_x(YOL_OYUNCU_X - YOL_GERI), y0, z0)
 	player.face(Vector3(kx + 3.0, y0 + 1.5, z0 + 0.4))
@@ -1315,7 +1306,7 @@ func _cemaat_kur(rng: RandomNumberGenerator, yer: Vector3, isi: Vector3) -> void
 		dolu.append(sp)
 		var yon := atan2(IMP_YER.x - sp.x, IMP_YER.z - 3.0 - sp.z) + rng.randf_range(-0.16, 0.16)
 		kalabalik.append([Transform3D(Basis(Vector3.UP, yon) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.94, 1.04)), AYA + sp), SIRA_HALKI[rng.randi() % SIRA_HALKI.size()]])
-	Crowd.place(self, kalabalik, false, true)
+	Crowd.place(self, kalabalik, false, true, null, "saf")      # ayin: kimse konuşmaz
 	print("AYIN cemaat=%d arka=%d" % [_cemaat.size(), kalabalik.size()])
 
 
@@ -1925,13 +1916,13 @@ func _yuru25() -> void:
 	hud.set_fade(0.0)
 	var y0 := (LandWalls.OUTER_H if sur.eski_mi else sur.dis_yol_y()) + 0.05
 	var z0 := 14.9 if sur.eski_mi else sur.dis_yol_z()
-	var bas := Vector3(-9.2 if sur.eski_mi else _mazgal_x(YOL_OYUNCU_X), y0, z0)
+	var bas := Vector3(-9.2 if sur.eski_mi else sur.mazgal_x(YOL_OYUNCU_X), y0, z0)
 	player.global_position = bas
 	player.face(Vector3(10.0, 6.0, 300.0) + sur.ova_ofs())
 	player.show_remote(true)
 	for i in 10:
 		await get_tree().physics_frame
-	var nob := Vector3(-7.4 if sur.eski_mi else _mazgal_x(YOL_NOBETCI_X), y0, z0)
+	var nob := Vector3(-7.4 if sur.eski_mi else sur.mazgal_x(YOL_NOBETCI_X), y0, z0)
 	var uzak := Vector3(bas.x - 12.0, y0, z0)
 	print("TASIMA25YURU set=%s bas=%s nobetci=%s uzak=%s yol_en=%s" % ["eski" if sur.eski_mi else "yeni", bas, nob, uzak, "1,45" if sur.eski_mi else "1,7"])
 	if kare:
