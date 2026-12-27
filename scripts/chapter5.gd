@@ -17,6 +17,7 @@ const AgAyir := preload("res://scripts/level/ag_ayir.gd")
 const Branda := preload("res://scripts/level/branda.gd")
 const Civata := preload("res://scripts/level/civata.gd")
 const ElIsi := preload("res://scripts/player/el_isi.gd")
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 const TUNE_TIME := 20.0   # +5 sn: frekans ayarı zor
 const BEAM_ANGLE := 12.5      # eskiden 16: garajın yarısını tarıyordu, ışıktan kaçmak çok zordu
 const SEEN_TIME := 0.9        # ışıkta bu kadar kalınca yakalanır (anında değil)
@@ -183,12 +184,12 @@ func _setup_garage() -> void:
 	Props.interactable(garage, "sabit_hat", Vector3(0.5, 0.45, 0.5), TELEFON + Vector3(0, 0.12, 0))
 	if machine == "confiscated":
 		if Esya.acik():
-			_kutu_kur(Vector3(-3.4, 0.90, 0.5))
+			_kutu_kur(KUTU_YERI)
 			_takvim_ayir()
 		else:
-			Props.cyl(garage, 0.12, 0.1, Vector3(-3.4, 0.95, 0.5), Color("2f5fa8"), Vector3.ZERO, 12)
-			Props.cyl(garage, 0.125, 0.02, Vector3(-3.4, 1.01, 0.5), Color("c49a45"), Vector3.ZERO, 12)
-		Props.interactable(garage, "spot:tin", Vector3(0.4, 0.4, 0.4), Vector3(-3.4, 1.0, 0.5))
+			Props.cyl(garage, 0.12, 0.1, KUTU_YERI + Vector3(0, 0.05, 0), Color("2f5fa8"), Vector3.ZERO, 12)
+			Props.cyl(garage, 0.125, 0.02, KUTU_YERI + Vector3(0, 0.11, 0), Color("c49a45"), Vector3.ZERO, 12)
+		Props.interactable(garage, "spot:tin", Vector3(0.4, 0.4, 0.4), SPOT_YERI["spot:tin"])
 		Props.interactable(garage, "spot:calendar", Vector3(0.3, 0.8, 0.7), Vector3(-3.85, 1.75, 2.2))
 		Props.interactable(garage, "spot:tv", Vector3(0.6, 0.5, 0.6), Vector3(3.6, 2.29, -1.0))
 		if Esya.acik():
@@ -868,8 +869,9 @@ func _dismantle() -> void:
 	_ag_hazirla()
 	_sokuyor = true
 	await _guc_kes()
+	YerSor.kur(self, _garaj_zemini)      # yere düşen her parça buradan sorar (garajın zemini ışınla bulunmuyor)
 	_is = ElIsi.kur(garage, player, hud, _is_listesi(), {"kimlik": "machine", "kutu": _makine_kutu, "izin": func() -> bool: return not _busy,
-		"istem_civata": "UI_QTE5_BOLT", "istem_tut": "UI_QTE5_UNSCREW", "cubuk": "UI_QTE5_BAR", "civata": {"zemin": _garaj_zemini}})
+		"istem_civata": "UI_QTE5_BOLT", "istem_tut": "UI_QTE5_UNSCREW", "cubuk": "UI_QTE5_BAR"})
 	_is.adim.connect(_is_sesi)
 	_is.is_bitti.connect(_is_bitti)
 	if GameState.autotest:
@@ -1540,7 +1542,8 @@ func _drop_into_hatch(id: String) -> void:
 
 
 ## Yedek kumanda gerçekten bir yerde: ara sıra bipler, yaklaştıkça sıklaşır. (Eskiden hep üçüncü bakılan yerdeydi: arama sahteydi.)
-const SPOT_YERI := {"spot:tin": Vector3(-3.4, 1.0, 0.5), "spot:calendar": Vector3(-3.85, 1.75, 2.2), "spot:tv": Vector3(3.6, 2.29, -1.0), "spot:slipper": Vector3(-1.75, 0.1, -0.4)}
+const KUTU_YERI := Vector3(-3.38, 0.90, 1.02)      # kese kâğıdının solu: tezgâhın boş yeri (0.5'te devre tahtasının köşesi kutunun içine giriyordu)
+const SPOT_YERI := {"spot:tin": KUTU_YERI + Vector3(0, 0.1, 0), "spot:calendar": Vector3(-3.85, 1.75, 2.2), "spot:tv": Vector3(3.6, 2.29, -1.0), "spot:slipper": Vector3(-1.75, 0.1, -0.4)}
 var _kumanda_yeri := ""
 var _bip_t := 1.5
 var _bip_d: Node3D
@@ -1605,7 +1608,7 @@ func _kutu_kur(p: Vector3) -> void:
 	if GameState.autotest:
 		return
 	var o := preload("res://scripts/level/ofis.gd").new()
-	o.torna(Transform3D(), [[0.1165, 0.0735], [0.1165, 0.008], [0.0, 0.008]], Color("8f9aa8"), 30, "parlak")
+	o.torna(Transform3D(), [[0.119, 0.072], [0.1165, 0.0735], [0.1165, 0.008], [0.0, 0.008]], Color("8f9aa8"), 34, "parlak")
 	for q: Array in [[Vector3(0.04, 0.008, 0.03), "c8323a"], [Vector3(-0.03, 0.008, 0.055), "e8d9a0"], [Vector3(0.055, 0.008, -0.035), "3a6ab0"], [Vector3(-0.06, 0.008, -0.01), "2f7a4a"]]:
 		var t := Transform3D(Basis(), q[0])
 		o.torna(t, [[0.0, 0.0], [0.016, 0.0], [0.016, 0.004], [0.012, 0.006], [0.012, 0.030], [0.016, 0.032], [0.016, 0.036], [0.0, 0.036]], Color(str(q[1])), 14)
@@ -1616,8 +1619,12 @@ func _kutu_kur(p: Vector3) -> void:
 	_kapak_n = Node3D.new()
 	_kapak_n.position = Vector3(-0.122, 0.074, 0)
 	k.add_child(_kapak_n)
+	# Kapağın içi: açılınca arkası çizilmeyen teneke yalnız bir halka gibi duruyordu
+	var ki := preload("res://scripts/level/ofis.gd").new()
+	ki.torna(Transform3D(Basis(), -_kapak_n.position), [[0.0, 0.1005], [0.1165, 0.1005], [0.119, 0.098], [0.119, 0.072]], Color("8f9aa8"), 34, "parlak")
+	ki.kur(_kapak_n)
 	for mi: MeshInstance3D in k.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D):
-		_ag_kes(mi, _kapak_n, func(v: Vector3) -> bool: return v.y > 0.0732)
+		_ag_kes(mi, _kapak_n, func(v: Vector3) -> bool: return v.y > 0.0725)      # kapağın eteği bütün gider (yarısı kutuda kalınca kenar testere dişliydi)
 
 
 ## Takvim duvardaki kâğıtlarla tek ağda: üçgenleri ayrılıp üst kenarından asılı düğüme geçer
@@ -1629,6 +1636,19 @@ func _takvim_ayir() -> void:
 	_takvim_n.position = Vector3(-3.983, 2.065, 2.2)
 	garage.add_child(_takvim_n)
 	_ag_kes(af, _takvim_n, func(v: Vector3) -> bool: return v.x < -3.9 and v.z > 1.95 and v.y < 2.1)
+	# Yaprağın arkası: aralanınca alttan bakılıyor, baskının arkası çizilmediği için kâğıt görünmez oluyordu
+	var ar := MeshInstance3D.new()
+	var aq := QuadMesh.new()
+	aq.size = Vector2(0.46, 0.66)
+	ar.mesh = aq
+	var am := StandardMaterial3D.new()
+	am.albedo_color = Color("b9a985")
+	am.roughness = 0.95
+	ar.material_override = am
+	ar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ar.position = Vector3(0.001, 1.7175 - _takvim_n.position.y, 0.0)
+	ar.rotation_degrees.y = -90.0
+	_takvim_n.add_child(ar)
 	# Altındaki duvar pişmiş gölgede simsiyahtı: yaprak kalkınca yıllardır güneş görmemiş, çevresinden açık boya görünür
 	var q := QuadMesh.new()
 	q.size = Vector2(0.475, 0.675)

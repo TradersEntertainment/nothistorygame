@@ -4,7 +4,7 @@ extends Node3D
 ## Kurulum: var c := Civata.kur(ust, yer, {"tur": 4})   (yer: başın ortası, +z dışarı, y yukarı; ust'ün yerelinde)
 ##   her karede c.adim(delta, tut, yeni); c.gevsek(); c.sap() elin yeri; c.birak() anahtarı kaldırır, cıvata düşer
 ## Ayarlar: tur (kaç turda düşer), ara (anahtarın geri gelişi, sn), ritim (iki tur sayılan en geç an), agir (basılı tutunca), zemin
-##   ((x, z) -> y, dünyada; verilmezse YerSor bulur), olcu (1 = M16), renk, sikma (true: saat yönünde sıkar)
+##   ((x, z) -> y, dünyada; verilmezse bölümün YerSor zemini, o da yoksa ışın, o da yoksa ust'ün tabanı), olcu (1 = M16), renk, sikma (true: saat yönünde sıkar)
 
 const YerSor := preload("res://scripts/level/yer_sor.gd")
 const ILERI := 0.17            # anahtarın çeviriş süresi (sn)
@@ -138,9 +138,14 @@ func birak() -> void:
 	queue_free()
 	var ilk := c.position
 	var son := ilk + Vector3(randf_range(-0.12, 0.12), 0, 0) + (transform.basis.z * Vector3(1, 0, 1)).normalized() * 0.30
-	var g := ust.to_global(son)
-	g.y = YerSor.y(ust, zemin, g - Vector3(0, 1.2, 0), g.y - 1.0) + 0.018 * scale.x      # ışın cıvatanın hizasından iner
-	son = ust.to_local(g)
+	var kalin := 0.018 * scale.x
+	var yere := func(p: Vector3) -> Vector3:
+		var g := ust.to_global(p)
+		# ışın cıvatanın hizasından iner; zemin bulunmazsa kurulduğu düğümün tabanı
+		g.y = YerSor.y(ust, zemin, g - Vector3(0, 1.2, 0), minf(ust.global_position.y, g.y)) + kalin
+		return ust.to_local(g)
+	son = yere.call(son)
+	var dur: Vector3 = yere.call(Vector3(son.x + 0.10, ilk.y, son.z + 0.12))      # sekip durduğu yer: kaidenin kenarında havada kalmasın
 	var tw := c.create_tween()
 	var sure := sqrt(maxf(ilk.y - son.y, 0.1) * 2.0 / 9.8)
 	tw.tween_method(func(k: float) -> void:
@@ -148,6 +153,6 @@ func birak() -> void:
 		c.rotation = Vector3(k * 9.0, 0, k * 4.0), 0.0, 1.0, sure)
 	tw.tween_callback(func() -> void: Audio.sfx("land_pot", -16.0, 2.1))
 	tw.tween_method(func(k: float) -> void:
-		c.position = son + Vector3(0.10 * k, 0.09 * sin(PI * k), 0.12 * k)
+		c.position = son.lerp(dur, k) + Vector3(0, 0.09 * sin(PI * k), 0)
 		c.rotation = Vector3(PI / 2.0, k * 7.0, 0), 0.0, 1.0, 0.24)
 	tw.tween_callback(func() -> void: Audio.sfx("land_pot", -21.0, 2.4))
