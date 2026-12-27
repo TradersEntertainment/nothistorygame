@@ -19,6 +19,8 @@ const Kir := preload("res://scripts/level/kir_esya.gd")
 const Yoldas := preload("res://scripts/npc/yoldas.gd")
 const Aya := preload("res://scripts/level/ayasofya_model.gd")
 const ElKagidi := preload("res://scripts/player/el_kagidi.gd")
+const DayaliMerdiven := preload("res://scripts/level/dayali_merdiven.gd")
+const CokukAgiz := preload("res://scripts/level/cokuk_agiz.gd")
 ## Tayfaların gelip gittiği iki karanlık yer: caddenin ucundaki sıranın gerisi, deniz kapısının dışında sur dibi
 const UZAK_UC := Vector3(2.7, 0.75, -73.4)
 const DENIZ_UC := Vector3(3.2, 0.6, 7.9)
@@ -465,6 +467,9 @@ func _tayfa_dur(k: int) -> void:
 
 ## Kişiyi caddenin engellerinin çevresinden yürütür (ayak hareketi gövdenin yol alışından gelir). Yeni bir yürüyüş
 ## verilince eskisi bırakılır.
+const YUZ_ARASI := 1.5        # konuşanın yüzüyle kamera arası (m)
+const YOL_ARASI := 0.85       # yürüyen, oyuncunun bu kadar yanından dolanır (m)
+
 func _yuru(kim: Node3D, hedef: Vector3, hiz: float, bak := Vector3.INF) -> void:
 	if not is_instance_valid(kim):
 		return
@@ -488,6 +493,12 @@ func _yuru(kim: Node3D, hedef: Vector3, hiz: float, bak := Vector3.INF) -> void:
 				if d.length() < 0.06:
 					break
 				var dt := get_process_delta_time()
+				# Oyuncunun kamerasının içinden geçmez, yanından dolanır (varacağı yer oyuncunun dibiyse dolanmaz)
+				var o := player.global_position - kim.global_position
+				o.y = 0.0
+				if o.length() < YOL_ARASI and o.length() > 0.05 and o.dot(d) > 0.0 and d.length() > YOL_ARASI * 2.0:
+					var yan := Vector3(-o.z, 0.0, o.x).normalized()
+					d = (yan * signf(yan.dot(d) if absf(yan.dot(d)) > 0.01 else 1.0) - o.normalized() * 0.3).normalized() * d.length()
 				kim.global_position += d.normalized() * minf(d.length(), hiz * dt)
 				kim.rotation.y = lerp_angle(kim.rotation.y, atan2(d.x, d.z), minf(1.0, dt * 10.0))
 				_yere_bas(kim)
@@ -1010,6 +1021,17 @@ func _nobetci_dik() -> void:
 
 ## Tayfanın ilk sözü ve 38o'dan hatırladığı
 func _tayfa_sozu() -> void:
+	# Tam kapının önünde duran Tolga bir adım geri çekilir (tayfanın yüzü kameranın içindeydi)
+	var ara := player.global_position - sailors[0].global_position
+	ara.y = 0.0
+	if ara.length() < YUZ_ARASI and not Stage.fast():
+		var geri := sailors[0].global_position + Vector3(YUZ_ARASI + 0.15, 0.0, clampf(ara.z, -0.6, 0.6))
+		var adim := Vector3(geri.x - player.global_position.x, 0.0, geri.z - player.global_position.z)
+		if not player.test_move(player.global_transform.translated(Vector3(0, 0.05, 0)), adim):      # arkası boşsa, yüzü tayfadayken
+			player.face(sailors[0].global_position + Vector3(0, 1.5, 0))
+			var gt := create_tween().set_trans(Tween.TRANS_SINE)
+			gt.tween_property(player, "global_position", player.global_position + adim, 0.55)
+			await gt.finished
 	sailors[0].face_toward(player.global_position)
 	player.face(sailors[0].global_position + Vector3(0, 1.5, 0))
 	await hud.say("SPK_SAILOR", "D39O_SA_01")
@@ -1643,10 +1665,11 @@ func _merdiven_getir(kim: Person) -> void:
 		Ladder.yatik(yuk, d.length(), Color("6a4a2c"))
 		yuk.position = Vector3(0.34, 1.46, 0.0)
 		yuk.rotation.z = deg_to_rad(80.0)
-	await _yuru(kim, dip + Vector3(0.35, 0.0, 0.85), 3.4, dip + Vector3(-1.0, 1.4, 0.0))
+	await _yuru(kim, DayaliMerdiven.yer(m, TUTAN_YAN), 3.4, dip + Vector3(-0.5, 1.4, 0.0))
 	if phase != "fire" or not is_instance_valid(kim):
 		return
 	_merdiven_var = true
+	_merdiven = m
 	add_child(m)
 	# Omuzdan iner, dibi yere basar; sonra kaldırılır, cumbaya yaslanır
 	m.rotation.x = 1.15
@@ -1665,10 +1688,39 @@ func _merdiven_getir(kim: Person) -> void:
 		yuk.queue_free()
 	var tw := m.create_tween()
 	tw.tween_property(m, "rotation:x", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): Audio.sfx_at("merdiven", m, -9.0, 1.04))
+	tw.tween_callback(func() -> void:
+		Audio.sfx_at("merdiven", m, -9.0, 1.04)
+		if phase == "fire":      # dibini iki eliyle tutar (elini kavuşturmuş, yanında dikiliyordu)
+			DayaliMerdiven.tut(kim, m, TUTAN_YAN))
 
 
+const TUTAN_YAN := -1.0               # merdiveni tutan, kiliseden gelenin öte yanında durur: önü boş kalır
+var _merdiven: Ladder
 var _merdiven_var := false            # merdiven evin önüne geldi: çatı süresi işler
+
+
+## Çatı inince merdiven duvar boyunca devrilir, cumba ve pencere yıkıntıyla kapanır (merdiven ayakta, oda sapasağlam kalıyor,
+## oyuncu çöken eve çıkabiliyordu). gorunur: oyuncu sokakta, gözünün önünde olur; değilse karanlıkta yerinde bulunur
+func _merdiven_devrilir(gorunur: bool) -> void:
+	var kim: Person = townsfolk[2]
+	DayaliMerdiven.birak(kim)
+	if is_instance_valid(_merdiven):
+		var p := player.global_position
+		var dip := _merdiven.global_position
+		var yan := TUTAN_YAN      # tutan geri çekilir, merdiven onun yanına kayar; oyuncu o şeritteyse öbür yana
+		if p.x < dip.x + 1.2 and p.z > dip.z and p.z < dip.z + 5.0:
+			yan = -TUTAN_YAN
+		_yuru(kim, Vector3(1.2, 0.0, dip.z + 1.0), 3.8, Vector3(-Petrion.HALF, 2.0, dip.z))
+		if gorunur and not Stage.fast():
+			await get_tree().create_timer(0.3, false).timeout
+		DayaliMerdiven.devir(_merdiven, yan, {"aninda": not gorunur or Stage.fast()})
+
+
+func _ev_kapanir() -> void:
+	var fh := Petrion.FIRE_HOUSE
+	var dis := Basis(Vector3.UP, -signf(fh.x) * PI * 0.5)
+	CokukAgiz.kur(city, Transform3D(dis, Vector3(fh.x, Petrion.ROOM_Y, fh.z + 1.6)), {"en": 2.2, "boy": 2.6, "tohum": 39})
+	CokukAgiz.kur(city, Transform3D(dis, Vector3(fh.x, Petrion.ROOM_Y + 0.5, fh.z - 2.0)), {"en": 1.0, "boy": 1.2, "tas": 30, "kalin": 0.12, "duman": 0.4, "tohum": 40})
 var _icerde := false
 
 
@@ -1722,7 +1774,7 @@ func _nobetci_yangin() -> void:
 
 
 ## Çatı çöker: iki levha ve kiremitleri içeri göçer, kalkan duvarı iner, saçaktan kiremit yağar (yalnız bir gümbürtü vardı)
-func _cati_coker() -> void:
+func _cati_coker(iceride: bool) -> void:
 	var z := Petrion.FIRE_HOUSE.z
 	var lev: Array = []            # [levha, eski dönüşüm, yeni dönüşüm]
 	var kalkan: Array = []
@@ -1773,6 +1825,8 @@ func _cati_coker() -> void:
 				at.tween_property(o, "scale", Vector3(0.8, 0.7, 0.8), 2.5)
 	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
 		Audio.sfx("cave_in", 0.0, 0.8)
+		if not iceride:
+			_ev_kapanir()
 		for k in 3:
 			Vfx.sparks(self, Vector3(-Petrion.HALF - 0.6 - k * 1.1, 6.9, z - 2.4 + k * 2.4), 2.2)
 			Vfx.dust(self, Vector3(-Petrion.HALF + 0.3, 4.4 - k * 1.4, z - 2.0 + k * 2.0), 1.5))
@@ -1890,7 +1944,8 @@ func _fire() -> void:
 		else:
 			player.eye_height = lerpf(player.eye_height, Player.EYE, dt * 8.0)
 		var iceri := inside or _cumbada(p)
-		hud.set_objective((tr("UI_OBJ39O_FIRE") % ceili(roof_left)) if not iceri else (tr("UI_OBJ39O_SMOKE") if not _man_follow else tr("UI_OBJ39O_LOWER")),
+		var tirman := tr("UI_OBJ39O_FIRE") if not _merdiven_var or p.y > 1.0 else GameState.tr_pad("UI_OBJ39O_MERDIVEN")
+		hud.set_objective((tirman % ceili(roof_left)) if not iceri else (tr("UI_OBJ39O_SMOKE") if not _man_follow else tr("UI_OBJ39O_LOWER")),
 			_cumba_isareti(p) if not iceri else (old_man.global_position + Vector3(0, 1.0, 0) if not _man_follow else city.lower_window + Vector3(0, 1.0, 0)))
 		# Düşen kiremitler (evin önündeyken)
 		if player.is_down:
@@ -1993,7 +2048,10 @@ func _fire() -> void:
 		roof_fell = true
 		var icerideydi := smoke_in
 		phase = "talk"      # kovacılar durur
-		_cati_coker()
+		_cati_coker(icerideydi)
+		var tirmanan := player.global_position.y > 0.6 and not icerideydi      # merdivende ya da cumbada: kararmada devrilir
+		if not icerideydi and not tirmanan:
+			_merdiven_devrilir(true)
 		Audio.sfx("cokme", -5.5, 0.82)
 		Fx.trauma(0.8)
 		player.release_both()
@@ -2015,6 +2073,10 @@ func _fire() -> void:
 			await get_tree().create_timer(0.05 if Stage.fast() else 1.2, false).timeout
 		await hud.fade_to(1.0, 0.5)
 		jan_roof.remove_meta("spk")
+		if icerideydi or tirmanan:
+			_merdiven_devrilir(false)
+		if icerideydi or Stage.fast():
+			_ev_kapanir()
 		city.oda_isigi(false)
 		_icerde = false
 		player.eye_height = Player.EYE
@@ -2143,6 +2205,9 @@ func _env() -> Environment:
 var _sat := false
 
 
+const VEDA_BEKLE := 12.0      # oyuncu çavuşa dönmezse söz yine de başlar (sn)
+
+
 func _watch() -> void:
 	# Gece ilerler: yangın söner, ateş yakılır, nöbet kurulur (tek kararma burada; kişiler gözün önünde belirip kayboluyordu)
 	player.frozen = true
@@ -2159,6 +2224,15 @@ func _watch() -> void:
 	if not door_broke:
 		city.church_r.rotation.y = deg_to_rad(28.0)
 	Aya.mumluk(city._ic, Vector3(1.32, 0.04, 1.72), 9, 46)
+	# Merdiveni getiren evinin önüne döner; sağlam merdivenini de götürmüştür (devrilen yerde kalır)
+	var mg: Person = townsfolk[2]
+	if is_instance_valid(mg):
+		DayaliMerdiven.birak(mg)
+		mg.set_meta("yuru_no", int(mg.get_meta("yuru_no", 0)) + 1)
+		mg.global_position = Vector3(3.4, 0.0, -42.0)
+		mg.rotation.y = -PI * 0.5
+	if is_instance_valid(_merdiven) and not roof_fell:
+		_merdiven.queue_free()
 	for p in _esik:      # kadınla çocuk içeri, uykuya çekildi
 		if is_instance_valid(p):
 			p.visible = false
@@ -2245,15 +2319,17 @@ func _watch() -> void:
 	emperor_answer = ["know", "wall", "write"][clampi(pick, 0, 2)]
 	GameState.flags["emperor_answer"] = emperor_answer
 	player.frozen = false
-	await _zincir([["SPK_JANISSARY", {"know": "D39O_J_KNOW", "wall": "D39O_J_WALL", "write": "D39O_J_WRITE"}[emperor_answer]], ["SPK_NIHAT", "D39O_N_EMP"]])
+	await _zincir([["SPK_JANISSARY", {"know": "D39O_J_KNOW", "wall": "D39O_J_WALL", "write": "D39O_J_WRITE"}[emperor_answer]]])
+	# Nihat anlatırken Tolga kalkar, kapıya yürür (on iki saniye oturduğu yerde dinliyordu)
 	player.pinned = false
-	player.eye_height = Player.EYE
+	create_tween().tween_property(player, "eye_height", Player.EYE, 0.05 if Stage.fast() else 0.6).set_trans(Tween.TRANS_SINE)
 	# Tespit: kilisenin kapısında nöbet
 	var target := Node3D.new()
 	add_child(target)
 	target.global_position = Vector3(-Petrion.HALF, 1.8, Petrion.CHURCH_Z)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ39O_PHOTO"), target.global_position + Vector3(0, 1.0, 0))
+	await _zincir([["SPK_NIHAT", "D39O_N_EMP"]])
 	hud.bark("SPK_NIHAT", "D39O_N_PHOTO", 4.0)
 	cam = TespitCam.new(player, hud, target, "siege39o")
 	hud.add_child(cam)
@@ -2271,9 +2347,20 @@ func _watch() -> void:
 			player.face(target.global_position)
 	cam.stop()
 	hud.set_objective("")
-	# Son sözler nöbet ateşinin çevresinde gezerken
-	await _zincir(([["SPK_NIHAT", "D39O_N_PHOTO_OK"]] if not _photo.is_empty() else []) + [["SPK_CAVUS", "D39O_C_END"], ["SPK_TOLGA", "D39O_T_END"],
-		["SPK_NIHAT", "D39O_N_END"]])
+	# Son sözler yürürken: çavuşa dönülür, veda sözü orada başlar; sonra sokaktan deniz kapısına (yirmi yedi saniye hedefsiz duruluyordu)
+	hud.set_objective(tr("UI_OBJ39O_VEDA"), cavus, 2.2)
+	if not _photo.is_empty():
+		await _zincir([["SPK_NIHAT", "D39O_N_PHOTO_OK"]])
+	t = 0.0
+	while t < VEDA_BEKLE and not GameState.autotest and player.global_position.distance_to(cavus.global_position) > 3.2:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+	hud.set_objective("")
+	await _zincir([["SPK_CAVUS", "D39O_C_END"]])
+	hud.set_objective(tr("UI_OBJ39O_SOKAK"), Vector3(1.1, 2.0, Petrion.GATE_Z))
+	await _zincir([["SPK_TOLGA", "D39O_T_END"], ["SPK_NIHAT", "D39O_N_END"]])
+	hud.set_objective("")
 	player.frozen = true
 	var ok := flags_done >= 5 and not door_broke and not roof_fell
 	_outcome = "39O.1" if ok else "39O.2"
