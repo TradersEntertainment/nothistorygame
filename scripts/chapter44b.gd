@@ -1455,6 +1455,7 @@ func _kova_kur(kok: Node3D, p: Vector3) -> Node3D:
 	kok.add_child(n)
 	n.position = p
 	CisternLevel.kova(n, Vector3(0, -0.255, 0))
+	n.set_meta("kavra", "bucket")      # kulpundan sarkar (açık avucun üstünde duruyordu)
 	if _kid_on:
 		var at := _tahta_at(n)
 		at.name = "TahtaAt"

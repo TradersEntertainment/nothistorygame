@@ -102,6 +102,8 @@ const TABLO := {
 	"testi": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.026, "sec": "yakin", "boy": 0.28, "gercek": 0.28},
 	"kalem": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.005, "sec": "yakin", "boy": 0.3, "gercek": 0.3},
 	"rulo": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.041, "sec": "yakin", "boy": 0.45, "gercek": 0.45},
+	# Dürülü büyük kâğıt (yerel X boyunca, kökü ortasında): yumruk ortasından sarar
+	"tomar": {"tur": "guc", "eksen": Vector3.RIGHT, "a": -0.06, "b": 0.06, "r": 0.03, "sec": "yakin", "boy": 0.9, "gercek": 0.9},
 	"sise": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.026, "sec": "yakin", "boy": 0.12, "gercek": 0.12},
 	# Termos (Items.build, eldeki boyu 0,6): kökü dibinde, gövde yerel Y; yumruk gövdenin ortasını yandan sarar
 	"termos": {"tur": "guc", "eksen": Vector3.UP, "a": 0.06, "b": 0.15, "r": 0.046, "sec": "yakin", "boy": 0.29, "gercek": 0.29},

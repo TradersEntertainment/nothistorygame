@@ -1724,9 +1724,9 @@ func _garaj_cekmece() -> void:
 	Audio.sfx("paper_tear", -14.0, 1.4)
 	await ElEsya.al(hikmet, pol, true)      # çekmeceden uzanıp alır (elinde beliriyordu)
 	await _paper(policy_rows(), 5.0, 520.0)
-	hikmet.rig.release_item()
 	hikmet.face_toward(player.global_position)
-	await _say("SPK_HIKMET", "D15_S7_H_2", hikmet)
+	await _say("SPK_HIKMET", "D15_S7_H_2", hikmet)      # imzayı elindeki poliçeden okur (söz başlarken kâğıdı koynuna sokuyordu)
+	hikmet.rig.release_item()
 	hikmet.emote("laugh")
 	Audio.sfx("radio_static", -16.0, 1.2)
 	Audio.music("wedding_1977", 1.0)      # "Radyoyu açar; o şarkı çalar"
