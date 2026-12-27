@@ -219,8 +219,10 @@ func kur(gd) -> bool:
 		return false
 	ipd = float(v.get("ipd", 0.03)) * float(v.get("genlik", 1.0))
 	kapak = v.get("kapak", [0.0, 0.0])
-	# G35: yamalı modelde tam çene açısı yamanınki (yama ağı kurulmasa da: başsız denetim oyundaki açıyı ölçsün)
-	cene = float(Yama.Veri.ACI.get(ad, v.get("cene", 0.30)))
+	# G35: yamalı modelde tam çene açısı yamanınki (modelsiz başsız denetimde de: oyundaki açıyı ölçsün). Model yenilenip yamasız
+	# kaldıysa eski yamanın açısı geçmez: Fatih'in çenesi iki kat düşüyor, ağzın içi gri bir oyuk görünüyordu (28 Aralık)
+	var yamasiz: bool = gd.get("model") is Node and Yama.dugum(gd.get("model")) == null
+	cene = float(v.get("cene", 0.30)) if yamasiz else float(Yama.Veri.ACI.get(ad, v.get("cene", 0.30)))
 	konusma = float(v.get("konusma", 1.0))
 	kose_o = float(v.get("kose_o", 1.0))
 	kose_e = float(v.get("kose_e", 1.0))

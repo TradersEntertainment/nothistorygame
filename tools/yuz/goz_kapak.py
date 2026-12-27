@@ -2,7 +2,7 @@
 """GÖZ KAPAĞI verisi (göz kırpma; oyunda scripts/npc/goz_kirpma.gd). Model değişmez: her göz için önden çizimden göz açıklığının
 biçimi (iki köşe, üst ve alt kavis) ve kapalı kapağın rengi (göz çevresindeki tenden içeri doldurulur) çıkarılır.
   goz_kapak.py bul <çıktı> [ad…]  : göz yerini ve biçimini bulur → goz.json (elle: true olan satıra dokunmaz) + bakma sayfası
-  goz_kapak.py yaz                : goz.json → assets/models/g/goz_kapak.png (kapak renkleri) + scripts/npc/goz_kapak_veri.gd
+  goz_kapak.py yaz <çıktı> [ad…]  : goz.json → scripts/npc/goz_kapak_veri.gd + bakma sayfası. Ad verilirse yalnız o satırlar yenilenir
 Koordinat: göz yereli (u yana, v yukarı; birim ipd = iki göz arası), merkez m3 = goz3 noktası (model uzayı)."""
 import base64, json, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -236,13 +236,16 @@ if __name__ == "__main__":
         for r in R:
             if r[1] is None: print("HATA", r[0], r[3])
         R = [r for r in R if r[1]]; sayfa(sys.argv[2], R)
-        if not ads:
+        if R:      # ad verilirse veri dosyasında yalnız o satırlar yenilenir
             sat = []
             for ad, o, _, _ in R:
                 k = np.concatenate([o[0]["k"], o[1]["k"]], 1).round().astype(np.uint8).tobytes()
                 g = ",".join("[%s,%s,%s]" % tuple(json.dumps(x[q], separators=(",", ":")) for q in ("e", "b", "z")) for x in o)
                 sat.append('\t"%s": [%s,%s,"%s"],' % (ad, D[ad]["ipd"], g, base64.b64encode(k).decode()))
             y = os.path.join(KOK, "scripts/npc/goz_kapak_veri.gd")
+            if ads:
+                ek = {x.split('"')[1]: x for x in sat}; es = open(y, encoding="utf8").read().split("const M := {\n")[1].split("\n}")[0].splitlines()
+                es = {x.split('"')[1]: x for x in es}; es.update(ek); sat = [es[k] for k in sorted(es)]
             open(y, "w", encoding="utf8", newline="\r\n").write("""extends RefCounted
 ## GÖZ KAPAĞI ölçüleri. ELLE DEĞİŞTİRME: tools/yuz/goz_kapak.py yaz (kaynak tools/yuz/goz.json). Kişi: [iki göz arası, sol göz, sağ göz,
 ## kapak renkleri (göz başına %d×%d RGB, yan yana, base64)]; göz: [yeri (Head kemiğine göre, model birimi), biçimi (köşe u0 v0 u1 v1,

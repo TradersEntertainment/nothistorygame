@@ -13,6 +13,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 
 import bpy  # noqa: F401
 import numpy as np
@@ -246,7 +247,7 @@ def ekle_seyrek(j, b, dizi, esik):
 def yukle_temiz(ad, yol):
     j, b, eski = sok(yol)
     if eski:
-        gec = os.path.join("/tmp", "agiz35_%s_%d.glb" % (ad, os.getpid()))
+        gec = os.path.join(tempfile.gettempdir(), "agiz35_%s_%d.glb" % (ad, os.getpid()))
         yaz(gec, j, bytearray(b))
         m = yukle(ad, gec)
         os.remove(gec)
@@ -539,7 +540,7 @@ def kur(ad, m, ay, ornek):
     # --- doku
     tex = doku(m)
     yari = 0.05
-    im, ok, S, T_ = boya.onden(yz, m["UV"], tex, yari)
+    im, ok, S, T_ = boya.onden(yz, m["UV"], tex, yari, int(ay.get("onden_n", 512)))
     mas = maske(ay, S, T_)
     ten = np.median(im[(Kesim2(ay, S, T_)) & ~mas & ok], axis=0) if not ay.get("ten") else boya.lin(ay["ten"])
     bilgi["ten"] = ten
