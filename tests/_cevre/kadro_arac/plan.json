@@ -1,0 +1,72 @@
+{
+ "fatih": {
+  "glb": "C:/oyun/kadro_yeni/yeni27/yuzk/fatih_yeni.glb",
+  "olcu": [
+   "C:/oyun/kadro_yeni/yeni27/olcu_fatih_yeni.json",
+   "fatih_yeni"
+  ],
+  "bas": null,
+  "kumas": null,
+  "ek": {
+   "dogrulandi": true,
+   "boyali": null
+  },
+  "tarif": "Sultan Mehmed II the Conqueror in 1453, about 21 years old, after the Gentile Bellini portrait: lean long face, prominent aquiline nose, thin high eyebrows, pointed dark auburn beard, large white turban wound around a low ribbed dark red cap, wide brown fur collar, burnt orange brocade outer kaftan with gold trim, green silk inner kaftan with gold embroidery, gold belt, dark leather boots"
+ },
+ "tolga2": {
+  "glb": "C:/oyun/kadro_yeni/yeni27/cik/tolga2.glb",
+  "olcu": [
+   "C:/oyun/kadro_yeni/yeni27/olcu_tolga_yeni.json",
+   "tolga_yeni"
+  ],
+  "bas": "C:/oyun/kadro_yeni/yeni27/cik/tolga2_bas.json",
+  "kumas": "C:/oyun/kadro_yeni/yeni27/cik/tolga2_kumas.json",
+  "ek": {
+   "dogrulandi": true,
+   "boyali": null
+  },
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; cheap party costume from the WRONG century: red felt fez with a black tassel, black 19th century buttoned frock coat, blue jeans, white socks and house slippers, TV remote taped to a walkie-talkie on his belt"
+ },
+ "tolga_fessiz": {
+  "glb": "C:/oyun/kadro_yeni/yeni27/cik/tolga_fessiz.glb",
+  "olcu": [
+   "C:/oyun/kadro_yeni/yeni27/olcu_tolga_yeni.json",
+   "tolga_yeni"
+  ],
+  "bas": "C:/oyun/kadro_yeni/yeni27/cik/tolga_fessiz_bas.json",
+  "kumas": "C:/oyun/kadro_yeni/yeni27/cik/tolga_fessiz_kumas.json",
+  "ek": {
+   "dogrulandi": true,
+   "boyali": null
+  },
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; the same black frock coat and blue jeans without the fez"
+ },
+ "tolga_kaftan": {
+  "glb": "C:/oyun/kadro_yeni/yeni27/cik/tolga_kaftan.glb",
+  "olcu": [
+   "C:/oyun/kadro_yeni/yeni27/olcu_tolga_yeni.json",
+   "tolga_yeni"
+  ],
+  "bas": "C:/oyun/kadro_yeni/yeni27/cik/tolga_kaftan_bas.json",
+  "kumas": "C:/oyun/kadro_yeni/yeni27/cik/tolga_kaftan_kumas.json",
+  "ek": {
+   "dogrulandi": true,
+   "boyali": null
+  },
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; red fez, dark red kaftan with gold trim and sash over the black coat, blue jeans"
+ },
+ "tolga_pijama": {
+  "glb": "C:/oyun/kadro_yeni/yeni27/cik/tolga_pijama.glb",
+  "olcu": [
+   "C:/oyun/kadro_yeni/yeni27/olcu_tolga_yeni.json",
+   "tolga_yeni"
+  ],
+  "bas": "C:/oyun/kadro_yeni/yeni27/cik/tolga_pijama_bas.json",
+  "kumas": null,
+  "ek": {
+   "dogrulandi": true,
+   "boyali": null
+  },
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; striped pyjamas with a loose dark tie, house slippers"
+ }
+}

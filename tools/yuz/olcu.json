@@ -5814,89 +5814,76 @@
   "yuz": true
  },
  "fatih": {
-  "acik_cene_yuzde": 1.57,
-  "acik_dudak_yuzde": 1.45,
-  "acik_oran": 0.55,
-  "aciklik_tam": 0.13,
+  "acik_cene_yuzde": 1.117,
+  "acik_dudak_yuzde": 1.242,
+  "acik_oran": 0.6,
   "ad": "fatih",
   "agiz3": [
    [
-    0.08448,
-    0.82937,
-    0.01478
+    0.07325,
+    0.8525,
+    0.01081
    ],
    [
-    0.08608,
-    0.8289,
-    0.00112
+    0.07751,
+    0.85207,
+    0.00067
    ],
    [
-    0.08398,
-    0.82937,
-    -0.01159
+    0.07374,
+    0.8525,
+    -0.00989
    ]
   ],
-  "agiz_yar": 0.01318,
-  "agiz_yontem": "sablon",
-  "burun_agiz": 0.0113,
-  "cene_a": 0.88,
-  "cene_a_g33e": 0.962,
-  "cene_a_g33h2": 0.75,
-  "dar": false,
-  "dar_alt": false,
+  "agiz_yar": 0.01035,
+  "agiz_yontem": "yerel",
+  "boyali": null,
+  "burun_agiz": 0.01478,
+  "dar": true,
   "dis": false,
   "dis_bandi": true,
   "dogrulandi": true,
-  "dort_kayip": 0.04058240427700899,
+  "dort_kayip": 0.01568627543747425,
   "dudak": {
    "guven": 0.0,
    "kirmizi": false,
    "ten": true
   },
-  "dudak_renk": [
-   189.8,
-   110.4,
-   85.1
-  ],
   "dudak_yol": 17,
-  "dudak_yol_ilk": 11,
+  "dudak_yol_ilk": 5,
   "elle": {
    "agiz2": [
     [
-     235,
-     384
+     234,
+     372
     ],
     [
-     264,
-     385
+     258,
+     373
     ],
     [
-     291,
-     384
+     283,
+     372
     ]
-   ],
-   "burun2": [
-    261,
-    361
    ],
    "goz2": [
     [
-     232,
-     320
+     213,
+     279
     ],
     [
-     294,
-     320
+     301,
+     278
     ]
    ],
    "kas2": [
     [
-     232,
-     303
+     206,
+     261
     ],
     [
-     293,
-     303
+     308,
+     261
     ]
    ]
   },
@@ -5904,64 +5891,60 @@
   "g33c": true,
   "goz3": [
    [
-    0.0798,
-    0.85951,
-    0.0162
+    0.06891,
+    0.89178,
+    0.01967
    ],
    [
-    0.07996,
-    0.85951,
-    -0.01301
+    0.06922,
+    0.8922,
+    -0.01749
    ]
   ],
   "ic_yedek": false,
-  "ipd": 0.02921,
-  "jaw_aci": 0.3026,
+  "ipd": 0.03717,
+  "jaw_aci": 0.1607,
   "kapak": [
    null,
    null
   ],
   "kapak_bilgi": [
    {
-    "neden": "soluk kapak: oyun içi ifade_sayfa'da kapalı kapak beyaz göz gibi (Theodoros'ta da; G31c kapak rengi sistemik). Eski Fatih de kırpmasızdı."
+    "neden": "G33c: oyunda kırpma kapalı (KIRPMA=false)"
    },
    {
-    "neden": "soluk kapak: oyun içi ifade_sayfa'da kapalı kapak beyaz göz gibi (Theodoros'ta da; G31c kapak rengi sistemik). Eski Fatih de kırpmasızdı."
+    "neden": "G33c: oyunda kırpma kapalı (KIRPMA=false)"
    }
   ],
-  "kapak_yok_elle": "soluk kapak: oyun içi ifade_sayfa'da kapalı kapak beyaz göz gibi (Theodoros'ta da; G31c kapak rengi sistemik). Eski Fatih de kırpmasızdı.",
   "kas3": [
    [
-    0.0854,
-    0.86752,
-    0.0162
+    0.07353,
+    0.89938,
+    0.02263
    ],
    [
-    0.08531,
-    0.86752,
-    -0.01254
+    0.07421,
+    0.89938,
+    -0.02045
    ]
   ],
-  "kaynak": "yuzsuz",
-  "kose_ek": 177,
-  "kose_ic": -0.18,
-  "kose_o": 0.6,
-  "kose_on": 0.24,
-  "koyu": 57.4,
+  "kaynak": "disk",
+  "kose_ek": 173,
+  "koyu": 58.5,
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   23,
-   198,
+   0,
+   231,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 3,
+   "duzeltme": 1,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
-  "ucgen_ek": 229,
+  "ucgen_ek": 230,
   "yontem": "kemik",
   "yuz": true
  },
@@ -17012,107 +16995,60 @@
   "yuz": true
  },
  "tolga2": {
-  "acik_cene_yuzde": 1.57,
-  "acik_dudak_yuzde": 1.45,
-  "acik_oran": 0.408,
-  "aciklik_tam": 0.1225,
+  "acik_cene_yuzde": 1.45,
+  "acik_dudak_yuzde": 1.609,
+  "acik_oran": 0.335,
   "ad": "tolga2",
   "agiz3": [
    [
-    0.07106,
-    0.82772,
-    0.01874
+    0.07812,
+    0.82712,
+    0.01971
    ],
    [
-    0.08257,
-    0.82681,
-    0.00152
+    0.09158,
+    0.82712,
+    -0.00184
    ],
    [
-    0.07167,
-    0.82772,
-    -0.01661
+    0.07928,
+    0.82712,
+    -0.0234
    ]
   ],
-  "agiz_yar": 0.01767,
-  "agiz_yontem": "sablon",
-  "burun_agiz": 0.01903,
-  "cene_a": 1.0,
+  "agiz_yar": 0.02156,
+  "agiz_yontem": "yerel",
+  "boyali": null,
+  "burun_agiz": 0.02282,
   "dar": false,
-  "dar_alt": false,
   "dis": false,
   "dis_bandi": true,
   "dogrulandi": true,
-  "dort_kayip": 0.04818597113782408,
+  "dort_kayip": 0.0,
   "dudak": {
-   "guven": 0.0,
-   "kirmizi": false,
-   "ten": true
+   "guven": 0.101,
+   "kirmizi": true,
+   "ten": false
   },
-  "dudak_renk": [
-   178.5,
-   105.2,
-   80.2
-  ],
   "dudak_yol": 17,
-  "dudak_yol_ilk": 7,
-  "elle": {
-   "agiz2": [
-    [
-     212,
-     390
-    ],
-    [
-     250,
-     392
-    ],
-    [
-     290,
-     390
-    ]
-   ],
-   "burun2": [
-    252,
-    350
-   ],
-   "goz2": [
-    [
-     211,
-     285
-    ],
-    [
-     301,
-     285
-    ]
-   ],
-   "kas2": [
-    [
-     208,
-     256
-    ],
-    [
-     301,
-     256
-    ]
-   ]
-  },
-  "elle_var": true,
+  "dudak_yol_ilk": 11,
+  "elle_var": false,
   "g33c": true,
   "goz3": [
    [
-    0.06964,
-    0.8753,
-    0.01919
+    0.06954,
+    0.87488,
+    0.02352
    ],
    [
-    0.06907,
-    0.8753,
-    -0.0216
+    0.06917,
+    0.87572,
+    -0.02593
    ]
   ],
   "ic_yedek": false,
-  "ipd": 0.04079,
-  "jaw_aci": 0.3134,
+  "ipd": 0.04945,
+  "jaw_aci": 0.11,
   "kapak": [
    null,
    null
@@ -17127,102 +17063,91 @@
   ],
   "kas3": [
    [
-    0.07845,
-    0.88845,
-    0.02055
+    0.07646,
+    0.88376,
+    0.02352
    ],
    [
-    0.07816,
-    0.88845,
-    -0.0216
+    0.07555,
+    0.88502,
+    -0.02593
    ]
   ],
-  "kaynak": "yuzsuz",
-  "konusma_carpan": 2.35,
-  "kose_ek": 338,
-  "kose_ic": -0.24,
-  "kose_o": 1.0,
-  "kose_on": 0.4,
-  "koyu": 56.8,
+  "kaynak": "disk",
+  "kose_ek": 168,
+  "koyu": 56.6,
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   28,
-   662,
+   0,
+   499,
    0
   ],
   "tasma_ayar": {
    "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 1
+   "perde": 0
   },
   "tavan": false,
-  "ucgen_ek": 504,
+  "ucgen_ek": 224,
   "yontem": "kemik",
   "yuz": true
  },
  "tolga_fessiz": {
-  "acik_cene_yuzde": 1.57,
-  "acik_dudak_yuzde": 1.45,
-  "acik_oran": 0.378,
-  "aciklik_tam": 0.1075,
+  "acik_cene_yuzde": 1.45,
+  "acik_dudak_yuzde": 1.609,
+  "acik_oran": 0.335,
   "ad": "tolga_fessiz",
   "agiz3": [
    [
-    0.05957,
-    0.81801,
-    0.01893
+    0.06665,
+    0.8147,
+    0.02131
    ],
    [
-    0.07117,
-    0.81801,
-    0.00098
+    0.08012,
+    0.8147,
+    -0.00025
    ],
    [
-    0.06135,
-    0.81801,
-    -0.01737
+    0.06781,
+    0.8147,
+    -0.0218
    ]
   ],
-  "agiz_yar": 0.01815,
-  "agiz_yontem": "sablon",
-  "boyali": "gülümseme",
-  "burun_agiz": 0.01756,
-  "cene_a": 1.0,
+  "agiz_yar": 0.02156,
+  "agiz_yontem": "yerel",
+  "boyali": null,
+  "burun_agiz": 0.02282,
   "dar": false,
-  "dar_alt": false,
   "dis": false,
   "dis_bandi": true,
-  "dort_kayip": 0.022896440745905744,
+  "dogrulandi": true,
+  "dort_kayip": 0.0,
   "dudak": {
-   "guven": 0.0,
-   "kirmizi": false,
-   "ten": true
+   "guven": 0.101,
+   "kirmizi": true,
+   "ten": false
   },
-  "dudak_renk": [
-   141.3,
-   89.1,
-   66.0
-  ],
   "dudak_yol": 17,
-  "dudak_yol_ilk": 7,
+  "dudak_yol_ilk": 11,
   "elle_var": false,
   "g33c": true,
   "goz3": [
    [
-    0.05781,
-    0.86249,
-    0.01854
+    0.05807,
+    0.86246,
+    0.02512
    ],
    [
-    0.05797,
-    0.86327,
-    -0.01776
+    0.05771,
+    0.8633,
+    -0.02434
    ]
   ],
   "ic_yedek": false,
-  "ipd": 0.0363,
-  "jaw_aci": 0.276,
+  "ipd": 0.04945,
+  "jaw_aci": 0.11,
   "kapak": [
    null,
    null
@@ -17238,100 +17163,90 @@
   "kas3": [
    [
     0.065,
-    0.87849,
-    0.01854
+    0.87134,
+    0.02512
    ],
    [
-    0.06523,
-    0.87888,
-    -0.01776
+    0.06409,
+    0.8726,
+    -0.02434
    ]
   ],
-  "kaynak": "yuzsuz",
-  "kis": 0.35,
-  "kose_ek": 423,
-  "kose_ic": -0.22,
-  "kose_o": 0.6,
-  "kose_on": 0.4,
-  "koyu": 52.9,
+  "kaynak": "disk",
+  "kose_ek": 168,
+  "koyu": 56.6,
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   11,
-   644,
+   0,
+   499,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 4,
+   "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 2
+   "perde": 0
   },
   "tavan": false,
-  "ucgen_ek": 496,
+  "ucgen_ek": 224,
   "yontem": "kemik",
   "yuz": true
  },
  "tolga_kaftan": {
   "acik_cene_yuzde": 1.45,
-  "acik_dudak_yuzde": 1.6,
-  "acik_oran": 0.517,
-  "aciklik_tam": 0.1125,
+  "acik_dudak_yuzde": 1.609,
+  "acik_oran": 0.335,
   "ad": "tolga_kaftan",
   "agiz3": [
    [
-    0.07238,
-    0.83508,
-    0.01755
+    0.0777,
+    0.83667,
+    0.02022
    ],
    [
-    0.07983,
-    0.83508,
-    0.00282
+    0.09117,
+    0.83667,
+    -0.00133
    ],
    [
-    0.07581,
-    0.83648,
-    -0.01332
+    0.07886,
+    0.83667,
+    -0.02289
    ]
   ],
-  "agiz_yar": 0.01544,
+  "agiz_yar": 0.02156,
   "agiz_yontem": "yerel",
-  "boyali": "gülümseme",
-  "burun_agiz": 0.02419,
-  "cene_a": 0.734,
+  "boyali": null,
+  "burun_agiz": 0.02282,
   "dar": false,
   "dis": false,
   "dis_bandi": true,
-  "dort_kayip": 0.04726387127287949,
+  "dogrulandi": true,
+  "dort_kayip": 0.0,
   "dudak": {
-   "guven": 0.0,
-   "kirmizi": false,
-   "ten": true
+   "guven": 0.101,
+   "kirmizi": true,
+   "ten": false
   },
-  "dudak_renk": [
-   184.4,
-   104.2,
-   81.6
-  ],
   "dudak_yol": 17,
-  "dudak_yol_ilk": 6,
+  "dudak_yol_ilk": 11,
   "elle_var": false,
   "g33c": true,
   "goz3": [
    [
-    0.06864,
-    0.88439,
-    0.01777
+    0.06912,
+    0.88444,
+    0.02403
    ],
    [
-    0.06924,
-    0.88532,
-    -0.01916
+    0.06876,
+    0.88527,
+    -0.02542
    ]
   ],
   "ic_yedek": false,
-  "ipd": 0.03693,
-  "jaw_aci": 0.2178,
+  "ipd": 0.04945,
+  "jaw_aci": 0.11,
   "kapak": [
    null,
    null
@@ -17346,97 +17261,91 @@
   ],
   "kas3": [
    [
-    0.08119,
-    0.89639,
-    0.01777
+    0.07605,
+    0.89331,
+    0.02403
    ],
    [
-    0.08105,
-    0.89593,
-    -0.01916
+    0.07514,
+    0.89458,
+    -0.02542
    ]
   ],
-  "kaynak": "yuzsuz",
-  "kose_ek": 183,
-  "koyu": 57.9,
+  "kaynak": "disk",
+  "kose_ek": 168,
+  "koyu": 56.6,
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   1,
-   187,
+   0,
+   499,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 7,
+   "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 1
+   "perde": 0
   },
   "tavan": false,
-  "ucgen_ek": 246,
+  "ucgen_ek": 224,
   "yontem": "kemik",
   "yuz": true
  },
  "tolga_pijama": {
   "acik_cene_yuzde": 1.45,
-  "acik_dudak_yuzde": 1.578,
-  "acik_oran": 0.413,
-  "aciklik_tam": 0.11,
+  "acik_dudak_yuzde": 1.609,
+  "acik_oran": 0.335,
   "ad": "tolga_pijama",
   "agiz3": [
    [
-    0.07032,
-    0.84843,
-    0.01967
+    0.08005,
+    0.84492,
+    0.02195
    ],
    [
-    0.07949,
-    0.84843,
-    0.00081
+    0.09352,
+    0.84492,
+    0.00039
    ],
    [
-    0.07104,
-    0.84843,
-    -0.0185
+    0.08121,
+    0.84492,
+    -0.02116
    ]
   ],
-  "agiz_yar": 0.01908,
+  "agiz_yar": 0.02156,
   "agiz_yontem": "yerel",
-  "boyali": "sırıtma, kaş",
-  "burun_agiz": 0.01841,
-  "cene_a": 0.773,
+  "boyali": null,
+  "burun_agiz": 0.02282,
   "dar": false,
   "dis": false,
   "dis_bandi": true,
-  "dort_kayip": 0.015432544876014167,
+  "dogrulandi": true,
+  "dort_kayip": 0.0,
   "dudak": {
-   "guven": 0.02,
+   "guven": 0.101,
    "kirmizi": true,
    "ten": false
   },
-  "dudak_renk": [
-   152.6,
-   93.0,
-   73.3
-  ],
-  "dudak_yol": 19,
-  "dudak_yol_ilk": 19,
+  "dudak_yol": 17,
+  "dudak_yol_ilk": 11,
   "elle_var": false,
   "g33c": true,
   "goz3": [
    [
-    0.07129,
-    0.89288,
-    0.02011
+    0.07147,
+    0.89269,
+    0.02576
    ],
    [
-    0.07129,
-    0.89333,
-    -0.01805
+    0.07111,
+    0.89352,
+    -0.0237
    ]
   ],
   "ic_yedek": false,
-  "ipd": 0.03816,
-  "jaw_aci": 0.1942,
+  "ipd": 0.04945,
+  "jaw_aci": 0.11,
   "kapak": [
    null,
    null
@@ -17451,33 +17360,33 @@
   ],
   "kas3": [
    [
-    0.07882,
-    0.90725,
-    0.02011
+    0.0784,
+    0.90156,
+    0.02576
    ],
    [
-    0.08008,
-    0.9077,
-    -0.01805
+    0.07749,
+    0.90283,
+    -0.0237
    ]
   ],
-  "kaynak": "yuzsuz",
-  "kose_ek": 177,
-  "koyu": 51.4,
+  "kaynak": "disk",
+  "kose_ek": 168,
+  "koyu": 56.6,
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   3,
-   493,
+   0,
+   499,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 4,
+   "duzeltme": 3,
    "kapak_kapali": false,
    "perde": 0
   },
   "tavan": false,
-  "ucgen_ek": 216,
+  "ucgen_ek": 224,
   "yontem": "kemik",
   "yuz": true
  },

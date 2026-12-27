@@ -2,8 +2,8 @@
  "fatih": {
   "dosya": "res://assets/models/g/kadro/fatih.glb",
   "rol": "lider",
-  "tarif": "Sultan Mehmed II the Conqueror in 1453, about 21 years old, painterly animated-film style with a realistic likeness: slim dark beard and moustache, large white turban with a gold jewelled aigrette and a white plume, wide dark brown fur collar, a magnificent outer kaftan of gold-and-crimson tulip-pattern silk brocade worn with the arms through its own short wide sleeves ending just below the elbows (nothing hangs under the arms), a green silk inner kaftan with narrow sleeves ending in thin gold cuffs at the wrist, bare wrists and five separate open fingers, gold belt, yellow boots; T-pose with palms facing forward",
-  "ucgen": 14365,
+  "tarif": "Sultan Mehmed II the Conqueror in 1453, about 21 years old, after the Gentile Bellini portrait: lean long face, prominent aquiline nose, thin high eyebrows, pointed dark auburn beard, large white turban wound around a low ribbed dark red cap, wide brown fur collar, burnt orange brocade outer kaftan with gold trim, green silk inner kaftan with gold embroidery, gold belt, dark leather boots",
+  "ucgen": 24230,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -16,7 +16,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 5178276,
+  "bayt": 3239780,
   "parmak": {
    "nakil": true,
    "sag_kose": 1072,
@@ -2368,8 +2368,8 @@
  "tolga_pijama": {
   "dosya": "res://assets/models/g/kadro/tolga_pijama.glb",
   "rol": "sivil",
-  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: light blue and white striped ",
-  "ucgen": 9237,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; striped pyjamas with a loose dark tie, house slippers",
+  "ucgen": 21574,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -2382,7 +2382,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2528276,
+  "bayt": 3673640,
   "parmak": {
    "nakil": true,
    "sag_kose": 584,
@@ -2394,8 +2394,8 @@
  "tolga_fessiz": {
   "dosya": "res://assets/models/g/kadro/tolga_fessiz.glb",
   "rol": "sivil",
-  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: the same black 19th-century b",
-  "ucgen": 9276,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; the same black frock coat and blue jeans without the fez",
+  "ucgen": 22409,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -2408,7 +2408,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2430984,
+  "bayt": 3513168,
   "parmak": {
    "nakil": true,
    "sag_kose": 725,
@@ -2420,8 +2420,8 @@
  "tolga_kaftan": {
   "dosya": "res://assets/models/g/kadro/tolga_kaftan.glb",
   "rol": "sivil",
-  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: a long reddish-brown Ottoman ",
-  "ucgen": 9260,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; red fez, dark red kaftan with gold trim and sash over the black coat, blue jeans",
+  "ucgen": 21128,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -2434,7 +2434,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2287040,
+  "bayt": 3592980,
   "parmak": {
    "nakil": true,
    "sag_kose": 818,
@@ -4006,8 +4006,8 @@
  "tolga2": {
   "dosya": "res://assets/models/g/kadro/tolga2.glb",
   "rol": "sivil",
-  "tarif": "Tolga, a 34-year-old modern Turkish office worker from 2026 who travelled back in time: slightly chubby, short dark hair, stubble, a nervous over-confident grin; he wears a cheap party costume from the WRONG century: a red fez, a black 19th century buttoned frock coat, modern blue jeans underneath, white socks and house slippers, and a TV remote taped to a walkie-talkie hanging on his belt",
-  "ucgen": 9192,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; cheap party costume from the WRONG century: red felt fez with a black tassel, black 19th century buttoned frock coat, blue jeans, white socks and house slippers, TV remote taped to a walkie-talkie on his belt",
+  "ucgen": 21136,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -4020,7 +4020,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2976164,
+  "bayt": 3157228,
   "parmak": {
    "nakil": true,
    "sag_kose": 380,
