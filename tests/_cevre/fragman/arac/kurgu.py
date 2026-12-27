@@ -10,6 +10,10 @@ MUZ = 'C:/oyun/f2r/assets/audio/music/'
 FPS = 30.0
 
 
+def kaynak(ad):
+    return K + ad + ('.avi' if os.path.exists(K + ad + '.avi') else '.mp4')
+
+
 def oku(ad):
     a = b = None; soz = []; cur = None
     for l in open(K + ad + '.log', encoding='utf-8', errors='replace'):
@@ -50,7 +54,7 @@ def main():
             fc += 'anullsrc=r=48000:cl=stereo,atrim=0:%.3f[a%d];' % (sure, i)
             p['_t'] = t; t += sure; continue
         a, b, soz = oku(p['ad']); bas = a + 0.034 + p.get('bas', 0); son = min(a + p['son'], b); sure = son - bas; hiz = p.get('hiz', 1.0)
-        ins += ['-ss', '%.3f' % bas, '-t', '%.3f' % sure, '-i', K + p['ad'] + '.avi']
+        ins += ['-ss', '%.3f' % bas, '-t', '%.3f' % sure, '-i', kaynak(p['ad'])]
         ek = p.get('ek', '')
         fc += '[%d:v]fps=30,setpts=(PTS-STARTPTS)/%.3f,scale=1920:1080:flags=lanczos%s,setsar=1' % (i, hiz, (',' + ek) if ek else '')
         dur = sure / hiz
