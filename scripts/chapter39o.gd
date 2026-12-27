@@ -1488,23 +1488,29 @@ func _kovaci(p: Person, k: int) -> void:
 ## Tolga adamın ardından aynı ipten sokağa iner, yüzü duvara dönük (karartıp sokağa koyuyordu)
 func _ipten_in() -> void:
 	var ic := signf(city.lower_window.x)
-	var dis := Vector3(city.lower_window.x - ic * 0.95, Petrion.ROOM_Y + 0.35, city.lower_window.z)
+	# Göz pencerenin içinden geçer, eller ipin bağlandığı direğin altında kalır (0,35 yukarıdan başlayınca göz üst kirişe giriyor,
+	# ipin bittiği yerin üstünde el havada kalıyordu)
+	var dis := Vector3(city.lower_window.x - ic * 0.95, Petrion.ROOM_Y - 0.45, city.lower_window.z)
 	var ip_x := city.lower_window.x - ic * 0.47
 	player.pinned = true
+	player.release_both()             # adamı indirdiği ip elinden çıktı; dışarı çıkınca bu ipi tutar (dönerken eller boşluğu tutuyordu)
+	var ilk := player.global_position
 	var don := func(_u: float) -> void:
+		if _u < 1.0:                  # ipin yanından dolanır, göz ipin içinden geçmez
+			player.global_position = ilk.lerp(dis, _u) + Vector3(0, 0, sin(_u * PI) * 0.3)
 		var c := player.camera.global_position
 		var bak := -player.camera.global_basis.z
 		player.face(c + bak.slerp(Vector3(ic, -0.12, 0.0).normalized(), 0.12) * 4.0)
 		var y := player.camera.global_position.y
 		var a := Vector3(ip_x, y - 0.1, dis.z)
 		var b := Vector3(ip_x, y + 0.14, dis.z)
-		if _u > 0.35:
+		if _u > 0.8:
 			var ek := player.camera.global_basis.inverse() * Vector3.UP
 			player.iki_tut(player.camera.to_local(a), ek, player.camera.to_local(b), ek, 0.017)
-		Stage.rope_to(_rope_top as MeshInstance3D, [Vector3(ip_x, 0.03, dis.z), Vector3(ip_x, 1.5, dis.z), _ip_direk()])
+		Stage.rope_to(_rope_top as MeshInstance3D, [Vector3(ip_x, 0.03, dis.z), Vector3(ip_x, Petrion.ROOM_Y + 1.42, dis.z), _ip_direk()])
 	var tw := player.create_tween()
-	tw.tween_property(player, "global_position", dis, 0.02 if Stage.fast() else 0.9).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_method(don, 0.0, 1.0, 0.02 if Stage.fast() else 0.9)
+	tw.tween_method(don, 0.0, 1.0, 0.02 if Stage.fast() else 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void: player.global_position = dis)
 	tw.tween_property(player, "global_position", Vector3(dis.x, 0.05, dis.z), 0.02 if Stage.fast() else 1.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_method(don, 1.0, 1.0, 0.02 if Stage.fast() else 1.7)
 	Audio.sfx("ip_sur", 2.0, 0.96)
