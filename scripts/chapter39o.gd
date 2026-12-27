@@ -806,7 +806,10 @@ func _church_door() -> void:
 		add_child(s)
 		_yere_bas(s)
 		s.equip("axe")
-		Props.is_kutusu(s, "sailor", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
+		# Tezkire iki (cepteyse üç) kez gösterilir: tayfanın sözünü E ile geçen oyuncu hakkını yakmasın
+		var hak := Props.sinirli_is(s)
+		Props.is_kutusu(s, "sailor", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0),
+			func() -> bool: return _istem("sailor") != "UI_PROMPT39O_SHOW" or bool(hak.call()))
 		sailors.append(s)
 		_yuru(s, Vector3(-Petrion.HALF + 0.9, 0, Petrion.CHURCH_Z - 0.8 + k * 1.6), 3.6, Vector3(-Petrion.HALF - 2.0, 0, Petrion.CHURCH_Z - 0.8 + k * 1.6))
 	_nobet_kossun(kapi)

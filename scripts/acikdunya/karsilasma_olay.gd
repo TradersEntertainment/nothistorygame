@@ -149,6 +149,8 @@ static func _alan(o: Olay, ust: Node3D, ad: String, boy: Vector3, yer: Vector3) 
 	var b := Props.interactable(ust, m_kimlik(ad), boy, yer)
 	if ad in ["keci", "araba", "topla", "testi"]:      # yardım: söz sürerken de E işin
 		Props.is_yap(b)
+	elif ad in ["cocuk", "dervish"]:      # leblebi vermek iş, konuşmak söz; avuç sınırlı
+		Props.is_yap(b, Props.sinirli_is(_kutudaki(o), func() -> bool: return _verir(o, ad)))
 	o.v["alan_" + ad] = b
 	return b
 
@@ -503,10 +505,15 @@ static func tik(m: Node3D, o: Olay, dt: float) -> void:
 		"satici": _t_satici(m, o, dt)
 		"devriye", "tellal", "ulak": _t_yuruyen(m, o, dt)
 		"top": _t_top(m, o, dt)
-		"cocuk": _t_cocuk(m, o, dt)
+		"cocuk":
+			_t_cocuk(m, o, dt)
+			_soz_istemi(m, o)
 		"kedi": _t_kedi(m, o, dt)
 		"hamal": _t_hamal(m, o, dt)
-		"balikci", "dervis": _t_tek(m, o, dt)
+		"balikci": _t_tek(m, o, dt)
+		"dervis":
+			_t_tek(m, o, dt)
+			_soz_istemi(m, o)
 		"hattat":
 			if not o.bitti and GameState.flags.get("calligraphy", false):
 				m.tamam(o, "yardim")
@@ -886,6 +893,34 @@ static func _leblebi() -> bool:
 	return GameState.has_item("chickpeas")
 
 
+## E şu an leblebi verir mi (çocuğa hemen, dervişe ilk sözden sonra)
+static func _verir(o: Olay, ad: String) -> bool:
+	if not o.c["tolga"] or not _leblebi():
+		return false
+	return ad == "cocuk" or (o.ad == "dervis" and o.v.has("konustu") and not o.v.has("verdi"))
+
+
+static func _kutudaki(o: Olay) -> Node3D:
+	return o.v.get("c", o.v.get("a"))
+
+
+## Avuç sınırlı: kişinin kendi sözü sürerken basılan E leblebiyi vermez, istemi de susunca çıkar
+static func _soyluyor(m: Node3D, o: Olay) -> bool:
+	return m._hud.tus.sozu_suruyor(_kutudaki(o)) or (o.ad == "dervis" and not o.sozler.is_empty())
+
+
+static func _ver_istemi(m: Node3D, o: Olay) -> String:
+	return "" if _soyluyor(m, o) else "E · " + TranslationServer.translate("UI_C21_LEB")
+
+
+## Kişi söze başlayınca ve susunca bakılan şeyin istemi yenilenir
+static func _soz_istemi(m: Node3D, o: Olay) -> void:
+	var s := _soyluyor(m, o)
+	if s != bool(o.v.get("soyluyor", false)):
+		o.v["soyluyor"] = s
+		m._odak(m._pl.focus_id)
+
+
 static func istem(m: Node3D, o: Olay, ad: String) -> String:
 	var yardim := "E · " + TranslationServer.translate("UI_CH11_HELP")
 	match ad:
@@ -896,10 +931,12 @@ static func istem(m: Node3D, o: Olay, ad: String) -> String:
 		"topla", "testi":
 			return m.yazi("UI_KRS_TOPLA", yardim)
 		"cocuk":
-			return ("E · " + TranslationServer.translate("UI_C21_LEB")) if o.c["tolga"] and _leblebi() else m.yazi("UI_KRS_COCUK", _konus("CHILDB"))
+			if _verir(o, ad):
+				return _ver_istemi(m, o)
+			return m.yazi("UI_KRS_COCUK", _konus("CHILDB"))
 		"konus", "dervish", "fishmonger":
-			if o.ad == "dervis" and o.v.has("konustu") and o.c["tolga"] and _leblebi() and not o.v.has("verdi"):
-				return "E · " + TranslationServer.translate("UI_C21_LEB")
+			if _verir(o, ad):
+				return _ver_istemi(m, o)
 			if o.ad == "satici":
 				return m.yazi("UI_KRS_BARISTIR", _konus({"CAMP": "AZAP", "GAL": "GAL"}.get(o.c["yer"], "VENDB")))
 			return _konus("FISHER" if o.ad == "balikci" else "DERV")
@@ -937,12 +974,19 @@ static func etkilesim(m: Node3D, o: Olay, ad: String) -> void:
 			_alan_sil(o, "topla")
 			o.gec("topla")
 		"cocuk":
-			if o.c["tolga"] and _leblebi():
-				GameState.spend("chickpeas", "krs_cocuk")
-				_gorev(m, "kid")
-			_sevin(m, o)
+			if _verir(o, ad):
+				if not _soyluyor(m, o):
+					_cocuk_leblebi(m, o)
+			else:
+				_sevin(m, o)
 		"konus", "dervish", "fishmonger":
 			_konustu(m, o)
+
+
+static func _cocuk_leblebi(m: Node3D, o: Olay) -> void:
+	GameState.spend("chickpeas", "krs_cocuk")
+	_gorev(m, "kid")
+	_sevin(m, o)
 
 
 ## Kişi konuşurken basılan E: susunca, oyuncu hâlâ yanındaysa yerine getirilir
@@ -956,6 +1000,13 @@ static func _istek(m: Node3D, o: Olay) -> void:
 static func _konustu(m: Node3D, o: Olay) -> void:
 	var a: Node3D = o.v["a"]
 	var n := int(o.v.get("konustu", 0))
+	if _verir(o, "dervish"):
+		o.v["istek"] = false
+		if not _soyluyor(m, o):
+			o.v["konustu"] = n + 1
+			_dervis_leblebi(m, o)
+			m._hud.show_reaction("dervish", "chickpeas")
+		return
 	if not o.sozler.is_empty() or m._hud.street_busy():
 		o.v["istek"] = not m._hud.line_open      # kişi hâlâ konuşuyor: basış yutulmaz, susunca işlenir (_istek)
 		return
@@ -981,10 +1032,6 @@ static func _konustu(m: Node3D, o: Olay) -> void:
 			m.soz(o, a, "FISHER", ["DST_FISHER_IDLE_4", "DST_FISHER_IDLE_1", "DST_FISHER_IDLE_5", "DST_FISHER_IDLE_3"][n % 4])
 			m.tamam(o, "konustu")
 		"dervis":
-			if n > 0 and o.c["tolga"] and _leblebi() and not o.v.has("verdi"):
-				_dervis_leblebi(m, o)
-				m._hud.show_reaction("dervish", "chickpeas")
-				return
 			m.soz(o, a, "DERV", "DST_DERV_FEZ_1" if n == 0 and o.c["fes"] else "DST_DERV_IDLE_%d" % (1 + (n + randi() % 2 * 2) % 4))
 			if n > 0:
 				m.tamam(o, "konustu")
@@ -1012,7 +1059,7 @@ static func esya(m: Node3D, o: Olay, ne: String) -> bool:
 	if ne != "chickpeas" or not _leblebi():
 		return false
 	if o.ad == "cocuk" and o.faz == "agla":
-		etkilesim(m, o, "cocuk")
+		_cocuk_leblebi(m, o)
 		return true
 	if o.ad == "dervis" and not o.v.has("verdi"):
 		o.v["konustu"] = maxi(1, int(o.v.get("konustu", 0)))
