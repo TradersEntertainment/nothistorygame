@@ -1803,8 +1803,12 @@ func _auto() -> void:
 		for i in MAX_CATCHES:
 			if _agents.size() > 0:
 				await _caught(_agents[i % _agents.size()])
-			while i == 0 and not _ajan_hazir:      # kesilen giriş sözleri sürer
+			# Kesilen giriş sözleri ve kasadaki "yakalandım" sözü sürer; sonraki yakalanma oyundaki gibi onlardan sonra gelir
+			while i < MAX_CATCHES - 1 and not (_sira.is_empty() and _aldim.is_empty() and _suren.is_empty()):
 				await get_tree().process_frame
+		for n in range(1, MAX_CATCHES):
+			if not "D8_H_CAUGHT_%d" % n in _dendi:
+				_bot_kusur("%d. yakalanmanın kasadaki sözü söylenmedi" % n)
 		_soz_denetle()
 		return
 	if v == "late":
