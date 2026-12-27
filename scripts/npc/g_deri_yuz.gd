@@ -1546,7 +1546,7 @@ void fragment() {
 		vec3 srt_n = normalize((VIEW_MATRIX * vec4(agiz_n, 0.0)).xyz);
 		vec3 srt_y = normalize((VIEW_MATRIX * vec4(agiz_y, 0.0)).xyz);
 		// içeri döndükçe hem kızarır hem koyulaşır (iki rengin düz karışımı gri bir ara ton veriyordu)
-		agiz_srt_al = agiz_dudak_renk * albedo.rgb * mix(vec3(0.60, 0.42, 0.40), vec3(0.96, 0.94, 0.94), smoothstep(0.25, 0.95, srt_alt));   // üst dudağın altı hep gölgede
+		agiz_srt_al = agiz_dudak_renk * albedo.rgb * mix(vec3(0.70, 0.52, 0.50), vec3(0.96, 0.94, 0.94), smoothstep(0.25, 0.95, srt_alt));   // üst dudağın altı hep gölgede
 		agiz_srt_al = mix(vec3(dot(agiz_srt_al, vec3(0.2126, 0.7152, 0.0722))), agiz_srt_al, 0.82);
 		ALBEDO = mix(ALBEDO, agiz_srt_al, agiz_srt);
 		EMISSION *= 1.0 - agiz_srt;

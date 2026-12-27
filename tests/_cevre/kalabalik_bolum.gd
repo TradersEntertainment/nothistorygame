@@ -9,16 +9,26 @@ static func kos(ch, _pl):
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and s.find("=") > 0:
 			a[s.substr(2, s.find("=") - 2)] = s.substr(s.find("=") + 1)
+	var tur := a.has("tur")      # kapak_aday --tur: birden çok bölüm tek açılışta, çıkışı o yapar
+	if tur:
+		a["bolum"] = str(ch.scene_file_path).get_file().get_basename().trim_prefix("chapter")
 	var out := "C:/oyun/kare/hareket/kalabalik/bolum_%s" % a["bolum"]
 	DirAccess.make_dir_recursive_absolute(out)
-	var kok := tree.current_scene
+	var kok: Node = ch
+	var tani := {}
+	for n in ch.find_children("*", "MultiMeshInstance3D", true, false):
+		if n.has_meta("crowd_spec"):
+			var sp: Dictionary = n.get_meta("crowd_spec")
+			var ne := "canli" if n.has_meta("kalabalik_canli") else ("poz" if str(sp.get("pose", "")) != "" else "model_yok" if str(n.multimesh.mesh.get_meta("gderi", "")) == "" else "kol_" + str(sp.get("arm", "")))
+			tani[ne] = int(tani.get(ne, 0)) + n.multimesh.instance_count
+	print("KBOLUM %s dagilim %s" % [a["bolum"], tani])
 	var k: Node = kok.get_meta("kalabalik_canli_dugum") if kok.has_meta("kalabalik_canli_dugum") else null
 	if k == null:
 		for n in tree.root.find_children("KalabalikCanli*", "", true, false):
 			k = n
 	if k == null:
 		print("KBOLUM %s canli katman yok" % a["bolum"])
-		tree.quit()
+		_cik(tree, tur)
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -32,6 +42,8 @@ static func kos(ch, _pl):
 			var g: Transform3D = q["mmi"].global_transform * mm.get_instance_transform(j)
 			if g.basis.x.length() > 0.5:
 				p.append([g.origin, g.basis.z.normalized()])
+	for c in tree.root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false      # kare ve filmde yazı kutusu kalabalığı örtmesin
 	print("KBOLUM %s kume=%d kopya=%d" % [a["bolum"], k.kume.size(), p.size()])
 	var en := -1
 	var iyi: Array = []
@@ -46,7 +58,7 @@ static func kos(ch, _pl):
 			en = n
 			iyi = [p[i][0], yon]
 	if iyi.is_empty():
-		tree.quit()
+		_cik(tree, tur)
 		return
 	var y: Vector3 = iyi[1]
 	y.y = 0.0
@@ -104,4 +116,9 @@ static func kos(ch, _pl):
 		kok.get_viewport().get_texture().get_image().save_jpg("%s/film_%02d.jpg" % [out, i], 0.85)
 		await tree.create_timer(0.22).timeout
 	print("KBOLUM BITTI")
-	tree.quit()
+	_cik(tree, tur)
+
+
+static func _cik(tree: SceneTree, tur: bool) -> void:
+	if not tur:
+		tree.quit()

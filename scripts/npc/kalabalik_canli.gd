@@ -53,9 +53,12 @@ static func ekle(dugumler: Array) -> void:
 
 
 static func _kaydet(mmi: MultiMeshInstance3D, t: Dictionary) -> void:
-	var kok := mmi.get_tree().current_scene
-	if kok == null or not kok.is_ancestor_of(mmi) or mmi.has_meta("kalabalik_canli"):
+	if mmi.has_meta("kalabalik_canli"):
 		return
+	# Katman sahnenin en üst düğümüne asılır (sahne değişince onunla silinir); sahne current_scene olmasa da çalışır
+	var kok: Node = mmi
+	while kok.get_parent() != null and kok.get_parent() != mmi.get_tree().root:
+		kok = kok.get_parent()
 	mmi.set_meta("kalabalik_canli", true)
 	var k: Node = kok.get_meta("kalabalik_canli_dugum") if kok.has_meta("kalabalik_canli_dugum") else null
 	if k == null or not is_instance_valid(k):
