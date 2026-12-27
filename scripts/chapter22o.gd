@@ -3,6 +3,7 @@ extends Node3D
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const TIRMAN := preload("res://scripts/npc/climb_anim.gd")
 ## Bölüm 22 (Osmanlı tarafı) — Kule (Tolga · 17–19 Mayıs 1453, hendeğin önü).
 ##
 ## Barbaro'nun anlattığı "bir gecede kurulan kule"nin öbür yüzü. Tolga yeniçeri Hasan'ın yanında gece çalışır:
@@ -547,8 +548,13 @@ func _build_hide_pile() -> void:
 	_pulley = Node3D.new()
 	tower.add_child(_pulley)
 	Props.cyl(_pulley, 0.15, 0.06, Vector3.ZERO, Color("5a3e26"), Vector3(0, 0, 90), 10)
-	Props.box(_pulley, Vector3(0.08, 0.08, 0.4), Vector3(0, 0, 0.2), Color("4a3220"))
+	Mutfak.direkler(_pulley, [[Vector3(0, 0, -0.12), Vector3(0, 0, 2.7), 0.055]], Color("4a3220"), 22)      # döşemenin üstünde yatan kol (kısa kutu, kenarda boşlukta duruyordu)
 	_pulley.visible = false
+	# Halat elde iken kulenin yüzüne yapışılmaz: eller çapraz kirişin, derinin içine giriyordu (yalnız o iş sürerken katı)
+	_ip_onu = Props.solid(tower, Vector3(5.2, 2.4, 0.5), Vector3(0, 1.2, IP_ONU_Z.x), Color.WHITE)
+	_ip_onu.get_child(0).visible = false
+	_ip_onu.set_meta("no_climb", true)
+	_ip_onu_ac(false)
 
 
 ## i. derinin yeri (kule yerel). Alt kenarı i. katın döşemesinde, üst kenarı bir üst katın altında.
@@ -634,7 +640,8 @@ func _give_hide() -> void:
 		_crew[k].set_activity(acts[k])
 		_crew_hammer(k, false)
 	_pulley.visible = hides > 0
-	_pulley.position = Vector3(0.9, 0.95 + 4.2 * (hides + 1) + 0.3, -2.75)
+	_pulley.position = Vector3(0.9, 0.95 + 4.2 * (hides + 1) + 0.06, MAKARA_Z)      # derinin ve çapraz kirişin önünden iner (halat ikisinin içinden geçiyordu)
+	_ip_onu_ac(hides > 0)
 	for r in _ropes:
 		r.visible = true
 	_ropes[2].visible = false      # halatın oyuncuya inen parçası _rope_far/_rope_near (ince yuvarlak ip)
@@ -657,7 +664,7 @@ func _pose_hide(i: int, p: float) -> void:
 		var u := clampf(p / 0.7, 0.0, 1.0)
 		u = u * u * (3.0 - 2.0 * u)
 		# Başın üstünden başlar (ilk derinin önünde), yerine çıkar; en son kule yüzüne yaslanır
-		h.position = Vector3(0, lerpf(4.4, slot.y, u), lerpf(-2.75, slot.z, clampf((p - 0.6) / 0.1, 0.0, 1.0)))
+		h.position = Vector3(0, lerpf(4.9, slot.y, u), lerpf(-2.62, slot.z, clampf((p - 0.6) / 0.1, 0.0, 1.0)))
 		taut = clampf((p - 0.7) / 0.3, 0.0, 1.0)
 		sway = sin(_t * 5.0) * 0.02 * (1.0 - taut)
 	h.scale = Vector3(lerpf(0.9, 1.0, taut), lerpf(0.93, 1.0, taut), 1.0)
@@ -684,54 +691,94 @@ func _update_ropes() -> void:
 		_rope_hands(pul + pb.y * 0.15)
 
 
-## Üsttekilerde halat oyuncunun iki elinde (yayma P6): makaradan inen halat üstteki yumruğa girer, alttakinden çıkar,
-## ucu ayağının önüne sarkar. Eller halatı tutar (hold_both; eşya cebe). Yakın parça ince yuvarlak ip, uzak parça
-## Stage halatı; eller ekranın sağ yarısında (ip yüzün önünden değil sağdan yükselir), ellerden çıkan parça kameradan
-## en az 45 cm önde ve aşağıda başlar.
+## Halat iki elde (yayma P6): iki yumruk da makaraya giden gergin ipin üstünde, sağ el üstte, sol el altta. Ölçüler metre.
+const IP_R := 0.013                              # görünen ipin yarıçapı
+const IP_TUT := 0.015                            # parmakların sardığı yarıçap
+const IP_YER := Vector3(0.15, 0.0, -0.40)        # üstteki yumruğun en yüksek yeri: gövdeye göre, göz hizasından
+const IP_BAK := Vector2(-0.35, 0.3)              # yukarı ya da aşağı bakınca eller ip boyunca ne kadar iner, çıkar
+const IP_ARA := 0.18                             # iki yumruğun arası
+const IP_CEKIS := 0.07                           # bir elin çekiş boyu (IP_ARA'nın yarısını aşmaz: eller birbirine girmez)
+const MAKARA_Z := -3.6
+const IP_ONU_Z := Vector2(-2.15, -2.51)          # kule önündeki engelin ortası: boşta, halat eldeyken (oyuncu z -3,06'da durur)
+const IP_UZAK := 4.0                             # makaranın dibinden bu kadar uzaklaşan halatı bırakır (m)
+var _ip_onu: StaticBody3D
+var _ip_onu_tw: Tween
+var _cek_faz := 0.0
+
+
+func _ip_onu_ac(on: bool) -> void:
+	for cs in _ip_onu.find_children("*", "CollisionShape3D", true, false):
+		(cs as CollisionShape3D).set_deferred("disabled", not on)
+	if _ip_onu_tw:
+		_ip_onu_tw.kill()
+	_ip_onu.position.z = IP_ONU_Z.x
+	if on:      # oyuncuyu yavaşça yarım adım geri iter
+		_ip_onu_tw = create_tween()
+		_ip_onu_tw.tween_property(_ip_onu, "position:z", IP_ONU_Z.y, 0.35)
+
+
+## Makaradan inen halat üstteki yumruğa girer, alttakinden çıkar, ucu ayağının önüne sarkar. Yakın parça kameranın çerçevesinde,
+## uzak parça dünyada; ikisi de ince yuvarlak ip. Eller sırayla çeker: biri aşağı çekerken öbürü ipin üstünde yukarı kayar.
 func _rope_hands(top: Vector3) -> void:
-	# Çekerken eller ipin üstünde el değiştirir (biri aşağı çekerken öbürü yukarı uzanıp yeniden kavrar)
-	var ph := fmod(_t * 1.6, 1.0) if _pulling else 0.0
-	var k := 0.5 - 0.5 * cos(ph * TAU)
-	var lp := Vector3(0.06, -0.14 - 0.12 * k, -0.56 + 0.04 * k)
-	var rp := Vector3(0.15, -0.31 + 0.1 * k, -0.47 - 0.04 * k)
+	var dip := tower.to_local(player.global_position) - _pulley.position
+	if Vector2(dip.x, dip.z).length() > IP_UZAK:
+		_ip_sarkar(top)
+		return
+	if _pulling:
+		_cek_faz = fmod(_cek_faz + get_process_delta_time() * 1.6, 1.0)
+	var k := 0.5 - 0.5 * cos(_cek_faz * TAU)
 	_rope_held = true
-	var dik := player.camera.global_basis.inverse() * Vector3.UP
-	player.iki_tut(lp, dik, rp, dik, 0.012)
+	var pc := player.camera
+	var ust := pc.global_position + player.global_basis.orthonormalized() * IP_YER
+	var yon := (top - ust).normalized()
+	ust += yon * clampf(-IP_YER.z * tan(pc.rotation.x * 0.7), IP_BAK.x, IP_BAK.y)
+	var ek := pc.global_basis.inverse() * yon
+	player.iki_tut(pc.to_local(ust - yon * (IP_ARA + IP_CEKIS * (1.0 - k))), ek, pc.to_local(ust - yon * IP_CEKIS * k), ek, IP_TUT)
 	var cam := player.camera
 	var cb := cam.global_basis
-	var hi := player.yumruk_yeri(true)
-	var lo := player.yumruk_yeri(false)
-	if hi.y < lo.y:
-		var sw := hi
-		hi = lo
-		lo = sw
+	var hi := player.yumruk_yeri(false)
+	var lo := player.yumruk_yeri(true)
 	# Yakın parça kameranın çerçevesinde (_near_root): üstteki yumruğun 1 m ötesinden yumruklardan geçip ucu aşağı
-	# sarkar; noktalar 1,5 cm'den az oynadıysa ağ yeniden kurulmaz (baş sallanması eşiği aşmaz)
+	# sarkar; noktalar 4 mm'den az oynadıysa ağ yeniden kurulmaz (daha kalın eşikte ip parmakların arasından kayıyordu)
 	_near_root.global_transform = cam.global_transform
 	var hl := cam.to_local(hi)
 	var ll := cam.to_local(lo)
 	var dl := (cb.inverse() * (top - hi)).normalized()
 	var down := cb.inverse() * Vector3.DOWN
-	var pts: Array = [hl + dl * 1.0, hl, ll, ll + down * 0.25 + dl * 0.05, ll + down * 0.6]
+	var ana := (hl - ll).normalized() if hl.distance_to(ll) > 0.02 else dl
+	var pts: Array = [hl + dl * 1.0, hl, ll, ll - ana * 0.07, ll + down * 0.3 - ana * 0.02, ll + down * 1.2]
 	var last: Array = _rope_near.get_meta("pts", [])
 	var moved := last.size() != pts.size()
 	if not moved:
 		for i in pts.size():
-			if (last[i] as Vector3).distance_to(pts[i]) > 0.015:
+			if (last[i] as Vector3).distance_to(pts[i]) > 0.004:
 				moved = true
 				break
 	if moved:
 		_rope_near.set_meta("pts", pts)
-		_rope_near.mesh = ThraceRoad.tube_mesh(pts, 0.009, Color("c8b080"))
+		_rope_near.mesh = ThraceRoad.tube_mesh(pts, IP_R, Color("c8b080"))
 	_rope_near.visible = true
-	# Uzak parça (makaraya giden 6–9 m): aynı ince yuvarlak ip (çap 2,4 cm), hafif sarkık; uçlar 2 cm'den az
-	# oynadıysa yeniden kurulmaz. (Stage halatının dış çizgili borusu kadrajı kesen kalın gri direk gibi duruyordu.)
+	# Uzak parça (makaraya giden 6–9 m): aynı ip, gergin; uçlar 2 cm'den az oynadıysa yeniden kurulmaz. (Stage halatının dış
+	# çizgili borusu kadrajı kesen kalın gri direk gibi duruyordu.)
 	var join := cam.to_global(hl + dl * 0.9)
 	if _far_join.distance_to(join) > 0.02 or _far_top.distance_to(top) > 0.02:
 		_far_join = join
 		_far_top = top
-		_rope_far.mesh = ThraceRoad.tube_mesh(Stage.sag_points(top, join, 0.05, 8), 0.012, Color("c8b080"))
+		_rope_far.mesh = ThraceRoad.tube_mesh([top, join], IP_R, Color("c8b080"))
 	_rope_far.visible = true
+
+
+## Halatı bırakıp uzaklaşan oyuncunun ardında ip makaradan yere sarkar (kule boyunca oyuncunun peşinden uzuyordu)
+func _ip_sarkar(top: Vector3) -> void:
+	if _rope_held:
+		_rope_drop()
+	var yer := tower.to_global(Vector3(_pulley.position.x, 0.03, _pulley.position.z))
+	_far_top = top
+	_rope_far.visible = true
+	if _far_join != yer:
+		_far_join = yer
+		_rope_far.mesh = ThraceRoad.tube_mesh([top, yer + Vector3(0, 0.25, 0), yer + Vector3(0.04, 0.05, 0), yer + Vector3(0.22, 0, 0.05), yer + Vector3(0.42, 0, -0.04),
+			yer + Vector3(0.3, 0, -0.14), yer + Vector3(0.1, 0, -0.06), yer + Vector3(0.24, 0.02, 0.08)], IP_R, Color("c8b080"))
 
 
 func _rope_drop() -> void:
@@ -1064,6 +1111,7 @@ func _hide_done() -> void:
 	_hide_p = 0.0
 	_hammer_show(false)
 	_rope_drop()
+	_ip_onu_ac(false)
 	for r in _ropes:
 		r.visible = false
 	_pulley.visible = false
@@ -1809,33 +1857,43 @@ func _rescue_done() -> void:
 
 var _inen := 0
 
-## Arka yüzdeki merdivenden basamak basamak iner (katların içinden çapraz kayarak değil), sonra kuleden uzaklaşır
+## Arka yüzdeki merdivenden kayarak iner (ortak ClimbAnim: elleri iki dikmede, ayakları dikmelere yaslı; basamaklar karnından geçiyor,
+## elleri havada sallanıyordu), sonra kuleden uzaklaşır
 func _usta_iner(p: Person, k: int) -> void:
 	_inen += 1
 	p.set_activity("")
 	var ust := TOWER + Vector3(0, 9.35, 2.6)
-	var alt := TOWER + Vector3(0, 0, 3.3)
 	Stage.face(p, ust)
 	var tw := create_tween()
 	tw.tween_property(p, "global_position", ust, 0.35)
 	await tw.finished
-	p.rotation.y = PI      # yüzü basamaklara
 	p.set_meta("no_audit", true)
 	p.set_meta("airborne", true)
-	var t2 := create_tween()
-	t2.tween_method(func(u: float) -> void:
-		p.global_position = ust.lerp(alt, u)
-		p.set_activity("climb_a" if fmod(u * 10.0, 1.0) < 0.5 else "climb_b")
-		_adimsiz(p), 0.0, 1.0, 0.1 if Stage.fast() else 2.3)
-	await t2.finished
+	if Stage.fast():
+		p.global_position = TOWER + Vector3(0, 0, 3.8)
+		await get_tree().process_frame
+	else:
+		var ca: Node = TIRMAN.attach(p, _merdiven, _merdiven.height, "22o")
+		ca.sliding = true
+		ca.blend_from(ust, 0.35)
+		var en: float = ca.max_step()
+		var t2 := create_tween()
+		t2.tween_method(func(k: float) -> void:
+			var n := floorf(k * en)      # ClimbAnim basamak basamak yumuşatır; kayarken hız düz kalsın diye tersi verilir
+			ca.follow_frac((n + 0.5 - sin(asin(1.0 - 2.0 * (k * en - n)) / 3.0)) / en, true), 1.0, 0.0, 2.3)
+		await t2.finished
+		ca.release(true, "")
 	p.remove_meta("no_audit")
 	p.remove_meta("airborne")
 	p.set_activity("")
 	_inen -= 1
 	var son := TOWER + Vector3(2.4 + k * 1.1, 0, 6.0 + (k % 2) * 0.9)
-	Stage.face(p, son)
+	var acik := TOWER + Vector3(-0.3 * _tut_yan, 0, 4.7)      # merdiveni tutanın içinden geçmez, öbür yanından açılır
+	Stage.face(p, acik)
 	var t3 := create_tween()
-	t3.tween_property(p, "global_position", son, 0.9)
+	t3.tween_property(p, "global_position", acik, 0.4)
+	t3.tween_callback(Stage.face.bind(p, son))
+	t3.tween_property(p, "global_position", son, 0.8)
 	await t3.finished
 	Stage.face(p, TOWER)      # kurtulan yanan kuleye, arkadaşına bakar
 
@@ -1854,17 +1912,70 @@ func _kurtar_soz(n: int) -> void:
 
 var _tutuyor := false
 
-## E basılıyken Tolga merdiveni iki yan sırığından tutar
-func _merdiven_tut(on: bool) -> void:
-	if on == _tutuyor:
+## Merdiveni tutan Tolga'nın yeri (kule yereli: x yanına göre işaretli, z) ve iki yumruğun dikme boyunca yeri (m: alttaki, üstteki).
+## Dikmenin dışında durur: inen usta önünden geçer. Uzaktan E'ye basınca eller merdivenin yarım metre önünde boşluğu tutuyordu
+const MER_YER := Vector2(0.78, 3.6)
+const MER_EL := Vector2(1.475, 1.635)      # iki basamağın arasında: basamağın taşan ucu yumruğun içinden geçmez
+const MER_BAK := Vector2(-0.25, 3.28)      # tutarken döndüğü yer: dikme ekranın sağında kalır, inen usta solunda görünür
+const MER_EGIM := [-0.22, -0.78]           # başını bu kadar eğince (rad) eller bir basamak aşağıdan tutar
+var _tut_kat := 0
+var _tut_yan := 1.0
+var _tut_t := 0.0
+var _tut_kavradi := false
+
+## E basılıyken Tolga merdivenin yanına sokulur, yakın dikmeyi iki eliyle sarar; bırakınca ya da yürüyüp uzaklaşınca eller iner
+func _merdiven_tut(on: bool, delta := 0.0) -> void:
+	if not on:
+		if _tutuyor:
+			_tutuyor = false
+			player.move_mode = "walk"
+			player.release_both()
 		return
-	_tutuyor = on
-	if on:
-		var yon := Vector3(0, cos(deg_to_rad(_merdiven.tilt)), -sin(deg_to_rad(_merdiven.tilt)))      # dikme boyunca: parmaklar onu sarar, yanında boş durmaz
-		var x := Ladder.WIDTH * 0.5
-		player.hold_both(yon * 1.25 + Vector3(-x, 0, 0), yon * 1.25 + Vector3(x, 0, 0), _merdiven, yon, yon, Ladder.DIKME_R)
-	else:
-		player.release_both()
+	if not _tutuyor:
+		_tutuyor = true
+		_tut_kavradi = false
+		_tut_t = 0.0
+		_tut_kat = 0
+		_tut_yan = 1.0 if tower.to_local(player.global_position).x >= 0.0 else -1.0
+	_tut_t += delta
+	var fark := tower.to_global(Vector3(MER_YER.x * _tut_yan, 0, MER_YER.y)) - player.global_position
+	fark.y = 0.0
+	var kendi := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.2
+	var sokul := fark.length() > 0.06 and _tut_t < 1.3 and not kendi
+	player.move_mode = "script" if sokul else "walk"
+	player.script_velocity = fark.normalized() * minf(Player.WALK, fark.length() * 9.0)
+	if _tut_t < 0.6:      # sokulurken yüzü merdivene döner; sonra başını istediği yana çevirir
+		var m := tower.to_global(Vector3(MER_BAK.x * _tut_yan, 0, MER_BAK.y)) - player.global_position
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(-m.x, -m.z), 1.0 - exp(-7.0 * delta))
+	var c := player.camera
+	var dikme := _merdiven.global_basis.x.normalized() * (Ladder.WIDTH * 0.5 * _tut_yan)
+	if _tut_kat < MER_EGIM.size() and c.rotation.x < float(MER_EGIM[_tut_kat]):
+		_tut_kat += 1
+	elif _tut_kat > 0 and c.rotation.x > float(MER_EGIM[_tut_kat - 1]) + 0.1:
+		_tut_kat -= 1
+	var alt := c.to_local(_merdiven.point_at(MER_EL.x - _tut_kat * _merdiven.aralik) + dikme)
+	var ust := c.to_local(_merdiven.point_at(MER_EL.y - _tut_kat * _merdiven.aralik) + dikme)
+	var yeter := true
+	for q: Vector3 in [alt, ust]:
+		if q.y < -0.47 or q.y > 0.15 or q.z < -0.8 or q.z > -0.28 or absf(q.x) > 0.48:
+			yeter = false
+	if yeter:
+		_tut_kavradi = true
+		var ek := c.global_basis.inverse() * _merdiven.up_dir()
+		if _tut_yan > 0.0:
+			player.iki_tut(alt, ek, ust, ek, Ladder.DIKME_R)
+		else:
+			player.iki_tut(ust, ek, alt, ek, Ladder.DIKME_R)
+	elif _tut_kavradi:      # başını çevirdi ya da uzaklaştı: eller görüşün altında, boşluğu tutmaz
+		player.hold_both(Vector3(-0.2, -0.42, -0.3), Vector3(0.2, -0.42, -0.3))
+
+
+## Merdiveni tutarken başını yukarı ya da yana çeviren oyuncunun işi kesilmez: elleri merdivende
+func _merdivende() -> bool:
+	if player.focus_id == "ladder":
+		return true
+	var l := tower.to_local(player.global_position)
+	return _tutuyor and _tut_kavradi and Vector2(l.x - MER_YER.x * _tut_yan, l.z - MER_YER.y).length() < 0.4
 
 
 func _process(delta: float) -> void:
@@ -1893,8 +2004,9 @@ func _process(delta: float) -> void:
 			if _hide_set:
 				_update_ropes()
 	# E basılı iş (yangın): üst kattaki adamı indirmek
-	_merdiven_tut(_kurtarilir() and player.focus_id == "ladder" and e_down and not GameState.autotest)
-	if _kurtarilir() and player.focus_id == "ladder" and e_down:
+	var tutar := _kurtarilir() and e_down and _merdivende()
+	_merdiven_tut(tutar and not GameState.autotest, delta)
+	if tutar:
 		_hold += delta
 		hud.set_chase(tr("UI_CH22O_HELP"), _hold / RESCUE_TIME, false, false)
 		if _hold >= RESCUE_TIME:      # çubuk kapatılmaz: yangın sayacı aynı kutuda sürer (kapanıp açılınca gerilim müziği baştan başlıyordu)
