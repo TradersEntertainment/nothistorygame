@@ -122,6 +122,7 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int, ilk
 	if bulunan.size() < n * 0.9:
 		push_warning("KUMAS43 %s: model değişmiş (%d/%d köşe tuttu), giysi düzeltmesi uygulanmadı" % [ad, bulunan.size(), n])
 		return false
+	var ozg := _ozgun_yer(v, ilk) if d.has("ge") else PackedInt64Array()      # köşelerin GLB'deki yeri, daha hiçbiri oynamadan
 	# UÇ DÜZELTME ("uc"): modele işlenmiş testere dişi şal ucu ve sivri pelerin köşesi düzgün eğriye çekilir. Kayma konuma bağlıdır,
 	# GLB değişmez (değişse yukarıdaki köşe eşleşmesi kopar). Üreten: arac/kadro/etek_duz.py
 	if d.has("uc"):
@@ -237,7 +238,95 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int, ilk
 	arr[Mesh.ARRAY_BONES] = bo
 	arr[Mesh.ARRAY_WEIGHTS] = we
 	arr[Mesh.ARRAY_INDEX] = ix
+	if d.has("ge"):
+		_geri_al(arr, d["ge"], ozg)
 	return true
+
+
+## ASTARI GERİ AL ("ge"). g_deri'nin etek astarı koyu köşeli üçgeni eteğin baskın renginde DÜZ boyar; koyu yer astar değil de başka bir
+## kumaşsa (Kanuni'nin koyu kırmızı iç entarisi, sarı kaftanla ton farkı eşiğin altında) kumaş sınırı ağın üçgenleri boyunca testere dişi
+## oluyordu. Listedeki üçgen özgün dokusuna döner (köşe başına UV) ya da yanındaki kumaşın düz rengini alır (üç UV aynı). Üçgen GLB'deki
+## köşe yerlerinden tanınır (0,1 mm, yönlü). Kayıt: 9 x s16 yer, 6 x u16 UV (x/65535), u16 ton (0: köşenin kendi rengi, yoksa binde).
+## Üreten: C:/oyun/arac/kadro/astar_sec.py (oyundaki ağ ve duruşlarla ölçer)
+static func _ozgun_yer(v: PackedVector3Array, ilk: PackedVector3Array) -> PackedInt64Array:
+	var r := PackedInt64Array()
+	r.resize(v.size())
+	var yer := {}
+	for k in v.size():
+		if k < ilk.size():
+			r[k] = _anahtar(ilk[k])
+			yer[v[k]] = r[k]
+		else:
+			r[k] = yer.get(v[k], _anahtar(v[k]))      # astar kopyası asıl köşesinin yanında doğar
+	return r
+
+
+static func _geri_al(arr: Array, g: Dictionary, ozg: PackedInt64Array) -> void:
+	var n := int(g["n"])
+	var h := Marshalls.base64_to_raw(str(g["veri"])).decompress(n * 32, FileAccess.COMPRESSION_DEFLATE)
+	if h.size() != n * 32:
+		push_warning("KUMAS43: astar listesi okunamadı")
+		return
+	var sira := {}                    # köşe yeri → küçük kimlik
+	var kay := {}                     # yönlü üçlü → [kayıt, üçlüdeki ilk köşenin kayıttaki sırası]
+	for i in n:
+		var u := PackedInt32Array([0, 0, 0])
+		for j in 3:
+			var q := i * 32 + j * 6
+			var a := ((h.decode_s16(q) + 32768) << 32) | ((h.decode_s16(q + 2) + 32768) << 16) | (h.decode_s16(q + 4) + 32768)
+			if not sira.has(a):
+				sira[a] = sira.size()
+			u[j] = sira[a]
+		kay[_uclu(u[0], u[1], u[2])] = [i, u]
+	var kim := PackedInt32Array()
+	kim.resize(ozg.size())
+	for k in ozg.size():
+		kim[k] = sira.get(ozg[k], -1)
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var vn: int = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var ek := {}                      # köşe + UV → yeni köşe
+	var yeni: Array = []              # [asıl köşe, uv, ton]
+	for t in ix.size() / 3:
+		var a := ix[t * 3]
+		var b := ix[t * 3 + 1]
+		var c := ix[t * 3 + 2]
+		if a >= kim.size() or b >= kim.size() or c >= kim.size() or kim[a] < 0 or kim[b] < 0 or kim[c] < 0:
+			continue
+		var r = kay.get(_uclu(kim[a], kim[b], kim[c]))
+		if r == null:
+			continue
+		for j in 3:
+			var k := ix[t * 3 + j]
+			var q: int = int(r[0]) * 32 + 18 + (r[1] as PackedInt32Array).find(kim[k]) * 4
+			var e := (k << 32) | (h.decode_u16(q) << 16) | h.decode_u16(q + 2)
+			if not ek.has(e):
+				ek[e] = vn + yeni.size()
+				yeni.append([k, Vector2(h.decode_u16(q), h.decode_u16(q + 2)) / 65535.0, h.decode_u16(int(r[0]) * 32 + 30) / 1000.0])
+			ix[t * 3 + j] = ek[e]
+	if yeni.is_empty():
+		return
+	_renkli(arr, vn)
+	for ai in Mesh.ARRAY_MAX:
+		if ai == Mesh.ARRAY_INDEX or arr[ai] == null:
+			continue
+		var dz = arr[ai]
+		if not (dz is PackedVector3Array or dz is PackedVector2Array or dz is PackedColorArray or dz is PackedFloat32Array \
+				or dz is PackedInt32Array or dz is PackedByteArray) or dz.size() % vn != 0:
+			continue
+		var adim: int = dz.size() / vn
+		for e: Array in yeni:
+			for st in adim:
+				dz.append(dz[int(e[0]) * adim + st])
+		arr[ai] = dz
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	for i in yeni.size():
+		uv[vn + i] = yeni[i][1]
+		var ton: float = yeni[i][2] if yeni[i][2] > 0.0 else 1.0
+		cl[vn + i] = Color(ton, ton, ton, cl[vn + i].a)
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = cl
+	arr[Mesh.ARRAY_INDEX] = ix
 
 
 ## ETEK BALDIRI. Dönüşü, uylukla katı gitmek ile gerçek baldır arasında (iki dönüşün arasındaki yayda) düşeye en yakın yerdedir; ucu
