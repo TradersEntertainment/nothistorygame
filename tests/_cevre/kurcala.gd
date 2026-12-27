@@ -133,6 +133,7 @@ func kos() -> void:
 				print("KB eski betik: ", error_string(b.reload()))
 			"--yan": GameState.flags["siege_side"] = v
 	if film_yol != "":
+		DirAccess.make_dir_recursive_absolute(film_yol)      # klasör yoksa kareler sessizce yazılmıyordu
 		film = load("res://tests/_cevre/oyuncu_film.gd").new()
 		film.kl = film_yol
 		film.b = self
