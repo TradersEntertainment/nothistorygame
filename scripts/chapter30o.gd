@@ -1269,6 +1269,7 @@ func _kuleden_in() -> void:
 ## dibinde ayılır (yere serilip kalkıyor, rakipler çekiliyor, sonra kimse dokunmadan uçuyordu)
 func _surdan_at(rakipler: Array) -> void:
 	player.frozen = true
+	player.show_remote(false)      # kılıç elinden gitti: yerine kumanda çıkıyor, onunla düşüp yatıyordu
 	player.velocity = Vector3.ZERO
 	hud.set_objective("")
 	hud.set_qte("")
@@ -2253,6 +2254,7 @@ func _ladder_solid(on: bool) -> void:
 ## Sur yolunda yakalandı: muhafız mızrağının sapıyla omuzlar, oyuncu mazgalın üstünden çalıya uçar (yenilgi sayılmaz)
 func _shoved_off(g: Soldier) -> void:
 	shoved = true
+	player.show_remote(false)
 	hud.set_objective("")
 	if g and is_instance_valid(g):
 		g.face_toward(player.global_position)
