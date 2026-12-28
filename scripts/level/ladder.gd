@@ -92,6 +92,35 @@ func _ready() -> void:
 	# Baştan gizli kurulan merdivene görünürlük bildirimi gelmez: gövdesi görünmez engel olarak açık kalıyordu
 	if not is_visible_in_tree():
 		_notification(NOTIFICATION_VISIBILITY_CHANGED)
+	process_priority = 50      # istem bölümünkinden sonra yazılır
+
+
+## İnilir merdivenin başında duran oyuncuya "E: merdivenden in" yazar (her bölüm kendisi yazıyordu, yazmayanda inildiği anlaşılmıyordu).
+## Bölümün kendi istemi, bakılan eşya ve söz önde gelir. Yer ve koşul Player.merdiven_inis ile aynı
+var _istem := ""
+
+func _process(_delta: float) -> void:
+	if not inilir and _istem == "":
+		return
+	var p := get_tree().get_first_node_in_group("player") as Player
+	var ac := false
+	if inilir and p != null and p.ladder == null and p.focus_id == "" and not p.merdiven_yok and not p.is_down and not p.frozen and not p.pinned and not p.floating \
+			and is_visible_in_tree() and is_in_group("ladder"):
+		var ust := top_exit()
+		var g := p.global_position
+		ac = absf(g.y - ust.y) <= 1.0 and Vector2(g.x - ust.x, g.z - ust.z).length() <= 1.2 and p.is_on_floor()
+	if not ac and _istem == "":
+		return
+	var h := get_tree().get_first_node_in_group("hud") as Hud
+	if h == null:
+		return
+	if ac and h.prompt_text() == "" and not h.line_open and not h.is_faded() and (h.konusurken_is or not h.chain_busy()):
+		h.set_prompt(tr("UI_PROMPT26_DOWN"))
+		_istem = h.prompt_text()
+	elif _istem != "" and (not ac or h.prompt_text() != _istem):
+		if h.prompt_text() == _istem:
+			h.set_prompt("")
+		_istem = ""
 
 
 ## Dünya uzayında: merdivenin yüzeyinde, y yüksekliğindeki nokta (oyuncunun gövdesi bu noktanın önünde durur).

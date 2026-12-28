@@ -2826,7 +2826,9 @@ func _yuz_adim(dt: float, bot := false) -> void:
 			_ogrendi[0] = true
 	else:
 		_breath = minf(1.0, _breath + dt * 0.14)
-	hud.set_chase(tr("UI_SWIM_BREATH"), _breath, false)
+	# Çubuk yalnız baş suyun altındayken: yüzeyde soluk alan adamın üstünde nefes çubuğu duruyordu (Shift'in yorgunluğu eskisi gibi işler)
+	var basi_altta := _dive_t > 0.0 or player.camera.global_position.y < level.water_y - 0.02
+	hud.set_chase(tr("UI_SWIM_BREATH") if basi_altta else "", _breath, false)
 	var dive_now := Input.is_action_just_pressed("dive") or (bot and Input.is_action_pressed("dive"))
 	if bot:
 		Input.action_release("dive")

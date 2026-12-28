@@ -1530,6 +1530,9 @@ func set_stamina(v: float, on: bool, tired: bool) -> void:
 
 func set_underwater(on: bool) -> void:
 	_underwater.visible = on
+	Flame.update_day(get_viewport())
+	var gun := lerpf(0.26, 1.0, Flame._day)      # gece suyun altı karanlıktır (gündüzün camgöbeği kalıyordu)
+	_underwater.color = Color(0.1 * gun, 0.35 * gun, 0.45 * gun, 0.55)
 	Audio.set_underwater(on)
 	(load("res://scripts/player/yuzme.gd") as GDScript).call("sis", self, on)      # suyun altı bulanık
 

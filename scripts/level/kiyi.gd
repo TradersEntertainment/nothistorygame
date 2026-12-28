@@ -13,9 +13,10 @@ const AYAR := {
 	"sev": 9.0,                        # üst zeminden su çizgisine inen yamacın eni (m): sayı ya da (x, z) -> m
 	"egim": 0.34,                      # su altında dibin inişi
 	"dip": -6.5,
-	"adim": 1.5,                       # ızgara (m)
+	"adim": 1.0,                       # ızgara (m)
 	"kivrim": 1.1,                     # su çizgisinin doğal girinti çıkıntısı (m)
 	"puruz": 0.09,                     # yamacın tümseği (m)
+	"esik": 0.17,                      # su çizgisindeki eşiğin yarı boyu (m); 0: düz kumsal
 	"dunya": Callable(),               # (x, z) -> komşu arazinin görünen yüksekliği: sınırda ona kaynaşır
 	"kaynas": Callable(),              # (x, z) -> 0..1 ne kadar komşu (1: tam onun yüksekliği)
 	"kuru": Color("5f5139"), "yamac": Color("57492f"), "islak": Color("4a3d2b"),
@@ -95,6 +96,8 @@ func _ham(x: float, z: float) -> float:
 		var t := (d + sev) / sev      # üstte toprak yar, altta yatık kumluk
 		y = lerpf(kara, sy, t * 0.32 + (1.0 - pow(1.0 - smoothstep(0.0, 1.0, t), 1.5)) * 0.68)
 	y += float(ayar["puruz"]) * _nz.get_noise_2d(x * 5.0 + 40.0, z * 5.0) * 2.0 * smoothstep(-sev, -sev * 0.6, d) * (1.0 - smoothstep(-0.6, 0.0, d) * 0.7)
+	var k0 := y - sy      # suyun yediği alçak eşik: çizgi ince ve belirgin (yatık kumlukta köpük bir iki metrelik beyaz leke oluyordu)
+	y += float(ayar["esik"]) * tanh(k0 / 0.12) * exp(-k0 * k0 / 0.7)
 	y = maxf(y, float(ayar["dip"]))
 	if (ayar["kaynas"] as Callable).is_valid():
 		var k: float = (ayar["kaynas"] as Callable).call(x, z)
@@ -261,9 +264,11 @@ func _ortu(govde: StaticBody3D) -> void:
 			continue
 		var b := rng.randf_range(0.65, 1.35)
 		ts.append([Vector3(q.x, yy, q.y), b, false])
+		if b < 0.95:      # küçüğünün üstünden adım atılır (ayağa takılıp kıyıda durduruyordu)
+			continue
 		var cs := CollisionShape3D.new()
 		var ks := SphereShape3D.new()
-		ks.radius = b * 0.5
+		ks.radius = b * 0.46
 		cs.shape = ks
 		cs.position = Vector3(q.x, yy + b * 0.12, q.y)
 		govde.add_child(cs)
@@ -287,9 +292,9 @@ func _saz(rng: RandomNumberGenerator, sy: float, n: Vector2) -> void:
 					continue
 				var h := rng.randf_range(1.2, 2.3)
 				var u := Vector3(q.x, yy + h, q.y) + Vector3(rng.randf_range(-0.16, 0.2), 0, rng.randf_range(-0.16, 0.16)) * h
-				sl.append([Vector3(q.x, yy - 0.1, q.y), u, rng.randf_range(0.01, 0.017), 0.05, Color("8a8a4c").lerp(Color("a89a5e"), rng.randf())])
+				sl.append([Vector3(q.x, yy - 0.1, q.y), u, rng.randf_range(0.0055, 0.0105), 0.05, Color("8a8a4c").lerp(Color("a89a5e"), rng.randf())])
 				if m % 3 == 0:
-					sl.append([u - Vector3(0, 0.02, 0), u + Vector3(0, 0.2, 0), 0.03, 0.03, Color("6a4a2e")])
+					sl.append([u - Vector3(0, 0.02, 0), u + Vector3(0, 0.17, 0), 0.0145, 0.03, Color("6a4a2e")])
 	if sl.is_empty():
 		return
 	var mi: MeshInstance3D = preload("res://scripts/level/mutfak.gd").direkler(self, sl, Color("9a9458"), 1000 + int(ayar["tohum"]))

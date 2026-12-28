@@ -622,11 +622,13 @@ func _physics_process(delta: float) -> void:
 	# Oynanış alanında: bölümün suyu çarpışmasız (bölümün kendi kuralı yoksa oyuncu batar gider): zeminsiz ve denizin
 	# 4 m altına batmışsa. Dışarıda: dünyanın suyu
 	var deep := p.y < _sea_y - 4.0 and not _player.is_on_floor()
+	# Oynanış alanındaki deniz de denizdir: kıyıdan yürüyen ya da güverteden düşen yüzer (dibinde yürünüyordu)
+	var suda := p.y < _sea_y - 1.1 and yuzulur_mu(p) and not (GameState.autotest and not GameState.pace)
 	if _in_keep(wp):
-		if not deep:
+		if not deep and not suda:
 			_wet_t = 0.0
 			return
-	elif not World1453.is_water(wp.x, wp.z):
+	elif not World1453.is_water(wp.x, wp.z) and not suda:
 		_wet_t = 0.0
 		return
 	# Bölümlerin kendi su kuralları önce gelir (düşeni tayfa çeker, kayık alır, hapse girilir: oyuncuyu dondururlar):
@@ -636,7 +638,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_wet_t = 0.0
 	_splash_t = 1.0
-	if World1453.is_water(wp.x, wp.z) and not (GameState.autotest and not GameState.pace):
+	if (suda or World1453.is_water(wp.x, wp.z)) and not (GameState.autotest and not GameState.pace):
 		if not is_instance_valid(_su):
 			_su = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, _sea_y, {"kendi": false, "menzil": YUZME_MENZIL,
 				"cikis": func() -> Array: return [_kara_yeri()]})
@@ -648,6 +650,25 @@ func _physics_process(delta: float) -> void:
 	_player.velocity = Vector3.ZERO
 	_player.global_position = _kara_yeri()
 	print("WORLDWALK_WATER pos=%s" % p)
+
+
+## p'nin üstü ve çevresi açık deniz mi (gemi ambarı, mahzen, hendek değil). Haliç yanındaki ova suya kıyı çizgisinden önce girer: orası da deniz
+func yuzulur_mu(p: Vector3) -> bool:
+	var wp := world.global_transform.affine_inverse() * p
+	if not World1453.is_water(wp.x, wp.z) and not (wp.z > 4.6 and wp.z < 560.0 and wp.x >= World1453.HORN_S_X and wp.x < World1453.HORN_S_X + 20.0 and not _in_keep(wp)):
+		return false
+	var uz := world.get_world_3d().direct_space_state
+	var o := Vector3(p.x, _sea_y - 0.3, p.z)
+	var haric: Array[RID] = []
+	if is_instance_valid(_player):
+		haric.append(_player.get_rid())
+	if not uz.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3(0, 3.5, 0), 1, haric)).is_empty():
+		return false
+	var acik := 0
+	for i in 8:
+		if uz.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0) * 4.0, 1, haric)).is_empty():
+			acik += 1
+	return acik >= 4      # rıhtımın dibi yarım açıktır, ambarın içi kapalı
 
 
 ## Oyuncunun sudan önce bastığı son yer (gemi güvertesiyse gemiyle birlikte gider)

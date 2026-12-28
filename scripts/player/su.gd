@@ -155,7 +155,8 @@ func basla() -> bool:
 func _basla() -> void:
 	yuzuyor = true
 	_giris = _p.global_position
-	_eski = {"hiz": _p.speed_mult, "bekci": _p.fall_guard, "odak": _p.odak_kapali}
+	_eski = {"hiz": _p.speed_mult, "bekci": _p.fall_guard, "odak": _p.odak_kapali, "yapis": _p.floor_snap_length}
+	_p.floor_snap_length = 0.0      # yamaçtan suya yürüyeni zemin dibe yapıştırıyordu: derine vardıkça başı suyun altında, nefesi bitene dek dipten gidiyordu
 	if not ayar["is"]:
 		_p.odak_kapali = true
 	var carpma := maxf(0.0, -_p.velocity.y)
@@ -422,6 +423,7 @@ func _birak(alindi := false) -> void:
 	_p.gravity_on = true
 	_p.velocity = Vector3.ZERO
 	_p.speed_mult = float(_eski.get("hiz", 1.0))
+	_p.floor_snap_length = float(_eski.get("yapis", 0.1))
 	_p.fall_guard = bool(_eski.get("bekci", true))
 
 
