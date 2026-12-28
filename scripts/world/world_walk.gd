@@ -90,9 +90,17 @@ func _ready() -> void:
 	_build()
 
 
-## Kurulum: [uzaklık, düğüm, arazi mi] listesi yakından uzağa; işi biten düşer
+## Kurulacaklar: [düğüm, arazi mi] (yeri değişmez). Sıraları _yol'da (yakından uzağa), oradaki uzaklıkları _uzk'ta; işi biten geride kalır
 var _is_sira: Array = []
+var _kutu := PackedFloat32Array()        # öğe başına ağın yatay kutusu: x0, z0, x1, z1
+var _arazi := PackedByteArray()
+var _yol := PackedInt32Array()
+var _uzk := PackedFloat32Array()
 var _is_i := 0
+var _diz_is := -1             # iş parçacığındaki sıralama: 12 bin parça tek karede 90 ms sürüyordu
+var _diz := {}
+var _atla := {}               # sıralama sürerken biten öğeler: yeni sırada geçilir
+var _atla_bas := 0
 var _borc := 0.0              # uzaktakilerin bütçe hesabı (ms): eksiye düşünce beklenir
 var _dilim: Array = []        # iş parçacığının dizdiği üçgen parçaları, sırayla şekle çevrilir: [PackedVector3Array, Transform3D]
 var _dilim_i := 0
@@ -113,15 +121,22 @@ func _build() -> void:
 	var topla := Time.get_ticks_msec() - t0
 	_sure["topla"] = topla * 1000
 	for n: Node in list:
-		_is_sira.append([0.0, n, n.has_meta("terrain")])
-	_sirala()
+		var ar := n.has_meta("terrain")
+		var k := _yatay_kutu(n)
+		_yol.append(_is_sira.size())
+		_is_sira.append([n, ar])
+		_arazi.append(int(ar))
+		for x in [k.x, k.y, k.z, k.w]:
+			_kutu.append(x)
+	_sirala(true)
 	if ilk_yer != Vector3.INF:      # örtü bunu bekliyor: süre nereye gidiyor (YOL_YER satırıyla birlikte okunur)
-		var arazi := _is_sira.filter(func(e: Array) -> bool: return e[2])
-		print("WORLDWALK ilk_yer topla_ms=%d parca=%d arazi=%d yakin=%s" % [topla, list.size(), arazi.size(), arazi.slice(0, 4).map(func(e: Array) -> Array:
-			return [String((e[1] as Node).name), snappedf(_yatay_uzak(e[1], ilk_yer), 0.1), (e[1] as MeshInstance3D).mesh.get_faces().size() / 3 if e[1] is MeshInstance3D else 0])])
+		var arazi := Array(_yol).filter(func(i: int) -> bool: return _arazi[i] == 1)
+		print("WORLDWALK ilk_yer topla_ms=%d parca=%d arazi=%d yakin=%s" % [topla, list.size(), arazi.size(), arazi.slice(0, 4).map(func(i: int) -> Array:
+			var n: Node = _is_sira[i][0]
+			return [String(n.name), snappedf(_kutu_uzak(_kutu, i, ilk_yer), 0.1), (n as MeshInstance3D).mesh.get_faces().size() / 3 if n is MeshInstance3D else 0])])
 	list.clear()
 	await get_tree().process_frame
-	while _is_i < _is_sira.size() or _dilim_i < _dilim.size() or not _hat.is_empty():
+	while _is_i < _yol.size() or _dilim_i < _dilim.size() or not _hat.is_empty():
 		if not is_inside_tree() or not is_instance_valid(world):
 			return
 		_kare()
@@ -129,7 +144,10 @@ func _build() -> void:
 	if not is_instance_valid(world):
 		return
 	_cur = null
+	_diz_bekle()
 	_is_sira.clear()
+	_yol.clear()
+	_kutu.clear()
 	# Kurulum sürerken gizlenen kaynaklar (kurulum karelere yayılır)
 	var anahtar := _src.keys()
 	for i in anahtar.size():
@@ -155,15 +173,18 @@ func _kare() -> void:
 	if now - _bak_t > int(SIRA_SN * 1000.0):
 		var y := _odak()
 		if not y.is_empty() and (_bak_yer == Vector3.INF or _bak_yer.distance_to(y[0]) > YER_DEGIS):
-			_acele = _acele or (_bak_yer != Vector3.INF and _bak_yer.distance_to(y[0]) > ISINLANMA)
-			_sirala()
+			var isin := _bak_yer != Vector3.INF and _bak_yer.distance_to(y[0]) > ISINLANMA
+			_acele = _acele or isin
+			_sirala(isin or GameState.autotest)
 		_bak_t = now
+	if _diz_is >= 0 and WorkerThreadPool.is_task_completed(_diz_is):
+		_diz_bekle()
 	var tam := butce > BUDGET_MS or GameState.autotest
 	var en := float(maxi(butce, 40) if _acele else butce)
 	var t0 := Time.get_ticks_usec()
 	_borc = minf(_borc + UZAK_MS, UZAK_MS)
-	while _is_i < _is_sira.size() or _dilim_i < _dilim.size() or not _hat.is_empty():
-		var yakin: bool = tam or (_is_i < _is_sira.size() and float(_is_sira[_is_i][0]) < YAKIN) or _dilim_yakin or (not _hat.is_empty() and _hat[0][3])
+	while _is_i < _yol.size() or _dilim_i < _dilim.size() or not _hat.is_empty():
+		var yakin: bool = tam or (_is_i < _yol.size() and _uzk[_is_i] < YAKIN) or _dilim_yakin or (not _hat.is_empty() and _hat[0][3])
 		var gecen := (Time.get_ticks_usec() - t0) / 1000.0
 		if gecen >= en:
 			return
@@ -202,26 +223,26 @@ func _adim(yakin: bool) -> bool:
 		_dilim = h[2]
 		_dilim_yakin = h[3] and not _dilim.is_empty()
 		return true
-	if _is_i >= _is_sira.size() or _hat.size() >= ONDE:
+	if _is_i >= _yol.size() or _hat.size() >= ONDE:
 		return false
-	var e: Array = _is_sira[_is_i]
-	if not is_instance_valid(e[1]):
+	var e: Array = _is_sira[_yol[_is_i]]
+	if not is_instance_valid(e[0]) or (_is_i >= _atla_bas and _atla.has(_yol[_is_i])):
 		_is_i += 1
 		return true
-	_cur = e[1]
-	if e[1] is MultiMeshInstance3D:
+	_cur = e[0]
+	if e[0] is MultiMeshInstance3D:
 		var u := Time.get_ticks_usec()
-		_multi_i = _multi(e[1], world.global_transform.affine_inverse(), maxi(_multi_i, 0))
+		_multi_i = _multi(e[0], world.global_transform.affine_inverse(), maxi(_multi_i, 0))
 		_sure["coklu"] += Time.get_ticks_usec() - u
 		if _multi_i < 0:
 			_is_i += 1
 		return true
 	_is_i += 1
 	_yakin_is = yakin
-	if e[2]:
-		_terrain(e[1], world.global_transform.affine_inverse())
+	if e[1]:
+		_terrain(e[0], world.global_transform.affine_inverse())
 	else:
-		_mesh(e[1], world.global_transform.affine_inverse())
+		_mesh(e[0], world.global_transform.affine_inverse())
 	return true
 
 
@@ -242,33 +263,82 @@ func _odak() -> Array:
 
 ## Bekleyenler: yakın arazi, yakın ağlar, uzak arazi, uzak ağlar; her küme yakından uzağa. Yer, üstündeki evlerden ve surlardan önce
 ## katılaşır (18'in kıyısında uyanan oyuncu boşluğa düşüyordu). Yarım kalan çoklu ağ yerinde sürer
-func _sirala() -> void:
+## simdi: ışınlanınca ve kurulumun başında hemen; yürürken iş parçacığında (bitene dek eski sırayla sürer)
+func _sirala(simdi: bool) -> void:
+	_diz_bekle()
 	var l := _odak()
 	_bak_yer = l[0] if not l.is_empty() else Vector3.INF
 	var bas := _is_i + (1 if _multi_i > 0 else 0)
-	var kalan := _is_sira.slice(bas)
-	_is_sira.resize(bas)
-	var g: Array = []
-	for e: Array in kalan:
-		if not is_instance_valid(e[1]):
-			continue
+	_diz = {"bas": bas, "l": PackedVector3Array(l), "kalan": _yol.slice(bas), "kutu": _kutu, "arazi": _arazi}
+	if simdi:
+		_dizer(_diz)
+		_diz_koy()
+	else:
+		_diz_is = WorkerThreadPool.add_task(_dizer.bind(_diz), false, "yuru_sira")
+
+
+static func _dizer(v: Dictionary) -> void:
+	var l: PackedVector3Array = v["l"]
+	var kalan: PackedInt32Array = v["kalan"]
+	var kutu: PackedFloat32Array = v["kutu"]
+	var arazi: PackedByteArray = v["arazi"]
+	var g := PackedInt64Array()
+	var u := PackedFloat32Array()
+	g.resize(kalan.size())
+	u.resize(kalan.size())
+	for j in kalan.size():
+		var i := kalan[j]
 		var d := 0.0 if l.is_empty() else INF
-		for p: Vector3 in l:
-			d = minf(d, _yatay_uzak(e[1], p))
-		e[0] = d
-		g.append([d + (0.0 if d < YAKIN else 2e6) + (0.0 if e[2] else 1e6), e])
-	g.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for x: Array in g:
-		_is_sira.append(x[1])
+		for p in l:
+			d = minf(d, _kutu_uzak(kutu, i, p))
+		u[j] = d
+		g[j] = (roundi((minf(d, 9e5) + (0.0 if d < YAKIN else 2e6) + (0.0 if arazi[i] == 1 else 1e6)) * 1000.0) << 24) | j
+	g.sort()
+	var yol := PackedInt32Array()
+	var uzk := PackedFloat32Array()
+	yol.resize(g.size())
+	uzk.resize(g.size())
+	for j in g.size():
+		var i: int = g[j] & 0xFFFFFF
+		yol[j] = kalan[i]
+		uzk[j] = u[i]
+	v["yol"] = yol
+	v["uzk"] = uzk
 
 
-## Ağın kutusunun p'ye yatay uzaklığı (içindeyse 0)
-static func _yatay_uzak(n: Node, p: Vector3) -> float:
+## Süren sıralama varsa bitmesini bekler ve yerine koyar
+func _diz_bekle() -> void:
+	if _diz_is < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_diz_is)
+	_diz_is = -1
+	_diz_koy()
+
+
+func _diz_koy() -> void:
+	var bas := _is_i + (1 if _multi_i > 0 else 0)
+	for j in range(int(_diz["bas"]), bas):      # sıralama sürerken alınanlar
+		_atla[_yol[j]] = true
+	_atla_bas = bas
+	_yol.resize(bas)
+	_yol.append_array(_diz["yol"])
+	_uzk.resize(bas)
+	_uzk.append_array(_diz["uzk"])
+	_diz = {}
+
+
+## Ağın yatay kutusu (x0, z0, x1, z1); ağı olmayanda sınırsız: uzaklığı 0
+static func _yatay_kutu(n: Node) -> Vector4:
 	var mi := n as GeometryInstance3D
 	if mi == null or (mi is MeshInstance3D and (mi as MeshInstance3D).mesh == null) or (mi is MultiMeshInstance3D and (mi as MultiMeshInstance3D).multimesh == null):
-		return 0.0
+		return Vector4(-INF, -INF, INF, INF)
 	var k := mi.global_transform * mi.get_aabb()
-	return Vector2(p.x - clampf(p.x, k.position.x, k.end.x), p.z - clampf(p.z, k.position.z, k.end.z)).length()
+	return Vector4(k.position.x, k.position.z, k.end.x, k.end.z)
+
+
+## i numaralı kutunun p'ye yatay uzaklığı (içindeyse 0)
+static func _kutu_uzak(kutu: PackedFloat32Array, i: int, p: Vector3) -> float:
+	return Vector2(p.x - clampf(p.x, kutu[i * 4], kutu[i * 4 + 2]), p.z - clampf(p.z, kutu[i * 4 + 1], kutu[i * 4 + 3])).length()
 
 
 ## Çoklu ağ örneğinin dönüşümü: kurulumda yazılan "xforms" (başsız sunucu MultiMesh dönüşümünü saklamaz) ya da MultiMesh
@@ -662,6 +732,9 @@ func _floor_body() -> Node3D:
 
 
 func _exit_tree() -> void:
+	if _diz_is >= 0:
+		WorkerThreadPool.wait_for_task_completion(_diz_is)
+		_diz_is = -1
 	for h: Array in _hat:
 		WorkerThreadPool.wait_for_task_completion(h[1])
 	_hat.clear()

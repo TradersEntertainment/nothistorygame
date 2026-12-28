@@ -43,7 +43,12 @@ func _ready() -> void:
 			top += u
 			en = maxi(en, u)
 			asan += int(u > 20000)
-			if k == 1 and yk < 0 and float((ww.get("_is_sira") as Array)[mini(ww.get("_is_i"), (ww.get("_is_sira") as Array).size() - 1)][0] if not (ww.get("_is_sira") as Array).is_empty() else 0.0) > 140.0:
+			# WWES_YURU=1: oyuncu kurulum sürerken yürür (saniyede 25 m, geniş çember): bekleyenler yol boyunca yeniden sıralanır
+			if OS.has_environment("WWES_YURU"):
+				var ac := kare * 0.004
+				o.global_position = Vector3(sin(ac) * 180.0, 2, 40.0 - (1.0 - cos(ac)) * 180.0)
+			var uz: PackedFloat32Array = ww.get("_uzk") if k == 1 else PackedFloat32Array()
+			if k == 1 and yk < 0 and int(ww.get("_is_i")) < uz.size() and uz[int(ww.get("_is_i"))] > 140.0:
 				yk = kare
 			if kare % 40 == 1:
 				print("WWES k=%d kare=%d is=%s dilim=%s sekil=%d cur=%s" % [k, kare, ww.get("_is_i"), ww.get("_dilim_i"), ww.get("shapes"), str(ww.get("_cur"))])
