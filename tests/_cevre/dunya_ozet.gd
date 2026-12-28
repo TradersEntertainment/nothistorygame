@@ -117,6 +117,11 @@ func _agoz(m: Mesh) -> String:
 		s = "%s:%d" % [m.get_class(), hash(p)]
 	elif m.resource_path != "" and not m.resource_path.begins_with("local"):
 		s = m.resource_path
+	elif DisplayServer.get_name() == "headless":      # görüntüsüz motorun yüzey kaydı boş: açılmış diziler
+		for i in m.get_surface_count():
+			var a := m.surface_get_arrays(i)
+			var kose: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if a[Mesh.ARRAY_VERTEX] is PackedVector3Array else 0
+			s += "%d:%x " % [kose, hash(var_to_bytes(a))]
 	else:
 		var r := m.get_rid()
 		for i in m.get_surface_count():
@@ -124,8 +129,8 @@ func _agoz(m: Mesh) -> String:
 			var h: Array = [d.get("format"), d.get("primitive"), d.get("vertex_count"), d.get("index_count", 0)]
 			for a: String in ["vertex_data", "attribute_data", "index_data", "skin_data"]:
 				h.append(hash(d.get(a)))
-			for l: Dictionary in d.get("lods", []):
-				h.append(hash(l.get("index_data")))
+			for l: Variant in d.get("lods", []):
+				h.append(hash(l.get("index_data")) if l is Dictionary else hash(l))      # görüntüsüz motorda düz dizi
 			s += "%d.%d:%x " % [h[2], h[3], hash(h)]
 	_ag[k] = s
 	return s
