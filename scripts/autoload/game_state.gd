@@ -1470,12 +1470,17 @@ func kurulum_perdesi_kapat() -> void:
 const YERLESME_KARE := 8
 var _yerlesme := 0
 var _yerlesen: LoadingScreen
+var _yer_isit := false      # bölüm ortası kurulumda 3B çizim perde kalkana dek kapalı
 
 func _yerlesme_bekle(perde: LoadingScreen) -> void:
 	_yerlesme += 1
 	var ben := _yerlesme
 	_yerlesen = perde
 	LoadingScreen.yerlesiyor = true
+	# Yeni yerin ilk çizimi de perdenin arkasında parça parça (açılıştaki gibi): tek karede 1-3 sn donuyordu
+	if perde != null and Isitma.acik() and not get_tree().root.disable_3d:
+		get_tree().root.disable_3d = true
+		_yer_isit = true
 	for k in YERLESME_KARE:
 		await get_tree().process_frame
 		if ben != _yerlesme:
@@ -1507,6 +1512,11 @@ func _yerlesmedi() -> bool:
 func _yerlesme_bitir() -> void:
 	_yerlesme += 1
 	LoadingScreen.yerlesiyor = false
+	if _yer_isit:
+		_yer_isit = false
+		if not changing:
+			Isitma.kos(_loader)
+		get_tree().root.disable_3d = false
 	if _yerlesen != null and _yerlesen == _loader:
 		_show_loader(false)
 	_yerlesen = null

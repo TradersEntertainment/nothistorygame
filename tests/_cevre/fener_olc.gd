@@ -85,6 +85,11 @@ func _kos() -> void:
 	print("FENER bolum acildi %d ms" % (Time.get_ticks_msec() - t0))
 	_gs()
 	_ac = Time.get_ticks_msec()
+	if OS.has_environment("FENER_DOK"):
+		await get_tree().create_timer(float(OS.get_environment("FENER_DOK")), true, false, true).timeout
+		_dok()
+		get_tree().quit()
+		return
 	var sn := 6.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sirasn="):
@@ -112,3 +117,61 @@ func _kos() -> void:
 			await _olc("eldeki telefonla", p._use_held)
 	print("FENER bitti")
 	get_tree().quit()
+
+
+## FENER_DOK=<sn>: o anda sahnedeki her görünen parça TEK TEK, dört ışık hâlinde çizilir; 8 ms'yi aşan ilk çizimler yazılır (ısıtmanın kaçırdığı türler)
+func _dok() -> void:
+	var kok := get_tree().root
+	var kam := kok.get_camera_3d()
+	var isit: GDScript = load("res://scripts/level/isitma.gd")
+	var l: Array = []
+	for g: GeometryInstance3D in kok.find_children("*", "GeometryInstance3D", true, false):
+		if g.is_visible_in_tree() and g.layers != 0 and g.get_viewport() == kok:
+			l.append(g)
+	var isiklar: Array = kok.find_children("*", "Light3D", true, false).filter(func(x: Light3D) -> bool: return x.is_visible_in_tree())
+	for x: Light3D in isiklar:
+		print("DOK isik %s golge=%s menzil=%.1f yer=%s" % [x.get_class(), x.shadow_enabled, x.get("omni_range") if x is OmniLight3D else (x.get("spot_range") if x is SpotLight3D else 0.0), x.global_position])
+	for g: GeometryInstance3D in l:
+		RenderingServer.instance_set_layer_mask(g.get_instance(), 0)
+	var o := kam.global_position
+	var c := RenderingServer.camera_create()
+	var kx := Transform3D(Basis.from_euler(Vector3(-PI / 2.0, 0, 0)), o + Vector3.UP * 20000.0)
+	RenderingServer.camera_set_orthogonal(c, 30000.0, 1.0, 40000.0)
+	RenderingServer.camera_set_transform(c, kx)
+	RenderingServer.camera_set_cull_mask(c, kam.cull_mask)
+	RenderingServer.camera_set_environment(c, (kam.environment if kam.environment != null else kok.world_3d.environment).get_rid())
+	if OS.get_environment("DOK_GERCEK") != "1":
+		RenderingServer.viewport_attach_camera(kok.get_viewport_rid(), c)
+	var gov: Array[RID] = []
+	for r: RID in [RenderingServer.spot_light_create(), RenderingServer.omni_light_create()]:
+		RenderingServer.light_set_param(r, RenderingServer.LIGHT_PARAM_ENERGY, 0.0001)
+		RenderingServer.light_set_param(r, RenderingServer.LIGHT_PARAM_RANGE, 60000.0)
+		RenderingServer.light_set_param(r, RenderingServer.LIGHT_PARAM_SPOT_ANGLE, 60.0)
+		var n := RenderingServer.instance_create2(r, kok.world_3d.scenario)
+		RenderingServer.instance_set_transform(n, kx)
+		gov.append(n)
+	for k in 5:
+		RenderingServer.force_draw(true, 0.0)
+	var turu := {}
+	var top := 0.0
+	for hal: Array in [[false, false], [false, true], [true, true], [true, false]]:
+		RenderingServer.instance_set_visible(gov[0], hal[0])
+		RenderingServer.instance_set_visible(gov[1], hal[1])
+		RenderingServer.force_draw(true, 0.0)
+		var ht := 0.0
+		for g: GeometryInstance3D in l:
+			isit._goster(g, true)
+			var t := Time.get_ticks_usec()
+			RenderingServer.force_draw(true, 0.0)
+			var ms := (Time.get_ticks_usec() - t) / 1000.0
+			isit._goster(g, false)
+			ht += ms
+			if ms > 9.0:
+				top += ms
+				var yakin := PackedStringArray()
+				for x: Light3D in isiklar:
+					if x.shadow_enabled and not (x is DirectionalLight3D):
+						yakin.append("%.0fm" % x.global_position.distance_to(g.global_position))
+				print("DOK %6.1f ms hal=%s %s golge=%d %s golgeli_isik=%s tur=%s" % [ms, hal, g.get_class(), g.cast_shadow, String(kok.get_path_to(g)).right(80), ",".join(yakin), isit._turleri(g, turu)])
+		print("DOK hal=%s parca=%d toplam=%.0f ms" % [hal, l.size(), ht])
+	print("DOK bitti pahali_toplam=%.0f ms" % top)

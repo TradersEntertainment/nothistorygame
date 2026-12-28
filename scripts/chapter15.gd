@@ -311,8 +311,7 @@ static func water_bearer(o: Dictionary) -> bool:
 
 func _run() -> void:
 	hud.set_fade(1.0)
-	await hud.card([[tr("UI_CH15_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH15_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
-	hud.clear_card()
+	_bolum_karti = true
 	# "Evlât servise yetişti" ancak oyuncu servise bindikten sonra söylenir (daha cadde oynanmadan bitmiş duyuruluyordu)
 	_garaj_sonra = T != "T3" and _garaj_sozu() in ["D15_G_H1", "D15_G_T4_ARREST"]
 	if not _garaj_sonra:
@@ -359,7 +358,7 @@ func _garaj_sozu() -> String:
 
 ## 1. Hikmet'in garajı
 func _scene_garage() -> void:
-	await _title("UI_CH15_S1")
+	hud.set_fade(1.0)
 	await GameState.kurulum_perdesi_bekle(scene_file_path, "garaj")
 	garage = Garage.new()
 	add_child(garage)
@@ -443,6 +442,7 @@ func _scene_garage() -> void:
 		hikmet.rig.activity = ""          # çayı ayakta sunar (bardak elinden çıkınca tek karede tabureye oturuyordu)
 		hikmet.rig.hold_item(_tea_glass(), false, false)   # "Nihat Bey, çayınız": bardak perde açılırken Hikmet'in elinde
 	await GameState.kurulum_perdesi_kapat()
+	await _title("UI_CH15_S1")      # kart kurulumdan sonra: önceyken ardından ikinci bir "Yükleniyor" çıkıyordu
 	await hud.fade_to(0.0, 0.8)
 	if T == "T3" and hikmet:
 		await _garage_1977(hikmet)
@@ -551,7 +551,7 @@ func _buro_karti() -> Node3D:
 
 ## 2. Nihat'ın masası
 func _scene_nihat() -> void:
-	await _title("UI_CH15_S2")
+	hud.set_fade(1.0)
 	await GameState.kurulum_perdesi_bekle(scene_file_path, "buro")
 	bureau = Bureau.new()
 	add_child(bureau)
@@ -574,6 +574,7 @@ func _scene_nihat() -> void:
 		bureau.mufide.face_toward(Vector3(-0.4, 0, 2.6))     # masanın yanında, yarı kameraya dönük (masa görünsün)
 	_cam(Vector3(0.9, 0.0, 1.8), Vector3(0, 1.3, 4.6))
 	await GameState.kurulum_perdesi_kapat()
+	await _title("UI_CH15_S2")
 	await hud.fade_to(0.0, 0.8)
 	var key: String = {"N1": "D15_N_N1", "N2": "D15_N_N2", "N3": "D15_N_N3", "N4": "D15_N_N4"}[N]
 	if T == "T4":
@@ -2071,8 +2072,15 @@ func _desk_files() -> void:
 		Props.label(bureau, "1204-K\nHAÇLILAR", sp + Vector3(0, 0.2, -0.134), 24, Color("2a4a8a"), Vector3(0, 180, 0), 0.18)
 
 
+## Bölümün adı ilk yer kurulduktan sonra yazar: kart önce çıkınca ardından ikinci bir "Yükleniyor" (Büro: 12 sn) geliyordu
+var _bolum_karti := false
+
 func _title(key: String) -> void:
 	hud.set_fade(1.0)
+	if _bolum_karti:
+		_bolum_karti = false
+		await hud.card([[tr("UI_CH15_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH15_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
+		hud.clear_card()
 	await hud.card([[tr(key), 30, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
 

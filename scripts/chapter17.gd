@@ -438,6 +438,10 @@ func _run() -> void:
 	# Büro önceden geçildiyse (kuşatma 28 Nisan'dan önceki bir bölümle başladı) doğrudan Haliç'e
 	var skip_bureau: bool = GameState.flags.get("siege_bureau_done", false) and GameState.autotest_variant != "route"
 	if not skip_bureau:
+		# Büro açılış perdesinin altında kurulur: kartın ardından ikinci bir "Yükleniyor" çıkıyordu
+		await GameState.kurulum_perdesi_bekle(scene_file_path, "buro")
+		_build_bureau()
+		await GameState.kurulum_perdesi_kapat()
 		# Nihat Tolga'yı ayrıldığı andan (26 Nisan 1453) zamanın dışına çeker (v0.99.6: eskiden yalnız kart vardı)
 		await hud.play_jump({"from": Siege.upper(tr("UI_JUMP_APRIL26")), "to": tr("UI_JUMP_BUREAU"),
 			"caption": tr("UI_JUMP_CAP_IN"), "secs": 2.2})
@@ -567,9 +571,6 @@ func _met_nihat() -> bool:
 
 
 func _prologue() -> void:
-	await GameState.kurulum_perdesi_bekle(scene_file_path, "buro")
-	_build_bureau()
-	await GameState.kurulum_perdesi_kapat()
 	# Yaratıcı menüsünün ara bölüm kartı (bureau_jump: edirne): tanışma, sözleşme ve kamera geçilir, doğrudan kalibrasyon
 	var jump := str(GameState.flags.get("bureau_jump", ""))
 	GameState.flags.erase("bureau_jump")

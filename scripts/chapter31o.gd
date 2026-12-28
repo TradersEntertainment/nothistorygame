@@ -129,6 +129,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	await _ev_kur()      # açılış perdesinin altında: kartın ardından ikinci bir "Yükleniyor" çıkıyordu
 	if not GameState.autotest or GameState.pace:      # Nihat başlık kartında başlar: tellal ve Kadri oyuncu yanlarından geçerken konuşur
 		_acilis_soz = true
 		hud.say_chain([["SPK_NIHAT", "D31O_N_01"], ["SPK_TOLGA", "D31O_T_01"]])
@@ -308,9 +309,8 @@ func _olc(ad: String) -> void:
 var _t_kur := 0
 
 
-func _house_phase() -> void:
-	await GameState.kurulum_perdesi_bekle(scene_file_path, "ev")      # sur açılışta kuruldu, yıkık cadde ve ev burada
-	phase = "house"
+func _ev_kur() -> void:
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "ev")      # sur _ready'de kuruldu, yıkık cadde ve ev burada
 	if _stage == null:
 		_olc("once")
 		_stage = Node3D.new()
@@ -339,8 +339,12 @@ func _house_phase() -> void:
 	player.global_position = Vector3(0.8, 0.05, -10.0)
 	player.face(Vector3(0, 1.6, -40.0))
 	player.show_remote(true)             # Tolga'nın eli açık (bölüm boyunca kapalıydı)
-	_capture_mouse()
 	await GameState.kurulum_perdesi_kapat()
+
+
+func _house_phase() -> void:
+	phase = "house"
+	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	Audio.ambience("amb_city_day")
 	# Caddeden aşağı yürü: sözler yürürken sürer (yirmi saniye kıpırdamadan dinleniyordu). Tellal karşıdan gelirken,

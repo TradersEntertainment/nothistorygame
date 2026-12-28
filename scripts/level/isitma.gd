@@ -11,6 +11,9 @@ extends RefCounted
 ## IŞIK YANINCA (28 Aralık, sahibinin denemesi): telefonla sağ tıkta flaş ve fener yanıyordu; motor her malzemeyi "yakınında nokta ışığı var",
 ## "huzme var", "ikisi birden" hâlleri için AYRI derler: ışık ilk yandığı karede ekrandaki bütün malzemeler yeniden derleniyordu (30o'da 14 program
 ## tek karede, 1-2 sn donma). Silah ağzı, kandil, patlama ışıkları da aynı. Şimdi her malzemeden BİR parça bu ışıklarla da çizilir. ISITISIK0=1: eskisi
+## GİZLİ DURANLAR ve BÖLÜM ORTASI (28 Aralık): Büro'nun kapalı odaları, sonra belirecek kişiler görünmezken hazırlanmıyordu: 17'de baş çevrilince
+## iki kez 2 sn donma. Şimdi ağaçtaki görünmeyen her malzeme türünden geçici bir kopya da çizilir (düğüme dokunulmaz). Bölüm ortasındaki yer
+## değişiminde de (GameState._yerlesme_bitir) koşulur; aynı bölümde bir kez ısıtılan parça ve tür yeniden çizilmez
 ## ISITDOK=1 (ölçüm): parçalar tek tek çizilir, en uzun sürenler günlüğe yazılır (hangi ağ, doku, gölgelendirici)
 
 const ILK := 12             # ilk adımda çizilen parça
@@ -20,6 +23,9 @@ const GERI_MS := 4000       # görüş dışında kalanlara ayrılan en uzun sü
 const ISIK_MS := 6000       # ışıklı hâllere ayrılan en uzun süre (yalnız ilk açılışta dolar: sonuç diske yazılır, sonraki açılış okur)
 static var DOK := OS.has_environment("ISITDOK")
 static var _dok: Array = []      # [us, parça]
+static var _bolum := 0           # ısıtılanlar hangi sahnenin
+static var _isinan := {}         # parça kimliği -> true
+static var _isinan_tur := {}     # malzeme türü + ışık hâli -> true
 
 
 static func acik() -> bool:
@@ -32,6 +38,11 @@ static func kos(perde: Node) -> void:
 	if not acik() or kam == null:
 		return
 	var t0 := Time.get_ticks_msec()
+	var sahne := kok.get_tree().current_scene
+	if sahne == null or sahne.get_instance_id() != _bolum:
+		_bolum = sahne.get_instance_id() if sahne else 0
+		_isinan.clear()
+		_isinan_tur.clear()
 	# Önce ekrandakiler, sonra ekran dışında olup gölgesi düşebilecekler
 	var gor: Array[GeometryInstance3D] = []
 	var geri: Array[GeometryInstance3D] = []
@@ -45,7 +56,8 @@ static func kos(perde: Node) -> void:
 				continue
 			var_mi[id] = true
 			var g := instance_from_id(id) as GeometryInstance3D
-			if g != null and g.layers != 0:
+			if g != null and g.layers != 0 and not _isinan.has(id):
+				_isinan[id] = true
 				# Uzaklıkla çizilen (visibility_range) parça görüş alanında olsa da şu an çizilmiyor olabilir: kalanlarla ısıtılır
 				var uz := kam.global_position.distance_to(g.global_position)
 				if geri_acik and (not on or uz < g.visibility_range_begin or (g.visibility_range_end > 0.0 and uz > g.visibility_range_end)):
@@ -83,7 +95,7 @@ static func kos(perde: Node) -> void:
 	var gn := _gerisi(kok, kam, geri, perde) if not geri.is_empty() else [0, 0, 0]
 	en = maxi(en, gn[1])
 	if OS.get_environment("ISITISIK0") != "1":
-		en = maxi(en, _isikli(kok, kam, gor + geri, perde))
+		en = maxi(en, _isikli(kok, kam, gor + geri, sahne, perde))
 	for g in gor + geri:
 		RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers)
 	var son_ms := _ciz(perde)      # hepsi birlikte
@@ -133,7 +145,11 @@ static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D],
 
 
 ## Uzaklık sınırı geçici olarak kalkmış hâlde göster; sonra sınırı geri koyup yine gizle
-static func _goster(g: GeometryInstance3D, ac: bool) -> void:
+static func _goster(x: Variant, ac: bool) -> void:
+	if x is RID:      # gizli duranın geçici kopyası
+		RenderingServer.instance_set_visible(x, ac)
+		return
+	var g: GeometryInstance3D = x
 	var n := g.get_instance()
 	if g.visibility_range_begin > 0.0 or g.visibility_range_end > 0.0:
 		if ac:
@@ -144,49 +160,94 @@ static func _goster(g: GeometryInstance3D, ac: bool) -> void:
 	RenderingServer.instance_set_layer_mask(n, g.layers if ac else 0)
 
 
+## Parçanın malzeme türleri (motorun ayrı derlediği her şey): gölgelendirici + çoklu ağ mı
+static func _turleri(g: GeometryInstance3D, turu: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var coklu := g is MultiMeshInstance3D
+	var me: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else ((g as MultiMeshInstance3D).multimesh.mesh if coklu and (g as MultiMeshInstance3D).multimesh else null)
+	if me == null:
+		return out
+	var mlz: Array = [g.material_overlay]
+	if g.material_override != null:
+		mlz.append(g.material_override)
+	else:
+		for si in me.get_surface_count():
+			mlz.append((g as MeshInstance3D).get_active_material(si) if g is MeshInstance3D else me.surface_get_material(si))
+	for m0 in mlz:
+		var m: Material = m0
+		while m != null:
+			if not turu.has(m):
+				var t := ""
+				if m is ShaderMaterial:
+					t = str((m as ShaderMaterial).shader.get_instance_id()) if (m as ShaderMaterial).shader else ""
+				elif m is BaseMaterial3D:
+					t = load("res://scripts/level/isik.gd").anahtar(m)
+					if t == "":
+						t = str(m.get_instance_id())
+				turu[m] = t
+			if turu[m] != "":
+				out.append(turu[m] + ("|c" if coklu else "|"))
+			m = m.next_pass
+	return out
+
+
+## Görünmeyen parçanın yalnız çizim katmanında yaşayan kopyası (düğümün görünürlüğüne, yerine, betiğine dokunulmaz)
+static func _kopya(g: GeometryInstance3D, senaryo: RID, yer: Transform3D) -> RID:
+	var taban: RID = (g as MeshInstance3D).mesh.get_rid() if g is MeshInstance3D else (g as MultiMeshInstance3D).multimesh.get_rid()
+	var n := RenderingServer.instance_create2(taban, senaryo)
+	RenderingServer.instance_set_transform(n, yer)
+	RenderingServer.instance_set_visible(n, false)
+	RenderingServer.instance_set_layer_mask(n, g.layers if g.layers != 0 else 1)
+	RenderingServer.instance_set_ignore_culling(n, true)
+	if g.material_override != null:
+		RenderingServer.instance_geometry_set_material_override(n, g.material_override.get_rid())
+	if g.material_overlay != null:
+		RenderingServer.instance_geometry_set_material_overlay(n, g.material_overlay.get_rid())
+	if g is MeshInstance3D:
+		for si in (g as MeshInstance3D).get_surface_override_material_count():
+			var m := (g as MeshInstance3D).get_surface_override_material(si)
+			if m != null:
+				RenderingServer.instance_set_surface_override_material(n, si, m.get_rid())
+	return n
+
+
 ## Her malzeme türünden bir parça, oyuncunun açabileceği ışıkların altında bir kez çizilir (yakındaki önce) → en uzun adım ms.
 ## Işıklar yalnız çizim katmanında, çok geniş ve sönük: hiçbir şeyin rengi değişmez, perde de önde durur
-static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, perde: Node) -> int:
+static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, sahne: Node, perde: Node) -> int:
 	var t0 := Time.get_ticks_msec()
 	var o := kam.global_position
 	var uz := {}
 	for g: GeometryInstance3D in hepsi:
 		uz[g] = g.global_position.distance_squared_to(o)
-	var isik: GDScript = load("res://scripts/level/isik.gd")
-	var ornek := {}      # malzeme türü + çoklu ağ mı -> parça
+	var ornek := {}      # malzeme türü -> parça
 	var turu := {}       # malzeme -> türü (binlerce parça aynı malzemeyi taşır)
 	for g: GeometryInstance3D in hepsi:
-		var coklu := g is MultiMeshInstance3D
-		var me: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else ((g as MultiMeshInstance3D).multimesh.mesh if coklu and (g as MultiMeshInstance3D).multimesh else null)
-		if me == null:
-			continue
-		var mlz: Array = [g.material_override, g.material_overlay] if g.material_override != null else [g.material_overlay]
-		if g.material_override == null:
-			for si in me.get_surface_count():
-				mlz.append((g as MeshInstance3D).get_active_material(si) if g is MeshInstance3D else me.surface_get_material(si))
-		for m0 in mlz:
-			var m: Material = m0
-			while m != null:
-				if not turu.has(m):
-					var t := ""
-					if m is ShaderMaterial:
-						t = str((m as ShaderMaterial).shader.get_instance_id()) if (m as ShaderMaterial).shader else ""
-					elif m is BaseMaterial3D and (m as BaseMaterial3D).shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
-						t = isik.anahtar(m)
-						if t == "":
-							t = str(m.get_instance_id())
-					turu[m] = t
-				var a: String = turu[m]
-				if a != "":
-					a += "|%d" % int(coklu)
-					if not ornek.has(a) or uz[g] < uz[ornek[a]]:
-						ornek[a] = g
-				m = m.next_pass
+		for a in _turleri(g, turu):
+			if not _isinan_tur.has(a) and (not ornek.has(a) or uz[g] < uz[ornek[a]]):
+				ornek[a] = g
+	# Ağaçta olup görünmeyenler: türü hiç görülmemiş olanların kopyası
+	var kopyalar: Array[RID] = []
+	var bek := {}
+	if sahne != null:
+		for g: GeometryInstance3D in kok.find_children("*", "GeometryInstance3D", true, false):
+			if _isinan.has(g.get_instance_id()) or not (g is MeshInstance3D or g is MultiMeshInstance3D) or g.get_viewport() != kok:
+				continue
+			for a in _turleri(g, turu):
+				if not _isinan_tur.has(a) and not ornek.has(a) and not bek.has(a):
+					bek[a] = g
 	var sira := {}
 	for a: String in ornek:
 		sira[ornek[a]] = true
 	var l := sira.keys()
 	l.sort_custom(func(a: GeometryInstance3D, b: GeometryInstance3D) -> bool: return uz[a] < uz[b])
+	var gz := {}
+	for a: String in bek:
+		if not gz.has(bek[a]):
+			gz[bek[a]] = true
+			kopyalar.append(_kopya(bek[a], kok.world_3d.scenario, Transform3D(Basis(), o)))
+	l.append_array(kopyalar)
+	if l.is_empty():
+		return 0
 	var c := RenderingServer.camera_create()
 	var kx := Transform3D(Basis.from_euler(Vector3(-PI / 2.0, 0, 0)), o + Vector3.UP * 20000.0)
 	RenderingServer.camera_set_orthogonal(c, 30000.0, 1.0, 40000.0)
@@ -199,8 +260,18 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, perde: Node) -> in
 	var spot := RenderingServer.spot_light_create()
 	var omni := RenderingServer.omni_light_create()
 	RenderingServer.light_set_param(spot, RenderingServer.LIGHT_PARAM_SPOT_ANGLE, 60.0)
+	# Gölgeli kandil ve lamba altında her malzeme ayrı bir ek geçişle, ayrı derlenir (Büro'da baş çevrilince 0,8-1,1 sn): sahnede varsa o da
+	var golgeli := [false, false]
+	for x: Node in kok.find_children("*", "Light3D", true, false):
+		if (x as Light3D).shadow_enabled and not (x is DirectionalLight3D):
+			golgeli[0 if x is SpotLight3D else 1] = true
+	var spot_g := RenderingServer.spot_light_create()
+	var omni_g := RenderingServer.omni_light_create()
+	RenderingServer.light_set_param(spot_g, RenderingServer.LIGHT_PARAM_SPOT_ANGLE, 60.0)
+	RenderingServer.light_set_shadow(spot_g, true)
+	RenderingServer.light_set_shadow(omni_g, true)
 	var gov: Array[RID] = []
-	for r: RID in [spot, omni]:
+	for r: RID in [spot, omni, spot_g, omni_g]:
 		RenderingServer.light_set_param(r, RenderingServer.LIGHT_PARAM_ENERGY, 0.0001)
 		RenderingServer.light_set_param(r, RenderingServer.LIGHT_PARAM_RANGE, 60000.0)
 		var n := RenderingServer.instance_create2(r, kok.world_3d.scenario)
@@ -209,15 +280,22 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, perde: Node) -> in
 	var en := 0
 	var cizilen := 0
 	var sureler := []
-	# [huzme, nokta]: önce nokta (silah, patlama, kandil), sonra telefonun flaşı + feneri birlikte, sonra yalnız fener (çantada telefon varsa).
+	# [huzme, nokta, gölgeli huzme, gölgeli nokta]: önce nokta (silah, patlama, kandil), sonra telefonun flaşı + feneri birlikte, sonra yalnız fener (telefon çantaya sonradan da girer).
 	# Oyuncunun yanındakiler bütün hâllerde önce: süre dolarsa kalan uzaktakiler olsun, onları sonraki açılış tamamlar
-	var haller: Array = [[false, true], [true, true], [true, false]] if "phone" in GameState.bag else [[false, true]]
+	# Gizlilerin ışıksız hâli de ilk kez çiziliyor
+	var haller: Array = [[false, true, false, false], [true, true, false, false], [true, false, false, false]]
+	if golgeli[1]:
+		haller.push_front([false, false, false, true])
+	if golgeli[0]:
+		haller.push_front([false, false, true, false])
+	if not kopyalar.is_empty():
+		haller.push_front([false, false, false, false])
 	var yakin := mini(40, l.size())
 	for x: Array in [[0, yakin], [yakin, l.size()]]:
 		for hal: Array in haller:
 			var th := Time.get_ticks_msec()
-			RenderingServer.instance_set_visible(gov[0], hal[0])
-			RenderingServer.instance_set_visible(gov[1], hal[1])
+			for k in 4:
+				RenderingServer.instance_set_visible(gov[k], hal[k])
 			var i: int = x[0]
 			var n := 2
 			while i < int(x[1]) and Time.get_ticks_msec() - t0 < ISIK_MS:
@@ -233,9 +311,14 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, perde: Node) -> in
 				n = n * 2 if ms < HIZLI_MS else (maxi(1, n / 2) if ms > YAVAS_MS else n)
 			sureler.append(Time.get_ticks_msec() - th)
 	RenderingServer.viewport_attach_camera(kok.get_viewport_rid(), kam.get_camera_rid())
-	for r: RID in [c, gov[0], gov[1], spot, omni]:
+	for r: RID in [c] + gov + [spot, omni, spot_g, omni_g] + kopyalar:
 		RenderingServer.free_rid(r)
-	print("ISITMA isikli tur=%d ornek=%d cizilen=%d/%d ms=%d hal_ms=%s en_uzun=%d" % [ornek.size(), l.size(), cizilen, l.size() * haller.size(), Time.get_ticks_msec() - t0, sureler, en])
+	if cizilen >= l.size() * haller.size():
+		for a: String in ornek:
+			_isinan_tur[a] = true
+		for a: String in bek:
+			_isinan_tur[a] = true
+	print("ISITMA isikli tur=%d gizli=%d ornek=%d cizilen=%d/%d ms=%d hal_ms=%s en_uzun=%d" % [ornek.size(), kopyalar.size(), l.size(), cizilen, l.size() * haller.size(), Time.get_ticks_msec() - t0, sureler, en])
 	return en
 
 
