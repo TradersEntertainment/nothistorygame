@@ -605,7 +605,7 @@ static func _pal() -> ArrayMesh:
 				var c := Color("c8a030") if i == EN.size() - 2 else Color("1e2024")
 				o._ucgen(s, [p[0] + d, p[1] + d, q[1] + d], [p[2] * yz, p[2] * yz, q[2] * yz], c)
 				o._ucgen(s, [p[0] + d, q[1] + d, q[0] + d], [p[2] * yz, q[2] * yz, q[2] * yz], c)
-	_pal_ag = (o._st["parlak"] as SurfaceTool).commit()
+	_pal_ag = o._al("parlak").commit()
 	return _pal_ag
 
 

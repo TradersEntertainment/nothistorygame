@@ -1430,7 +1430,10 @@ func _perde_olur() -> bool:
 	return not (autotest or shots_dir != "" or DisplayServer.get_name() == "headless")
 
 
+var _kurulum_ani := [0, ""]      # bölüm ortası kurulumun başladığı an ve evresi: yarım saniyeyi aşan günlüğe yazılır
+
 func _kurulum_ac(evre: String, oyuncu: Node) -> void:
+	_kurulum_ani = [Time.get_ticks_msec(), evre]
 	# Önceki kurulumun perdesi daha kalkmadıysa bu kurulum onu devralır
 	_yerlesme += 1
 	LoadingScreen.yerlesiyor = false
@@ -1453,6 +1456,9 @@ var _kurulum_oyuncu: Node = null
 ## Perde açıldıysa kişiler giyinip süs yerleşene kadar kalır (_yerlesme_bekle); `await` eden çağıran o ana dek bekler,
 ## etmeyen sürer. Testte ve çekimde beklemeden döner.
 func kurulum_perdesi_kapat() -> void:
+	if _kurulum_ani[0] > 0 and Time.get_ticks_msec() - int(_kurulum_ani[0]) > 500:
+		print("KURULUM %s %s %d ms" % [get_tree().current_scene.scene_file_path.get_file() if get_tree().current_scene else "-", _kurulum_ani[1], Time.get_ticks_msec() - int(_kurulum_ani[0])])
+	_kurulum_ani[0] = 0
 	LoadingScreen.kurulum_bitir()
 	LoadingScreen.olcum_kapat()
 	if _kurulum_oyuncu != null:

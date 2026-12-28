@@ -2,14 +2,37 @@ extends RefCounted
 ## ASCI 44: 2026 ofisinin eşyası. Eskiden masa, koltuk, ekran, dolap düz kutuydu. Burada her parça kenarı yuvarlatılmış ağ
 ## (kutu) ya da çevrilmiş kesit (torna); hepsi tek ağda, köşe renkli toplanır. class_name YOK: preload ile kullanılır.
 ##   var of := Ofis.new();  of.masa(p);  of.koltuk(p, yaw, renk);  …;  of.kur(ebeveyn)
+## 28 Aralık (yükleme): bir kutunun ağını betikte örmek ~1 ms, bir cadde 8 bin kutu (Bölüm 15'in ortasında tek karede 9,6 sn donma). kutu, torna,
+## golge… artık yalnız İŞ LİSTESİNE yazar; ağ kur()'da örülür. Aynı liste daha önce örülmüşse ağ diskten hazır gelir (user://ist_onbellek/ofis/,
+## adı listenin ve ören kodun özeti). İlk kez örülen büyük liste işlemci çekirdeklerine bölünür. Aynı köşeler tek köşe olur (index): görüntü
+## birebir aynı, ekran kartının işi 4-5 kat az. Yüzeye dışarıdan doğrudan yazan (_al) olursa o yığın kayda girmez, eskisi gibi örülür.
 
 const D := "res://assets/textures/ofis/"
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
+const Buda := preload("res://scripts/veri/onbellek_buda.gd")
+const DIR := "user://ist_onbellek/ofis/"
+const BOL_EN_AZ := 60          # bu kadar iş varsa çekirdeklere bölünür
+const YAZ_US := 6000           # örmesi bundan uzun süren yığın diske yazılır
+
 var _st := {}
+var _is: Array = []            # [iş, agac, [değerler]]
+var _elle := false             # yüzeye dışarıdan yazıldı
 static var _mal := {}
+static var say := {"oku": 0, "or": 0, "oku_us": 0, "or_us": 0, "tutmayan": 0}      # ölçüm
+static var _tuz := ""
 
 
+## Dışarıdan doğrudan yüzeye yazacak olan için: bekleyen işler örülür, yığın kayda girmez
 func _al(tur: String) -> SurfaceTool:
+	_or(_is)
+	_is = []
+	_elle = true
+	return _yuzey(tur)
+
+
+func _yuzey(tur: String) -> SurfaceTool:
 	if not _st.has(tur):
 		var s := SurfaceTool.new()
 		s.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -65,16 +88,194 @@ static func malzeme(tur: String) -> Material:
 
 
 func kur(ebeveyn: Node3D) -> void:
-	for tur: String in _st:
+	var ag := _aglar()
+	for tur: String in ag:
 		var mi := MeshInstance3D.new()
 		mi.name = "Ofis_" + tur
 		mi.set_meta("birlesik", true)      # birleşik ağ: görüş denetimi üçgenlerine bakar
-		mi.mesh = (_st[tur] as SurfaceTool).commit()
+		var m := ArrayMesh.new()
+		if not (ag[tur] as Array).is_empty():
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ag[tur])
+		mi.mesh = m
 		mi.material_override = malzeme(tur)
 		if tur in ["cam", "golge"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ebeveyn.add_child(mi)
+
+
+# ---------------------------------------------------------------- iş listesi, kayıt
+
+## {tür: yüzey dizileri}: kayıttan ya da örerek. Yığın boşalır
+func _aglar() -> Dictionary:
+	var l := _is
+	var elle := _elle
+	_is = []
+	_elle = false
+	var t0 := Time.get_ticks_usec()
+	var yol := ""
+	if not elle and not l.is_empty() and not OS.has_environment("OFIS_KAYIT0"):
+		yol = DIR + _anahtar(l)
+		var v: Variant = null
+		var f := FileAccess.open_compressed(KodImza.oku_yolu(yol), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		if f:
+			v = f.get_var(false)
+		if v is Dictionary and not (v as Dictionary).is_empty():
+			say["oku"] += 1
+			say["oku_us"] += Time.get_ticks_usec() - t0
+			if OS.has_environment("OFIS_SINA"):
+				_sina(l, v)
+			return v
+	var ag := {}
+	if elle or l.size() < BOL_EN_AZ or not OS.get_thread_caller_id() == OS.get_main_thread_id() or OS.has_environment("OFIS_TEK"):
+		_or(l)
+		ag = _topla()
+	else:
+		ag = _bolerek(l)
+	var us := Time.get_ticks_usec() - t0
+	say["or"] += 1
+	say["or_us"] += us
+	if yol != "" and us > YAZ_US:
+		DirAccess.make_dir_recursive_absolute(DIR)
+		load("res://scripts/world/ist/sokak.gd").arka_yaz(yol, ag)
+		Buda.iste(DIR.trim_suffix("/"), "^[0-9a-f]{8}_[0-9a-f]{32}\\.bin$", func() -> Array: return [_tuz])
+	return ag
+
+
+static func _anahtar(l: Array) -> String:
+	if _tuz == "":
+		_tuz = KodImza.al("ofis_ag", ["res://scripts/level/ofis.gd"]).md5_text().left(8) + "_"
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_MD5)
+	h.update(var_to_bytes(l))
+	return _tuz + h.finish().hex_encode() + ".bin"
+
+
+func _topla() -> Dictionary:
+	var ag := {}
+	for tur: String in _st:
+		var s := _st[tur] as SurfaceTool
+		s.index()
+		ag[tur] = s.commit_to_arrays()
 	_st.clear()
+	return ag
+
+
+## Liste sırası korunarak parçalara bölünür, her parça ayrı çekirdekte örülür, sonra uç uca eklenir (saydam yüzeyin çizim sırası değişmez)
+func _bolerek(l: Array) -> Dictionary:
+	var n := clampi(l.size() / 24, 2, maxi(2, OS.get_processor_count() - 1))
+	var par: Array = []
+	par.resize(n)
+	var kendi: GDScript = get_script()
+	Bekle.obek(WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var o: RefCounted = kendi.new()
+		o._or(l.slice(l.size() * i / n, l.size() * (i + 1) / n))
+		par[i] = o._topla(), n, -1, true, "ofis_or"))
+	var turler: Array = []      # ilk görülme sırası: tek parçada örülenle aynı
+	for a: Dictionary in par:
+		for tur: String in a:
+			if not tur in turler:
+				turler.append(tur)
+	var ag := {}
+	var ote: Array = []      # ayrı dizi: öbür çekirdekler par'dan okurken yazılmaz
+	ote.resize(n)
+	Bekle.obek(WorkerThreadPool.add_group_task(func(i: int) -> void:
+		ote[i] = _otele(par, i), n, -1, true, "ofis_or"))
+	for tur: String in turler:
+		var d: Array = []
+		for a: Dictionary in ote:
+			if not a.has(tur):
+				continue
+			if d.is_empty():
+				d = a[tur]
+				continue
+			for k in Mesh.ARRAY_MAX:
+				if a[tur][k] != null:
+					var x: Variant = d[k]
+					d[k] = null
+					x.append_array(a[tur][k])
+					d[k] = x
+		ag[tur] = d
+	return ag
+
+
+## i'inci parçanın köşe sıraları, kendinden önceki parçaların köşe sayısı kadar ötelenir
+static func _otele(par: Array, i: int) -> Dictionary:
+	var c := {}
+	for tur: String in par[i]:
+		var on := 0
+		for k in i:
+			if (par[k] as Dictionary).has(tur):
+				on += (par[k][tur][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var d: Array = (par[i][tur] as Array).duplicate()
+		var ix: PackedInt32Array = d[Mesh.ARRAY_INDEX]
+		if on > 0:
+			for q in ix.size():
+				ix[q] += on
+			d[Mesh.ARRAY_INDEX] = ix
+		c[tur] = d
+	return c
+
+
+## OFIS_SINA=1: kayıttan gelen, tek parçada örülenle karşılaştırılır
+func _sina(l: Array, v: Dictionary) -> void:
+	var o: RefCounted = (get_script() as GDScript).new()
+	o._or(l)
+	var a: Dictionary = {}
+	for tur: String in o._st:
+		a[tur] = _acik((o._st[tur] as SurfaceTool).commit_to_arrays())
+	var ayni := a.keys() == v.keys()
+	for tur: String in a:
+		ayni = ayni and v.has(tur) and var_to_bytes(_acik(v[tur])) == var_to_bytes(a[tur])
+	if not ayni:
+		say["tutmayan"] += 1
+		print("OFISKAYIT TUTMADI is=%d turler=%s / %s" % [l.size(), a.keys(), v.keys()])
+
+
+## Sıralı yüzeyi köşe köşe açar: üçgen üçgen karşılaştırmak için
+static func _acik(d: Array) -> Array:
+	var ix: Variant = d[Mesh.ARRAY_INDEX]
+	if ix == null or (ix as PackedInt32Array).is_empty():
+		return [d[Mesh.ARRAY_VERTEX], d[Mesh.ARRAY_NORMAL], d[Mesh.ARRAY_COLOR], d[Mesh.ARRAY_TEX_UV]]
+	var r: Array = []
+	for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]:
+		if d[k] == null:
+			r.append(null)
+			continue
+		var y: Variant = d[k].duplicate()
+		y.resize((ix as PackedInt32Array).size())
+		for q in (ix as PackedInt32Array).size():
+			y[q] = d[k][ix[q]]
+		r.append(y)
+	return r
+
+
+func _or(l: Array) -> void:
+	if l.is_empty():
+		return
+	var a := agac
+	for e: Array in l:
+		agac = e[1]
+		var d: Array = e[2]
+		match e[0]:
+			"kutu":
+				_kutu(d[0], d[1], d[2], d[3], d[4], d[5], d[6])
+			"torna":
+				_torna(d[0], d[1], d[2], d[3], d[4])
+			"kabuk":
+				_kabuk(d[0], d[1], d[2], d[3], d[4], d[5], d[6])
+			"golge":
+				_golge(d[0], d[1], d[2], d[3], d[4], d[5])
+			"golge_x":
+				_golge_x(d[0], d[1], d[2], d[3], d[4])
+			"tuslar":
+				_tuslar(d[0])
+			"tuslar2":
+				_tuslar2(d[0])
+			"yazi":
+				_yazi(d[0])
+			"yaprak":
+				_yaprak(d[0], d[1], d[2])
+	agac = a
 
 
 # ---------------------------------------------------------------- temel ağlar
@@ -150,8 +351,12 @@ func _ucgen(s: SurfaceTool, p: Array, n: Array, c: Color) -> void:
 
 ## Kenarı yuvarlatılmış kutu. bukum: x² ile z'ye (sırtlık, ekran), y² ile z'ye eğrilik; bol: eğrilik için ara kesit sayısı
 func kutu(xf: Transform3D, boy: Vector3, r: float, renk: Color, tur := "mat", bukum := Vector2.ZERO, bol := 1) -> void:
+	_is.append(["kutu", agac, [xf, boy, r, renk, tur, bukum, bol]])
+
+
+func _kutu(xf: Transform3D, boy: Vector3, r: float, renk: Color, tur: String, bukum: Vector2, bol: int) -> void:
 	tur = _ag(tur, renk, xf, boy)
-	var s := _al(tur)
+	var s := _yuzey(tur)
 	var h := boy * 0.5
 	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.98)
 	var ic := h - Vector3.ONE * r
@@ -190,8 +395,12 @@ func kutu(xf: Transform3D, boy: Vector3, r: float, renk: Color, tur := "mat", bu
 
 ## Çevrilmiş kesit: prof = [[yarıçap, y], …] aşağıdan yukarı (dış yüz)
 func torna(xf: Transform3D, prof: Array, renk: Color, n := 14, tur := "mat") -> void:
+	_is.append(["torna", agac, [xf, prof.duplicate(true), renk, n, tur]])
+
+
+func _torna(xf: Transform3D, prof: Array, renk: Color, n: int, tur: String) -> void:
 	tur = _ag(tur, renk, xf, Vector3(0, float(prof[-1][1]) - float(prof[0][1]), 0), true)
-	var s := _al(tur)
+	var s := _yuzey(tur)
 	var nb := xf.basis.orthonormalized()
 	# Kesitin yön vektörleri: 40 dereceden az kırılan komşu dilimler yumuşak geçer (bardak, çan, çaydanlık kuşak kuşaktı)
 	var yon: Array = []
@@ -242,6 +451,14 @@ func kabuk(xf: Transform3D, f: Callable, nu: int, nv: int, renk: Callable, sar :
 		for j in nv + 1:
 			s.append(xf * (f.call(float(i) / nu, float(j) / nv) as Vector3))
 		p.append(s)
+	var c := PackedColorArray()
+	for i in nu:
+		for j in nv:
+			c.append(renk.call((i + 0.5) / nu, (j + 0.5) / nv))
+	_is.append(["kabuk", agac, [p, c, nu, nv, sar, ters, tur]])
+
+
+func _kabuk(p: Array, renkler: PackedColorArray, nu: int, nv: int, sar: bool, ters: bool, tur: String) -> void:
 	var nr: Array = []
 	for i in nu + 1:
 		var s: Array = []
@@ -252,10 +469,10 @@ func kabuk(xf: Transform3D, f: Callable, nu: int, nv: int, renk: Callable, sar :
 			var b: Vector3 = p[i][sag] - p[i][sol]
 			s.append(b.cross(a).normalized() * (-1.0 if ters else 1.0))
 		nr.append(s)
-	var st := _al(tur)
+	var st := _yuzey(tur)
 	for i in nu:
 		for j in nv:
-			var c: Color = renk.call((i + 0.5) / nu, (j + 0.5) / nv)
+			var c := renkler[i * nv + j]
 			_ucgen(st, [p[i][j], p[i][j + 1], p[i + 1][j + 1]], [nr[i][j], nr[i][j + 1], nr[i + 1][j + 1]], c)
 			_ucgen(st, [p[i][j], p[i + 1][j + 1], p[i + 1][j]], [nr[i][j], nr[i + 1][j + 1], nr[i + 1][j]], c)
 
@@ -266,7 +483,11 @@ func _yer(p: Vector3, yaw := 0.0, egim := Vector3.ZERO) -> Transform3D:
 
 ## Değme gölgesi: eşyanın altında, kenarı yumuşak koyuluk (içeride güneş gölgesi yok, eşya havada duruyordu)
 func golge(p: Vector3, yaw: float, en: float, boy: float, koyu := 0.42, yumusak := 0.22) -> void:
-	var s := _al("golge")
+	_is.append(["golge", agac, [p, yaw, en, boy, koyu, yumusak]])
+
+
+func _golge(p: Vector3, yaw: float, en: float, boy: float, koyu: float, yumusak: float) -> void:
+	var s := _yuzey("golge")
 	var t := _yer(p + Vector3(0, 0.0065, 0), yaw)
 	var xs := [-en * 0.5 - yumusak, -en * 0.5 + yumusak * 0.4, en * 0.5 - yumusak * 0.4, en * 0.5 + yumusak]
 	var zs := [-boy * 0.5 - yumusak, -boy * 0.5 + yumusak * 0.4, boy * 0.5 - yumusak * 0.4, boy * 0.5 + yumusak]
@@ -288,7 +509,11 @@ func golge(p: Vector3, yaw: float, en: float, boy: float, koyu := 0.42, yumusak 
 
 ## Aynı yumuşak koyuluk herhangi bir yüzde (duvardaki pano, kâğıt): xf yerelinde yüzey XZ düzlemi, normal +Y
 func golge_x(xf: Transform3D, en: float, boy: float, koyu := 0.42, yumusak := 0.05) -> void:
-	var s := _al("golge")
+	_is.append(["golge_x", agac, [xf, en, boy, koyu, yumusak]])
+
+
+func _golge_x(xf: Transform3D, en: float, boy: float, koyu: float, yumusak: float) -> void:
+	var s := _yuzey("golge")
 	var ic := minf(yumusak * 0.4, minf(en, boy) * 0.45)
 	var xs := [-en * 0.5 - yumusak, -en * 0.5 + ic, en * 0.5 - ic, en * 0.5 + yumusak]
 	var zs := [-boy * 0.5 - yumusak, -boy * 0.5 + ic, boy * 0.5 - ic, boy * 0.5 + yumusak]
@@ -400,7 +625,12 @@ func ekran(ebeveyn: Node3D, p: Vector3, yaw: float, pano: int) -> void:
 func klavye(p: Vector3, yaw := 0.0) -> void:
 	var t := _yer(p, yaw)
 	kutu(t * _yer(Vector3(0, 0.008, 0)), Vector3(0.44, 0.014, 0.14), 0.005, Color("34363c"))
-	var s := _al("mat")
+	_is.append(["tuslar", agac, [t]])
+	torna(Transform3D(t.basis * Basis.from_scale(Vector3(0.032, 0.03, 0.054)), t * Vector3(0.31, 0.0, 0.02)), [[1.0, 0.0], [0.98, 0.3], [0.85, 0.62], [0.6, 0.86], [0.3, 0.97], [0.0, 1.0]], KOYU, 14)
+
+
+func _tuslar(t: Transform3D) -> void:
+	var s := _yuzey("mat")
 	for r in 5:
 		var x := -0.21
 		while x < 0.205:
@@ -408,7 +638,6 @@ func klavye(p: Vector3, yaw := 0.0) -> void:
 			var c := t * Vector3(x + w * 0.5, 0.015, -0.052 + r * 0.0255)
 			_tus(s, t.basis, c, Vector3(w * 0.46, 0.006, 0.0105), Color("50535b") if r > 0 else Color("454850"))
 			x += w + 0.0025
-	torna(Transform3D(t.basis * Basis.from_scale(Vector3(0.032, 0.03, 0.054)), t * Vector3(0.31, 0.0, 0.02)), [[1.0, 0.0], [0.98, 0.3], [0.85, 0.62], [0.6, 0.86], [0.3, 0.97], [0.0, 1.0]], KOYU, 14)
 
 
 func _tus(s: SurfaceTool, b: Basis, c: Vector3, h: Vector3, renk: Color) -> void:
@@ -462,7 +691,11 @@ func kagit(p: Vector3, yaw: float, renk := Color("f6f3ec"), yazi := true) -> voi
 	kutu(t, Vector3(0.21, 0.0022, 0.297), 0.001, renk)
 	if not yazi:
 		return
-	var s := _al("mat")
+	_is.append(["yazi", agac, [t]])
+
+
+func _yazi(t: Transform3D) -> void:
+	var s := _yuzey("mat")
 	for k in 9:
 		var w := 0.15 - 0.05 * float((k * 7) % 3) * 0.5
 		var z := -0.115 + k * 0.024
@@ -487,11 +720,15 @@ func kalemlik(p: Vector3) -> void:
 ## Salon bitkisi: kavisli geniş yapraklar, saksıda toprak
 func bitki(p: Vector3, boy: float, tohum: int) -> void:
 	golge(p, 0.0, 0.34, 0.34, 0.5, 0.2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = tohum
 	torna(_yer(p), [[0.0, 0.0], [0.15, 0.0], [0.165, 0.02], [0.205, 0.4], [0.21, 0.43], [0.195, 0.43], [0.19, 0.38]], Color("d9d4ca"), 22)
 	torna(_yer(p), [[0.19, 0.385], [0.0, 0.395]], Color("3a2a1e"), 18)
-	var s := _al("mat")
+	_is.append(["yaprak", agac, [p, boy, tohum]])
+
+
+func _yaprak(p: Vector3, boy: float, tohum: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum
+	var s := _yuzey("mat")
 	for k in 22:
 		var a := k * 2.39996 + rng.randf_range(-0.25, 0.25)
 		var L := boy * rng.randf_range(0.55, 1.0) * (0.75 + 0.35 * (1.0 - k / 22.0))
@@ -596,14 +833,18 @@ func cerceve(p: Vector3, yaw: float, en: float, boy: float, renk := Color("faf8f
 func dizustu(ebeveyn: Node3D, p: Vector3, yaw: float, pano: int) -> void:
 	var t := _yer(p, yaw)
 	kutu(t * _yer(Vector3(0, 0.009, 0)), Vector3(0.34, 0.016, 0.235), 0.007, Color("a8acb2"), "parlak")
-	var s := _al("mat")
-	for r in 5:
-		for k in 13:
-			_tus(s, t.basis, t * Vector3(-0.139 + k * 0.0232, 0.0165, -0.075 + r * 0.021), Vector3(0.0096, 0.0018, 0.0088), Color("2b2d33"))
+	_is.append(["tuslar2", agac, [t]])
 	kutu(t * _yer(Vector3(0, 0.0175, 0.07)), Vector3(0.11, 0.0015, 0.065), 0.0005, Color("989ca2"), "parlak")
 	var k2 := t * _yer(Vector3(0, 0.018, -0.115), 0.0, Vector3(-14, 0, 0))
 	kutu(k2 * _yer(Vector3(0, 0.112, 0)), Vector3(0.34, 0.225, 0.009), 0.004, Color("a8acb2"), "parlak")
 	yuz(ebeveyn, k2 * _yer(Vector3(0, 0.114, 0.0052)), 0.315, 0.195, pano)
+
+
+func _tuslar2(t: Transform3D) -> void:
+	var s := _yuzey("mat")
+	for r in 5:
+		for k in 13:
+			_tus(s, t.basis, t * Vector3(-0.139 + k * 0.0232, 0.0165, -0.075 + r * 0.021), Vector3(0.0096, 0.0018, 0.0088), Color("2b2d33"))
 
 
 # ---------------------------------------------------------------- yüzeyler
