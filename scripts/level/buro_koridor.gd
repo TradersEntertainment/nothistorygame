@@ -643,7 +643,7 @@ static func basliklar(b: Node3D, x: float, y: float, z: float) -> void:
 	var o := Ofis.new()
 	# Roma miğferi: yüzü tezgâha (-x) dönük; ibik önden arkaya yay
 	var pr := Color("b98a3c")
-	var m := Transform3D(Basis(Vector3.UP, 0.35), Vector3(x - 0.02, y, z))
+	var m := Transform3D(Basis(Vector3.UP, 0.35), Vector3(x - 0.02, y + 0.056, z))      # yanaklıkların üstünde durur (rafın altından çıkıyorlardı)
 	o.torna(m, [[0.128, 0.03], [0.134, 0.05], [0.132, 0.11], [0.118, 0.165], [0.085, 0.205], [0.040, 0.226], [0.0, 0.230]], pr, 24, "parlak")
 	o.torna(m, [[0.126, 0.052], [0.150, 0.056], [0.152, 0.064], [0.130, 0.072]], pr.lightened(0.12), 24, "parlak")
 	for sz: float in [-1.0, 1.0]:      # yanaklıklar, enselik

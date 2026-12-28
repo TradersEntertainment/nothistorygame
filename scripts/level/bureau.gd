@@ -2083,7 +2083,10 @@ func _build_desk() -> void:
 			Props.box(dr, Vector3(0.05, 0.012, 0.28), Vector3(px, 0.84 + hgt * 0.62, pz), Color("b8323a"))     # kırmızı bant
 	if not yigin.is_empty():
 		Koridor.dosyalar(dr, yigin)
-	Props.box(dr, Vector3(0.3, 0.02, 0.22), Vector3(0.9, 0.85, z + 0.25), Color("b8323a"))
+	if Esya.acik():      # kırmızı dosya masanın önünde, yığınların dışında (en sağdaki yığının içinden geçiyordu)
+		Esya.dosya(dr, Vector3(0.72, 0.848, z + 0.425), 6.0, 0.30, 0.22, Color("b8323a"))
+	else:
+		Props.box(dr, Vector3(0.3, 0.02, 0.22), Vector3(0.72, 0.858, z + 0.425), Color("b8323a"), Vector3(0, 6, 0))
 	# İsim levhası masanın önünde, koyu zeminde (masa üstü kenarına ve kâğıt yığınlarına biniyordu, okunmuyordu)
 	Props.box(dr, Vector3(1.1, 0.3, 0.02), Vector3(0, 0.6, z + 0.565), Color("2a3a2e"))
 	Props.box(dr, Vector3(1.16, 0.02, 0.025), Vector3(0, 0.76, z + 0.565), C_BRASS)
@@ -2874,11 +2877,14 @@ func _ld_zeki_talk() -> void:
 func _ld_desk_extras() -> void:
 	var z := 0.0
 	var dr := _desk_root
-	# Yeşil bankacı lambası
-	Props.cyl(dr, 0.06, 0.025, Vector3(-0.8, 0.8525, z + 0.2), C_BRASS, Vector3.ZERO, 10)
-	Props.cyl(dr, 0.01, 0.22, Vector3(-0.8, 0.965, z + 0.2), C_BRASS, Vector3.ZERO, 6)
-	Props.cyl(dr, 0.06, 0.2, Vector3(-0.8, 1.09, z + 0.2), Color("2a7a4a"), Vector3(0, 0, 90), 10, -1.0, 0.25)
-	_glow(dr, Vector3(-0.8, 0.85, z + 0.3), Vector2(0.8, 0.6), Color("ffc870"), Vector3(-90, 0, 0), 0.35)
+	# Yeşil bankacı lambası: masanın ön köşesinde (başlığı evrak yığınının içine giriyordu)
+	if Esya.acik():
+		Esya.banka_lambasi(dr, Vector3(-0.86, 0.848, z + 0.44))
+	else:
+		Props.cyl(dr, 0.06, 0.025, Vector3(-0.86, 0.8525, z + 0.42), C_BRASS, Vector3.ZERO, 10)
+		Props.cyl(dr, 0.01, 0.22, Vector3(-0.86, 0.965, z + 0.42), C_BRASS, Vector3.ZERO, 6)
+		Props.cyl(dr, 0.06, 0.2, Vector3(-0.86, 1.09, z + 0.42), Color("2a7a4a"), Vector3(0, 0, 90), 10, -1.0, 0.25)
+	_glow(dr, Vector3(-0.86, 0.852, z + 0.42), Vector2(0.55, 0.32), Color("ffc870"), Vector3(-90, 0, 0), 0.35)
 	# Pirinç isim plakası: masa ön kenarında, hafif geriye yaslı
 	Props.box(dr, Vector3(0.46, 0.1, 0.03), Vector3(-0.35, 0.9, z + 0.5), C_BRASS, Vector3(-20, 0, 0))
 	Props.label(dr, "S. ZAMANOVA", Vector3(-0.35, 0.906, z + 0.516), 16, Color("2a1a10"), Vector3(-20, 0, 0), 0.42)
@@ -4062,8 +4068,8 @@ func _rc_regwall() -> void:
 		_lbl(self, titles[i][0], titles[i][1], Vector3(1.940 if Esya.acik() else 1.945, y + (0.05 if Esya.acik() else 0.0), z), 14, Color("2a1c0c"), Vector3(0, -90, 0), 0.6)
 	if Esya.acik():
 		Esya.yonetmelik(self, 1.970, yer)
-		Esya.levha(self, Vector3(1.996, 2.75, -34.0), -90.0, 1.9, 0.30)
-	_lbl(self, "YÖNETMELİK", "REGULATIONS", Vector3(1.94, 2.75, -34.0), 40, Color("e8d8a8"), Vector3(0, -90, 0), 2.4)
+		Esya.levha(self, Vector3(1.996, 2.75, -34.0), -90.0, 2.3, 0.34)      # yazı levhanın iki ucundan taşıyordu
+	_lbl(self, "YÖNETMELİK", "REGULATIONS", Vector3(1.970 if Esya.acik() else 1.94, 2.75, -34.0), 40, Color("e8d8a8"), Vector3(0, -90, 0), 2.0)
 	_reg("bur_regwall", Vector3(0.5, 2.0, 4.2), Vector3(1.75, 1.7, -34.0), "UI_BUR_LOOK", _rc_look.bind("bur_regwall", "BUR_REGWALL", 2))
 
 
@@ -4589,6 +4595,18 @@ const _FG := [
 ]
 
 
+## Oturanın dilekçesi: iki yan kenarından tutar, yüzü okuyana eğik. Gövdeye takılıdır: konuşana dönerken (SeatTwist) kâğıt
+## elleriyle birlikte döner. (hold_item'da oturanın elleri kâğıda gitmiyordu: form dirseğinin üstünde havada duruyordu.)
+func _fg_form(p: Person) -> void:
+	var form := Handover.form_model()
+	form.name = "Dilekce"
+	p.add_child(form)
+	form.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0.585, 0.811), Vector3(0, 0.811, -0.585)), Vector3(0, 0.86, 0.36))
+	if p._body:
+		form.reparent(p._body)
+	Stage.grip_hold(p, form, [Vector3(-0.100, -0.035, 0), Vector3(0.100, -0.035, 0)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.004})
+
+
 ## Newton not alıyor (BUR_APPLETREE öyle diyor; elinde yalnız elma vardı): sol elinde açık defter, sağında tüy kalem. Kalem
 ## satır boyunca yazar, durur, başa döner; el kalemi kavrar, onunla gider.
 func _fg_newton(p: Person) -> void:
@@ -4992,7 +5010,7 @@ func _fg_build() -> void:
 			if id in ["pol", "moz", "sin"]:      # "Hepsi de aynı dilekçeyi tutuyor" (BUR_GHOST): eli boş oturanlarda aynı form; yerine oturunca eline geçer
 				get_tree().create_timer(1.4, false).timeout.connect(func() -> void:
 					if is_instance_valid(p):
-						p.hold_item(Handover.form_model(), true))
+						_fg_form(p))
 		elif _FG_POSE.has(id):
 			p.set_activity(_FG_POSE[id])   # imza duruşu: Cengiz Han kollar kavuşuk, Napolyon eli yeleğinde
 		if id == "dio":

@@ -1947,11 +1947,8 @@ func _cakar_kur() -> void:
 			sx = -1.0
 			wx = -Bureau.OFFICE_W * 0.5
 			hy = 2.74
-		Props.ball(bureau, 0.118, Vector3(wx - sx * 0.07, hy, z), Color("5a1814"), Vector3(0.6, 1, 1), 8, 0.0, false)
-		var b := Props.ball(bureau, 0.122, Vector3(wx - sx * 0.07, hy, z), Color("ff2a1a"), Vector3(0.6, 1, 1), 8, 3.0)
-		b.name = "AlarmBeacon"
-		b.visible = false
-		Props.box(bureau, Vector3(0.05, 0.2, 0.2), Vector3(wx - sx * 0.025, hy, z), Color("8a6a2a"))
+		# (odada kapkara bir daire gibi duruyordu: odanın lambası yalnız kendi katmanını aydınlatır)
+		var b := Bureau.Esya.cakar(bureau, Vector3(wx, hy, z), -90.0 * sx, Bureau.BuroKisi.KATMAN | 1 if z > 0.0 else 1)
 		l.visible = false
 		bureau.add_child(l)
 		_cakarlar.append([l, b])

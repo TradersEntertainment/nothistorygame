@@ -963,6 +963,63 @@ static func hoparlor(b: Node3D, p: Vector3, yaw: float) -> void:
 	o.kur(b)
 
 
+## Alarm lambası (çakar): pirinç kaide, kırmızı cam kubbe, tel kafes. p: duvar yüzü, yaw: baktığı yan. Dönen, YANAN camı verir
+## (gizli başlar; alarmda görünür yapılır). katman: Nihat'ın odasında duvar lambasını almak için odanın kendi ışık katmanı da
+## verilir (yalnız 1. katmandayken orada kapkara bir delik gibi duruyordu).
+static func cakar(b: Node3D, p: Vector3, yaw: float, katman := 1) -> MeshInstance3D:
+	var k := Node3D.new()
+	k.name = "Cakar"
+	k.transform = _t(p, yaw)
+	b.add_child(k)
+	var o := Ofis.new()
+	o.kutu(_t(Vector3(0, 0, 0.012)), Vector3(0.24, 0.24, 0.024), 0.010, PIRINC_K, "parlak")
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			o.torna(_one(Vector3(sx * 0.100, sy * 0.100, 0.024)), [[0.009, 0.0], [0.007, 0.003], [0.0, 0.004]], KROM, 10, "parlak")
+	o.torna(_one(Vector3(0, 0, 0.024)), [[0.108, 0.0], [0.108, 0.012], [0.099, 0.022], [0.090, 0.022]], PIRINC, 28, "parlak")
+	var yay := [[0.090, 0.0], [0.090, 0.034], [0.082, 0.072], [0.061, 0.104], [0.032, 0.122], [0.0, 0.127]]
+	o.torna(_one(Vector3(0, 0, 0.034)), yay, Color("7a1e18"), 28, "parlak")
+	for i in 6:      # tel kafes: altı dilme, bir kuşak
+		var a := TAU * i / 6.0 + PI / 6.0
+		var yon := Vector3(cos(a), sin(a), 0)
+		for j in yay.size() - 1:
+			o.boru(yon * (float(yay[j][0]) + 0.011) + Vector3(0, 0, 0.034 + float(yay[j][1]) * 1.09), yon * (float(yay[j + 1][0]) + 0.011 * signf(yay[j + 1][0])) + Vector3(0, 0, 0.034 + float(yay[j + 1][1]) * 1.09), 0.0036, KROM, "parlak", 6)
+	for i in 24:
+		var a := TAU * i / 24.0
+		var c := TAU * (i + 1) / 24.0
+		o.boru(Vector3(cos(a), sin(a), 0) * 0.097 + Vector3(0, 0, 0.100), Vector3(cos(c), sin(c), 0) * 0.097 + Vector3(0, 0, 0.100), 0.0036, KROM, "parlak", 6)
+	o.kur(k)
+	var yanan := Props.ball(k, 0.0935, Vector3(0, 0, 0.036), Color("ff2a1a"), Vector3(1, 1, 1.38), 20, 3.0, false)
+	yanan.name = "AlarmBeacon"
+	yanan.visible = false
+	for m: Node in k.get_children():
+		if m is VisualInstance3D:
+			(m as VisualInstance3D).layers = katman
+	return yanan
+
+
+## Bankacı lambası: pirinç ayak, eğik boyun, yeşil cam başlık (altı sıcak yanar), zincirli anahtar. p: masanın üstü, önü +z
+static func banka_lambasi(b: Node3D, p: Vector3, yaw := 0.0) -> void:
+	var o := Ofis.new()
+	var t := _t(p, yaw)
+	o.torna(t, [[0.0, 0.0], [0.074, 0.0], [0.074, 0.008], [0.062, 0.016], [0.030, 0.021], [0.014, 0.034], [0.010, 0.050], [0.0, 0.050]], PIRINC, 28, "parlak")
+	o.boru(t * Vector3(0, 0.045, 0), t * Vector3(0, 0.235, 0), 0.0068, PIRINC, "parlak", 12)
+	o.torna(t * _t(Vector3(0, 0.120, 0)), [[0.007, 0.0], [0.012, 0.007], [0.012, 0.015], [0.007, 0.022]], PIRINC, 16, "parlak")
+	var cam := Color("1f7a4c")
+	var f := func(u: float, v: float) -> Vector3:      # başlık: x boyunca oluk, altı açık
+		var a := lerpf(-0.10, PI + 0.10, v)
+		return Vector3((u - 0.5) * 0.235, 0.228 + sin(a) * 0.047, 0.014 + cos(a) * 0.066)
+	o.kabuk(t, f, 4, 16, func(_u: float, _v: float) -> Color: return cam, false, false, "parlak")
+	o.kabuk(t * Transform3D(Basis.from_scale(Vector3(0.985, 0.985, 0.97)), Vector3.ZERO), f, 2, 16, func(_u: float, _v: float) -> Color: return Color("f3ecd2"), false, true, "parlak")
+	for s: float in [-1.0, 1.0]:      # yan kapaklar
+		o.kutu(t * _t(Vector3(s * 0.118, 0.246, 0.014)), Vector3(0.006, 0.046, 0.100), 0.0025, cam.darkened(0.25), "parlak")
+	o.boru(t * Vector3(0.060, 0.236, 0.046), t * Vector3(0.060, 0.150, 0.046), 0.0014, PIRINC, "parlak", 6)
+	o.torna(t * _t(Vector3(0.060, 0.140, 0.046)), [[0.0, 0.0], [0.005, 0.003], [0.005, 0.009], [0.0, 0.012]], PIRINC, 10, "parlak")
+	o.kur(b)
+	var ampul := Props.ball(b, 0.018, t * Vector3(0, 0.236, 0.014), Color("ffdf9a"), Vector3(4.6, 0.9, 1.0), 12, 2.2, false)
+	ampul.rotation.y = deg_to_rad(yaw)
+
+
 ## Kayıt masası: ceviz, pano yüzlü, pirinç kulplu; yazıcı -z tarafında oturur, ön yüz +z (yaw)
 static func kayit_masasi(b: Node3D, p: Vector3, yaw: float, w: float) -> void:
 	var o := Ofis.new()
