@@ -20,14 +20,22 @@ var _st := {}
 var _is: Array = []            # [iş, agac, [değerler]]
 var _elle := false             # yüzeye dışarıdan yazıldı
 static var _mal := {}
-static var say := {"oku": 0, "or": 0, "oku_us": 0, "or_us": 0, "tutmayan": 0}      # ölçüm
+static var say := {"oku": 0, "or": 0, "oku_us": 0, "or_us": 0, "tutmayan": 0, "elle": 0, "elle_us": 0}      # ölçüm
 static var _tuz := ""
 
 
 ## Dışarıdan doğrudan yüzeye yazacak olan için: bekleyen işler örülür, yığın kayda girmez
 func _al(tur: String) -> SurfaceTool:
-	_or(_is)
-	_is = []
+	if not _is.is_empty():
+		# Bekleyen işler damar ayarını değiştirir; çağıran kendi ayarını (_ag) almış olabilir
+		var ayar := [_ax, _ao, _kay, _tor, _ters]
+		_or(_is)
+		_is = []
+		_ax = ayar[0]
+		_ao = ayar[1]
+		_kay = ayar[2]
+		_tor = ayar[3]
+		_ters = ayar[4]
 	_elle = true
 	return _yuzey(tur)
 
@@ -134,6 +142,9 @@ func _aglar() -> Dictionary:
 	var us := Time.get_ticks_usec() - t0
 	say["or"] += 1
 	say["or_us"] += us
+	if elle:      # kayda giremeyen yığın (dışarıdan yazılan)
+		say["elle"] += 1
+		say["elle_us"] += us
 	if yol != "" and us > YAZ_US:
 		DirAccess.make_dir_recursive_absolute(DIR)
 		load("res://scripts/world/ist/sokak.gd").arka_yaz(yol, ag)
@@ -275,6 +286,11 @@ func _or(l: Array) -> void:
 				_yazi(d[0])
 			"yaprak":
 				_yaprak(d[0], d[1], d[2])
+			"dort":
+				_ax = Vector3.ZERO
+				_dort(d[0], d[1], d[2], d[3], d[4])
+			"pahli":
+				_pahli(d[0], d[1], d[2], d[3], d[4], d[5], d[6])
 	agac = a
 
 
@@ -347,6 +363,46 @@ func _ucgen(s: SurfaceTool, p: Array, n: Array, c: Color) -> void:
 		s.set_color(c)
 		s.set_normal(n[i])
 		s.add_vertex(p[i])
+
+
+## Tek dörtgen: p dört köşe, n dört normal, ikisi de t'nin yerelinde
+func dort(tur: String, t: Transform3D, p: Array, n: Array, c: Color) -> void:
+	_is.append(["dort", agac, [tur, t, p.duplicate(), n.duplicate(), c]])
+
+
+func _dort(tur: String, t: Transform3D, p: Array, n: Array, c: Color) -> void:
+	var s := _yuzey(tur)
+	var v: Array = []
+	var m: Array = []
+	for k in 4:
+		v.append(t * (p[k] as Vector3))
+		m.append((t.basis * (n[k] as Vector3)).normalized())
+	_ucgen(s, [v[0], v[1], v[2]], [m[0], m[1], m[2]], c)
+	_ucgen(s, [v[0], v[2], v[3]], [m[0], m[2], m[3]], c)
+
+
+## Önü pahlı levha, arka yüzü yok (yüzlerce kez tekrarlanan çekmece yüzü için az üçgen). Yerelde +Z'ye bakar
+func pahli(t: Transform3D, w: float, h: float, d: float, r: float, c: Color, tur := "mat") -> void:
+	_is.append(["pahli", agac, [t, w, h, d, r, c, tur]])
+
+
+func _pahli(t: Transform3D, w: float, h: float, d: float, r: float, c: Color, tur: String) -> void:
+	tur = _ag(tur, c, t, Vector3(w, h, d))
+	var a: Array = [Vector3(-w, -h, 0) * 0.5, Vector3(w, -h, 0) * 0.5, Vector3(w, h, 0) * 0.5, Vector3(-w, h, 0) * 0.5]
+	var ic: Array = []
+	for q: Vector3 in a:
+		ic.append(Vector3(q.x - signf(q.x) * r, q.y - signf(q.y) * r, d))
+	var yon: Array = [Vector3.DOWN, Vector3.RIGHT, Vector3.UP, Vector3.LEFT]
+	for i in 4:
+		var j := (i + 1) % 4
+		var n: Vector3 = yon[i]
+		var e := Vector3(0, 0, d - r)
+		var eg := (n + Vector3.BACK).normalized()
+		_dort(tur, t, [a[i], a[j], a[j] + e, a[i] + e], [n, n, n, n], c)
+		_dort(tur, t, [a[i] + e, a[j] + e, ic[j], ic[i]], [eg, eg, eg, eg], c.lightened(0.06))
+	var z := Vector3.BACK
+	_dort(tur, t, ic, [z, z, z, z], c)
+	_ax = Vector3.ZERO
 
 
 ## Kenarı yuvarlatılmış kutu. bukum: x² ile z'ye (sırtlık, ekran), y² ile z'ye eğrilik; bol: eğrilik için ara kesit sayısı

@@ -604,38 +604,38 @@ static func gazete_el(n: Node3D, tohum := 1) -> void:
 
 
 ## Çelik arşiv rafı ve kolileri: delikli köşebent dikmeler, kıvrık kenarlı raflar, çapraz gergi; bantlı, etiketli koliler.
-## x: rafın ortası (önü -x). zcs: rafların z ortaları
-static func kayip_raflar(b: Node3D, x: float, zcs: Array, etiket: Dictionary) -> void:
+## x: rafın ortası (önü -x). zcs: rafların z ortaları. L: bir rafın boyu
+static func kayip_raflar(b: Node3D, x: float, zcs: Array, etiket: Dictionary, L := 1.95) -> void:
 	var o := Ofis.new()
 	var st := _bas()
 	var c := Color("5f6c70")
 	for u in zcs.size():
 		var zc: float = zcs[u]
-		o.golge(Vector3(x, 0, zc), 0.0, 0.46, 1.96, 0.5, 0.14)
+		o.golge(Vector3(x, 0, zc), 0.0, 0.46, L + 0.01, 0.5, 0.14)
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
-				var q := Vector3(x + sx * 0.215, 1.03, zc + sz * 0.985)
+				var q := Vector3(x + sx * 0.215, 1.03, zc + sz * (L * 0.5 + 0.01))
 				o.kutu(_t(q), Vector3(0.006, 2.06, 0.042), 0.002, c, "parlak")
 				o.kutu(_t(q + Vector3(-sx * 0.018, 0, sz * 0.020)), Vector3(0.040, 2.06, 0.006), 0.002, c.darkened(0.12), "parlak")
 				if sx < 0.0:
 					for k in 20:
 						o.torna(_t(q + Vector3(-0.0034, -0.96 + k * 0.10, 0)) * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), [[0.007, 0.0], [0.0, 0.0002]], Color("20262a"), 8)
 		for s: float in [-1.0, 1.0]:      # arkada çapraz gergi
-			o.boru(Vector3(x + 0.22, 0.20, zc - s * 0.96), Vector3(x + 0.22, 1.90, zc + s * 0.96), 0.006, c.darkened(0.2), "parlak", 6)
+			o.boru(Vector3(x + 0.22, 0.20, zc - s * (L * 0.5 - 0.015)), Vector3(x + 0.22, 1.90, zc + s * (L * 0.5 - 0.015)), 0.006, c.darkened(0.2), "parlak", 6)
 		for l in 4:
 			var by := 0.16 + 0.60 * l if l < 3 else 1.98
 			by = [0.10, 0.70, 1.30, 1.90][l]
-			o.kutu(_t(Vector3(x, by, zc)), Vector3(0.44, 0.012, 1.95), 0.004, c.lightened(0.06), "parlak")
+			o.kutu(_t(Vector3(x, by, zc)), Vector3(0.44, 0.012, L), 0.004, c.lightened(0.06), "parlak")
 			for sx: float in [-1.0, 1.0]:
-				o.kutu(_t(Vector3(x + sx * 0.217, by - 0.012, zc)), Vector3(0.008, 0.040, 1.95), 0.003, c, "parlak")
-			var z := zc - 0.86
+				o.kutu(_t(Vector3(x + sx * 0.217, by - 0.012, zc)), Vector3(0.008, 0.040, L), 0.003, c, "parlak")
+			var z := zc - L * 0.5 + 0.115
 			var j := 0
-			while z < zc + 0.62:
+			while z < zc + L * 0.5 - 0.355:
 				var no := u * 13 + l * 5 + j * 3
 				var w := 0.40 + 0.05 * (no % 4)
 				if l == 3:
 					w += 0.06
-				if z + w > zc + 0.95:
+				if z + w > zc + L * 0.5 - 0.025:
 					break
 				var h := 0.24 + 0.045 * (no % 5) if l < 3 else 0.20 + 0.03 * (no % 3)
 				var key := "%d_%d_%d" % [u, l, j]
@@ -2134,34 +2134,11 @@ const CELIK := Color("5f726a")
 const SIRA := 7      # dolapta üst üste çekmece
 
 static func _dort(o: Ofis, tur: String, t: Transform3D, p: Array, n: Array, c: Color) -> void:
-	var s: SurfaceTool = o._al(tur)
-	var v: Array = []
-	var m: Array = []
-	for k in 4:
-		v.append(t * (p[k] as Vector3))
-		m.append((t.basis * (n[k] as Vector3)).normalized())
-	o._ucgen(s, [v[0], v[1], v[2]], [m[0], m[1], m[2]], c)
-	o._ucgen(s, [v[0], v[2], v[3]], [m[0], m[2], m[3]], c)
+	o.dort(tur, t, p, n, c)
 
 
-## Önü pahlı levha, arka yüzü yok (yüzlerce kez tekrarlanan çekmece yüzü için az üçgen). Yerelde +Z'ye bakar
 static func _pahli(o: Ofis, t: Transform3D, w: float, h: float, d: float, r: float, c: Color, tur := "mat") -> void:
-	tur = o._ag(tur, c, t, Vector3(w, h, d))
-	var a: Array = [Vector3(-w, -h, 0) * 0.5, Vector3(w, -h, 0) * 0.5, Vector3(w, h, 0) * 0.5, Vector3(-w, h, 0) * 0.5]
-	var ic: Array = []
-	for q: Vector3 in a:
-		ic.append(Vector3(q.x - signf(q.x) * r, q.y - signf(q.y) * r, d))
-	var yon: Array = [Vector3.DOWN, Vector3.RIGHT, Vector3.UP, Vector3.LEFT]
-	for i in 4:
-		var j := (i + 1) % 4
-		var n: Vector3 = yon[i]
-		var e := Vector3(0, 0, d - r)
-		var eg := (n + Vector3.BACK).normalized()
-		_dort(o, tur, t, [a[i], a[j], a[j] + e, a[i] + e], [n, n, n, n], c)
-		_dort(o, tur, t, [a[i] + e, a[j] + e, ic[j], ic[i]], [eg, eg, eg, eg], c.lightened(0.06))
-	var z := Vector3.BACK
-	_dort(o, tur, t, ic, [z, z, z, z], c)
-	o._ax = Vector3.ZERO
+	o.pahli(t, w, h, d, r, c, tur)
 
 
 ## Kartoteks çekmecesinin yüzü: boyalı sac, pirinç etiket yuvası ve kart, çukur pirinç kulp

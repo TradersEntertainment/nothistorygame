@@ -3714,6 +3714,19 @@ func _rc_cab(size: Vector3, pos: Vector3, raf_yaw := -1.0, yuzler := [1.0, -1.0]
 		(b.get_child(0) as Node3D).visible = false      # çarpışma aynı kutu; görünen dolap gerçek çekmeceli
 		Esya.cekmece_duvari(self, size, pos, yuzler, atla)
 		return
+	# Duvara yaslı kısa dolap yerine iki çelik raf, kolileriyle (çarpışma aynı kutu). Hazır modelin (buro_arsiv_rafi) koli yüzlerinde
+	# eksik üçgenler vardı, arkadaki duvar görünüyordu
+	if raf_yaw >= 0.0 and Esya.acik():
+		(b.get_child(0) as Node3D).visible = false
+		var ray := Node3D.new()
+		ray.name = "ArsivRaflari"
+		ray.position = Vector3(pos.x, 0, pos.z)
+		ray.rotation.y = PI * 0.5 if raf_yaw > 90.0 else -PI * 0.5      # önü odaya
+		ray.scale = Vector3.ONE * 1.2
+		add_child(ray)
+		var boy := size.x / 1.2 / 2.0 - 0.065
+		Esya.kayip_raflar(ray, 0.0, [-boy * 0.5 - 0.035, boy * 0.5 + 0.035], {}, boy)
+		return
 	(b.get_child(0) as MeshInstance3D).material_override = _rc_dmat()
 	# G26: duvara yaslı kısa dolaplar yerine iki metal arşiv rafı (çarpışma aynı kutu)
 	if raf_yaw >= 0.0:

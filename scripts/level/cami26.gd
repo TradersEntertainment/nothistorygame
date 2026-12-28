@@ -52,9 +52,7 @@ static func _egri(u: float) -> float:
 
 
 static func _dort(o: Ofis, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, renk: Color) -> void:
-	var s := o._al("mat")
-	o._ucgen(s, [a, b, c], [n, n, n], renk)
-	o._ucgen(s, [a, c, d], [n, n, n], renk)
+	o.dort("mat", Transform3D.IDENTITY, [a, b, c, d], [n, n, n, n], renk)
 
 
 ## Kemer açıklıklı duvar parçası. Yerel: x duvar boyunca, y yukarı, z dışarı (yüzler ±kal/2). L boyunda, ys..H arası; açıklık w, üzengi ys,
