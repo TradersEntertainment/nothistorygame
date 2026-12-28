@@ -67,9 +67,9 @@ func _film(onek: String, yon: String) -> void:
 			for i in a.sayi():
 				var k = a._kisi[i]
 				say += 1
-				if k.gizli or k.taze or k.hal.begins_with("dus") or k.hiz < 2.0:
+				if k.gizli or k.taze or a.dususuyor(i) or k.hiz < 2.0:
 					continue
-				if (yon == "geri") != (k.hal == "kac"):
+				if (yon == "geri") != (k.hal == KosuAgi.KAC):
 					continue
 				var u: float = _goz().distance_to(k.y1)
 				if u < float(_o.get("yakin", 7.0)) or u > float(_o.get("uzak", 45.0)):
@@ -101,10 +101,10 @@ func _film(onek: String, yon: String) -> void:
 		var im := get_viewport().get_texture().get_image()
 		im.save_jpg("%s_%02d.jpg" % [onek, i], 0.88)
 		var k = a._kisi[no]
-		print("IZLE %s %02d yer %s hız %.2f klip %s/%s %.2f model %s" % [yon, i, a.yer(no), (a.yer(no) as Vector3).distance_to(oy) / 0.1, k.a, k.b, k.w1, a._tanim[k.tur]["model"]])
+		print("IZLE %s %02d yer %s hız %.2f klip %s/%s %.2f model %s" % [yon, i, a.yer(no), (a.yer(no) as Vector3).distance_to(oy) / 0.1, KosuAgi.KLIP[k.a], KosuAgi.KLIP[k.b], k.w1, a._tanim[k.tur]["model"]])
 		oy = a.yer(no)
 		i += 1
-		for q in 2:      # --fixed-fps 30: kareler arası tam 0,1 sn
+		for q in 3:      # --fixed-fps 30: kareler arası tam 0,1 sn (28 Aralık akşamına dek 2 idi: kareler 0,067 sn arayla, hız olduğundan düşük yazılıyordu)
 			await get_tree().process_frame
 	_k.global_transform = _pl.camera.global_transform if not _o.has("yer") else _k.global_transform
 	_k.look_at(a.yer(no) + Vector3(0, 1.0, 0))

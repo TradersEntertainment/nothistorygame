@@ -21,7 +21,7 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 
 const SURUM := 1
-const ADIM := 0.1                      # sn: satırların yazılma aralığı; arasını gölgelendirici bulur
+const ADIM := 0.1                      # sn: satırların yazılma aralığı; arasını gölgelendirici bulur. UZAK[1]'den ötedekiler iki kat aralıkla
 const UZAK := [10.0, 26.0, 60.0]       # m: ayrıntı basamağının sınırları (poz ve renk aynı köşelerden: geçişi görülmez)
 const GEC := 0.24                      # sn: bir hareketten öbürüne geçiş
 
@@ -45,6 +45,10 @@ const TUTUS := {
 const COMUK2 := [0.2, -1.36, 0.4, 1.26, 1.5, -0.78, -0.72, -1.2, -1.32, 0.05, -0.47]      # diz üstünde bekleyen siner, etrafa bakar
 const SATIR := 32                      # koşu klibinin satırı (iki tam adım çifti, 1,27 sn: satır arası 40 ms)
 const AILE := ["kos", "hucum", "kac", "bak", "sendele"]
+# Hâller ve klipler sayıyla tutulur (300 koşanda söz karşılaştırması pahalı): KLIP'teki sıra
+enum {KOS, HUCUM, KAC, COMEL, DUR, DUS, DUS2, BAK, SENDELE}
+const KLIP := ["kos", "hucum", "kac", "comel", "dur", "dus", "dus2", "bak", "sendele"]
+const HAL := {"kos": KOS, "hucum": HUCUM, "kac": KAC, "comel": COMEL, "dur": DUR, "dus": DUS, "dus2": DUS2}
 
 
 # ------------------------------------------------------------------ pişirme
@@ -669,17 +673,28 @@ static func _dusler(s: Dictionary, parca, u: Dictionary, satir: Array[PackedFloa
 
 # ------------------------------------------------------------------ koşanlar
 
+class Klip:                            # klibin adım adım gereken sayıları (her adımda sözlükte aranmasın)
+	var no := 0.0
+	var tur := 0                       # 0 koşu (evre yoldan), 1 düşüş, 2 bekleme (evre saatten)
+	var sn := 1.0
+	var yol := 0.0                     # m: bir turda alınan yol
+
+
 class Tur:                             # aynı figürü giyenler (model + silah): bir malzeme, dört ayrıntı basamağı
 	var f                              # birlik_figur.gd F
 	var uc := PackedVector3Array()
-	var malz: Array[ShaderMaterial] = []
-	var rid: Array[RID] = []
+	var malz: Array[ShaderMaterial] = []      # [yakın, uzak]
+	var rid: Array[RID] = []           # yakın iki basamağın malzemesi
+	var rid_u: Array[RID] = []         # uzak iki basamağınki: arası iki kat uzun
 	var mm: Array[MultiMesh] = []
 	var dugum: Array[MultiMeshInstance3D] = []
 	var uye := PackedInt32Array()
 	var mesale := false
 	var t := 0.0
 	var ilk := true
+	var tek_ := false                  # uzaktakilerin iki adımlık diliminin ikinci yarısı
+	var kl: Array[Klip] = []           # KLIP sırasıyla
+	var tek_tutus := false             # bu silahta hücumun ayrı duruşu yok
 
 var adimla: Callable                   # func(no: int, dt: float): kişinin yeni yerini `koy` ile verir
 var _isle := -1                        # isle(): sahibinin son çalıştığı kare
@@ -706,11 +721,11 @@ class K:
 	var e1 := 0.0
 	var boy := 0.5                     # 0..1: 0,95-1,05
 	var renk := Color.WHITE
-	var hal := "dur"
-	var a := "dur"                     # çizilen klip ve bir önceki
-	var b := "dur"
-	var w0 := 1.0                      # a'nın payı
-	var w1 := 1.0
+	var hal := DUR
+	var uzak := false                  # iki kat aralıkla adım atanlardan
+	var a := DUR                       # çizilen klip ve bir önceki
+	var b := DUR
+	var w1 := 1.0                      # a'nın payı
 	var faz0 := 0.0                    # koşu evresi
 	var faz1 := 0.0
 	var tek0 := 0.0                    # düşüşün evresi
@@ -720,7 +735,7 @@ class K:
 	var egik := 0.0
 	var hiz := 0.0
 	var sus := 0.0                     # sıradaki oyun (arkaya bakış, tökezleme) kaç sn sonra
-	var oyun := ""
+	var oyun := -1
 	var oyun_sn := 0.0
 	var u0 := Vector3.ZERO             # meşalenin ucu: önceki adımda ve bu adımda
 	var u1 := Vector3.ZERO
@@ -791,12 +806,22 @@ func kur() -> void:
 			continue
 		tr.f = h["f"]
 		tr.uc = h["uc"]
-		tr.malz = [_malz(tr.f.malz)]
-		if tr.f.malz.next_pass is ShaderMaterial:
-			tr.malz[0].next_pass = _malz(tr.f.malz.next_pass)
-			tr.malz.append(tr.malz[0].next_pass as ShaderMaterial)
-		for m in tr.malz:
-			tr.rid.append(m.get_rid())
+		tr.tek_tutus = tr.f.klip["hucum"] == tr.f.klip["kos"]
+		for ad: String in KLIP:
+			var q := Klip.new()
+			q.no = float(tr.f.klip_no[ad])
+			q.tur = 1 if ad.begins_with("dus") else 0 if ad in AILE else 2
+			q.sn = float(tr.f.klip[ad][3])
+			q.yol = float(tr.f.klip[ad][4])
+			tr.kl.append(q)
+		for u in 2:
+			var ml := _malz(tr.f.malz)
+			tr.malz.append(ml)
+			var rl := tr.rid if u == 0 else tr.rid_u
+			rl.append(ml.get_rid())
+			if tr.f.malz.next_pass is ShaderMaterial:
+				ml.next_pass = _malz(tr.f.malz.next_pass)
+				rl.append(ml.next_pass.get_rid())
 		for l in 4:
 			var m := MultiMesh.new()
 			m.transform_format = MultiMesh.TRANSFORM_3D
@@ -805,7 +830,7 @@ func kur() -> void:
 			m.mesh = tr.f.aglar[l]
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = m
-			mi.material_override = tr.malz[0]
+			mi.material_override = tr.malz[0 if l < 2 else 1]
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge and l < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_walk", true)
 			mi.visible = false
@@ -816,6 +841,11 @@ func kur() -> void:
 		tr.uye.clear()
 	for no in _kisi.size():
 		(_tur[(_kisi[no] as K).tur] as Tur).uye.append(no)
+	for tr: Tur in _tur:
+		for m in tr.mm:
+			if m.instance_count != tr.uye.size():
+				m.instance_count = tr.uye.size()
+				tr.ilk = true
 	for i in _tur.size():
 		(_tur[i] as Tur).mesale = _tanim[i]["silah"] == "mesale"
 	if alev > 0.0:
@@ -873,18 +903,20 @@ func gizle(no: int, g: bool) -> void:
 ## Bir sonraki adımın sonundaki yeri. egim: yamaç (rad, öne aşağı +); yalnız yatan kişi için gerekli
 func koy(no: int, yer_: Vector3, yon: float, hal := "kos", egim := 0.0) -> void:
 	var k: K = _kisi[no]
+	var h: int = HAL[hal]
 	if k.taze:
 		k.y1 = yer_
 		k.d1 = yon
 		k.taze = false
-		if hal == "dus" or hal == "dus2":
+		if h == DUS or h == DUS2:
 			k.tek1 = 1.0
 	k.y0 = k.y1
 	k.d0 = k.d1
 	k.e0 = k.e1
 	k.y1 = yer_
 	k.d1 = k.d0 + wrapf(yon - k.d0, -PI, PI)
-	k.hal = k.hal if k.hal.begins_with("dus") else hal
+	if k.hal != DUS and k.hal != DUS2:
+		k.hal = h
 	k.e1 = egim
 
 
@@ -897,10 +929,9 @@ func isinla(no: int, yer_: Vector3, yon: float) -> void:
 	k.d1 = yon
 	k.e0 = 0.0
 	k.e1 = 0.0
-	k.hal = "kos"
-	k.a = "kos"
-	k.b = "kos"
-	k.w0 = 1.0
+	k.hal = KOS
+	k.a = KOS
+	k.b = KOS
 	k.w1 = 1.0
 	k.taze = false
 	k.u_taze = true
@@ -909,20 +940,21 @@ func isinla(no: int, yer_: Vector3, yon: float) -> void:
 ## Vuruldu: düşer, yerde kalır. geri: olduğu yere yığılır (göğsünden); yoksa hızıyla öne savrulur
 func vur(no: int, geri := false) -> void:
 	var k: K = _kisi[no]
-	if k.hal.begins_with("dus"):
+	if k.hal == DUS or k.hal == DUS2:
 		return
-	k.hal = "dus2" if geri else "dus"
+	k.hal = DUS2 if geri else DUS
 	k.tek0 = 0.0
 	k.tek1 = 0.0
-	k.oyun = ""
+	k.oyun = -1
 
 
 func yatti(no: int) -> bool:
-	return (_kisi[no] as K).tek1 >= 1.0 and (_kisi[no] as K).hal.begins_with("dus")
+	return (_kisi[no] as K).tek1 >= 1.0 and dususuyor(no)
 
 
 func dususuyor(no: int) -> bool:
-	return (_kisi[no] as K).hal.begins_with("dus")
+	var h := (_kisi[no] as K).hal
+	return h == DUS or h == DUS2
 
 
 ## Ekranda şu an çizilen yer
@@ -932,7 +964,8 @@ func yer(no: int) -> Vector3:
 
 
 func _ara(k: K) -> float:
-	return clampf((_tur[k.tur] as Tur).t / ADIM, 0.0, 1.0)
+	var tr: Tur = _tur[k.tur]
+	return clampf(((tr.t + ADIM) if tr.tek_ else tr.t) * 0.5 / ADIM if k.uzak else tr.t / ADIM, 0.0, 1.0)
 
 
 ## Meşalenin ucu (dünya), ekranda şu an çizildiği yerde
@@ -942,11 +975,11 @@ func uc(no: int) -> Vector3:
 
 
 ## Bu adımın sonunda ucun yeri (alev arada düz gider: kişi başına saniyede on hesap)
-func _uc_hesap(k: K, tr: Tur) -> Vector3:
-	var p := _uc_klip(tr, k.a, _faz(k, tr, k.a, 1.0))
+func _uc_hesap(k: K, tr: Tur, fa: float, fb: float) -> Vector3:
+	var p := _uc_klip(tr, k.a, fa)
 	if k.w1 < 0.99:
-		p = _uc_klip(tr, k.b, _faz(k, tr, k.b, 1.0)).lerp(p, k.w1)
-	p = Basis(Vector3.RIGHT, k.e1 + (k.egik if k.a in AILE else 0.0)) * p * (0.95 + k.boy * 0.1)
+		p = _uc_klip(tr, k.b, fb).lerp(p, k.w1)
+	p = Basis(Vector3.RIGHT, k.e1 + (k.egik if tr.kl[k.a].tur == 0 else 0.0)) * p * (0.95 + k.boy * 0.1)
 	return k.y1 + Basis(Vector3.UP, k.d1) * p
 
 
@@ -976,7 +1009,9 @@ func _alevler(delta: float) -> void:
 	var ust := -Vector3.INF
 	for i in _alevli.size():
 		var k: K = _kisi[_alevli[i]]
-		k.sonen = move_toward(k.sonen, 1.0 if k.hal.begins_with("dus") else 0.0, delta / (4.5 if k.hal.begins_with("dus") else 0.2))
+		var dusen := k.hal == DUS or k.hal == DUS2
+		if dusen or k.sonen > 0.0:
+			k.sonen = move_toward(k.sonen, 1.0 if dusen else 0.0, delta / (4.5 if dusen else 0.2))
 		var b := 1.0 - k.sonen
 		if k.gizli or k.taze or b < 0.03:
 			f.set_instance_transform(i, GIZLI)
@@ -993,20 +1028,11 @@ func _alevler(delta: float) -> void:
 			m.custom_aabb = AABB(alt - Vector3.ONE * 1.5, ust - alt + Vector3.ONE * 3.0)
 
 
-func _uc_klip(tr: Tur, ad: String, faz: float) -> Vector3:
-	var q: Array = tr.f.klip[ad]
+func _uc_klip(tr: Tur, no: int, faz: float) -> Vector3:
+	var q: Array = tr.f.klip[KLIP[no]]
 	var s := (fposmod(faz, 1.0) if q[2] else clampf(faz, 0.0, 1.0)) * float(int(q[1]) - 1)
 	var i := int(s)
 	return tr.uc[int(q[0]) + i].lerp(tr.uc[int(q[0]) + mini(i + 1, int(q[1]) - 1)], s - i)
-
-
-## Klibin evresi: a = 0 önceki adım, 1 bu adım
-func _faz(k: K, tr: Tur, ad: String, a: float) -> float:
-	if ad.begins_with("dus"):
-		return lerpf(k.tek0, k.tek1, a)
-	if ad in AILE:
-		return lerpf(k.faz0, k.faz1, a)
-	return fposmod((_saat + k.kay - ADIM) / float(tr.f.klip[ad][3]), 1.0) + a * ADIM / float(tr.f.klip[ad][3])
 
 
 func _process(delta: float) -> void:
@@ -1019,142 +1045,178 @@ func _process(delta: float) -> void:
 			continue
 		tr.t += delta
 		if tr.t >= ADIM or tr.ilk:
-			var n := 1 if tr.ilk else maxi(1, int(tr.t / ADIM))
-			tr.t = 0.0 if tr.ilk else fmod(tr.t, ADIM)
+			var n := 1 if tr.ilk else int(tr.t / ADIM)
+			tr.t = fmod(tr.t, ADIM)      # ilk adımda da kendi kaydırması kalır: figürlerin adımı aynı kareye düşmesin
+			_adim_at(tr, n, kp)
 			tr.ilk = false
-			_adim_at(tr, minf(n, 4) * ADIM, kp)
 		for r in tr.rid:
 			RenderingServer.material_set_param(r, "b_ara", tr.t / ADIM)
+		for r in tr.rid_u:
+			RenderingServer.material_set_param(r, "b_ara", ((tr.t + ADIM) if tr.tek_ else tr.t) * 0.5 / ADIM)
 	_saat += delta
 	_alevler(delta)
 
 
-func _adim_at(tr: Tur, dt: float, kp: Vector3) -> void:
+## n adım (0,1 sn) geçti. Yakındakiler her adımda, uzaktakiler iki adımda bir ilerler: 26 m'den ötede fark görülmez, işlemci işi yarıya iner.
+## Kişi yakından uzağa ancak iki saat aynı anda sıfırdayken geçer (yoksa yarım adım sıçrardı)
+func _adim_at(tr: Tur, n: int, kp: Vector3) -> void:
+	var sira := (1 if tr.tek_ else 0) + n
+	var uz := tr.ilk or sira >= 2
+	tr.tek_ = not tr.ilk and sira % 2 == 1
+	var gecis := not tr.tek_
+	var dt := minf(n, 4) * ADIM
+	var dtu := minf(sira / 2, 2) * 2.0 * ADIM if not tr.ilk else 2.0 * ADIM
 	var var_ := adimla.is_valid()
-	for no in tr.uye:
-		var k: K = _kisi[no]
-		k.y0 = k.y1      # bu adımda yeri verilmeyen durur
-		k.d0 = k.d1
-		k.e0 = k.e1
-		if var_:      # gizli olan da sorulur: ne zaman yeniden çıkacağına sahibi karar verir
-			adimla.call(no, dt)
-	_yaz_tur(tr, dt, kp)
-
-
-## Kişinin hareketi: hangi klip, hangi evrede, ne kadar karışık
-func _yurut_kisi(k: K, tr: Tur, dt: float) -> void:
-	var d := Vector2(k.y1.x - k.y0.x, k.y1.z - k.y0.z).length()
-	k.hiz = lerpf(k.hiz, d / dt, 0.5)
-	var hedef := k.a
-	var alt := k.b
-	var pay := 1.0
-	match k.hal:
-		"dus", "dus2", "comel", "dur":
-			hedef = k.hal
-		_:
-			if d / dt < 0.35:
-				hedef = "comel" if k.hal == "kac" and k.huy > 0.6 else "dur"
-			else:
-				k.sus -= dt
-				if k.oyun != "":
-					k.oyun_sn -= dt
-					if k.oyun_sn <= 0.0:
-						k.oyun = ""
-						k.sus = _rng.randf_range(2.0, 7.0) if k.hal == "kac" else _rng.randf_range(7.0, 22.0)
-				elif k.sus <= 0.0:
-					if k.hal == "kac" and _rng.randf() < 0.65:
-						k.oyun = "bak"
-						k.oyun_sn = _rng.randf_range(0.7, 1.5)
-					elif fposmod(k.faz1, 1.0) < 0.12:      # tökezleme klibi turun başında başlar, sonunda koşuya döner
-						k.oyun = "sendele"
-						k.oyun_sn = float(tr.f.klip["sendele"][4]) / maxf(k.hiz, 1.5) * 0.9
-				if k.oyun != "":
-					hedef = k.oyun
-				elif k.hal == "kac":
-					hedef = "kac"
-				else:
-					# Hızlanan öne yatar, silahını uzatır; kimi daha erken atılır
-					var is_ := clampf((k.hiz - 3.1) / 1.3 + (k.huy - 0.5) * 0.7, 0.0, 1.0)
-					if k.hal == "hucum":
-						is_ = maxf(is_, 0.8 + 0.2 * k.huy)
-					hedef = "hucum" if is_ >= 0.5 else "kos"
-					alt = "kos" if hedef == "hucum" else "hucum"
-					pay = is_ if is_ >= 0.5 else 1.0 - is_
-					if tr.f.klip["hucum"] == tr.f.klip["kos"]:
-						pay = 1.0
-	k.w0 = k.w1
-	var adim_ := dt / GEC
-	if hedef == k.a:
-		var h := pay if k.b == alt or k.w1 >= 0.999 else 1.0
-		if k.w1 >= 0.999 and k.b != alt and pay < 1.0:
-			k.b = alt
-		k.w1 = move_toward(k.w1, h, adim_)
-	elif hedef == k.b and k.w1 < 0.55:
-		var c := k.a
-		k.a = k.b
-		k.b = c
-		k.w0 = 1.0 - k.w0
-		k.w1 = move_toward(k.w0, pay if k.b == alt else 1.0, adim_)
-	elif k.w1 >= 0.97:
-		k.b = k.a
-		k.a = hedef
-		k.w0 = 0.0
-		k.w1 = minf(adim_, 1.0)
-	elif k.w1 <= 0.03:
-		k.a = hedef
-		k.w0 = 0.0
-		k.w1 = minf(adim_, 1.0)
-	elif hedef == k.b:
-		k.w1 = move_toward(k.w1, 0.0, adim_ * 1.4)
-	else:
-		k.w1 = move_toward(k.w1, 1.0 if k.w1 >= 0.5 else 0.0, adim_ * 1.8)
-	# Evre alınan yoldan: ayak yerde durur
-	k.faz0 = fposmod(k.faz1, 1.0)
-	var ya := float(tr.f.klip[k.a][4])
-	var yb := float(tr.f.klip[k.b][4])
-	var yol := lerpf(yb if yb > 0.0 else ya, ya if ya > 0.0 else yb, k.w1)
-	k.faz1 = k.faz0 + (d / (yol * (0.95 + k.boy * 0.1)) if yol > 0.0 else 0.0)
-	if k.hal.begins_with("dus"):
-		k.tek0 = k.tek1
-		k.tek1 = minf(k.tek1 + dt / float(tr.f.klip[k.hal][3]), 1.0)
-
-
-func _yaz_tur(tr: Tur, dt: float, kp: Vector3) -> void:
-	var buf: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var u2: float = UZAK[1] * UZAK[1]
+	var yaz: Array[int] = [0, 0, 0, 0]
 	var alt: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 	var ust: Array[Vector3] = [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]
 	for no in tr.uye:
 		var k: K = _kisi[no]
+		if uz and gecis:
+			k.uzak = kp.distance_squared_to(k.y1) > u2
+		elif k.uzak and not uz:
+			continue
+		var d := dtu if k.uzak else dt
+		k.y0 = k.y1      # bu adımda yeri verilmeyen durur
+		k.d0 = k.d1
+		k.e0 = k.e1
+		if var_:      # gizli olan da sorulur: ne zaman yeniden çıkacağına sahibi karar verir
+			adimla.call(no, d)
 		if k.taze:
 			continue
-		_yurut_kisi(k, tr, dt)
 		if k.gizli:
 			k.u_taze = true
 			continue
-		if tr.mesale:
+		var y1 := k.y1
+		var u := kp.distance_to(y1)
+		var l := (2 if u < UZAK[2] else 3) if k.uzak else 0 if u < UZAK[0] else 1
+		var i := yaz[l]
+		yaz[l] = i + 1
+		_kisi_adimi(k, tr, d, tr.mm[l], i)
+		alt[l] = alt[l].min(y1)
+		ust[l] = ust[l].max(y1)
+	for l in (4 if uz else 2):
+		var c := yaz[l]
+		tr.dugum[l].visible = c > 0
+		if c > 0:
+			tr.mm[l].visible_instance_count = c
+			tr.mm[l].custom_aabb = AABB(alt[l] - Vector3(4.0, 1.5, 4.0), ust[l] - alt[l] + Vector3(8.0, 5.5, 8.0))
+
+
+## Kişinin bir adımı: hangi klip, hangi evrede, ne kadar karışık; satırı m'nin i. sırasına yazılır
+func _kisi_adimi(k: K, tr: Tur, dt: float, m: MultiMesh, i: int) -> void:
+	var y0 := k.y0
+	var y1 := k.y1
+	var d := Vector2(y1.x - y0.x, y1.z - y0.z).length()
+	var hiz := lerpf(k.hiz, d / dt, 0.5)
+	k.hiz = hiz
+	var hal := k.hal
+	var a := k.a
+	var b := k.b
+	var hedef := hal
+	var alt := b
+	var pay := 1.0
+	if hal <= KAC:
+		if d < 0.35 * dt:
+			hedef = COMEL if hal == KAC and k.huy > 0.6 else DUR
+		else:
+			k.sus -= dt
+			if k.oyun >= 0:
+				k.oyun_sn -= dt
+				if k.oyun_sn <= 0.0:
+					k.oyun = -1
+					k.sus = _rng.randf_range(2.0, 7.0) if hal == KAC else _rng.randf_range(7.0, 22.0)
+			elif k.sus <= 0.0:
+				if hal == KAC and _rng.randf() < 0.65:
+					k.oyun = BAK
+					k.oyun_sn = _rng.randf_range(0.7, 1.5)
+				elif fposmod(k.faz1, 1.0) < 0.12:      # tökezleme klibi turun başında başlar, sonunda koşuya döner
+					k.oyun = SENDELE
+					k.oyun_sn = tr.kl[SENDELE].yol / maxf(hiz, 1.5) * 0.9
+			if k.oyun >= 0:
+				hedef = k.oyun
+			elif hal != KAC:
+				# Hızlanan öne yatar, silahını uzatır; kimi daha erken atılır
+				var is_ := clampf((hiz - 3.1) / 1.3 + (k.huy - 0.5) * 0.7, 0.0, 1.0)
+				if hal == HUCUM:
+					is_ = maxf(is_, 0.8 + 0.2 * k.huy)
+				if is_ >= 0.5:
+					hedef = HUCUM
+					alt = KOS
+					pay = is_
+				else:
+					hedef = KOS
+					alt = HUCUM
+					pay = 1.0 - is_
+				if tr.tek_tutus:
+					pay = 1.0
+	var w0 := k.w1
+	var w1 := w0
+	var gec := dt / GEC
+	if hedef == a:
+		if w1 >= 0.999 and b != alt and pay < 1.0:
+			b = alt
+		w1 = move_toward(w1, pay if b == alt else 1.0, gec)
+	elif hedef == b and w1 < 0.55:
+		b = a
+		a = hedef
+		w0 = 1.0 - w0
+		w1 = move_toward(w0, pay if b == alt else 1.0, gec)
+	elif w1 >= 0.97:
+		b = a
+		a = hedef
+		w0 = 0.0
+		w1 = minf(gec, 1.0)
+	elif w1 <= 0.03:
+		a = hedef
+		w0 = 0.0
+		w1 = minf(gec, 1.0)
+	elif hedef == b:
+		w1 = move_toward(w1, 0.0, gec * 1.4)
+	else:
+		w1 = move_toward(w1, 1.0 if w1 >= 0.5 else 0.0, gec * 1.8)
+	k.a = a
+	k.b = b
+	k.w1 = w1
+	var ka: Klip = tr.kl[a]
+	var kb: Klip = tr.kl[b]
+	# Evre alınan yoldan: ayak yerde durur
+	var f0 := fposmod(k.faz1, 1.0)
+	var ya := ka.yol
+	var yb := kb.yol
+	var yol := lerpf(yb if yb > 0.0 else ya, ya if ya > 0.0 else yb, w1)
+	var f1 := f0 + (d / (yol * (0.95 + k.boy * 0.1)) if yol > 0.0 else 0.0)
+	k.faz1 = f1
+	var a0 := f0
+	var a1 := f1
+	var b0 := f0
+	var b1 := f1
+	if hal == DUS or hal == DUS2:
+		k.tek0 = k.tek1
+		k.tek1 = minf(k.tek1 + dt / tr.kl[hal].sn, 1.0)
+	if ka.tur == 1:
+		a0 = k.tek0
+		a1 = k.tek1
+	elif ka.tur == 2:
+		a0 = fposmod((_saat + k.kay) / ka.sn, 1.0)
+		a1 = a0 + dt / ka.sn
+	if kb.tur == 1:
+		b0 = k.tek0
+		b1 = k.tek1
+	elif kb.tur == 2:
+		b0 = fposmod((_saat + k.kay) / kb.sn, 1.0)
+		b1 = b0 + dt / kb.sn
+	if tr.mesale:
+		k.u0 = k.u1
+		k.u1 = _uc_hesap(k, tr, a1, b1)
+		if k.u_taze:
 			k.u0 = k.u1
-			k.u1 = _uc_hesap(k, tr)
-			if k.u_taze:
-				k.u0 = k.u1
-				k.u_taze = false
-		var u := kp.distance_to(k.y1)
-		var l := 0 if u < UZAK[0] else 1 if u < UZAK[1] else 2 if u < UZAK[2] else 3
-		var kosar := k.a in AILE
-		var e0 := k.e0 + (k.egik if kosar else 0.0)
-		var e1 := k.e1 + (k.egik if kosar else 0.0)
-		var d1 := wrapf(k.d1, -PI, PI)
-		var d0 := d1 - (k.d1 - k.d0)
-		buf[l].append_array(PackedFloat32Array([k.y0.x, k.y1.x, k.y0.z, k.y1.z, k.y0.y, k.y1.y, d0 + 16.0 * roundf(e0 * 50.0), d1 + 16.0 * roundf(e1 * 50.0),
-			float(tr.f.klip_no[k.a]), _faz(k, tr, k.a, 0.0), _faz(k, tr, k.a, 1.0), float(tr.f.klip_no[k.b]) + k.boy,
-			k.renk.r, k.renk.g, k.renk.b, 1.0, _faz(k, tr, k.b, 0.0), _faz(k, tr, k.b, 1.0), k.w0, k.w1]))
-		alt[l] = alt[l].min(k.y0.min(k.y1))
-		ust[l] = ust[l].max(k.y0.max(k.y1))
-	for l in 4:
-		var n := buf[l].size() / 20
-		tr.dugum[l].visible = n > 0
-		if n == 0:
-			continue
-		if tr.mm[l].instance_count != n:
-			tr.mm[l].instance_count = n
-		tr.mm[l].buffer = buf[l]
-		tr.mm[l].custom_aabb = AABB(alt[l] - Vector3(2.5, 1.0, 2.5), ust[l] - alt[l] + Vector3(5.0, 4.5, 5.0))
+			k.u_taze = false
+	# Satır: yer, yön + eğim, klip numaraları, evreler, ton, karışım (gölgelendirici sütunları böyle okur: birlik_figur.gd)
+	var eg := k.egik if ka.tur == 0 else 0.0
+	var d1 := wrapf(k.d1, -PI, PI)
+	m.set_instance_transform(i, Transform3D(Vector3(y0.x, y0.y, ka.no), Vector3(y1.x, y1.y, a0),
+		Vector3(y0.z, d1 - (k.d1 - k.d0) + 16.0 * roundf((k.e0 + eg) * 50.0), a1), Vector3(y1.z, d1 + 16.0 * roundf((k.e1 + eg) * 50.0), kb.no + k.boy)))
+	m.set_instance_color(i, k.renk)
+	m.set_instance_custom_data(i, Color(b0, b1, w0, w1))

@@ -570,6 +570,15 @@ func _wave_runners() -> void:
 			from.y = ground_y(from.x, from.z)
 			to.y = ground_y(to.x, to.z)
 			var path: Array = sur.kosu_yolu(from, to)
+			if path.size() == 4:      # dolgudan tek sıra değil, enine yayılarak geçerler (öndekinin başına mızrak giriyordu)
+				for g: Dictionary in sur.gecisler():
+					if String(g["tur"]) == "dolgu":
+						var yari := maxf(float(g["en"]) * 0.5 - 0.9, 0.3)
+						for k: int in [1, 2]:
+							var q: Vector3 = path[k]
+							q.x = clampf(q.x + (fposmod(i * 0.618 + k * 0.17, 1.0) - 0.5) * yari * 1.5, float(g["x"]) - yari, float(g["x"]) + yari)
+							q.y = ground_y(q.x, q.z)
+							path[k] = q
 			var ara: Array = []
 			var ic := -signf(sx)
 			if absf(sx) > 30.0:
