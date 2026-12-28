@@ -2322,11 +2322,17 @@ func _radio() -> void:
 
 # ---------------------------------------------------------------- Osmanlı siperi
 
-## Hasan'ın soruları son metrelerde, Tolga yürürken gelir (siperde 32 sn donuk dinleniyordu)
+## Hasan'ın soruları son metrelerde, Tolga yürürken gelir (siperde 32 sn donuk dinleniyordu). Önceki söz biter, sonra sorar:
+## iki akış satır satır iç içe giriyor, Tolga "Kimsin sen?"e "Topun ağzının önünden geçmem" diye cevap veriyordu
+var _soru_yolda := false
+
 func _siper_sorusu() -> void:
 	if _fired.has("soru"):
 		return
 	_fired["soru"] = true
+	_soru_yolda = true
+	await hud.soz_bitsin()
+	_soru_yolda = false
 	hud.soz_akisi([["SPK_HASAN", "D8Y_HASAN_1", func() -> void: hasan.emote("wave")], ["SPK_HUSEYIN", "D8Y_HUSEYIN_WHO"], ["SPK_HASAN", "D8Y_HASAN_WHO"],
 		["SPK_HUSEYIN", "D8Y_HUSEYIN_1"], ["SPK_HASAN", "D8Y_HASAN_2"], ["SPK_TOLGA", "D8Y_T_TRENCH"]])
 
@@ -2345,9 +2351,9 @@ func _trench() -> void:
 	hasan.look_target = player
 	huseyin.look_target = player
 	var dur := false
-	if hud.chain_busy() or hud.is_talking():      # köprü geçildi: "Hendek köprüsünden geç" yazısı söz boyunca kalıyordu
+	if _soru_yolda or hud.chain_busy() or hud.is_talking():      # köprü geçildi: "Hendek köprüsünden geç" yazısı söz boyunca kalıyordu
 		hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_HASAN"), hasan, 1.9)
-	while hud.chain_busy() or hud.is_talking():
+	while _soru_yolda or hud.chain_busy() or hud.is_talking():
 		if player.global_position.z > mid.z - 2.8:
 			player.global_position.z = mid.z - 2.8
 			player.velocity.z = minf(player.velocity.z, 0.0)
