@@ -1389,6 +1389,9 @@ func _auto() -> void:
 		if phase != "work":          # tüfek ve dövüş sürerken yük taşınmaz (oyuncuda da öyle): yarık dövüşün ortasında kapanıyordu
 			await get_tree().process_frame
 			continue
+		# lose: dövüşü kaybeden kâtip işi sürdürür ama gece ikinci kez yere serilir; barikat dolsa da sabah yarım kalır (20.3)
+		if GameState.autotest_variant == "lose" and repair >= LandWalls.STAGES - 1 and player.downs == 1 and not player.is_down:
+			player.down()
 		_pick(needed())
 		_deliver()
 		_gun_t = 30.0
