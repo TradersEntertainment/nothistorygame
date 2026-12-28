@@ -1177,7 +1177,7 @@ static func _pisir_hizli(isler: Array) -> Array:
 		d.resize(Mesh.ARRAY_MAX)
 		d[Mesh.ARRAY_VERTEX] = xf * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		var nb := xf.basis.inverse().transposed()
-		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var n := (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()      # kopya şart: aynı ağı kullanan parçalar (öteki iş parçacıkları da) bu diziyi okuyor
 		for j in n.size():
 			n[j] = (nb * n[j]).normalized()
 		d[Mesh.ARRAY_NORMAL] = n
@@ -1188,6 +1188,7 @@ static func _pisir_hizli(isler: Array) -> Array:
 		else:
 			c = arr[Mesh.ARRAY_COLOR]
 			if not kendi:
+				c = c.duplicate()
 				for j in c.size():
 					c[j] = boya * c[j]
 		d[Mesh.ARRAY_COLOR] = c
