@@ -1235,6 +1235,13 @@ func _gemi_isleri() -> void:
 	t.assign((genoa.get_meta("crew", []) as Array).filter(func(c: Node) -> bool: return c is Person))
 	if t.size() < 6:
 		return
+	# Halatçı geniş güvertede çömelir (küpeşte önündeki yükseltide kangal bordaya giriyordu). Duruşu önceden oturur: tutuş
+	# gövdeyi kilitler, sonradan çömelemez (ayakta kalıyor, halat ellerinin altında boşta duruyordu)
+	t[3].position = Vector3(1.9, SeaBattle.CARRACK_DECK, 0.0)
+	t[3].rotation.y = 0.0
+	t[3].set_activity("crouch")
+	for k in 12:
+		t[3].rig.update(0.1, false, false)
 	Brigantin.rodada(genoa, t[3])
 	Brigantin.kangalda(t[5])
 	for p: Person in [t[2], t[4]]:
@@ -1456,11 +1463,18 @@ func _bos_barut() -> void:
 	player.shake(0.3)
 	for r in _rowers:
 		r.emote("surprise")
+	var bakan := {}
 	for c: Node in genoa.get_meta("crew", []):
 		if c is Person:
+			bakan[c] = (c as Person).look_target
 			(c as Person).look_target = level.small_gun
-			(c as Person).emote("surprise")
+			if not c.has_meta("is_ip"):      # halatı elinde olan yalnız bakar: irkilme elini halattan ayırır
+				(c as Person).emote("surprise")
 	genoese.emote("surprise")
+	await get_tree().create_timer(4.0, false).timeout      # sonra herkes işine döner
+	for c in bakan:
+		if is_instance_valid(c):
+			(c as Person).look_target = bakan[c] if is_instance_valid(bakan[c]) else null
 
 
 ## Bordada ip merdiven: W ile tırman; gemi 4 sn'de bir yalpalar (1 sn önce uyarı); yalpada tırmanmaya devam eden suya düşer

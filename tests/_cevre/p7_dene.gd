@@ -402,9 +402,15 @@ func _19o_foto() -> void:
 	if not await olunca(func(): return ch.cam != null and is_instance_valid(ch.cam) and ch.cam.is_inside_tree(), 300.0):
 		return
 	bot(false)
-	ch.cam.sure = 30.0
-	await bekle(2.0)
+	ch._photo_step()      # bot fotoğrafı tek karede çekiyor: adım gerçek oyundaki gibi yeniden açılır
+	await bekle(3.0)
+	pl.face(ch.ship.global_position + Vector3(0, 4.0, 0))
+	await bekle(0.6)
 	await kare("19o_foto")
+	yaz("sure=%.0f doldu=%s" % [ch.cam.sure, ch.cam.doldu])
+	await olunca(func(): return ch.cam.doldu or ch.cam.done, 40.0)
+	await bekle(0.5)
+	await kare("19o_foto_doldu")
 
 
 func _38o_foto() -> void:
