@@ -1034,6 +1034,7 @@ func _aranir() -> void:
 	Stage.grip_hold(hasan, tp, [Vector3(-0.21, 0.0, -0.03), Vector3(0.21, 0.0, -0.03)])
 	Stage.oyuncu_don(player, tp.global_position + Vector3(0.1, 0.2, 0), 0.5)
 	await _bekle(0.3)
+	await hud.soz_bitsin()      # Ağa'nın sözü sürerken bakış ona dönüyor, verilen eşya görünmüyordu
 	var esya: Array[Node3D] = []
 	var idler: Array = ["phone" if "phone" in GameState.bag else "kumanda"]      # telefonu yoksa "konuşan kutu" telsiz-kumandadır
 	for id: String in GameState.bag:
@@ -1097,7 +1098,7 @@ func _aranir() -> void:
 
 ## Cebindekini oyuncu kendisi uzatır (E); dokunmazsa iki buçuk saniyede sıra ilerler (arama on saniye elleri bağlı izleniyordu)
 func _cepten(ad: String) -> void:
-	hud.set_prompt("%s: %s" % [tr("UI_PROMPT26_GIVE"), ad])
+	hud.set_prompt("E · %s: %s" % [tr("UI_PROMPT26_GIVE").trim_prefix("[E] "), ad])
 	var t := 0.0
 	while t < 2.5 and not (t > 0.15 and Input.is_action_just_pressed("interact")):
 		await get_tree().process_frame
@@ -1137,9 +1138,9 @@ func _tepsi_tutsun(k: Person) -> void:
 	_tepsi.global_transform = xf
 	Audio.sfx("cloth", -14.0, 1.2)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_tepsi, "transform", Transform3D(Basis(), Vector3(0, 1.04, 0.42)), 0.45)
+	tw.tween_property(_tepsi, "transform", Transform3D(Basis(), Vector3(0, 1.02, 0.6)), 0.45)      # göbeğine dayalı (0,42'de içine giriyordu)
 	await tw.finished
-	Stage.grip_hold(k, _tepsi, [Vector3(-0.23, -0.01, -0.02), Vector3(0.23, -0.01, -0.02)])
+	Stage.grip_hold(k, _tepsi, [Vector3(-0.2, -0.01, -0.16), Vector3(0.2, -0.01, -0.16)])
 	k.set_meta("geri_yuru", true)
 	await _yuru(k, [Vector3(1.75, 0, GATE_Z + 2.2)], 1.3)
 	k.remove_meta("geri_yuru")
@@ -1202,6 +1203,7 @@ func _tepsi_al() -> void:
 	if _tepsi_alindi or _tepsi == null:
 		return
 	_tepsi_alindi = true
+	hud.zincir_birak()      # Kadri'nin sözü bitmeden koşup alan: açık cümle duyulur, "mutfağa" sözleri otağın kapısına sarkmaz
 	hud.set_prompt("")
 	hud.set_objective("")
 	_tepsi_tasi = TepsiTasi.kur(player, _tepsi)
@@ -1217,12 +1219,15 @@ func _tepsiyle_kapidan(kadri: Person) -> void:
 	if GameState.autotest:
 		player.global_position = _at(Vector3(0.2, 0, GATE_Z + 9.5)) + Vector3(0, 0.1, 0)
 		Stage.walk_player(player, _at(Vector3(0, 0, GATE_Z + 2.0)), 0.0, Vector3.INF, 9.0)
+	while player.global_position.z > GATE_Z + 15.0:
+		await get_tree().process_frame
+	aga.set_meta("afar", true)      # tepsiyle geleni uzaktan görür: sözü eşiğe varana dek biter, aranırken araya girmez
+	aga.look_target = player
+	_say("SPK_AGA", "D10O_A_BYE")      # beklenmez: söz yürürken duyulur
 	while player.global_position.z > GATE_Z + 9.0:
 		await get_tree().process_frame
 	_aga_cekil()
-	aga.look_target = player
 	aga.emote("nod")
-	_say("SPK_AGA", "D10O_A_BYE")      # beklenmez: söz yürürken duyulur
 	await _open_gate()
 	while player.global_position.z > GATE_Z + 2.3 or absf(player.global_position.x) > 2.4:
 		await get_tree().process_frame
@@ -1258,8 +1263,15 @@ func _fail() -> void:
 	Stage.oyuncu_don(player, yan + Vector3(0.3, 1.5, 1.2), 0.8, 3.0)      # "Sen! Fesli!": arkadan gelir, bakış ona döner
 	await w.arrived
 	player.frozen = false
+	var yolda := [false]
 	var yola := func() -> void:
-		Yoldas.onden(kadri, player, [_at(Vector3(0.9, 0, -34.0)), _at(Vector3(0.6, 0, -24.0)), _yer(-1.5, -14.0), _yer(-5.6, -9.4), _yer(-8.7, -8.1)], {"hiz": 2.3})
+		if yolda[0] or _tepsi_alindi:
+			return
+		yolda[0] = true
+		if player.global_position.distance_to(kadri.global_position) > 4.0:      # sözü beklemeyip önden giden: yanında yürür
+			Yoldas.yaninda(kadri, player, {"yan": 1.25, "ileri": 0.75, "hiz": 3.4})
+		else:
+			Yoldas.onden(kadri, player, [_at(Vector3(0.9, 0, -34.0)), _at(Vector3(0.6, 0, -24.0)), _yer(-1.5, -14.0), _yer(-5.6, -9.4), _yer(-8.7, -8.1)], {"hiz": 2.3})
 		hud.set_objective(tr("UI_OBJ24O_TRAY"), _tepsi, 0.5)
 	hud.soz_akisi([["SPK_KADRI", "D10O_K_COME"], ["SPK_TOLGA", "D10O_T_KITCHEN", yola]], {"konusan": kadri, "menzil": 9.0})
 	if GameState.autotest:
@@ -1267,6 +1279,9 @@ func _fail() -> void:
 		_tepsi_al()
 	while not _tepsi_alindi:
 		await get_tree().process_frame
+		# "Mutfağa!" der demez yürüyen oyuncu hedefsiz kalıyor, söz menzilden çıkıp duruyor, Kadri de kapıda bekliyordu
+		if not yolda[0] and player.global_position.distance_to(kadri.global_position) > 5.0:
+			yola.call()
 	kadri.emote("nod")
 	await _tepsiyle_kapidan(kadri)
 	hud.set_objective("")

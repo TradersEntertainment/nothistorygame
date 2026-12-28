@@ -17,7 +17,8 @@ func _ready() -> void:
 		elif a.begins_with("--yalniz="):
 			yalniz = a.get_slice("=", 1).split(",")
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
-	var isler := {"10": _on_tepsi, "9": _dokuz, "8y": _sekiz_y, "10a": _on_a, "10z": _on_z}
+	await get_tree().process_frame      # kök düğüm _ready sırasında meşgul: ilk bölüm eklenemiyordu
+	var isler := {"10": _on_tepsi, "11": _on_bir, "16": _on_alti, "9": _dokuz, "8y": _sekiz_y, "10a": _on_a, "10z": _on_z}
 	for k: String in isler:
 		if not yalniz.is_empty() and not k in yalniz:
 			continue
@@ -93,9 +94,13 @@ func _on_tepsi() -> void:
 		await ch._fail()
 		ch._busy = false
 	kos.call()
-	while not is_instance_valid(ch._tepsi) or pl.frozen:
+	while not is_instance_valid(ch._tepsi) or not ch.hud.chain_busy():      # Kadri yanaşıp söze başlar
 		await get_tree().process_frame
-	await ch.hud.soz_bitsin()
+	await _bekle(2.0)
+	await _cek("0_kadri")
+	Stage.walk_player(pl, pl.global_position + Vector3(0, 0, 9.0), 0.0, Vector3.INF, 4.0)      # söz bitmeden yola çıkan oyuncu
+	await _bekle(3.0)
+	await _cek("0_erken")
 	pl.global_position = ch._tepsi.global_position * Vector3(1, 0, 1) + Vector3(1.0, CampDay.height(-7.8, -6.5) + 0.05, 0.4)
 	pl.face(ch._tepsi.global_position)
 	await _bekle(0.6)
@@ -223,3 +228,48 @@ func _on_z() -> void:
 	await _bas(KEY_2)
 	await _bekle(6.0)
 	await _cek("c_sonra")
+
+
+# ---------------------------------------------------------------- 11: Tolga'yı yol sözleri sürerken bulan oyuncu
+
+func _on_bir() -> void:
+	await _ac("11", func() -> void: GameState.chapter_outcomes[7] = "7.1")
+	while str(ch.phase) != "seek" or pl.frozen:
+		await get_tree().process_frame
+	var t: Node3D = ch.tolga_npc
+	pl.global_position = t.global_position + t.global_basis.z * 2.4 + Vector3(0, 0.1, 0)
+	pl.face(t.global_position + Vector3(0, 1.0, 0))
+	await _bekle(1.5)
+	await _cek("a_buldu")
+	ch._taradi = true
+	ch._confront()
+	for i in 8:
+		await _bekle(1.6)
+		await _cek("b_%d" % i)
+
+
+# ---------------------------------------------------------------- 16: ilk gagadan sonra hedef kedinin hâline uyar
+
+func _on_alti() -> void:
+	await _ac("16")
+	while str(ch.phase) != "free" or pl.frozen:
+		await get_tree().process_frame
+	pl.global_position = ch.REMOTE + Vector3(-0.8, 0.05, 0.7)
+	pl.face(ch.REMOTE + Vector3(0, 0.1, 0.05))
+	for i in 20:
+		await _bekle(0.4)
+		if int(ch._pecks) >= 1:
+			break
+		ch._gidakla()
+		ch._peck()
+	await _cek("a_ilk_gaga")
+	for i in 6:
+		await _bekle(1.6)
+		if is_instance_valid(ch.cat):
+			pl.face(ch.cat.global_position + Vector3(0, 0.2, 0))
+			await _bekle(0.2)
+		await _cek("b_kedi_%d_%s" % [i, str(ch._kedi_hal)])
+	for i in 6:
+		ch._gidakla()
+		await _bekle(0.5)
+	await _cek("c_kovaladi_%s" % str(ch._kedi_hal))
