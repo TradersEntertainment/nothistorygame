@@ -23,6 +23,8 @@ const YIKILAN := Vector3(-26.2, 0.0, -15.8)       # fırtınanın başında göz
 const RUZGAR := Vector3(0.24, 0.0, 0.97)          # uçan bez şehre, surlara (+z) doğru gider ("Bizim çadır Bizans'a uçuyor!")
 const TEPSI := preload("res://scripts/player/tepsi_servis.gd")
 const STORM_TIME := 40.0
+const GUST_SN := 9.0            # boşta kalan çadırı rüzgâr bu kadar saniyede kaldırır
+const GUST_YARDIM := 14.0       # ateşi yatıştırılan asker ipine asılıyorsa daha uzun dayanır (aynı hızla uçuyordu)
 
 var day: CampDay
 var player: Player
@@ -650,14 +652,12 @@ func _moon_photo() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 30.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # tutulan ay yerinde: iş oyuncuda, süresi yok (30 sn'de kapanıyordu)
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t += get_process_delta_time()
 		target.global_position = player.global_position + yon * 60.0
-		if t > 20.0 and not cam._busy:      # süre sessizce doluyordu
-			hud.set_objective("%s  ·  %d" % [tr("UI_OBJ24O_PHOTO"), ceili(30.0 - t)], target, 0.0)
 	cam.stop()
 	hud.set_objective("")
 
@@ -1087,10 +1087,7 @@ func _storm() -> void:
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
-	rain.emitting = false
-	hail.emitting = false
-	if is_instance_valid(_storm_snd):
-		create_tween().tween_property(_storm_snd, "volume_db", -60.0, 1.5).finished.connect(_storm_snd.queue_free)
+	_yagis_diner(4.5)
 	var lost := tent_state.count(-1)
 	# Rüzgâr diner: bezler durulur, ipi tutanlar doğrulur; Kadri konuşurken ortalıkta gezilir
 	for t: Node3D in tents:
@@ -1110,6 +1107,28 @@ func _storm() -> void:
 	if lost < 3:      # üçü de uçtuysa "ikisi uçtu" denmez; Kadri giden her çadırda zaten bağırdı
 		await hud.say_chain([["SPK_KADRI", "D24O_K_LOST_%d" % lost]])
 	player.frozen = true
+
+
+## Dolu önce, yağmur ardından seyrekleşerek diner, sesi onunla kısılır (üçüncü ip bağlanınca hepsi tek karede kesiliyordu)
+func _yagis_diner(sn: float) -> void:
+	if is_instance_valid(_storm_snd):
+		create_tween().tween_property(_storm_snd, "volume_db", -60.0, sn).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE).finished.connect(_storm_snd.queue_free)
+	if Stage.fast():
+		rain.emitting = false
+		hail.emitting = false
+		return
+	var su := rain.mesh.surface_get_material(0) as ShaderMaterial
+	var buz := (hail.mesh as PrimitiveMesh).material as StandardMaterial3D
+	var a := buz.albedo_color.a
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(buz, "albedo_color:a", 0.0, sn * 0.45)
+	tw.tween_method(func(v: float) -> void: su.set_shader_parameter("koyu", v), 0.5, 0.0, sn)
+	tw.tween_callback(func() -> void:
+		hail.emitting = false
+		hail.visible = false
+		buz.albedo_color.a = a).set_delay(sn * 0.45)
+	await tw.finished
+	rain.emitting = false
 
 
 func _auto_ropes() -> void:
@@ -1404,7 +1423,7 @@ func _process(delta: float) -> void:
 			var t := tents[i]
 			if tent_state[i] == 0:
 				_loose_rope_pts(i, sin(_t * 3.5 + i * 2.0) * 1.6)
-				_gust[i] += delta / 9.0
+				_gust[i] += delta / (GUST_YARDIM if _yardim[i] else GUST_SN)
 				_bez[t].siddet(0.8 + 1.4 * clampf(_gust[i], 0.0, 1.0))
 				t.rotation.z = sin(_t * 6.0 + i) * 0.06 * (1.0 + clampf(_gust[i], 0.0, 1.0) * 2.0)
 				worst = maxf(worst, _gust[i])
