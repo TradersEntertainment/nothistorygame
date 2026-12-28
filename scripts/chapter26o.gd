@@ -371,6 +371,7 @@ func _o_wave_start(n: int) -> void:
 	var kume := get_tree().get_nodes_in_group("soldiers")
 	for a in attackers:
 		_bos_yere(a, kume)
+	_hucum_kur(n)
 	for i in attackers.size():
 		_dalga_ileri(attackers[i], i)
 	hud.bark("SPK_SOLDIER", "D26O_L_WAVE_%d" % n, 3.5)
@@ -394,20 +395,89 @@ func _dalga_ileri(a: Node3D, i: int) -> void:
 	var yan := ((i % 5) - 2) * 0.9
 	var hz := sur.hendek_z0()
 	a.set_meta("no_yield", true)
+	var okcu := a.has_meta("dalga_yay")
+	var yer := _okcu_yeri(i) if okcu else _teras_yeri(i)
 	var yol: Array = [Vector3(serit, 0, (SQUADS[0] as Vector3).z + 2.4), Vector3(serit * 0.9, 0, (SQUADS[0] as Vector3).z - 1.2),
-		Vector3(yan, 0, sur.hendek_z1() + 1.0), Vector3(yan, 0, hz - 0.8), _teras_yeri(i)]
+		Vector3(yan, 0, sur.hendek_z1() + 1.0), Vector3(yan, 0, hz - 0.8), yer]
 	var hiz := randf_range(3.2, 3.9)
 	for p: Vector3 in yol:
 		if not is_instance_valid(a) or a.has_meta("donuyor") or phase != ev:
 			return
 		await Stage.walk_on_ground(a, p, _zemin_o, hiz)
-	if is_instance_valid(a) and not a.has_meta("donuyor") and a is Soldier and (a as Soldier).rig and i % 3 == 1:
-		(a as Soldier).rig.activity = "crouch"      # surdan atılanın altında siner
+	if not is_instance_valid(a) or a.has_meta("donuyor") or phase != ev or Stage.fast():
+		return
+	# Varan boş durmaz (gediğin önünde sıra sıra dikiliyorlardı): okçu gediğin iki yanındaki mazgallara atar, ötekiler sırayla
+	# molozdan gediğe yüklenir, surdan atılan taşla geri iner ya da yuvarlanır; bekleyen kalkanının ardında siner
+	if okcu:
+		var sag := signf(yer.x)
+		var ust := sur.dis_yol_y() + 0.9
+		VarisIsi.ver(a, "ok", {"oyuncu": player, "zemin": _zemin_o, "bak": Vector3(sag * 7.0, ust, sur.dis_sur_z1()),
+			"hedefler": [Vector3(_mazgal_x(sag * 6.4), ust, sur.dis_sur_z1()), Vector3(_mazgal_x(sag * 9.0), ust, sur.dis_sur_z1())]})
+	elif is_instance_valid(_hucum):
+		_hucum.call("ekle", a, "kalkan" if a.has_meta("dalga_kalkan") else "siper")
 
 
-## Gediğin önünde, terasta kendi yeri (üst üste yığılmasınlar)
+## Gediğin önünde, molozun dibinde kendi yeri (üst üste yığılmasınlar)
 func _teras_yeri(i: int) -> Vector3:
-	return Vector3((float(i % 5) - 2.0) * 1.6 + 0.4 * (i / 5), 0, sur.dis_sur_z1() + 2.6 + (i / 5) * 1.3)
+	return Vector3((float(i % 5) - 2.0) * 1.7 + 0.45 * (i / 5), 0, sur.dis_sur_z1() + 6.0 + (i / 5) * 1.35)
+
+
+## Dalganın okçuları molozun iki yanında, terasın gerisinde
+func _okcu_yeri(i: int) -> Vector3:
+	var yan := -1.0 if (i / 5) % 2 == 0 else 1.0
+	return Vector3(yan * (5.9 + (i / 10) * 1.5), 0, sur.hendek_z0() - 2.0)
+
+
+const YokusHucum := preload("res://scripts/combat/yokus_hucum.gd")
+const VarisIsi := preload("res://scripts/combat/varis_isi.gd")
+## Dalganın silahları sırayla (eli boş koşuyorlardı)
+const DALGA_SILAH := ["sword_shield", "spear", "bow", "spear_shield", "axe"]
+var _hucum: Node                    # gediğe yüklenenler (YokusHucum)
+var _tascilar: Array = []           # gediğin başından taş atan savunucular
+var _silah_no := 0
+
+
+## Dalganın gediğe yüklenişi: yokuş hücumu ve gediğin iki başından taş atanlar. Son dalgada tüfeğin nişan aldığı yan (x > 0) boş
+func _hucum_kur(n: int) -> void:
+	_hucum_bitir()
+	if sur.eski_mi or Stage.fast():
+		return
+	var atan: Array = []
+	for x: float in ([-6.4, 6.4] if n < 3 else [-6.4]):
+		var s := Soldier.new(Color("6a5a3a") if x < 0.0 else Color("8a8e96"), "stand", "helm")
+		s.set_meta("no_talk", true)
+		s.set_meta("no_rally", true)
+		s.position = Vector3(_mazgal_x(x), sur.dis_yol_y(), sur.dis_yol_on_z())
+		add_child(s)
+		s.face_toward(Vector3(0, sur.dis_yol_y(), sur.dis_sur_z1() + 4.0))
+		var t: Node = Nisanci.tak(s, player, {"silah": "tas", "pay": 0.0, "hasar": 0.0, "yurur": false, "bekle": Vector2(2.5, 4.5)})
+		_tascilar += [t, s]
+		atan.append(t)
+	_hucum = YokusHucum.kur(self, [], {"dip": Vector3(0, 0, sur.dis_sur_z1() + 4.8), "tepe": Vector3(0, 0, sur.moloz_sirti().z - 0.4), "zemin": _zemin_o,
+		"oyuncu": player, "atanlar": atan, "en": 3.4, "kadar": Vector2(0.45, 0.8), "ayni_anda": 1 + n, "ara": Vector2(0.7, 1.8)})
+
+
+func _hucum_bitir() -> void:
+	if is_instance_valid(_hucum):
+		_hucum.call("dur")
+	_hucum = null
+	for n in _tascilar:
+		if is_instance_valid(n):
+			if n.has_method("dur"):
+				n.call("dur")
+			n.queue_free()
+	_tascilar.clear()
+
+
+## Askeri işinden alır: tırmanan adımını, yuvarlanan doğrulmasını bitirir; sonra başka yere yürütülür
+func _isten_al(a: Node3D) -> void:
+	if is_instance_valid(_hucum):
+		await _hucum.call("birak", a)
+	if not is_instance_valid(a):
+		return
+	var v := a.get_node_or_null(^"VarisIsi")
+	if v != null:
+		await v.call("dur")
 
 
 ## Bölüklerin (x -8, 0, 8) arasındaki boş şeritlerden en yakını
@@ -431,15 +501,19 @@ func _dalga_geri() -> void:
 		elif is_instance_valid(a):
 			a.queue_free()
 	attackers.clear()
+	_hucum_bitir()
 
 
 func _geri_kos(a: Node3D, i: int) -> void:
 	a.set_meta("donuyor", true)
-	if a is Soldier and (a as Soldier).rig:
-		(a as Soldier).rig.activity = "stand"
 	await get_tree().create_timer(0.1 + i * 0.25, false).timeout
 	if not is_instance_valid(a):
 		return
+	await _isten_al(a)
+	if not is_instance_valid(a):
+		return
+	if a is Soldier and (a as Soldier).rig:
+		(a as Soldier).rig.activity = "stand"
 	var yan := ((i % 5) - 2) * 0.9
 	var serit := _serit(((i * 5) % 26) - 13.0)
 	var yol: Array = [Vector3(serit, 0, (SQUADS[0] as Vector3).z + 2.4), Vector3(serit * 1.4, 0, 74.0 + OO.z)]
@@ -454,6 +528,13 @@ func _geri_kos(a: Node3D, i: int) -> void:
 
 
 func _saldiran_yeri(s: Soldier) -> void:
+	var silah: String = DALGA_SILAH[_silah_no % DALGA_SILAH.size()]
+	_silah_no += 1
+	s.equip(silah, [Color("8a2b22"), Color("2f5fa8"), Color("7a5a34")][_silah_no % 3])
+	if silah == "bow":
+		s.set_meta("dalga_yay", true)
+	elif silah.ends_with("shield"):
+		s.set_meta("dalga_kalkan", true)
 	s.position.z = randf_range(66.0, 80.0) + OO.z
 	_bos_yere(s, get_tree().get_nodes_in_group("soldiers"))
 
@@ -670,18 +751,20 @@ func _gun_wall() -> void:
 	if GameState.autotest:
 		while hud.chain_busy():
 			await get_tree().process_frame
+		player.global_position = mevzi
 	else:
 		player.frozen = false
 		hud.set_objective(tr("UI_OBJ26O_MEVZI"), mevzi + Vector3(0, 1.2, 0))
+		# Mevziye oyuncu kendi gelir, süresi yok; oyalanana Hasan seslenir (25 sn sonra yanına ışınlanıyordu)
 		var mt := 0.0
-		while mt < 25.0 and (hud.chain_busy() or Vector2(player.global_position.x - mevzi.x, player.global_position.z - mevzi.z).length() > 1.8):
+		while hud.chain_busy() or Vector2(player.global_position.x - mevzi.x, player.global_position.z - mevzi.z).length() > 1.8:
 			await get_tree().process_frame
-			if not get_tree().paused:
-				mt += get_process_delta_time()
-		player.frozen = true
-		hud.set_objective("")
-	if Vector2(player.global_position.x - mevzi.x, player.global_position.z - mevzi.z).length() > 1.8:
-		player.global_position = mevzi
+			if get_tree().paused:
+				continue
+			mt += get_process_delta_time()
+			if mt > 14.0 and not hud.chain_busy():
+				mt = 0.0
+				IsDurumu.seslen([hasan], player)
 	player.frozen = true
 	hud.set_objective("")
 	hasan.set_activity("stand")      # ayakta, sur tarafında: tüfek gözün önünde elden ele geçer (çömelikken başının üstünde kalıyordu)
@@ -1239,7 +1322,8 @@ func _merdivene_kos() -> void:
 	player.frozen = false
 	var t := 0.0
 	var isaret := -1
-	while t < 80.0:
+	var cagri := 16.0
+	while true:
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
@@ -1247,6 +1331,11 @@ func _merdivene_kos() -> void:
 		var p := player.global_position
 		if Vector2(p.x - dip.x, p.z - dip.z).length() < 2.4 and absf(p.y - dip.y) < 1.5:
 			break
+		if t > 80.0 and p.y < dip.y - 1.5:      # hendeğin dibinden çıkamayan: aşağıda kısa kararmayla merdivene çekilir
+			break
+		if t > cagri:      # oyalanana Hasan merdivenin dibinden seslenir (80 sn dolunca oraya ışınlanıyordu)
+			cagri = t + 14.0
+			IsDurumu.seslen([hasan], player)
 		# İşaret önce dolgunun iki ucunu, sonra merdiveni gösterir (düz gidilirse hendeğe inilir)
 		var n := 0 if p.z > sur.hendek_z1() + 1.6 else (1 if p.z > hz - 0.6 else 2)
 		if n != isaret:
@@ -1589,6 +1678,11 @@ func _iceri(a: Node3D, i: int) -> void:
 	if not is_instance_valid(a):
 		return
 	a.set_meta("donuyor", true)
+	await _isten_al(a)
+	if not is_instance_valid(a):
+		return
+	if i == attackers.size() - 1:
+		_hucum_bitir()
 	if a is Soldier and (a as Soldier).rig:
 		(a as Soldier).rig.activity = "stand"
 	var hiz := randf_range(3.2, 3.8)
