@@ -8,12 +8,16 @@ extends RefCounted
 ## ARKADA KALAN (28 Aralık): yalnız ilk bakılan yön hazırlanıyordu; kamera birkaç saniye sonra ovaya dönünce binlerce parça tek karede ilk kez
 ## çiziliyordu (26'da 4800 parça, 1,8 sn donma; 30o'da 0,7 sn). Şimdi sahnenin kalanı da, yakından uzağa, her şeyi gören geçici bir
 ## kamerayla bir kez çizilir (en çok GERI_MS). ISITGERI0=1: eskisi
+## IŞIK YANINCA (28 Aralık, sahibinin denemesi): telefonla sağ tıkta flaş ve fener yanıyordu; motor her malzemeyi "yakınında nokta ışığı var",
+## "huzme var", "ikisi birden" hâlleri için AYRI derler: ışık ilk yandığı karede ekrandaki bütün malzemeler yeniden derleniyordu (30o'da 14 program
+## tek karede, 1-2 sn donma). Silah ağzı, kandil, patlama ışıkları da aynı. Şimdi her malzemeden BİR parça bu ışıklarla da çizilir. ISITISIK0=1: eskisi
 ## ISITDOK=1 (ölçüm): parçalar tek tek çizilir, en uzun sürenler günlüğe yazılır (hangi ağ, doku, gölgelendirici)
 
 const ILK := 12             # ilk adımda çizilen parça
 const HIZLI_MS := 40        # adım bundan kısaysa sıradaki iki kat
 const YAVAS_MS := 110       # bundan uzunsa yarısı
 const GERI_MS := 4000       # görüş dışında kalanlara ayrılan en uzun süre
+const ISIK_MS := 6000       # ışıklı hâllere ayrılan en uzun süre (yalnız ilk açılışta dolar: sonuç diske yazılır, sonraki açılış okur)
 static var DOK := OS.has_environment("ISITDOK")
 static var _dok: Array = []      # [us, parça]
 
@@ -78,6 +82,8 @@ static func kos(perde: Node) -> void:
 		n = n * 2 if ms < HIZLI_MS else (maxi(1, n / 2) if ms > YAVAS_MS else n)
 	var gn := _gerisi(kok, kam, geri, perde) if not geri.is_empty() else [0, 0, 0]
 	en = maxi(en, gn[1])
+	if OS.get_environment("ISITISIK0") != "1":
+		en = maxi(en, _isikli(kok, kam, gor + geri, perde))
 	for g in gor + geri:
 		RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers)
 	var son_ms := _ciz(perde)      # hepsi birlikte
@@ -109,17 +115,10 @@ static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D],
 	while i < geri.size() and (DOK or Time.get_ticks_msec() - t0 < GERI_MS):
 		var son := mini(i + n, geri.size())
 		for k in range(i, son):
-			var g := geri[k]
-			if g.visibility_range_begin > 0.0 or g.visibility_range_end > 0.0:
-				RenderingServer.instance_geometry_set_visibility_range(g.get_instance(), 0.0, 0.0, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-			RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers)
+			_goster(geri[k], true)
 		var ms := _ciz(perde)
 		for k in range(i, son):
-			var g := geri[k]
-			if g.visibility_range_begin > 0.0 or g.visibility_range_end > 0.0:
-				RenderingServer.instance_geometry_set_visibility_range(g.get_instance(), g.visibility_range_begin, g.visibility_range_end,
-					g.visibility_range_begin_margin, g.visibility_range_end_margin, g.visibility_range_fade_mode as int)
-			RenderingServer.instance_set_layer_mask(g.get_instance(), 0)
+			_goster(geri[k], false)
 		i = son
 		en = maxi(en, ms)
 		if DOK:
@@ -131,6 +130,113 @@ static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D],
 	if DOK:
 		_dok_yaz()
 	return [i, en, Time.get_ticks_msec() - t0]
+
+
+## Uzaklık sınırı geçici olarak kalkmış hâlde göster; sonra sınırı geri koyup yine gizle
+static func _goster(g: GeometryInstance3D, ac: bool) -> void:
+	var n := g.get_instance()
+	if g.visibility_range_begin > 0.0 or g.visibility_range_end > 0.0:
+		if ac:
+			RenderingServer.instance_geometry_set_visibility_range(n, 0.0, 0.0, 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+		else:
+			RenderingServer.instance_geometry_set_visibility_range(n, g.visibility_range_begin, g.visibility_range_end,
+				g.visibility_range_begin_margin, g.visibility_range_end_margin, g.visibility_range_fade_mode as int)
+	RenderingServer.instance_set_layer_mask(n, g.layers if ac else 0)
+
+
+## Her malzeme türünden bir parça, oyuncunun açabileceği ışıkların altında bir kez çizilir (yakındaki önce) → en uzun adım ms.
+## Işıklar yalnız çizim katmanında, çok geniş ve sönük: hiçbir şeyin rengi değişmez, perde de önde durur
+static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, perde: Node) -> int:
+	var t0 := Time.get_ticks_msec()
+	var o := kam.global_position
+	var uz := {}
+	for g: GeometryInstance3D in hepsi:
+		uz[g] = g.global_position.distance_squared_to(o)
+	var isik: GDScript = load("res://scripts/level/isik.gd")
+	var ornek := {}      # malzeme türü + çoklu ağ mı -> parça
+	var turu := {}       # malzeme -> türü (binlerce parça aynı malzemeyi taşır)
+	for g: GeometryInstance3D in hepsi:
+		var coklu := g is MultiMeshInstance3D
+		var me: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else ((g as MultiMeshInstance3D).multimesh.mesh if coklu and (g as MultiMeshInstance3D).multimesh else null)
+		if me == null:
+			continue
+		var mlz: Array = [g.material_override, g.material_overlay] if g.material_override != null else [g.material_overlay]
+		if g.material_override == null:
+			for si in me.get_surface_count():
+				mlz.append((g as MeshInstance3D).get_active_material(si) if g is MeshInstance3D else me.surface_get_material(si))
+		for m0 in mlz:
+			var m: Material = m0
+			while m != null:
+				if not turu.has(m):
+					var t := ""
+					if m is ShaderMaterial:
+						t = str((m as ShaderMaterial).shader.get_instance_id()) if (m as ShaderMaterial).shader else ""
+					elif m is BaseMaterial3D and (m as BaseMaterial3D).shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+						t = isik.anahtar(m)
+						if t == "":
+							t = str(m.get_instance_id())
+					turu[m] = t
+				var a: String = turu[m]
+				if a != "":
+					a += "|%d" % int(coklu)
+					if not ornek.has(a) or uz[g] < uz[ornek[a]]:
+						ornek[a] = g
+				m = m.next_pass
+	var sira := {}
+	for a: String in ornek:
+		sira[ornek[a]] = true
+	var l := sira.keys()
+	l.sort_custom(func(a: GeometryInstance3D, b: GeometryInstance3D) -> bool: return uz[a] < uz[b])
+	var c := RenderingServer.camera_create()
+	var kx := Transform3D(Basis.from_euler(Vector3(-PI / 2.0, 0, 0)), o + Vector3.UP * 20000.0)
+	RenderingServer.camera_set_orthogonal(c, 30000.0, 1.0, 40000.0)
+	RenderingServer.camera_set_transform(c, kx)
+	RenderingServer.camera_set_cull_mask(c, kam.cull_mask)
+	var cevre := kam.environment if kam.environment != null else kok.world_3d.environment
+	if cevre != null:
+		RenderingServer.camera_set_environment(c, cevre.get_rid())
+	RenderingServer.viewport_attach_camera(kok.get_viewport_rid(), c)
+	var spot := RenderingServer.spot_light_create()
+	var omni := RenderingServer.omni_light_create()
+	RenderingServer.light_set_param(spot, RenderingServer.LIGHT_PARAM_SPOT_ANGLE, 60.0)
+	var gov: Array[RID] = []
+	for r: RID in [spot, omni]:
+		RenderingServer.light_set_param(r, RenderingServer.LIGHT_PARAM_ENERGY, 0.0001)
+		RenderingServer.light_set_param(r, RenderingServer.LIGHT_PARAM_RANGE, 60000.0)
+		var n := RenderingServer.instance_create2(r, kok.world_3d.scenario)
+		RenderingServer.instance_set_transform(n, kx)
+		gov.append(n)
+	var en := 0
+	var cizilen := 0
+	var sureler := []
+	# [huzme, nokta]: önce nokta (silah, patlama, kandil), sonra telefonun flaşı + feneri birlikte, sonra yalnız fener (çantada telefon varsa).
+	# Oyuncunun yanındakiler bütün hâllerde önce: süre dolarsa kalan uzaktakiler olsun, onları sonraki açılış tamamlar
+	var haller: Array = [[false, true], [true, true], [true, false]] if "phone" in GameState.bag else [[false, true]]
+	var yakin := mini(40, l.size())
+	for x: Array in [[0, yakin], [yakin, l.size()]]:
+		for hal: Array in haller:
+			var th := Time.get_ticks_msec()
+			RenderingServer.instance_set_visible(gov[0], hal[0])
+			RenderingServer.instance_set_visible(gov[1], hal[1])
+			var i: int = x[0]
+			var n := 2
+			while i < int(x[1]) and Time.get_ticks_msec() - t0 < ISIK_MS:
+				var son := mini(i + n, x[1])
+				for k in range(i, son):
+					_goster(l[k], true)
+				var ms := _ciz(perde)
+				for k in range(i, son):
+					_goster(l[k], false)
+				cizilen += son - i
+				i = son
+				en = maxi(en, ms)
+				n = n * 2 if ms < HIZLI_MS else (maxi(1, n / 2) if ms > YAVAS_MS else n)
+			sureler.append(Time.get_ticks_msec() - th)
+	RenderingServer.viewport_attach_camera(kok.get_viewport_rid(), kam.get_camera_rid())
+	for r: RID in [c, gov[0], gov[1], spot, omni]:
+		RenderingServer.free_rid(r)
+	print("ISITMA isikli tur=%d ornek=%d cizilen=%d/%d ms=%d hal_ms=%s en_uzun=%d" % [ornek.size(), l.size(), cizilen, l.size() * haller.size(), Time.get_ticks_msec() - t0, sureler, en])
+	return en
 
 
 ## Ölçüm: ilk görülen gölgelendirici / doku / ağ başına toplam ve en uzun 60 parça (boş karenin süresi düşülmüş)
