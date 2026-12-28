@@ -83,6 +83,11 @@ func uzaklik(x: float, z: float) -> float:
 	return sqrt(en) * (1.0 if Geometry2D.is_point_in_polygon(q, _cokgen) else -1.0)
 
 
+## Doğal girinti çıkıntısıyla su çizgisine uzaklık (çizginin yakınında geçerli)
+func _cizgi(x: float, z: float) -> float:
+	return uzaklik(x, z) + float(ayar["kivrim"]) * _nz.get_noise_2d(x * 1.6, z * 1.6) * 1.6
+
+
 func _ham(x: float, z: float) -> float:
 	var sy: float = ayar["su_y"]
 	var kara: float = (ayar["kara"] as Callable).call(x, z) if ayar["kara"] is Callable else float(ayar["kara"])
@@ -116,6 +121,22 @@ func _izgara(r: Rect2) -> void:
 	for j in nz + 1:
 		for i in nx + 1:
 			h[j * (nx + 1) + i] = _ham(r.position.x + i * float(g["dx"]), r.position.y + j * float(g["dz"]))
+	# Su çizgisine en yakın köşe çizginin üstüne kayar: kıyı bir metrelik ızgaranın dişleriyle testere gibi çiziliyordu
+	var kay := {}
+	for j in range(1, nz):
+		for i in range(1, nx):
+			var o := j * (nx + 1) + i
+			if absf(h[o] - float(ayar["su_y"])) > 0.6:
+				continue
+			var x := r.position.x + i * float(g["dx"])
+			var z := r.position.y + j * float(g["dz"])
+			var u := _cizgi(x, z)
+			if absf(u) > 0.5 * a or ((ayar["kaynas"] as Callable).is_valid() and float((ayar["kaynas"] as Callable).call(x, z)) > 0.01):
+				continue
+			var yon := Vector2(_cizgi(x + 0.15, z) - u, _cizgi(x, z + 0.15) - u).normalized()
+			kay[o] = -yon * u
+			h[o] = float(ayar["su_y"])
+	g["kay"] = kay
 	g["h"] = h
 	_izg.append(g)
 
@@ -187,6 +208,7 @@ func _ag(g: Dictionary, mat: Material, govde: StaticBody3D) -> void:
 	var dx: float = g["dx"]
 	var dz: float = g["dz"]
 	var h: PackedFloat32Array = g["h"]
+	var kay: Dictionary = g["kay"]
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -198,6 +220,8 @@ func _ag(g: Dictionary, mat: Material, govde: StaticBody3D) -> void:
 			var gz := (h[i + mini(j + 1, nz) * (nx + 1)] - h[i + maxi(j - 1, 0) * (nx + 1)]) / (dz * (mini(j + 1, nz) - maxi(j - 1, 0)))
 			var nn := Vector3(-gx, 1.0, -gz).normalized()
 			var p := Vector3(r.position.x + i * dx, h[o], r.position.y + j * dz)
+			if o in kay:
+				p += Vector3((kay[o] as Vector2).x, 0, (kay[o] as Vector2).y)
 			v.append(p)
 			n.append(nn)
 			c.append(_renk(p.x, p.z, p.y, 1.0 - nn.y))
@@ -297,12 +321,80 @@ func _saz(rng: RandomNumberGenerator, sy: float, n: Vector2) -> void:
 					sl.append([u - Vector3(0, 0.02, 0), u + Vector3(0, 0.17, 0), 0.0145, 0.03, Color("6a4a2e")])
 	if sl.is_empty():
 		return
-	var mi: MeshInstance3D = preload("res://scripts/level/mutfak.gd").direkler(self, sl, Color("9a9458"), 1000 + int(ayar["tohum"]))
+	var mi := MeshInstance3D.new()
 	mi.name = "KiyiSaz"
-	mi.set_meta("no_walk", true)
-	mi.set_meta("no_bake", true)
+	for ad: String in ["birlesik", "no_bake", "no_walk"]:
+		mi.set_meta(ad, true)
+	mi.material_override = preload("res://scripts/level/mutfak.gd").damar_mat()
+	var tohum := 1000 + int(ayar["tohum"])
+	preload("res://scripts/level/ag_is.gd").aga(mi, func() -> Array:
+		var rn := RandomNumberGenerator.new()
+		rn.seed = tohum
+		return sap_dizileri(sl, 0, sl.size(), rn))
+	add_child(mi)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 220.0
+
+
+## İnce saplar tek yüzey: liste [alt uç, üst uç, yarıçap, sivrinin boyu, renk]. Bir santimlik sap üç yüzlü, hafif eğri, ucu sivri (sap başına 18
+## üçgen; baltayla yontulmuş kazık örgüsüyle 330'du: bir tutam saz 440 bin, Haliç'in ucundaki sazlık milyon üçgendi). İş parçacığında da olur
+static func sap_dizileri(liste: Array, bas: int, son: int, rn: RandomNumberGenerator) -> Array:
+	var n := son - bas
+	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+	var ix := PackedInt32Array()
+	v.resize(n * 16)
+	nr.resize(n * 16)
+	c.resize(n * 16)
+	u.resize(n * 16)
+	ix.resize(n * 54)
+	var p := 0
+	var w := 0
+	for k in range(bas, son):
+		var l: Array = liste[k]
+		var a: Vector3 = l[0]
+		var b: Vector3 = l[1]
+		var r: float = l[2]
+		var y := (b - a).normalized()
+		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
+		var z := x.cross(y)
+		var uz := a.distance_to(b)
+		var egri := (x * rn.randf_range(-1, 1) + z * rn.randf_range(-1, 1)) * uz * 0.035
+		var don := rn.randf() * TAU
+		var ton: Color = (l[4] as Color).lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.2))
+		var ts: Array[float] = [0.0, 0.5, 1.0 - clampf(float(l[3]) / uz, 0.05, 0.4), 1.0]
+		for j in 4:
+			var t := ts[j]
+			var m := a.lerp(b, t) + egri * sin(t * PI)
+			var rr: float = r * [1.06, 1.0, 0.94, 0.14][j]
+			for i in 4:
+				var an := TAU * i / 3.0 + don
+				var h := x * cos(an) + z * sin(an)
+				v[p] = m + h * rr
+				nr[p] = h
+				c[p] = ton if j > 0 else ton.darkened(0.3)
+				u[p] = Vector2(i / 3.0 + don, t * uz / 1.3 + don)
+				p += 1
+		for j in 3:
+			for i in 3:
+				var q := p - 16 + j * 4 + i
+				ix[w] = q
+				ix[w + 1] = q + 1
+				ix[w + 2] = q + 4
+				ix[w + 3] = q + 1
+				ix[w + 4] = q + 5
+				ix[w + 5] = q + 4
+				w += 6
+	var d := []
+	d.resize(Mesh.ARRAY_MAX)
+	d[Mesh.ARRAY_VERTEX] = v
+	d[Mesh.ARRAY_NORMAL] = nr
+	d[Mesh.ARRAY_COLOR] = c
+	d[Mesh.ARRAY_TEX_UV] = u
+	d[Mesh.ARRAY_INDEX] = ix
+	return d
 
 
 ## Su çizgisinin üstünde, boyunun t (0..1) kesri kadar ilerideki nokta

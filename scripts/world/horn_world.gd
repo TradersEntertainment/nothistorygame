@@ -401,7 +401,7 @@ func _saz_koy(sl: Array) -> void:
 	rn.seed = 5603
 	var aglar: Array = []
 	var hesap := func(i: int) -> Array:
-		return DON.Mutfak.direk_dizileri(sl, sl.size() * i / SAZ_PARCA, sl.size() * (i + 1) / SAZ_PARCA, Color("9a9458"), rn)
+		return (load("res://scripts/level/kiyi.gd") as GDScript).call("sap_dizileri", sl, sl.size() * i / SAZ_PARCA, sl.size() * (i + 1) / SAZ_PARCA, rn)
 	var koy := func(_i: int, d: Array) -> void:
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
@@ -2669,9 +2669,11 @@ func _blak_yeni(o: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.name = "FarBlakCarp"
 	n.add_child(body)
-	var parca := [[Vector3(120.0, Blachernae.WALL_H, Blachernae.WALL_Z1 - Blachernae.WALL_Z0), Vector3(0.0, Blachernae.WALL_H * 0.5, zc)],
-		[Vector3(9.0, Blachernae.WALL_H + 7.0, 9.0), Vector3(62.0, (Blachernae.WALL_H + 7.0) * 0.5, zc)],
-		[Vector3(9.0, Blachernae.WALL_H + 7.0, 9.0), Vector3(-62.0, (Blachernae.WALL_H + 7.0) * 0.5, zc)],
+	# Sur ve köşe kuleleri suyun dibine dek katı (kutu zeminde bitiyordu: Haliç'ten gelen yüzücü duvarın altından içeri geçiyordu)
+	var kok := 5.0
+	var parca := [[Vector3(120.0, Blachernae.WALL_H + kok, Blachernae.WALL_Z1 - Blachernae.WALL_Z0), Vector3(0.0, (Blachernae.WALL_H - kok) * 0.5, zc)],
+		[Vector3(9.0, Blachernae.WALL_H + 7.0 + kok, 9.0), Vector3(62.0, (Blachernae.WALL_H + 7.0 - kok) * 0.5, zc)],
+		[Vector3(9.0, Blachernae.WALL_H + 7.0 + kok, 9.0), Vector3(-62.0, (Blachernae.WALL_H + 7.0 - kok) * 0.5, zc)],
 		[Vector3(26.0, 16.0, 10.0), Vector3(0.0, 8.0, -21.0)], [Vector3(5.0, 20.0, 5.0), Vector3(-14.4, 10.0, -20.0)], [Vector3(5.0, 20.0, 5.0), Vector3(14.4, 10.0, -20.0)]]
 	for pr: Array in parca:
 		var cs := CollisionShape3D.new()
