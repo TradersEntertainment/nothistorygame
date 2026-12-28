@@ -286,6 +286,7 @@ func _place_all() -> void:
 
 
 const DEPO := preload("res://scripts/world/ist/v2_depo.gd")
+const OGE := preload("res://scripts/world/ist/oge_kayit.gd")
 func _build(it: Dictionary, lod: int, bol := false) -> void:
 	LoadingScreen.nabiz("sehir_289")
 	if it["have"][lod] != null:
@@ -299,6 +300,14 @@ func _build(it: Dictionary, lod: int, bol := false) -> void:
 		it["have"][lod] = dpo
 		_show(it)
 		return
+	if v2 and lod == 2:
+		OGE.iste(it, 2, true)      # uzak katman: anıt yerleştirilirken (arazisi o andaki hâliyle imzada)
+	if it.has("kayit"):
+		var kn := OGE.ser(it, lod)
+		if kn != null:
+			it["have"][lod] = kn
+			_show(it)
+			return
 	if lod == 0 and it.has("pis_n"):
 		_pis(it)
 		return
@@ -395,6 +404,8 @@ func _build(it: Dictionary, lod: int, bol := false) -> void:
 	_yavas_say(it, str(lod), ms, pis_ms)
 	it["have"][lod] = n
 	_show(it)
+	if v2 and lod == 2:
+		OGE.yaz(it, 2, n)
 
 
 ## Yamaçta temel: kurucular yapıyı düz yere kurar; arazi yapının bir köşesinde alçalınca duvar, kule ve basamağın altı boş
@@ -1644,19 +1655,35 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 static var on_pisirme := true
 const ON_PISIR_MS := 4.0
 
+static func _hat_mi(it: Dictionary) -> bool:
+	return it.has("hat") or String(it["id"]).begins_with("kose_")
+
+
+static func _on_pisir_mi(it: Dictionary) -> bool:
+	var id := String(it["id"])
+	return _hat_mi(it) or String(it.get("mod", "")) != "v2" or id.begins_with("mese_") or id in ["ayasofya", "blakherna", "bozdogan", "zincir", "hub_sehir", "hub_saray", "meydan_aya_cevre"]
+
+
 func _on_pisir() -> void:
 	if not on_pisirme:
 		return
 	var n := 0
 	World1453.erteli = true            # açık dünya P7: köşe birleştirme ve uzaklık ağları iş parçacıklarında
 	var yakinlar: Array = []           # [öğe, yakın katman, kurma ms, ilk iş, son iş]
+	# diskte kaydı olan katmanlar iş parçacıklarında okunur, aşağıda sırası gelince serilir (oge_kayit.gd)
+	OGE.hazirla()
 	for it: Dictionary in items:
 		LoadingScreen.nabiz("on_pisir")
-		var mod := String(it.get("mod", ""))
-		var id := String(it["id"])
-		var hat := it.has("hat") or id.begins_with("kose_")
-		if not hat and mod == "v2" and not id.begins_with("mese_") and not id in ["ayasofya", "blakherna", "bozdogan", "zincir", "hub_sehir", "hub_saray", "meydan_aya_cevre"]:
+		if _on_pisir_mi(it) and not IstBaglama.atlanabilir_mi(it):
+			OGE.iste(it, 1)
+			if not _hat_mi(it):
+				OGE.iste(it, 0)
+	var yeni: Array = []               # kaydı olmayan: [öğe, katman no, katman]
+	for it: Dictionary in items:
+		LoadingScreen.nabiz("on_pisir")
+		if not _on_pisir_mi(it):
 			continue
+		var hat := _hat_mi(it)
 		var h := it["holder"] as Node3D
 		if IstBaglama.atlanabilir_mi(it):
 			# G19: _temizle siler (aynı ölçüt): ağ kurulmaz, kayıt durumu aynı
@@ -1665,7 +1692,12 @@ func _on_pisir() -> void:
 			it["want"] = 2
 			_show(it)
 			continue
+		var kv := OGE.say["serilen"] as int
+		var tk := Time.get_ticks_usec()
 		_build(it, 1)
+		OGE.sure(it, 1, kv, (Time.get_ticks_usec() - tk) / 1000.0)
+		if OGE.say["serilen"] == kv:
+			yeni.append([it, 1, it["have"][1]])
 		if hat:
 			# sur dilimi: orta katman açılışta (lod 0 akışta: dilim başına ön-pişirme bellek açısından çok pahalı)
 			it["pre"] = [null, null, null]
@@ -1674,9 +1706,15 @@ func _on_pisir() -> void:
 			continue
 		var t0 := Time.get_ticks_usec()
 		var is0 := World1453.ertele_sira()
+		kv = OGE.say["serilen"]
 		_build(it, 0)
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		var l0: Node3D = it["have"][0]
+		OGE.sure(it, 0, kv, ms)
+		if OGE.say["serilen"] == kv:
+			yeni.append([it, 0, l0])
+		else:
+			ms = INF                   # kayıttan gelen katman bekletilir (yeniden kurmak pahalı)
 		it["have"][0] = null
 		it["pre"] = [null, null, null]
 		h.remove_child(l0)
@@ -1685,6 +1723,12 @@ func _on_pisir() -> void:
 		it["want"] = 2
 		_show(it)
 	var sure := World1453.ertele_bitir()
+	for y: Array in yeni:
+		LoadingScreen.nabiz("on_pisir")
+		OGE.yaz(y[0], y[1], y[2])
+	for it: Dictionary in items:
+		it.erase("kayit")
+	OGE.yazdir()
 	for y: Array in yakinlar:
 		var ms: float = y[2]
 		for i in range(y[3], y[4]):
@@ -2065,6 +2109,7 @@ static func _terasla(scr: GDScript, id: String, k: float, x: Transform3D) -> Arr
 
 
 func _place_v2() -> void:
+	OGE.hazirla()
 	# Ayasofya: bölümün kendi dış kabuğu (ByzCity.aya_exterior + Ayasofya kabuğu), kubbe (0,0)'da
 	var aw := IstGeo.w2(0, 0)
 	var ay := IstGeo.h(aw.x, aw.y)
@@ -2097,6 +2142,7 @@ func _place_v2() -> void:
 		bl = (sn["p"] as Vector2) - o * 2.0
 		byaw = _yaw_x(sn["d"], sn["p"], "blakherna_suru")
 	var bit := _v2_item("blakherna", Vector3(bl.x, IstGeo.h(bl.x, bl.y) - 0.05, bl.y), byaw, 46.0, _make_blakherna)
+	bit["girdi"] = []
 	# konma noktası: saray çatısının mahyası (katı kapak; ŞEHİR-3)
 	var bpp: Vector3 = (bit["holder"] as Node3D).transform * Vector3(0, 20.0, -21.0)
 	_pad(bpp, "Konma_blakherna")
@@ -2223,6 +2269,7 @@ func _place_v2() -> void:
 			o["rampa_sig"] = true
 			var sd := 1000 + id.hash() % 997
 			it["make"] = func(nd: Node3D, lod: int) -> void: IstSurlar._run(nd, gl, K_SUR, lod, sd, o)
+			it["girdi"] = [gl, sd, o]
 			it["glen"] = gl
 			it["r"] = gl * 0.5 + 4.0
 			it["walk"] = p.y + float(IstSurlar.dims(K_SUR)["HW"])
@@ -2271,7 +2318,7 @@ func _place_v2() -> void:
 		var w := axf * Vector3(x, 0, z)
 		return maxf(IstGeo.h(w.x, w.z), apy.y - 2.0) - apy.y
 	_v2_item("meydan_aya_cevre", apy, float(ait["yaw"]), 70.0,
-		func(nd: Node3D, lod: int) -> void: ESER.aya_cevre(nd, lod, ayh, bos))
+		func(nd: Node3D, lod: int) -> void: ESER.aya_cevre(nd, lod, ayh, bos))["girdi"] = bos
 	# Hub (mektup bölümünün şehri): zemini düzlenir (arazi ağı sonra kurulur)
 	var hx := hub_xf()
 	if hx != Transform3D():
@@ -3055,6 +3102,7 @@ func _hatlar_v2() -> void:
 		var uz := L / K_UNLU
 		var it := _v2_item("bozdogan", Vector3(mid.x, lo - 0.1, mid.y), -brg, L * 0.5,
 			func(n: Node3D, lod: int) -> void: IstKemerSu.build_bozdogan(n, K_UNLU, lod, uz))
+		it["girdi"] = [uz]
 		it["data"] = {"gorev": true}
 		hat_items.append(it)
 		quest2["BOZDOGAN"] = {"p": Vector3(mid.x, lo + float(IstKemerSu.params(K_UNLU, uz)["hmax"]) + 9.0, mid.y), "r": 34.0}
@@ -3086,6 +3134,7 @@ func _hatlar_v2() -> void:
 				var it := _v2_item("mese_%d_%d" % [i, k], Vector3(mid.x, hl - 0.03, mid.y), -atan2(d.x, -d.y), ln * 0.5,
 					func(nd: Node3D, lod: int) -> void: IstForumlar.build_mese(nd, ln, K2, lod))
 				var mo := IstForumlar.mese_olcu(K2)
+				it["girdi"] = [ln]
 				it["yan_damga"] = []
 				for s: float in [-1.0, 1.0]:
 					(it["yan_damga"] as Array).append([mid + Vector2(-d.y, d.x) * s * (mo.x + (mo.y + mo.z) * 0.5), (mo.y + mo.z) * 0.5 + 0.3, ln * 0.5 + 2.0])
@@ -3104,6 +3153,7 @@ func _hatlar_v2() -> void:
 		var d := (b - a).normalized()
 		var L := a.distance_to(b)
 		var it := _v2_item("zincir", Vector3(mid.x, 0.0, mid.y), -atan2(d.x, -d.y), L * 0.5, _make_zincir.bind(L))
+		it["girdi"] = [L]
 		quest2["ZINCIR"] = {"p": Vector3(mid.x, 8.0, mid.y), "r": 45.0}
 		hat_items.append(it)
 
@@ -3306,6 +3356,7 @@ func _kose_dolgu(ad: String, kur: String) -> void:
 			if kur == "kara" and lod <= 1:
 				_kose_hendek(n, hk_iz, hk_cen, hk_y, lod, hk_t)
 		var it := _v2_item("kdolgu_%s_%d" % [ad, i], Vector3(cen.x, y0, cen.y), 0.0, maxf(pa.distance_to(pb), 6.0) + 30.0, mk, {}, true)
+		it["girdi"] = [kur, polys, hk_iz, hk_cen, hk_y, hk_t]
 		it["hat"] = ad
 		it["walk"] = wtop
 		it["kd_s"] = Vector2(float(A["s1"]), float(B["s0"]))
@@ -3678,6 +3729,7 @@ func _hat_piece(ad: String, kur: String, mid: Vector2, d: Vector2, L: float, see
 		var bo := _out(d, mid, ad)
 		pos -= Vector3(bo.x, 0, bo.y) * 2.3
 	var it := _v2_item("%s_%d" % [ad, seed], pos, yaw, L * 0.5 + 6.0, make, {}, true)
+	it["girdi"] = [kur, d, L, seed, o, lo, dip, _gedik_x(mid, yaw, L) if kur == "kara" else []]
 	it["mk"] = kur == "marmara"
 	it["hat"] = ad
 	it["len"] = L
@@ -3895,6 +3947,7 @@ func _kose(ad: String, kur: String, p: Vector2, walk_y := NAN) -> Dictionary:
 	var make := func(n: Node3D, lod: int) -> void:
 		SURKULE.kose(n, sz, walk, dip, lod, yonler, hash(ad) % 1000 + int(absf(p.x)))
 	var it := _v2_item("kose_%s_%d" % [ad, hat_items.size()], Vector3(p.x, lo - 0.05, p.y), 0.0, sz, make, {}, true)
+	it["girdi"] = [sz, walk, dip, yonler, p]
 	it["hat"] = ad
 	it["walk"] = lo - 0.05 + walk
 	hat_items.append(it)
@@ -4095,6 +4148,7 @@ func _sehir_dokusu_v2() -> void:
 			continue
 		var it := {"id": id, "pos": Vector3(c.x, lo + 0.02, c.y), "yaw": float(dk["yaw"]), "k": 1.0, "r": alan.length() * 0.5,
 			"have": [null, null, null], "data": {"tur": "bitki"}, "mod": "doku"}
+		it["girdi"] = [tur, alan, tohum]
 		if tur in ["bostan", "bag", "bugday", "cayir", "bahce"] and KITS.has(tur):
 			var scr: GDScript = KITS[tur]
 			var yer := _yama_yer(it["pos"], float(dk["yaw"]))
@@ -4114,6 +4168,7 @@ func _sehir_dokusu_v2() -> void:
 				it["pos"] = Vector3(c.x, o.x, c.y)
 				temel = o.y
 				yer = _yama_yer(it["pos"], float(dk["yaw"]))
+			(it["girdi"] as Array).append_array([kk, temel])
 			it["make"] = func(nd: Node3D, lod: int) -> void:
 				nd.set_meta("tohum", tohum)
 				if temel > 0.0:
@@ -4145,6 +4200,7 @@ func _sehir_dokusu_v2() -> void:
 		var it := {"id": "meydan_%d" % nm, "pos": Vector3(c.x, IstGeo.h(c.x, c.y) - 0.02, c.y), "yaw": float(m["yaw"]), "k": 1.0, "r": 7.0,
 			"have": [null, null, null], "data": {"tur": "ayrinti"}, "mod": "doku"}
 		var which := "set_kuyu_basi" if tohum % 2 == 0 else "cesme"
+		it["girdi"] = [which]
 		it["make"] = func(nd: Node3D, lod: int) -> void:
 			if lod >= 2:
 				return

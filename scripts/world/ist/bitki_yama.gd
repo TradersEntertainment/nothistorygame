@@ -21,6 +21,7 @@ const TURLER := {
 
 static var _items := {}
 static var _gmats := {}
+static var _galan := {}           # _gmats anahtarı → [tür, tam ölçü] (oge_kayit.gd malzemeyi adıyla yeniden kurar)
 static var _wmat: StandardMaterial3D
 
 
@@ -223,6 +224,7 @@ static func ground_mat(tur: String, alan: Vector2) -> Material:
 	var key := "%s|%.1f|%.1f" % [tur, alan.x, alan.y]
 	if _gmats.has(key):
 		return _gmats[key]
+	_galan[key] = [tur, alan]
 	if ZEMIN_IPUCU.has(tur):
 		var zm: ShaderMaterial = load("res://scripts/level/zemin.gd").yama_malzeme(ZEMIN_IPUCU[tur], alan, 2.5 if tur not in ["patika", "toprak_yol"] else 0.4)
 		if tur in ["patika", "toprak_yol"]:

@@ -1191,6 +1191,7 @@ static func mesh(v: int, tip: String, lod: int) -> Mesh:
 static func hazirla(anahtarlar: Array, lodlar: Array) -> void:
 	var t0 := Time.get_ticks_usec()
 	var bek := {}
+	var oku: Array = []        # [anahtar, v, tip, lod, dosya, [imzalar, ağ]]
 	for k: String in anahtarlar:
 		if not k.begins_with("ev|"):
 			continue
@@ -1199,13 +1200,24 @@ static func hazirla(anahtarlar: Array, lodlar: Array) -> void:
 			var key := "%s|%s|%d" % [p[1], p[2], lod]
 			if _mesh_cache.has(key) or bek.has(key):
 				continue
+			bek[key] = null
+			oku.append([key, int(p[1]), p[2], lod, _ob_yol(int(p[1]), p[2], lod), null])
+	# dosyalar iş parçacıklarında okunur, ağları orada hazırlanır (yüzlerce küçük dosya)
+	if not oku.is_empty() and not IstSokak._ob_kip() in ["yok", "yaz"]:
+		var g := WorkerThreadPool.add_group_task(func(i: int) -> void: oku[i][5] = _ob_dosya(oku[i][4]), oku.size(), -1, true, "ev_oku")
+		while not WorkerThreadPool.is_group_task_completed(g):
 			LoadingScreen.nabiz("ev_oku")
-			var om := _ob_mesh_oku(int(p[1]), p[2], lod)
-			if om != null:
-				_mesh_cache[key] = om
-				ob_say["okundu"] = int(ob_say.get("okundu", 0)) + 1
-				continue
-			bek[key] = [int(p[1]), p[2], lod, _mesh_kur(int(p[1]), p[2], lod, true)]
+			OS.delay_usec(200)
+		WorkerThreadPool.wait_for_group_task_completion(g)
+	for o: Array in oku:
+		LoadingScreen.nabiz("ev_oku")
+		var om := _ob_giydir(o[5]) if o[5] != null else null
+		if om != null:
+			bek.erase(o[0])
+			_mesh_cache[o[0]] = om
+			ob_say["okundu"] = int(ob_say.get("okundu", 0)) + 1
+		else:
+			bek[o[0]] = [o[1], o[2], o[3], _mesh_kur(o[1], o[2], o[3], true)]
 	World1453.ertele_bitir()
 	for key: String in bek:
 		LoadingScreen.nabiz("ev_yaz")
@@ -1233,25 +1245,44 @@ static var _ob_dokundu := false
 static func _ob_yol(v: int, tip: String, lod: int) -> String:
 	if _ob_imza == "":
 		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/evler.gd", "res://scripts/world/ist/cati.gd", "res://scripts/level/props.gd",
-			"res://scripts/world/world1453.gd", "res://scripts/world/ist/hizli_pisir.gd", "res://scripts/level/dressing.gd", "res://scripts/level/agac_kume.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
+			"res://scripts/world/world1453.gd", "res://scripts/world/ist/hizli_pisir.gd", "res://scripts/level/dressing.gd", "res://scripts/level/agac_kume.gd",
+			"res://scripts/level/cati_ag.gd", "res://scripts/level/moloz.gd", "res://scripts/level/mekan_doku.gd", "res://scripts/level/kaldirim.gd", "res://scripts/level/mutfak.gd",
+			"res://scripts/world/ist/kumas.gd", "res://scripts/level/kurulu_kayit.gd", "res://scripts/world/ist/oge_kayit.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
 	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.ag" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
 
 
 static func _ob_mesh_oku(v: int, tip: String, lod: int) -> Mesh:
 	if IstSokak._ob_kip() in ["yok", "yaz"]:
 		return null
-	var yol := _ob_yol(v, tip, lod)
+	var d: Variant = _ob_dosya(_ob_yol(v, tip, lod))
+	return _ob_giydir(d) if d != null else null
+
+
+## Dosyadaki ağ, malzemesiz (iş parçacığında da çalışır): [yüzey başına malzeme imzası, ağ]; yoksa ya da bozuksa null
+static func _ob_dosya(yol: String) -> Variant:
 	if not FileAccess.file_exists(yol):
 		return null
 	var veri: Variant = IstSokak._dosya_oku(yol)
 	if not (veri is Array) or (veri as Array).size() != 2:
 		return null
+	if not load("res://scripts/level/kurulu_kayit.gd").ag_isde:
+		return [veri[0], veri[1]]
 	var m := ArrayMesh.new()
 	m.set("_surfaces", veri[1])
+	return [veri[0], m]
+
+
+static func _ob_giydir(d: Array) -> Mesh:
+	var m: ArrayMesh
+	if d[1] is Array:
+		m = ArrayMesh.new()
+		m.set("_surfaces", d[1])
+	else:
+		m = d[1]
 	if not _ob_dokundu:
 		_ob_dokundu = true
 		IstSokak.onbellek_dokun("ev", _ob_imza)
-	var sig: PackedStringArray = veri[0]
+	var sig: PackedStringArray = d[0]
 	if sig.size() != m.get_surface_count():
 		return null
 	for i in sig.size():
@@ -1274,15 +1305,20 @@ static func _ob_mat_kur(s: String) -> Material:
 		mt = _agac_mat()
 	elif s == "C":
 		mt = _kiremit_mat()
-	elif s.begins_with("T|"):
+	elif s == "V":
+		mt = Dressing.duvar_mat()
+	elif s.begins_with("T|") or s.begins_with("S|") or s.begins_with("Y|"):      # S: dökülen sıva (kaldirim.gd), Y: yontma taş
 		var p := s.split("|")
 		var sc: Variant = str_to_var(p[2])
-		var gm := (Props.mat(Color.WHITE, 0.0, false, p[1])).duplicate() as StandardMaterial3D
+		var km: Material = load("res://scripts/level/mekan_doku.gd").yontma_mat() if p[0] == "Y" else Props.mat(Color.WHITE, 0.0, false, p[1])
+		var gm := (SIVA.sivali(km) if p[0] == "S" else km).duplicate() as StandardMaterial3D
 		gm.albedo_color = Color.WHITE
 		gm.vertex_color_use_as_albedo = true
 		if sc is Vector3:
 			gm.uv1_scale = sc
 		mt = gm
+	elif s.begins_with("K|"):      # başka düz malzeme (balçık, toprak): değerleri ve dokularının adı
+		mt = load("res://scripts/level/kurulu_kayit.gd").malzeme_ver(Marshalls.base64_to_variant(s.substr(2)), {"*": load("res://scripts/world/ist/oge_kayit.gd").ad_al})
 	_ob_mat[s] = mt
 	return mt
 
@@ -1294,22 +1330,41 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 	var sig := PackedStringArray()
 	for i in am.get_surface_count():
 		var mt := am.surface_get_material(i)
-		var ozel: int = [Dressing._material(), World1453.srgb_mat(Dressing._material()), _agac_mat(), _kiremit_mat()].find(mt)
+		var ozel: int = [Dressing._material(), World1453.srgb_mat(Dressing._material()), _agac_mat(), _kiremit_mat(), Dressing.duvar_mat()].find(mt)
 		if ozel >= 0:
-			sig.append(["D", "DS", "W", "C"][ozel])
+			sig.append(["D", "DS", "W", "C", "V"][ozel])
 			continue
 		var bm := mt as StandardMaterial3D
-		if bm == null or bm.albedo_texture == null or not bm.uv1_triplanar:
+		if bm == null:
+			_ob_yazilmaz(v, tip, lod, mt)
 			return
 		var desen := ""
 		for k in Props._noise_cache:
 			if Props._noise_cache[k] == bm.albedo_texture:
 				desen = String(k)
 				break
-		if desen == "":
-			return
-		sig.append("T|%s|%s" % [desen, var_to_str(bm.uv1_scale)])
+		var s := ""
+		if lod > 0:
+			s = "T|%s|%s" % [desen, var_to_str(bm.uv1_scale)] if desen != "" and bm.uv1_triplanar else ""
+		else:
+			# yakın katmanın malzemesi kayıttan birebir çıkmalı; çıkmıyorsa o ağ yazılmaz (görüntü değişmesin)
+			for tur: String in ["S", "T", "Y"]:
+				var a := "%s|%s|%s" % [tur, desen if tur != "Y" else "", var_to_str(bm.uv1_scale)]
+				if (tur == "Y" or desen != "") and load("res://scripts/level/kurulu_kayit.gd")._ayni(bm, _ob_mat_kur(a)):
+					s = a
+					break
+		if s == "":
+			var mk: Array = load("res://scripts/level/kurulu_kayit.gd").malzeme_al(bm, {"?": load("res://scripts/world/ist/oge_kayit.gd").ad_bul})
+			var a := "K|" + Marshalls.variant_to_base64(mk)
+			if mk.is_empty() or not load("res://scripts/level/kurulu_kayit.gd")._ayni(bm, _ob_mat_kur(a)):
+				_ob_yazilmaz(v, tip, lod, mt)
+				return
+			s = a
+		sig.append(s)
 	var yuz: Array = am.get("_surfaces")
+	if not load("res://scripts/level/kurulu_kayit.gd").ag_saglam(yuz, am):
+		_ob_yazilmaz(v, tip, lod, null)
+		return
 	for d: Dictionary in yuz:
 		d.erase("material")
 	DirAccess.make_dir_recursive_absolute(IstSokak.ONBELLEK_DIR + "ev")
@@ -1326,6 +1381,14 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 		var mt2 := _ob_mat_kur(sig[i])
 		if mt2 != null:
 			am.surface_set_material(i, mt2)
+
+
+## Kaydedilemeyen ağ her açılışta baştan örülür (326 yakın + 326 uzak ev, ~19 sn: duvar ve taş malzemesi değişince kimse
+## görmemişti). İlk seferinde nedeni yazılır; sınama: tests/_cevre/hiz_ev.gd
+static func _ob_yazilmaz(v: int, tip: String, lod: int, mt: Material) -> void:
+	if not ob_say.has("yazilmaz"):
+		print("ISTEVONBELLEK yazilmaz %d %s lod%d malzeme=%s" % [v, tip, lod, mt])
+	ob_say["yazilmaz"] = int(ob_say.get("yazilmaz", 0)) + 1
 
 
 static func _agac_mat() -> StandardMaterial3D:

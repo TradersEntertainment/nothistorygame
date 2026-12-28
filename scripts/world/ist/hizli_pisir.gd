@@ -21,12 +21,15 @@ var uv2li := false
 ## onb: çağıranın bu pişirmelik sözlüğü (ağ + yüzey → dizi)
 static func acik(m: Mesh, si: int, onb: Dictionary) -> Array:
 	var od: Dictionary = onb.get_or_add(m, {})
-	if od.has(si):
-		return od[si]
-	var arr := m.surface_get_arrays(si)
+	if not od.has(si):
+		od[si] = ac(m.surface_get_arrays(si))
+	return od[si]
+
+
+## Ham yüzey dizilerini açar (yalnız hesap: iş parçacığında da çalışır; gelen dizilere yazmaz)
+static func ac(arr: Array) -> Array:
 	# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
 	if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
-		od[si] = []
 		return []
 	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var a: Array = []
@@ -50,10 +53,37 @@ static func acik(m: Mesh, si: int, onb: Dictionary) -> Array:
 		if q.a != 1.0:
 			dolu = false
 			break
-	var r := [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array(), dc,
+	return [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array(), dc,
 		a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array(), dolu]
-	od[si] = r
-	return r
+
+
+## Ayrı pişirme (World1453.bake'in ayri'si): yüzeyin ham dizileri ana iş parçacığında okunur (çizim motoruna sorulur), açma, dönüşüm
+## ve ekleme bitir() ile iş parçacığında, aynı sırayla yapılır. onb: bu pişirmenin kutuları; ortak: pişirmeler arasında ham diziler
+static func ham(m: Mesh, si: int, onb: Dictionary, ortak: Dictionary) -> Array:
+	var od: Dictionary = onb.get_or_add(m, {})
+	if not od.has(si):
+		var oh: Dictionary = ortak.get_or_add(m, {})
+		if not oh.has(si):
+			oh[si] = m.surface_get_arrays(si)
+		var arr: Array = oh[si]
+		od[si] = [arr, null] if arr.size() > Mesh.ARRAY_VERTEX and arr[Mesh.ARRAY_VERTEX] is PackedVector3Array else []
+	return od[si]
+
+
+var bek: Array = []       # sırası gelecek parçalar: [ham kutusu, dönüşüm, yön tabanı, renk, renkli]
+
+func ekle_sonra(k: Array, t: Transform3D, nb: Basis, col: Color, renkli: bool) -> void:
+	if not (k[0][Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		bek.append([k, t, nb, col, renkli])
+
+
+func bitir() -> void:
+	for b: Array in bek:
+		var k: Array = b[0]
+		if k[1] == null:
+			k[1] = ac(k[0])
+		ekle(k[1], b[1], b[2], b[3], b[4])
+	bek.clear()
 
 
 ## acik() yüzeyini t ile dönüştürüp ekler. col: parçanın rengi; renkli: köşe rengi varsa col ile çarpılır. Döner: köşe sayısı
@@ -126,7 +156,7 @@ static func yonler(nb: Basis, dn: PackedVector3Array, k: int) -> PackedVector3Ar
 
 
 func bos() -> bool:
-	return v.is_empty()
+	return v.is_empty() and bek.is_empty()
 
 
 ## Yüzey dizileri. dizinli: aynı köşeler birleşir (SurfaceTool.index; uzaklık ağları için gerekli)

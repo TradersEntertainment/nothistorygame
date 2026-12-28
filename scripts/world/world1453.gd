@@ -463,10 +463,11 @@ static var _tex_avg := {}
 ## (her biri dış çizgiyle iki). Işıklı (ateş, pencere ışığı), saydam, yazı ve 5 cm'den küçük parçalar atılır; Person
 ## altındakiler (insanlar) atılır.
 static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false,
-		duz: Material = null, srgb := false, uzaklik := true, ertele := false) -> MeshInstance3D:
+		duz: Material = null, srgb := false, uzaklik := true, ertele := false, ayri: Dictionary = {}) -> MeshInstance3D:
 	# duz: desensiz parçaların malzemesi (yoksa duvar malzemesi: taş sırası dokulu; ahşap ve beze giydirmeyin)
 	# uzaklik: motorun uzaklık ağları da üretilsin (ağ başka ağa katılacaksa gereksiz: dizileri alınır, uzaklık ağları atılır)
 	# ertele: uzaklık ağları iş parçacığında (yalnız dönen düğümün ağını hemen okumayan çağıran; aşağıda ertele_bitir)
+	# ayri: {"ham": {}} verilirse dönen düğümün ağı boştur; ağ ayri_basla ile iş parçacığında kurulur, ayri_tak ile yerine konur
 	# srgb: köşe rengi sRGB okunur (albedo_color ile aynı renk). Kapalıyken yakın parçalar kaynağından çok açık çıkıyordu
 	# (bembeyaz çit, sarı saman). `bake_uv` metalı malzeme (damarlı ağaç) kendi doku koordinatıyla pişer.
 	var duz_m: Material = duz if duz else Dressing.duvar_mat()
@@ -474,6 +475,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 		duz_m = srgb_mat(duz_m)
 	var groups := {}           # anahtar -> hizli_pisir.gd kabı
 	var onb := {}              # ağ → açılmış yüzeyleri (aynı ortak ağ bir kez okunur)
+	var sonra := ayri.has("ham")
 	var gm_kok := {}           # G26: G-model kökleri (pişirilmez, kopyalanır)
 	var kumas_kop := []        # bayrak düğümleri: [düğüm, dönüşüm]
 	for n: MeshInstance3D in list:
@@ -515,6 +517,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 					rc = m0.albedo_color * _avg(m0.albedo_texture)
 				if not groups.has("flat"):
 					groups["flat"] = _kap(Dressing.duvar_mat())
+				(groups["flat"] as HIZLI).bitir()      # sıra bozulmasın: bekleyen parçalar önce
 				var pm := PrismMesh.new()
 				pm.size = ab.size
 				var pt := t * Transform3D(Basis.IDENTITY, ab.get_center())
@@ -536,6 +539,8 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				# Kumaş (kumas.gd: tente, çadır bezi, bayrak) eskiden burada düşüyordu: tentelerin ve çadırların yalnız direği
 				# kalıyordu. Yakında kendi malzemesiyle (bayrak dalgalansın diye düğüm kopyası), uzakta köşe renginde pişer.
 				if (m as ShaderMaterial).shader == KUMAS.SHADER:
+					if groups.has("flat"):
+						(groups["flat"] as HIZLI).bitir()
 					_kumas_pisir(n, si, t, nb, m as ShaderMaterial, groups, kumas_kop, flat, duz_m)
 				continue                  # alev, su, gölgelendiricili süs: uzak kabuğa girmez
 			if m is BaseMaterial3D:
@@ -559,14 +564,18 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 						gmat = gm
 				elif bm.albedo_texture:
 					col = col * _avg(bm.albedo_texture)
-			var a := HIZLI.acik(n.mesh, si, onb)
+			var a := HIZLI.ham(n.mesh, si, onb, ayri["ham"]) if sonra else HIZLI.acik(n.mesh, si, onb)
 			if a.is_empty():
 				continue
 			if not groups.has(key):
 				groups[key] = _kap(gmat if gmat else duz_m)
 				(groups[key] as HIZLI).uvli = key.begins_with("uv|")
 			# köşe renkli ağlar (canli_kit hayvanı, Dressing) eskiden düz beyaz pişiyordu
-			(groups[key] as HIZLI).ekle(a, t, nb, col, m is BaseMaterial3D and (m as BaseMaterial3D).vertex_color_use_as_albedo)
+			var renkli := m is BaseMaterial3D and (m as BaseMaterial3D).vertex_color_use_as_albedo
+			if sonra:
+				(groups[key] as HIZLI).ekle_sonra(a, t, nb, col, renkli)
+			else:
+				(groups[key] as HIZLI).ekle(a, t, nb, col, renkli)
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
 	var dolu: Array = []       # yüzeyler (hizli_pisir.gd kapları)
@@ -574,7 +583,11 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 		if not (groups[key] as HIZLI).bos():
 			dolu.append(groups[key])
 	LoadingScreen.nabiz("w1453_bake")
-	if not dolu.is_empty():
+	if sonra:
+		ayri["mi"] = mi
+		ayri["dolu"] = dolu
+		ayri["uzaklik"] = uzaklik
+	elif not dolu.is_empty():
 		if ertele and uzaklik:
 			_ertele(mi, dolu)
 		else:
@@ -619,6 +632,38 @@ static func _dizinle(dolu: Array, uzaklik: bool) -> ImporterMesh:
 	if uzaklik:
 		im.generate_lods(25.0, 60.0, [])
 	return im
+
+
+## AYRI PİŞİRME (oyun sürerken kurulan hücreler): bake(…, ayri) parçaları toplar, ağır hesap iş parçacığında, ağ hazır olunca takılır:
+##   var a := {"ham": ortak}      bake(…, a)      ayri_basla(a)      … ayri_bitti(a) …      ayri_tak(a)
+## Çıkan ağ doğrudan pişirmeyle birebir aynıdır (sınama: tests/_cevre/hiz_ist.gd, HUCRE=1).
+static func ayri_basla(a: Dictionary) -> void:
+	var dolu: Array = a["dolu"]
+	var uzaklik: bool = a["uzaklik"]
+	var kutu: Array = [null]
+	a["kutu"] = kutu
+	var isi := func() -> void:
+		for g: HIZLI in dolu:
+			g.bitir()
+		kutu[0] = _dizinle(dolu, uzaklik)
+	a["is"] = WorkerThreadPool.add_task(isi, false, "w1453_ayri") if not dolu.is_empty() else -1
+
+
+static func ayri_bitti(a: Dictionary) -> bool:
+	return int(a["is"]) < 0 or WorkerThreadPool.is_task_completed(a["is"])
+
+
+## Bitmemişse bekler. tak = false: yalnız bekler (iş atılıyor)
+static func ayri_tak(a: Dictionary, tak := true) -> void:
+	if int(a["is"]) < 0:
+		return
+	while tak and not WorkerThreadPool.is_task_completed(a["is"]):
+		LoadingScreen.nabiz("w1453_ayri")
+		OS.delay_usec(200)
+	WorkerThreadPool.wait_for_task_completion(a["is"])
+	a["is"] = -1
+	if tak:
+		(a["mi"] as MeshInstance3D).mesh = (a["kutu"][0] as ImporterMesh).get_mesh()
 
 
 ## Toplu pişirme (açık dünya P7: şehrin açılıştaki ön pişirmesi). bake(…, ertele = true) hemen döner: ağ önce uzaklık
@@ -728,7 +773,23 @@ static func _kumas_pisir(n: MeshInstance3D, si: int, t: Transform3D, nb: Basis, 
 				st.kose(t * v[i], nn if yuz == 0 else -nn, Color(c.r, c.g, c.b, 1.0))
 
 
-## Desen dokusunun ortalama rengi (yoksa ya da henüz üretilmediyse beyaz)
+## Gürültü dokusu (tahta, beton) kendi iş parçacığında, ancak bir kare geçince çizilir: yükleme sırasında resmi yoktu, uzak katmanın tahtası o
+## anın hızına göre bir açılışta beyaz, öbüründe doğru renkte pişiyordu. Aynı resim burada hemen çizilir (doku başına bir kez).
+static func _gurultu_resmi(t: NoiseTexture2D) -> Image:
+	if t.noise == null or t.as_normal_map:
+		return null
+	var g := t.noise.get_seamless_image(t.width, t.height, t.invert, t.in_3d_space, t.seamless_blend_skirt, t.normalize) if t.seamless \
+		else t.noise.get_image(t.width, t.height, t.invert, t.in_3d_space, t.normalize)
+	if g == null or t.color_ramp == null:
+		return g
+	var r := Image.create(t.width, t.height, false, Image.FORMAT_RGBA8)
+	for y in t.height:
+		for x in t.width:
+			r.set_pixel(x, y, t.color_ramp.sample(g.get_pixel(x, y).get_luminance()))
+	return r
+
+
+## Desen dokusunun ortalama rengi (yoksa beyaz)
 static func _avg(tex: Texture2D) -> Color:
 	if tex == null:
 		return Color.WHITE
@@ -736,6 +797,8 @@ static func _avg(tex: Texture2D) -> Color:
 	if _tex_avg.has(kim):
 		return _tex_avg[kim]
 	var img := tex.get_image()
+	if (img == null or img.is_empty()) and tex is NoiseTexture2D:
+		img = _gurultu_resmi(tex)
 	if img == null or img.is_empty():
 		return Color.WHITE
 	img = img.duplicate()

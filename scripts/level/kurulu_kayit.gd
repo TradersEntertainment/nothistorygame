@@ -8,14 +8,18 @@ extends RefCounted
 ## adlar: {"etek": Callable() -> Resource}: kodla üretilen ORTAK malzemeler ve dokular; kayda yalnız adı yazılır. Props.mat malzemeleri,
 ## Props.bake_static'in birleştirdikleri ve düz StandardMaterial3D'ler kendiliğinden tanınır; adı verilmemiş gölgelendirici malzemesi kayda
 ## sığmaz (ortak değerleri sonradan değişebilir). Ağlar motorun kendi yüzey verisiyle saklanır (bit bit aynı).
+## Adları önceden sayılamayan kaynaklar (rengi parametreli taş, paletten geçmiş doku): al'a {"?": işlev(kaynak) -> ad ("" = tanımadım)},
+## Serim'e {"*": işlev(ad) -> kaynak}. "*" verilince değerleri aynı olan düz malzemeler de ayrı kayıtlar arasında tek nesne olur (çizim birleşir).
 ## Betikli ya da hazır modelli parça (merdiven, kazan): Kayit.tarifli(ust, "res://…gd", "kazan", [yer, …]) ile kurulursa kayda ağı değil
 ## kurucusu yazılır; serimde aynı durağan işlev(ust, …) yeniden çağrılır.
+## Tek malzeme: Kayit.malzeme_al(m, adlar) → k, Kayit.malzeme_ver(k, adlar) (ağını ayrı saklayan önbellek için: evler.gd).
 
 const Ben := preload("res://scripts/level/kurulu_kayit.gd")      # iç sınıflar dış işlevleri buradan çağırır
-const DIR := "user://ist_onbellek/kur/"
+static var DIR := OS.get_environment("KUR_KAYIT") if OS.has_environment("KUR_KAYIT") else "user://ist_onbellek/kur/"      # KUR_KAYIT: sınamada ortak klasör
 const HAZIR := "res://assets/onbellek/kur/"      # paketle gelen kayıtlar (varsa önce buraya bakılır)
-const SAKLA := 400                               # klasörde en çok bu kadar dosya; eskiyen silinir
-const SURUM := 1
+const SAKLA := 5000                              # klasörde en çok bu kadar dosya
+const SAKLA_MB := 160                            # ve bu kadar yer; en eski yazılan silinir (oturumda bir kez bakılır)
+const SURUM := 2
 const ATLA := ["script", "owner", "name", "multiplayer", "unique_name_in_owner", "scene_file_path", "position", "rotation", "rotation_degrees", "quaternion", "basis",
 	"scale", "rotation_edit_mode", "rotation_order", "global_transform", "global_position", "global_basis", "global_rotation", "global_rotation_degrees",
 	"resource_local_to_scene", "resource_path", "resource_name", "resource_scene_unique_id"]
@@ -23,7 +27,11 @@ const ATLA := ["script", "owner", "name", "multiplayer", "unique_name_in_owner",
 const TARIF := "kur_tarif"
 const TARIF_NO := "kur_tarif_no"
 
+## Ağı iş parçacığında kurmak yalnız gerçek çizicide güvenli: görüntüsüz motorun ağ listesi kilitsiz, aynı anda kurulan ağlardan biri boş kalabiliyordu
+static var ag_isde := DisplayServer.get_name() != "headless"
 static var neden := ""
+static var _budandi := false
+static var _ortak := {}      # değerleri aynı düz malzeme → tek nesne (zayıf bağ: kullanan kalmayınca bırakılır)
 
 
 ## islev(ust, …deger) -> Node: ust'e eklediği düğümü döndürür; sonucu yalnız düz değerlere bağlı olmalı
@@ -50,18 +58,38 @@ static func al(kok: Node, adlar := {}) -> Dictionary:
 			neden = "betikli ya da hazır sahne: %s" % n.name
 			return {}
 		sira.append_array(n.get_children())
-	var b := {"d": [], "k": [], "_i": {}, "_ad": {}, "_pr": {}, "_dk": {}}
+	var b := _defter(adlar)
+	if not _dugum(kok, -1, b):
+		return {}
+	for e: Array in b["_es"]:
+		b["d"][e[0]][3]["@esya"] = b["_no"].get(e[1], -1)
+	return {"surum": SURUM, "d": b["d"], "k": b["k"]}
+
+
+static func malzeme_al(m: Material, adlar := {}) -> Array:
+	neden = ""
+	var b := _defter(adlar)
+	return b["k"] if _kaynak(m, b) >= 0 else []
+
+
+static func malzeme_ver(k: Array, adlar := {}) -> Material:
+	return Serim.new({"d": [], "k": k}, null, adlar)._kaynak(k.size() - 1) as Material
+
+
+static func _defter(adlar: Dictionary) -> Dictionary:
+	var b := {"d": [], "k": [], "_i": {}, "_ad": {}, "_pr": {}, "_dk": {}, "_no": {}, "_es": []}
 	for a: String in adlar:
-		b["_ad"][(adlar[a] as Callable).call()] = a
+		if a == "?":
+			b["_bul"] = adlar[a]
+		else:
+			b["_ad"][(adlar[a] as Callable).call()] = a
 	for key: String in Props._materials:
 		var m: StandardMaterial3D = Props._materials[key]
 		if key.count("|") == 4:      # Props.mat'ın kendi anahtarı; ötekiler (emaye, cam…) düz malzeme gibi yazılır
 			b["_pr"][m] = key
 		if m.albedo_texture != null and m.has_meta("desen"):
 			b["_dk"][m.albedo_texture] = String(m.get_meta("desen"))
-	if not _dugum(kok, -1, b):
-		return {}
-	return {"surum": SURUM, "d": b["d"], "k": b["k"]}
+	return b
 
 
 static func _dugum(n: Node, ust: int, b: Dictionary) -> bool:
@@ -70,10 +98,14 @@ static func _dugum(n: Node, ust: int, b: Dictionary) -> bool:
 	if n.has_meta(TARIF):
 		return _tarif(n, ust, b)
 	var oz := {}
+	b["_no"][n.get_instance_id()] = b["d"].size()
 	for q: Dictionary in n.get_property_list():
 		if not (int(q["usage"]) & PROPERTY_USAGE_STORAGE) or q["name"] in ATLA:
 			continue
 		var v: Variant = n.get(q["name"])
+		if q["name"] == "metadata/esya" and v is int and v != 0:      # Props.make_solid: katının eşyası (nesne kimliği); kimlik oturuma özeldir, kayda düğümün sırası girer
+			b["_es"].append([b["d"].size(), v])
+			continue
 		if v == ClassDB.class_get_property_default_value(n.get_class(), q["name"]):
 			continue
 		if q["name"] == "transform" and v == Transform3D.IDENTITY:
@@ -139,6 +171,14 @@ static func _nesneli(v: Variant) -> bool:
 	return v is Object
 
 
+static func _adli(r: Resource, b: Dictionary) -> bool:
+	if not b["_ad"].has(r) and b.has("_bul"):
+		var ad := String((b["_bul"] as Callable).call(r))
+		if ad != "":
+			b["_ad"][r] = ad
+	return b["_ad"].has(r)
+
+
 ## Kaynak kaydının sırası (paylaşılan kaynak bir kez): malzeme reçetesi, ağın yüzey verisi, dosya yolu ya da özellik özellik
 static func _kaynak(r: Resource, b: Dictionary) -> int:
 	if b["_i"].has(r):
@@ -150,7 +190,7 @@ static func _kaynak(r: Resource, b: Dictionary) -> int:
 			return -1
 	if not e.is_empty():
 		pass
-	elif b["_ad"].has(r):
+	elif _adli(r, b):
 		e = ["ad", b["_ad"][r]]
 	elif b["_dk"].has(r):
 		e = ["desen", b["_dk"][r]]
@@ -168,6 +208,9 @@ static func _kaynak(r: Resource, b: Dictionary) -> int:
 				continue
 			var v: Variant = r.get(ad)
 			if ad == "_surfaces":
+				if not ag_saglam(v, r as Mesh):
+					neden = "ağ okunamadı"
+					return -1
 				var l: Array = []
 				for y: Dictionary in v:
 					var y2 := y.duplicate()
@@ -193,8 +236,13 @@ static func _kaynak(r: Resource, b: Dictionary) -> int:
 	return b["k"].size() - 1
 
 
+## Yüzey verisi gerçekten okunabilmiş mi: boş kalan ağ kayda girerse yapı her açılışta görünmez olurdu
+static func ag_saglam(yuzler: Array, m: Mesh) -> bool:
+	return yuzler.size() == m.get_surface_count() and yuzler.all(func(y: Dictionary) -> bool: return int(y.get("vertex_count", 0)) > 0 and not (y.get("vertex_data", PackedByteArray()) as PackedByteArray).is_empty())
+
+
 static func _recete(m: Material, b: Dictionary) -> Array:
-	if b["_ad"].has(m):
+	if _adli(m, b):
 		return ["ad", b["_ad"][m]]
 	if b["_pr"].has(m):
 		var a := String(b["_pr"][m]).split("|")
@@ -231,7 +279,7 @@ static func _ayni(x: Material, y: Material) -> bool:
 # ---------------------------------------------------------------- dosya
 
 static func _yol(ad: String, imza: String) -> String:
-	return "%s_%s.bin" % [ad, imza]
+	return "%s_%s_%d.bin" % [ad, imza, SURUM]
 
 
 static func var_mi(ad: String, imza: String) -> bool:
@@ -244,7 +292,9 @@ static func yaz(ad: String, imza: String, veri: Dictionary) -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(DIR)
 	load("res://scripts/world/ist/sokak.gd").arka_yaz(DIR + _yol(ad, imza), veri)
-	_buda()
+	if not _budandi:
+		_budandi = true
+		_buda()
 
 
 static func _buda() -> void:
@@ -253,8 +303,13 @@ static func _buda() -> void:
 		if f.ends_with(".bin"):
 			l.append([FileAccess.get_modified_time(DIR + f), f])
 	l.sort()
-	for i in maxi(0, l.size() - SAKLA):
-		DirAccess.remove_absolute(DIR + String(l[i][1]))
+	var top := 0
+	for i in range(l.size() - 1, -1, -1):
+		var f := FileAccess.open(DIR + String(l[i][1]), FileAccess.READ)
+		top += f.get_length() if f else 0
+		f = null
+		if l.size() - i > SAKLA or top > SAKLA_MB * 1000000:
+			DirAccess.remove_absolute(DIR + String(l[i][1]))
 
 
 ## Dosya okuma ve ağ hazırlama, iş parçacığında
@@ -266,13 +321,14 @@ class Okuma extends RefCounted:
 	func _init(ad: String, imza: String, acele := false) -> void:
 		var y := HAZIR + Ben._yol(ad, imza)
 		if not FileAccess.file_exists(y):
-			y = DIR + Ben._yol(ad, imza)
+			y = Ben.DIR + Ben._yol(ad, imza)
 		var k := _kutu
 		_is = WorkerThreadPool.add_task(func() -> void:
 			var f := FileAccess.open_compressed(y, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 			var v: Variant = f.get_var(false) if f else null
 			if v is Dictionary and int((v as Dictionary).get("surum", 0)) == SURUM:
-				Ben._aglar(v)
+				if Ben.ag_isde:
+					Ben._aglar(v)
 				k[0] = v, acele, "kurulu_kayit")
 
 	func hazir() -> bool:
@@ -286,6 +342,8 @@ class Okuma extends RefCounted:
 		if _is >= 0:
 			WorkerThreadPool.wait_for_task_completion(_is)
 			_is = -1
+			if not Ben.ag_isde and not (_kutu[0] as Dictionary).is_empty():
+				Ben._aglar(_kutu[0])
 		return _kutu[0]
 
 	func _notification(ne: int) -> void:
@@ -321,6 +379,7 @@ class Serim extends RefCounted:
 	var _n: Array = []       # düğüm sırası → düğüm
 	var _ust: Node
 	var _adlar: Dictionary
+	var _es: Array = []      # [katı, eşyasının sırası]
 
 	func _init(kayit: Dictionary, ust: Node, adlar := {}) -> void:
 		_d = kayit["d"]
@@ -338,7 +397,17 @@ class Serim extends RefCounted:
 				break
 			if us <= 0:
 				LoadingScreen.nabiz("kurulu_kayit")
-		return _n.size() >= _d.size()
+		if _n.size() < _d.size():
+			return false
+		for e: Array in _es:
+			if is_instance_valid(e[0]):
+				var h: Variant = _n[e[1]] if int(e[1]) >= 0 else null
+				var bos: Object = null if is_instance_valid(h) else Object.new()      # eşyası pişirmede silinmişse: artık yaşamayan bir kimlik
+				(e[0] as Node).set_meta("esya", (h as Object).get_instance_id() if bos == null else bos.get_instance_id())
+				if bos != null:
+					bos.free()
+		_es.clear()
+		return true
 
 	func _tarif(e: Array) -> void:
 		var o: Dictionary = e[3]
@@ -368,6 +437,8 @@ class Serim extends RefCounted:
 			if a == "@grup":
 				for g: String in oz[a]:
 					n.add_to_group(g)
+			elif a == "@esya":
+				_es.append([n, oz[a]])
 			else:
 				n.set(a, _al(oz[a]))
 		_n.append(n)
@@ -387,7 +458,7 @@ class Serim extends RefCounted:
 		var r: Resource
 		match String(e[0]):
 			"ad":
-				r = (_adlar[e[1]] as Callable).call()
+				r = (_adlar[e[1]] as Callable).call() if _adlar.has(e[1]) else (_adlar["*"] as Callable).call(e[1])
 			"props":
 				r = Props.mat(e[1], e[2], e[3], e[4], e[5])
 			"pismis":
@@ -408,8 +479,17 @@ class Serim extends RefCounted:
 							(r as ArrayMesh).surface_set_material(s, _kaynak(int(l[s]["material"])))
 				else:
 					r = ClassDB.instantiate(e[1]) as Resource
+				var im := ""
 				for a: String in oz:
 					if a != "_surfaces":
-						r.set(a, _al(oz[a]))
+						var v: Variant = _al(oz[a])
+						r.set(a, v)
+						im += "%s=%s;" % [a, (v as Object).get_instance_id() if v is Object else var_to_str(v)]
+				if r is StandardMaterial3D and _adlar.has("*"):
+					var es: Resource = (Ben._ortak[im] as WeakRef).get_ref() if Ben._ortak.has(im) else null
+					if es == null:
+						Ben._ortak[im] = weakref(r)
+					else:
+						r = es
 		_hz[i] = r
 		return r

@@ -1145,9 +1145,13 @@ func _oge_hucreleri() -> void:
 	while _carp_adim():
 		LoadingScreen.nabiz("doku_carp")
 	var t0 := Time.get_ticks_msec()
+	var acik: Array = []       # ağı iş parçacığında kurulan hücreler: hepsi yan yana pişer, sonunda sırayla takılır
 	while not _is_kuyrugu.is_empty() and Time.get_ticks_msec() - t0 < 8000:
 		LoadingScreen.nabiz("doku_is")
-		_is_yap(_is_kuyrugu.pop_front())
+		_is_yap(_is_kuyrugu.pop_front(), acik)
+	for ia: Dictionary in acik:
+		_is_tak(ia)
+	_ham.clear()
 
 
 ## Uzak kütlelerin gölgelendiricisi: her kütle kendi öğe hücresinin (64 m) gerçeği kurulan uzaklıkta silinir. Ağ 384 m'lik
@@ -1322,9 +1326,26 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(_zemin_is)
 		_zemin_is = -1
 	print("ISTPROF mahalle_doku ", _prof)
-	if _is_acik.has("tmp"):
-		(_is_acik["tmp"] as Node).free()
+	var ad := _prof_is.keys()
+	ad.sort_custom(func(a: String, b: String) -> bool: return _prof_is[a][2] > _prof_is[b][2])
+	print("ISTPROF mahalle_doku isler [ad, kez, toplam ms, en uzun ms] ", ad.slice(0, 14).map(func(a: String) -> Array: return [a, _prof_is[a][0], snappedf(_prof_is[a][1], 0.1), snappedf(_prof_is[a][2], 0.1)]))
+	if not _is_acik.is_empty():
+		if _is_acik.has("ayri"):
+			World1453.ayri_tak(_is_acik["ayri"], false)
+		for a: String in ["tmp", "holder", "body"]:
+			if _is_acik.get(a) != null:
+				(_is_acik[a] as Node).free()
 		_is_acik = {}
+
+
+var _prof_is := {}               # iş adı → [kez, toplam ms, en uzun ms]: hangi iş kareyi bölüyor
+
+func _sure(ad: String, t0: int) -> void:
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var e: Array = _prof_is.get_or_add(ad, [0, 0.0, 0.0])
+	e[0] += 1
+	e[1] += ms
+	e[2] = maxf(e[2], ms)
 
 
 func _process(dt: float) -> void:
@@ -1343,30 +1364,53 @@ func _process_ic(dt: float) -> void:
 	_son_kontrol -= dt
 	if _son_kontrol <= 0.0:
 		_son_kontrol = 0.15
+		var tl := Time.get_ticks_usec()
 		_planla(_cam())
+		_sure("planla", tl)
 	var butce := maxi(IstDunya.butce_us, 4000)
 	if _zemin_is >= 0 or not _zemin_bekleyen.is_empty():
+		var tz := Time.get_ticks_usec()
 		_zemin_akis(butce)
+		_sure("zemin", tz)
 	var t0 := Time.get_ticks_usec()
 	_carp_adim()
+	_sure("carpisma", t0)
 	var n := 0
 	while not (_is_acik.is_empty() and _is_kuyrugu.is_empty()) and (n == 0 or Time.get_ticks_usec() - t0 < butce):
 		if _is_acik.is_empty():
 			_is_basla(_is_kuyrugu.pop_front())
+		elif _is_acik.has("ayri") and _is_acik["tmp"] == null and not World1453.ayri_bitti(_is_acik["ayri"]):
+			break                          # ağı iş parçacığında: hazır olunca takılır
 		else:
+			var ta := Time.get_ticks_usec()
+			var ia: int = _is_acik["i"]
+			var og: Array = _cells[_is_acik["ck"]]["oge"]
+			var ad := "%s/%d" % [og[ia]["tur"] if ia < og.size() else ("pisir" if not _is_acik.has("holder") else ("topla" if _is_acik["tmp"] != null else "tak")), _is_acik["hedef"]]
 			_is_adim()
+			_sure(ad, ta)
 		n += 1
+	if _is_acik.is_empty() and _is_kuyrugu.is_empty():
+		_ham.clear()
 	if sokak_esya != null:
-		sokak_esya.akis(_cam(), maxi(1500, butce - int(Time.get_ticks_usec() - t0)))
+		var te := Time.get_ticks_usec()
+		sokak_esya.akis(_cam(), maxi(1500, butce - int(te - t0)))
+		_sure("sokak_esyasi", te)
 
 
-## Hücre işi karelere bölünür: her adımda bir öğe kurulur, son adımda pişirilir; eski görünüş yenisi hazır olana dek durur
-var _is_acik := {}                # süren iş: {ck, hedef, tmp, i}
+## Hücre işi karelere bölünür: her adımda bir öğe kurulur, sonra parçalar toplanır, ağ iş parçacığında pişer (eskiden ana iş parçacığında:
+## 23. bölümde kareyi 1,4 sn'ye dek tutuyordu), en son takılır; eski görünüş yenisi hazır olana dek durur
+var _is_acik := {}                # süren iş: {ck, hedef, tmp, i, ayri, holder, body}
+var _ham := {}                    # ortak ağların ham dizileri: hücreler arasında bir kez okunur, kuyruk boşalınca bırakılır
+static var ayri_pisir := true     # false: ağ yerinde pişer (sınama)
 
-## Bir hücreyi baştan sona (açılış döngüsü)
-func _is_yap(job: Array) -> void:
+## Bir hücreyi baştan sona (açılış döngüsü). acik: takılmayı bekleyenler buraya konur (yoksa burada beklenir)
+func _is_yap(job: Array, acik: Variant = null) -> void:
 	_is_basla(job)
 	while not _is_acik.is_empty():
+		if acik is Array and _is_acik.has("holder") and _is_acik["tmp"] == null:
+			(acik as Array).append(_is_acik)
+			_is_acik = {}
+			return
 		_is_adim()
 
 
@@ -1406,19 +1450,34 @@ func _is_adim() -> void:
 		_oge_kur(host, o, lod)
 		_is_acik["i"] = i + 1
 		return
-	_is_acik = {}
-	_is_sok(cd)
+	if tmp == null:
+		var ia := _is_acik
+		_is_acik = {}
+		_is_tak(ia)
+		return
+	if _is_acik.has("holder"):
+		_is_topla(tmp, _is_acik["holder"], lod)
+		_is_acik["tmp"] = null
+		return
 	# görüntü tek ağa pişirilir; çarpışma gövdeleri ayrı bir düğüme taşınır (yakın)
 	var list: Array = []
 	for m in tmp.find_children("*", "MeshInstance3D", true, false):
 		list.append(m)
 	var holder := Node3D.new()
 	holder.name = "Oge_%d_%d" % [ck.x, ck.y]
-	add_child(holder)
+	_is_acik["holder"] = holder
 	if not list.is_empty():
-		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1, Dressing._material(), true)
+		var ayri := {"ham": _ham} if ayri_pisir else {}
+		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1, Dressing._material(), true, true, false, ayri)
+		if ayri_pisir:
+			World1453.ayri_basla(ayri)
+			_is_acik["ayri"] = ayri
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
+
+
+## Ağ pişerken: modeller, ot ve sürüler, katı kutular tutucuya geçer (tutucu daha ağaçta değil)
+func _is_topla(tmp: Node3D, holder: Node3D, lod: int) -> void:
 	# gerçek modelli eşya (Ayrinti): bake kopyaladı; çizimleri ağ ve malzeme başına toplanır
 	MODEL.topla(holder, holder, lod == 0)
 	# MultiMesh (ot, sürü) olduğu gibi taşınır
@@ -1440,10 +1499,21 @@ func _is_adim() -> void:
 					ncs.shape = (cs as CollisionShape3D).shape
 					ncs.transform = bx * (cs as CollisionShape3D).transform
 					body.add_child(ncs)
-		add_child(body)
-		cd["body"] = body
+		_is_acik["body"] = body
 	tmp.free()
-	cd["node"] = holder
+
+
+## Biten hücre: ağ yerine konur, eski görünüş kalkar, yenisi gelir
+func _is_tak(ia: Dictionary) -> void:
+	var cd: Dictionary = _cells[ia["ck"]]
+	if ia.has("ayri"):
+		World1453.ayri_tak(ia["ayri"])
+	_is_sok(cd)
+	add_child(ia["holder"])
+	cd["node"] = ia["holder"]
+	if ia.get("body") != null:
+		add_child(ia["body"])
+		cd["body"] = ia["body"]
 
 
 static func _modelde(n: Node, top: Node) -> bool:
