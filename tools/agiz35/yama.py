@@ -825,13 +825,13 @@ def main():
     cik = sec.get("cikti", os.path.join(KADRO, ad + ".glb"))
     ay = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayar.json")))[ad]
     m = yukle_temiz(ad, kay)
+    if ay.get("yuz_basa"):                                   # önce: sakal_cene baş payının bir kısmını çeneye verir
+        m["sakal"] = yuz_basa(m, ay)
+        print("AGIZ35 yuz_basa kose=%d" % len(m["sakal"]))
     if ay.get("sakal_cene"):
-        m["sakal"] = sakal_cene(m, ay)
-        print("AGIZ35 sakal_cene kose=%d" % len(m["sakal"]))
-    if ay.get("yuz_basa"):
-        ix = yuz_basa(m, ay); eski = m.get("sakal")
-        m["sakal"] = ix if eski is None else np.union1d(eski, ix)          # geri alma kaydı sakal_cene ile ortak
-        print("AGIZ35 yuz_basa kose=%d" % len(ix))
+        ix = sakal_cene(m, ay); eski = m.get("sakal")
+        m["sakal"] = ix if eski is None else np.union1d(eski, ix)          # geri alma kaydı ortak
+        print("AGIZ35 sakal_cene kose=%d" % len(ix))
     if ay.get("burun_alti"):
         m["burun_alti"] = burun_alti(m, ay)
         print("AGIZ35 burun_alti kose=%d" % len(m["burun_alti"]))
