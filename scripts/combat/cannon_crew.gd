@@ -633,12 +633,16 @@ func _eldekini_birak() -> void:
 	carrying = ""
 
 
-## İki barut yığını yan yanaysa yakın olan seçilir
+## İki barut yığını da eldeyse bakılan seçilir (yakın olan sayılınca küçük keseye bakana büyük torba veriliyordu)
 func _az_yakin() -> bool:
 	if az_barut.is_empty() or state != "powder" or carrying != "" or not _near(az_barut["yer"], 1.6):
 		return false
-	var p := player.global_position
-	return p.distance_to(az_barut["yer"]) < p.distance_to(supplies.get("powder", Vector3.INF))
+	var tam: Vector3 = supplies.get("powder", Vector3.INF)
+	if not _near(tam, 1.6):
+		return true
+	var goz := player.camera.global_position
+	var bak := -player.camera.global_basis.z
+	return bak.angle_to(az_barut["yer"] + Vector3(0, 0.2, 0) - goz) < bak.angle_to(tam + Vector3(0, 0.2, 0) - goz)
 
 
 func _az_al() -> void:

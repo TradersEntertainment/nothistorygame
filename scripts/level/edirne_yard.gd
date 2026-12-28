@@ -123,6 +123,32 @@ func floor_y(x: float, z: float) -> float:
 	return ground_y(x, z)
 
 
+const NamluCember := preload("res://scripts/level/namlu_cember.gd")
+const CEMBER_YERI := Vector3(1.9, 0.0, 8.7)      # yedek demir çemberlerin yığını (ön çıkrığın önünde)
+const CEMBER_R := 0.82      # namluya geçince hemen hiç büyümez (0,64'lük halka takılınca üçte bir büyüyordu)
+var cemberler: Array[MeshInstance3D] = []        # alttan üste; 34o: ustabaşı çatlak namluya bunları geçirir
+
+
+## Dökümhanenin yedek çemberleri: üç halka üst üste, biraz kaymış
+func _cember_yigini() -> void:
+	for k in 3:
+		var h := NamluCember.halka(self, 0.0, CEMBER_R)
+		var p := CEMBER_YERI + Vector3([0.0, 0.06, -0.05][k], 0, [0.0, -0.05, 0.07][k])
+		h.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad([0.0, 1.5, -2.0][k]), 0.4 * k, 0)), Vector3(p.x, ground_y(p.x, p.z) + 0.035 + 0.062 * k, p.z))
+		cemberler.append(h)
+
+
+var _setler: Array = []          # çukurdan çıkan toprağın yığınları: [ortasının x'i, yükseklik işlevi]
+
+## Yürütülen kişinin ayağının basacağı yer: toprak yığınının üstü de sayılır (yığına dizine kadar gömülerek geçiyorlardı)
+func ustu_y(x: float, z: float) -> float:
+	var y := floor_y(x, z)
+	for s: Array in _setler:
+		if absf(x - float(s[0])) < 1.9 and absf(z) < 6.6:
+			y = maxf(y, float((s[1] as Callable).call(x, z)))
+	return y
+
+
 func _ready() -> void:
 	GModel.on_yukle(["urban_firin", "urban_kalip", "edirne_eski_cami", "edirne_edirne_evi", "edirne_dokum_ocagi", "edirne_korukler", "edirne_komur_yigini", "kis_agaci_1", "kis_agaci_2", "kis_agaci_3"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	_env()
@@ -130,6 +156,7 @@ func _ready() -> void:
 	_pit()
 	_frame()
 	_gun()
+	_cember_yigini()
 	_furnaces()
 	_chute()
 	_sled_hill()
@@ -395,6 +422,7 @@ func _toprak_set(x0: float) -> void:
 		var v := z / 5.4
 		var k := 1.0 - (u * u + v * v) + nz.get_noise_2d(x, z) * 0.55
 		return ground_y(x, z) - 0.12 + maxf(k, 0.0) * 0.52 + (nz.get_noise_2d(x * 3.1, z * 3.1) * 0.09 if k > 0.05 else 0.0)
+	_setler.append([x0, h])
 	var c := func(x: float, z: float, y: float, steep: float) -> Color:
 		var t := Color("6d5644").lerp(Color("54402f"), 0.5 + 0.5 * nz.get_noise_2d(x * 2.3 + 9.0, z * 2.3))
 		var kar := clampf(0.35 + nz.get_noise_2d(x * 1.3 + 40.0, z * 1.3) * 2.2 - steep * 1.6, 0.0, 1.0)

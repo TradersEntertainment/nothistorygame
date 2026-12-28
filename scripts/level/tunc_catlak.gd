@@ -57,8 +57,52 @@ static func _yuzey(uc: PackedVector3Array, yon: Vector3, z: float) -> Vector3:
 	return ic + yon * ((en if en > 0.4 else NAMLU_R) + 0.006)
 
 
-## orta: çatlağın boy ortası (pivotun yerel z'si)
-static func ciz(gun: Node3D, k: int, orta := -1.2, yeni := true) -> void:
+## Kılcal çatlak: içi ıslak kalmış ince, kırık bir çizgi ve çevresinde kuruyan nem
+static func _kilcal(pv: Node3D, noktalar: Array, yan: float, rng: RandomNumberGenerator) -> void:
+	var yol: Array = []
+	for i in noktalar.size() - 1:
+		for j in 5:
+			var p := (noktalar[i] as Vector3).lerp(noktalar[i + 1], j / 5.0)
+			var dis := (p * Vector3(1, 1, 0)).normalized()
+			yol.append(p + (Vector3.BACK * rng.randf_range(-0.012, 0.012) + dis.cross(Vector3.BACK) * rng.randf_range(-0.014, 0.014)) * (0.0 if j == 0 else 1.0) + dis * 0.004)
+	yol.append((noktalar[-1] as Vector3))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var koyu := Color(0.045, 0.045, 0.035)
+	var kesit := func(i: int) -> Array:
+		var p: Vector3 = yol[i]
+		var dis := (p * Vector3(1, 1, 0)).normalized()
+		var en := dis.cross(((yol[mini(i + 1, yol.size() - 1)] as Vector3) - (yol[maxi(i - 1, 0)] as Vector3)).normalized())
+		var u := float(i) / (yol.size() - 1)
+		var w := 0.0022 * sqrt(sin(PI * clampf(u, 0.02, 0.98))) * (1.0 + 0.45 * sin(i * 2.3)) + 0.0006
+		var nem := (0.034 + 0.014 * sin(i * 1.7) + 0.01 * sin(i * 0.6)) * sin(PI * clampf(u, 0.03, 0.97))
+		return [[p - en * (w + nem), Color(koyu, 0.0), dis], [p - en * w * 1.6, Color(koyu, 0.5), dis], [p - en * w, Color(koyu, 0.95), dis], [p + en * w, Color(koyu, 0.95), dis],
+			[p + en * w * 1.6, Color(koyu, 0.5), dis], [p + en * (w + nem), Color(koyu, 0.0), dis]]
+	for i in yol.size() - 1:
+		var a: Array = kesit.call(i)
+		var b: Array = kesit.call(i + 1)
+		for k in 5:
+			for v: Array in [a[k], b[k], b[k + 1], a[k], b[k + 1], a[k + 1]]:
+				st.set_color(v[1])
+				st.set_normal(v[2])
+				st.add_vertex(v[0])
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED      # göğün parlaması koyu çizgiyi açık griye çeviriyordu
+	var mi := MeshInstance3D.new()
+	mi.name = "Kilcal_Catlak"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("catlak", true)
+	mi.set_meta("yan", yan)
+	pv.add_child(mi)
+
+
+## orta: çatlağın boy ortası (pivotun yerel z'si). kilcal: 34o'da kolonyanın içinde ıslak kaldığı ince çizgi (kor ve kalınlık yok)
+static func ciz(gun: Node3D, k: int, orta := -1.2, yeni := true, kilcal := false) -> void:
 	var pv := pivot(gun)
 	if pv == null:
 		return
@@ -79,12 +123,17 @@ static func ciz(gun: Node3D, k: int, orta := -1.2, yeni := true) -> void:
 		var z := orta - BOY * 0.5
 		var a := deg_to_rad(ACI - 8.0 + 9.0 * k)
 		var p := _yuzey(uc, Vector3(sin(a) * yan, cos(a), 0), z)
+		var noktalar := [p]
 		for i in 9:
 			a += rng.randf_range(0.07, 0.16) * (1.0 if i % 2 == 0 else -0.8)
 			z += BOY / 9.0 * rng.randf_range(0.85, 1.15)
 			var q := _yuzey(uc, Vector3(sin(a) * yan, cos(a), 0), z)
 			if i == 4:
 				ortalar[0 if yan < 0.0 else 1] = q
+			if kilcal:
+				noktalar.append(q)
+				p = q
+				continue
 			var s := Props.box(pv, Vector3(0.075 * (1.0 - absf(i - 4.0) / 6.0), 0.03, p.distance_to(q) + 0.03), Vector3.ZERO, Color.BLACK)
 			var dis := ((p + q) * Vector3(0.5, 0.5, 0)).normalized()
 			s.transform = Transform3D(Basis.looking_at(q - p, dis), (p + q) * 0.5)
@@ -92,6 +141,8 @@ static func ciz(gun: Node3D, k: int, orta := -1.2, yeni := true) -> void:
 			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			s.set_meta("catlak", true)
 			p = q
+		if kilcal:
+			_kilcal(pv, noktalar, yan, rng)
 	var d: Dictionary = pv.get_meta("catlaklar", {})
 	d[k] = ortalar
 	pv.set_meta("catlaklar", d)
