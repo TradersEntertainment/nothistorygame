@@ -387,6 +387,8 @@ func _otag_yolu() -> void:
 	await _otag_kapisi(route)
 	while hud.chain_busy():
 		await get_tree().process_frame
+	if route in ["A", "C"]:      # iş bitti: çadırına giden oyuncuya yan oyunlar yine açık
+		day.nokta_ac("mg:cauldron" if route == "A" else "mg:haggle_urban", true)
 	phase = "done"
 
 

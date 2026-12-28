@@ -57,7 +57,7 @@ static func iste(d: String) -> void:
 	else:
 		_is[d] = [WorkerThreadPool.add_task(func() -> void:
 			var a := AG.new()
-			a.kur(yol_kat(_oku(d), preload("res://scripts/acikdunya/halic_eksen.gd").EK_YOL))
+			a.kur(yol_kat(_yeni_kati(_oku(d), YENI_KATI), preload("res://scripts/acikdunya/halic_eksen.gd").EK_YOL))
 			a.meydan_kur()                     # bir kez, burada: kopyalar ortak kullanır
 			kutu.append(a), false, "yol_agi_eski"), kutu, 0]
 
@@ -191,6 +191,68 @@ static func birak() -> void:
 	_ek = []
 	_ek_sokak = null
 	_sokak = null
+
+
+## Ordugâh meydanında veri pişirildikten sonra yeri değişen katılar (ağın x, z'si; ordugâhta x' = 30 − x, z' = 418 − z).
+## Tavuk avlusunun çiti (CampDay._build_chicken_yard) kaydı: çadıra giden iz çitin içinden geçiyordu. Veri yeniden pişince boşaltılır.
+const YENI_KATI := [Rect2(44.2, 413.0, 6.0, 7.0)]
+
+
+## Katılar doluluk ızgarasına işlenir; içlerinden geçen yol çevrelerinden dolanır, içlerinde kalan ucun yolu kalkar
+static func _yeni_kati(v: Dictionary, katilar: Array) -> Dictionary:
+	if katilar.is_empty() or (v.get("meydan", {}) as Dictionary).is_empty():
+		return v
+	var my: Dictionary = (v["meydan"] as Dictionary).duplicate()
+	var dolu: PackedByteArray = (my["dolu"] as PackedByteArray).duplicate()      # paketli dizi başvuruyla gelir
+	var n := int(my["n"])
+	for k: Rect2 in katilar:
+		var g := k.grow(0.4)
+		for z in range(maxi(0, floori(g.position.y - float(my["z0"]))), mini(n, ceili(g.end.y - float(my["z0"])))):
+			for x in range(maxi(0, floori(g.position.x - float(my["x0"]))), mini(n, ceili(g.end.x - float(my["x0"])))):
+				dolu[z * n + x] = 1
+	my["dolu"] = dolu
+	var y := v.duplicate()
+	y["meydan"] = my
+	var p: PackedVector2Array = (v["p"] as PackedVector2Array).duplicate()
+	var e: PackedInt32Array = v["e"]
+	var tur: PackedByteArray = v["tur"]
+	var en: PackedFloat32Array = v["en"]
+	var kapi: PackedInt32Array = v["kapi"]
+	var e2 := PackedInt32Array()
+	var tur2 := PackedByteArray()
+	var en2 := PackedFloat32Array()
+	var kapi2 := PackedInt32Array()
+	var ara: AStarGrid2D = null
+	for i in e.size() / 2:
+		var a := p[e[i * 2]]
+		var b := p[e[i * 2 + 1]]
+		var degdi: Array = katilar.filter(func(k: Rect2) -> bool: return k.has_point(a) or k.has_point(b) or AG._kutu_keser(k, a, b))
+		var uclar := PackedInt32Array([e[i * 2], e[i * 2 + 1]])
+		if not degdi.is_empty():
+			if degdi.any(func(k: Rect2) -> bool: return k.has_point(a) or k.has_point(b)):
+				continue
+			if ara == null:
+				ara = AG.meydan_agi(my)
+			var h := AG.meydan_yolu(my, ara, a, b)
+			if h.is_empty():
+				continue
+			uclar = PackedInt32Array([e[i * 2]])
+			for j in range(1, h.size() - 1):
+				uclar.append(p.size())
+				p.append(h[j])
+			uclar.append(e[i * 2 + 1])
+		for j in uclar.size() - 1:
+			e2.append(uclar[j])
+			e2.append(uclar[j + 1])
+			tur2.append(tur[i])
+			en2.append(en[i])
+			kapi2.append(kapi[i])
+	y["p"] = p
+	y["e"] = e2
+	y["tur"] = tur2
+	y["en"] = en2
+	y["kapi"] = kapi2
+	return y
 
 
 static func _oku(d: String) -> Dictionary:

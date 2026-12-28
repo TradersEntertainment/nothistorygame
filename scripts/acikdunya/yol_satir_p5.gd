@@ -3,6 +3,8 @@ extends RefCounted
 ## "sur": SurSetSahne). Talim meydanından 25 m doğuda bir çadırda uyur, ertesi gece büyük topun yanına yürür (66 m, ateşler yanar).
 ## Yerler sahne konumu; iki bölümün setinde ova kayması aynı: (0, −3,545, 10,6). y'yi yol.gd zeminden bulur (zemin −3,5 dolayında).
 ## Çadırın yeri 41o'nun field_keep'inde boş bırakılır (YOL_CADIR).
+## 28o → 41o yok: "perde"yle açılabilir, ama 28o'nun ovasında çadıra ayrılmış boş yer yok (chapter28o.gd field_keep'e yer ister).
+## 32o → 26o yok: 32o Hasan'ın ateşinde otururken bitiyor, beklenecek yer orası; yürünecek yol kalmıyor.
 const SATIR := [
 	{"id": "41o>37o", "m": "chapter41o", "sonuc": [], "n": "chapter37o", "bitis": [17, 4, 17.5],
 		"durak": {"tur": "cadir", "yer": Vector3(-48.0, -3.5, 147.0), "yon": PI, "r": 2.2},

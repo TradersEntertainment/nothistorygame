@@ -9,7 +9,7 @@ extends Node
 const DIZ := "C:/oyun/kare/p3/tam/"
 const Emanet := preload("res://scripts/acikdunya/emanet.gd")
 var parca := "ABCD"
-## Tabloda yok (örtü 33 sn kapalı kaldı); yolu ve 25'in sonunu denemek için
+## Tablodaki satırın eskisi (örtülü); tabloda "perde" var, kimlik() onu bulur
 const SATIR_32O := {"id": "25>32o", "m": "chapter25", "sonuc": [], "n": "chapter32o", "bitis": [27, 5, 23.5],
 		"durak": {"tur": "cadir", "yer": Vector3(13.979, 0.0, 22.767), "yon": 1.2017, "r": 2.2, "hazir": true},
 		"emanet": "",

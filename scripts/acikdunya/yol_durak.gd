@@ -3,8 +3,8 @@ extends Node3D
 ##   static kur(sahne, durak, vakit) -> Node3D    görünen durak; M'de oyuncu yaklaşınca çadırın içini / göğü önceden hazırlar
 ##   dinlen(n_yol, ek) -> Node    (await) E'ye basıldı. Ateş: kütüğe oturur, ellerini ısıtır, güneş gözünün önünde yürür, duman
 ##       gözüne gelir. Çadır: kapıya döner, bezin ardında uyur (yol_oda.gd), direğe her gün bir çentik. Sonra N'ye ortulu_gecis
-##       ile geçer ve onun düğümünü döndürür (null: geçilemedi, çağıran olağan yoldan geçsin)
-## durak: tur "cadir" | "ates" (öbür türlerde kurulmaz) · "hazir": true → çadır/ateş sahnede zaten var; ateşin başına yalnız
+##       ile geçer ve onun düğümünü döndürür (null: geçilemedi ya da ek "perde": ekran karardı, çağıran olağan yoldan geçsin)
+## durak: tur "cadir" | "ates" | "lagim" (kuyunun ağzı; "agiz": lagim_agzi YER kimliği, yeri yerler() verir) (öbür türlerde kurulmaz) · "hazir": true → çadır/ateş sahnede zaten var; ateşin başına yalnız
 ##   oturacak kütük konur ("oturak": false istemez)
 ##   cadir: "yer" kapının önü, "yon" kapının baktığı yaw      ates: "yer" ateşin ortası, "yon" oturanın baktığı yaw; ateşten OTUR_UZ
 ##   geride oturur (satırın "cikis"i de orasıdır)
@@ -26,6 +26,7 @@ const DUMAN := Color(1.02, 0.97, 0.90)
 const DUMAN_GECE := Color(0.24, 0.17, 0.12)      # geceleyin dumanı ateş aydınlatır
 
 var _oda: Node                     # hazırlanmış çadır içi
+var _agiz: Node3D                  # "lagim": kuyunun ağzı (lagim_agzi.gd), satırın "agiz" kimliğiyle
 var _durak := {}
 var _vakit := {}
 var _hazirladi := false
@@ -35,7 +36,7 @@ var _el: Player                    # ellerini ısıtan
 
 static func kur(sahne: Node3D, durak: Dictionary, vakit := {}) -> Node3D:
 	var tur := String(durak.get("tur", "cadir"))
-	if sahne == null or not tur in ["cadir", "ates"] or not durak.has("yer"):
+	if sahne == null or not tur in ["cadir", "ates", "lagim"] or not durak.has("yer") or tur == "lagim" and int(vakit.get("evre", 0)) == N_YOLU:
 		return null
 	var n: Node3D = (load("res://scripts/acikdunya/yol_durak.gd") as GDScript).new()
 	n.name = "YolDurak"
@@ -59,10 +60,25 @@ static func _oturak_yeri(d: Dictionary) -> Vector3:
 	return (d["yer"] as Vector3) - _ileri(float(d.get("yon", 0.0))) * OTUR_UZ
 
 
+## Kurulan şeyin gerçek yeri satırdakinden farklıysa (lağımın ağzı boş yere kayar): {"yer", "yon", "yoldas_yer"}
+func yerler() -> Dictionary:
+	if not is_instance_valid(_agiz):
+		return {}
+	var i: Vector3 = _agiz.call("inis")
+	var b: Vector3 = _agiz.call("bakis")
+	return {"yer": i, "yon": atan2(b.x - i.x, b.z - i.z), "yoldas_yer": _agiz.call("durak", "dragan")}
+
+
 func _gorunen() -> void:
 	var yer: Vector3 = _durak.get("yer", Vector3.ZERO)
 	var yon := float(_durak.get("yon", 0.0))
 	var hazir := bool(_durak.get("hazir", false))
+	if String(_durak["tur"]) == "lagim":
+		_hazirladi = true
+		var l := get_parent().find_children("*", "SiegeField", true, false)
+		if not l.is_empty():
+			_agiz = load("res://scripts/acikdunya/lagim_agzi.gd").alanda(self, l[0], String(_durak.get("agiz", "")), {"gece": bool(_durak.get("gece", false))})
+		return
 	if String(_durak["tur"]) == "cadir":
 		if not hazir:
 			var c := Night.tent(self, Vector3.ZERO, 1.9, Color("d8cbb0"), Color("8a2b22"))
@@ -173,17 +189,60 @@ func dinlen(n_yol: String, ek := {}) -> Node:
 	if pl != null and hud != null and not GameState.autotest:
 		if String(_durak["tur"]) == "cadir":
 			o = await _cadir(pl)
+		elif String(_durak["tur"]) == "lagim":
+			o = await _don(pl, _agiz.call("bakis") if is_instance_valid(_agiz) else _durak["yer"])
 		else:
 			o = await _ates(pl, hud)
 	if not is_inside_tree():
+		return null
+	if bool(ek.get("perde", false)):
+		await perdele(pl, hud, o)
 		return null
 	var e := ek.duplicate()
 	e.merge(o, true)
 	return GECIS.gec(n_yol, e)
 
 
+## Sıradaki bölüm örtünün sınırından (30 sn) uzun kuruluyor: gözler kapanır, ardından olağan yükleme ekranı gelir (satırın "ortu": "perde"si).
+## Çadırda eğilip iki adım girer; ateş başında ve yolda olduğu yerde
+static func perdele(pl: Player, hud: Hud, o := {}) -> void:
+	if not is_instance_valid(pl) or not pl.is_inside_tree() or not is_instance_valid(hud) or GameState.autotest:
+		return
+	pl.frozen = true
+	pl.velocity = Vector3.ZERO
+	if bool(o.get("yuru", false)):
+		var tw := pl.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(pl, "global_position", pl.global_position + _ileri(float(o.get("yon", pl.rotation.y))) * 1.0, 0.95)
+		tw.tween_property(pl, "eye_height", float(o.get("varis_boy", pl.eye_height)), 0.8)
+	Audio.sfx("cloth", -16.0, 0.85)
+	await hud.fade_to(1.0, 0.95)
+
+
 func _var(pl: Variant) -> bool:
 	return is_inside_tree() and is_instance_valid(pl) and (pl as Node).is_inside_tree()
+
+
+## İneceği yere döner ve aşağı bakar (kuyunun içi); eğilmek ortulu_gecis'in işi
+func _don(pl: Player, nokta: Vector3) -> Dictionary:
+	pl.frozen = true
+	pl.velocity = Vector3.ZERO
+	var v := nokta - pl.camera.global_position
+	var y0 := pl.rotation.y
+	var e0 := pl.camera.rotation.x
+	var y1 := atan2(-v.x, -v.z)
+	var e1 := clampf(atan2(v.y, Vector2(v.x, v.z).length()), -0.95, 0.2)
+	var t := 0.0
+	while t < 0.6:
+		await get_tree().process_frame
+		if not _var(pl):
+			return {}
+		if get_tree().paused:
+			continue
+		t += minf(pl.get_process_delta_time(), 0.05)
+		var k := smoothstep(0.0, 1.0, t / 0.6)
+		pl.rotation.y = lerp_angle(y0, y1, k)
+		pl.camera.rotation.x = lerpf(e0, e1, k)
+	return {"yon": y1, "yuru": false, "oyala": "yok"}
 
 
 ## Kapıya döner; perdeyi aralayıp girmek ortulu_gecis'in işi

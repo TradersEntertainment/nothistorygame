@@ -11427,3 +11427,8 @@ UI_YOL_FLAG,[E] Beyaz bayrağın arkasında surlara yürü,[E] Walk to the walls
 UI_YOL_12,Ateş başında sabahı bekle: Sultan'ın huzuruna çıkacaksın,Wait for morning by the fire: you are to appear before the Sultan
 UI_OBJ7_BAK,"Bildirdiğin yere git, kendi gözünle bak · Saat %s",Go to the place you reported and see for yourself · Time %s
 UI_PROMPT7_BOS,Daktilo: rapora yazacak bir şey yok. Önce bir iz tara ya da birini konuştur.,Typewriter: nothing to report yet. Scan a trace or question someone first.
+UI_YOL_7,Çadırında uyu: Sultan seni yarın kabul edecek,Sleep in your tent: the Sultan will receive you tomorrow
+UI_YOL_10H,Lütfi'nin peşinden siperdeki geçide yürü: elçi heyeti beyaz bayrakla surlara gidiyor,Follow Lütfi to the gap in the trench: the embassy is going to the walls under a white flag
+UI_YOL_12B,Ateş başında yarın akşamı bekle: İmparator seni surlara çağırdı,Wait by the fire for tomorrow evening: the Emperor has sent for you on the walls
+UI_YOL_12S,Çadırında uyu: sabah Sultan'ın huzuruna çıkacaksın,Sleep in your tent: in the morning you appear before the Sultan
+UI_YOL_12BS,Çadırında uyu: yarın akşam İmparator seni surlarda bekliyor,Sleep in your tent: tomorrow evening the Emperor awaits you on the walls

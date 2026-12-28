@@ -8,7 +8,7 @@ extends RefCounted
 
 const CADIR := Vector3(-20.043, 0.0, 8.402)
 const CADIR_YON := -2.3772
-## 25 → 32o denendi, konmadı: sur seti örtünün arkasında 33 sn sürüyor (sınır 30), satır P5'in (degisen_imza.md)
+## 25 → 32o: sur seti örtünün arkasında 33 sn sürüyor (sınır 30), o yüzden "perde": uyku görünür, ardından yükleme ekranı gelir.
 const SATIR := [
 	# 25 Mayıs sabahı (fırtına dindi) → aynı gün öğleden sonra. Ateş başında oturur, telsizle kalkar; bölümün kendi yürüyüşü oynanır
 	{"id": "24o>43o", "m": "chapter24o", "sonuc": [], "n": "chapter43o", "bitis": [25, 5, 7.5],
@@ -33,4 +33,9 @@ const SATIR := [
 		"cikis": {"yer": CADIR, "yon": CADIR_YON},
 		"varis": {"yer": Vector3(-11.0, 0.0, -3.0), "r": 3.0, "kart": "varis"},
 		"kip": "yaya", "icerik": [], "serbest": false, "yer_kurali": {"taraf": "B", "donem": "kusatma"}, "yazi_m": "UI_YOL_HIDE|UI_YOL_REST", "yazi_n": "UI_YOL_KITCHEN|UI_OBJ6A_GO_A"},
+	# 27 Mayıs gecesi → 28 Mayıs sabahı (Osmanlı yanı): ışıklı ordugâhtan sur yanındaki çadıra yürür; "sabah hendekte görüşürüz"
+	{"id": "25>32o", "m": "chapter25", "sonuc": [], "n": "chapter32o", "bitis": [27, 5, 23.5], "ortu": "perde",
+		"durak": {"tur": "cadir", "yer": Vector3(13.979, 0.0, 22.767), "yon": 1.2017, "r": 2.2, "hazir": true}, "emanet": "",
+		"kip": "yaya", "icerik": ["yan_is", "karsilasma"], "karsilasma": {"yer": "CAMP", "donem": "siege", "gece": true, "ilk": Vector2(4.0, 8.0)},
+		"yazi_m": "UI_YOL_32O|UI_YOL_REST"},
 ]

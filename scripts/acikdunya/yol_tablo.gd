@@ -4,9 +4,13 @@ extends RefCounted
 ## _p7, _p8; içinde `const SATIR := [ {…}, … ]`. Dosya yoksa atlanır, bir satır silinince yalnız o geçiş eski hâline döner.
 ##
 ## SATIR: "id" "43o>25" · "m" "chapter43o" · "sonuc" [] (boş: hepsi; ["43O.1"]) · "n" "chapter25" · "bitis" [ay günü, ay, saat]
-##   "durak" {"tur": "cadir"|"ates"|"kapi"|"tekne"|"buro"|"kisi"|"yok", "yer": Vector3, "yon": yaw, "r": 2.2}   yerler DÜNYA konumu
+##   "durak" {"tur": "cadir"|"ates"|"kapi"|"tekne"|"buro"|"kisi"|"yok"|"lagim" (kuyu ağzı, "agiz"), "yer": Vector3, "yon": yaw, "r": 2.2}   yerler DÜNYA konumu
 ##       "yon": çadırda kapının baktığı yön, kapıda (ev) içeri bakış, ateşte oturanın baktığı yön
 ##   "emanet" "camp" (dünya ayakta) | "" (tam kurulum) · "cikis" {"yer", "yon"} N'de uyandığı yer
+##       "cikis" yoksa ("kart": "cikis" ile): kapalı yerde açılan bölüm (lağım, arşiv, otağ) oyuncuyu kendi yerine kendi koyar
+##   "ortu" yoksa örtü (dünya ayakta ya da kurulum ≤ 30 sn) · "perde": N daha uzun kuruluyor; oyuncu durağa yürür, uyur ya da bekler,
+##       ekran kararır, olağan yükleme ekranı geçer ve N bugünkü gibi açılır ("cikis", "varis" istemez) · "girdap": Büro kapısı
+##   "yoldas" {"kim": M'deki değişkenin adı, "hiz", "yan", "bayrak"} durağa önden götüren kişi (yol.gd _yoldas_kur); içerikte "iz" olmalı
 ##   "varis" {"yer", "r": 3.0, "kart": "varis"|"cikis", "in": {"yer", "r": 6.0}}   "in": at burada bırakılır, kalanı yürünür (atın
 ##       sığmadığı iş alanı); yoksa görevin 7 m önünde inilir · "cikis": başlık hemen yazar, bölümün kendi yürüyüşü oynanır
 ##   "kip" "yaya" · "icerik" ["yan_is", "karsilasma"] · "yazi_m", "yazi_n" hedef yazısının anahtarı ("A|B": A tabloya girene

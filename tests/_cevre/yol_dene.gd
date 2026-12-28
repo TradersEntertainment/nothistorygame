@@ -221,8 +221,9 @@ func _uyu(m: Node, on: String, n_ad: String) -> Node:
 	await _cek(on + "_durak")
 	_kare_yaz(on + " yürüyüş")
 	if pl.focus_id != Y.ODAK:      # kaldı (hata sayıldı); kuyruk uzun: gerisi de görülsün diye bot durağa konur
-		pl.global_position = (Y.satir()["cikis"]["yer"] as Vector3) + Vector3(0, 0.1, 0)
-		pl.face((Y.satir()["durak"]["yer"] as Vector3) + Vector3(sin(float(Y.satir()["cikis"]["yon"])), 1.2, cos(float(Y.satir()["cikis"]["yon"]))))
+		var c: Dictionary = Y.satir().get("cikis", Y.satir()["durak"])
+		pl.global_position = (c["yer"] as Vector3) + Vector3(0, 0.1, 0)
+		pl.face((Y.satir()["durak"]["yer"] as Vector3) + Vector3(sin(float(c["yon"])), 1.2, cos(float(c["yon"]))))
 		await _kadar(func() -> bool: return pl.focus_id == Y.ODAK, 6.0)
 	var G: GDScript = load("res://scripts/acikdunya/ortulu_gecis.gd")
 	var t1 := Time.get_ticks_msec()
@@ -379,6 +380,21 @@ func _asama_kos(T: GDScript) -> void:
 				await _dokuz("9.2", "chapter10b")
 			"9c":
 				await _dokuz("9.6", "chapter10")
+			"9l":      # Dragan'ın peşinden lağım ağzına, merdivenden 10l'ye
+				await _kapaliya("chapter9", "yol_p8_9.gd", "9.7", "chapter10l")
+			"9a":      # Theodoros'un bayrağının ardında siperdeki geçide, 10a'ya
+				await _kapaliya("chapter9", "yol_p8_9.gd", "9.5", "chapter10a")
+			"9h":      # Lütfi'nin bayrağının ardında siperdeki geçide; 10h yükleme ekranıyla
+				await _kapaliya("chapter9", "yol_p8_9.gd", "9.4", "chapter10h")
+			"32":      # ışıklı ordugâhtan sur yanındaki çadıra; 32o yükleme ekranıyla
+				await _kapaliya("chapter25", "yol_p3_25.gd", "25.1", "chapter32o")
+			"67":      # otağın önünden kendi çadırına, uyku; 7 yükleme ekranıyla
+				await _kapaliya("chapter6", "yol_p2_6.gd", "6a.1", "chapter7")
+			"11b":
+				GameState.flags["direnc"] = 1
+				await _kapaliya("chapter11", "yol_p2_11.gd", "11.2", "chapter12b")
+			"11":      # gece kendi çadırına, sabah otağa
+				await _kapaliya("chapter11", "yol_p2_11.gd", "11.3", "chapter12")
 			"isik":
 				await _isik_bak()
 			"parca":      # ortak yol parçaları bölümsüz ovada (yol_parca.gd); kareler parca_*.jpg
@@ -989,6 +1005,70 @@ func _kirkbir() -> void:
 	await _bek(4.0)
 	await _cek("g_basladi")
 	perde = -1.0
+
+
+## Sonraki bölüm kapalı yerde açılıyor (lağım, arşiv, otağ): durağa tarifin izinden yürür (varsa kişinin ardından), E, bölüm
+## oyuncuyu kendi yerine koyar ve başlar
+func _kapaliya(bolum: String, betik: String, sonuc: String, hedef: String) -> void:
+	onek = asama + "_"
+	GameState.chapter_outcomes[6] = "6b.1" if sonuc == "9.5" else "6a.3"
+	var m := await _baslat(bolum, betik)
+	var pl: Player = m.player
+	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 30.0)
+	await _bek(2.0)
+	perde = 0.0 if bolum == "chapter9" else -1.0
+	if bolum == "chapter25":
+		m.bitir()
+	else:
+		m.bitir(sonuc)
+	await _kadar(func() -> bool: return Y.evre() == 1 and not pl.frozen, 20.0)
+	await _bek(1.5)
+	_bak(asama + " serbest, kararmadı", not pl.frozen and Y.evre() == 1 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
+	perde = -1.0
+	await _cek("a_serbest")
+	var s: Dictionary = Y.satir()
+	if s.is_empty():
+		return
+	var d: Dictionary = s["durak"]
+	var ad := String((s.get("yoldas", {}) as Dictionary).get("kim", ""))
+	var kim: Person = m.get_indexed(NodePath(ad)) if ad != "" else null
+	await _bek(4.5)
+	if kim != null:
+		_bak(asama + " yol gösteren yürüyor", is_instance_valid(Y._d._yoldas), [kim.global_position, d["yer"]])
+	var iz: PackedVector2Array = Y._d._tarif.yol() if is_instance_valid(Y._d._tarif) else PackedVector2Array()
+	var alan := MapView.field(get_tree())
+	var t := Time.get_ticks_msec()
+	var en_uzak := 0.0
+	var vardi := func() -> bool: return pl.zone_focus == Y.ODAK or pl.focus_id == Y.ODAK
+	for i in range(1, iz.size() - 1):
+		var q := alan.to_global(Vector3(iz[i].x, 0, iz[i].y))
+		await _yuru(pl, q, 1.6, 60.0, vardi)
+		if kim != null:
+			en_uzak = maxf(en_uzak, _yer2(kim.global_position, pl.global_position))
+		if i == iz.size() / 2:
+			await _cek("b_yolda")
+	await _yuru(pl, d["yer"], 1.0 if String(d["tur"]) != "ates" else 2.0, 60.0, vardi)
+	_yaz("%s yürüyüş: %d m iz, %.0f sn" % [asama, int(_boy(iz)), (Time.get_ticks_msec() - t) / 1000.0])
+	if kim != null:
+		await _kadar(func() -> bool: return not is_instance_valid(Y._d._yoldas) or Y._d._yoldas.bitti, 15.0)
+		_bak(asama + " yol gösteren durakta", _yer2(kim.global_position, d["yer"]) < 4.0, [_yer2(kim.global_position, d["yer"]), "yolda en uzak", en_uzak])
+	pl.face((d["yer"] as Vector3) + Vector3(0, 0.6, 0) if kim == null else kim.global_position + Vector3(0, 1.5, 0))
+	await _bek(0.4)
+	await _cek("c_durak")
+	pl.face((d["yer"] as Vector3) + Vector3(0, 0.3, 0))
+	var n := await _uyu(m, "d", hedef)
+	pl = n.player
+	sozler.clear()
+	_bak(asama + " bölüm başladı: ilk söz", await _kadar(func() -> bool: return not sozler.is_empty(), 40.0), [sozler.slice(0, 2), pl.global_position, Y.evre()])
+	await _bek(1.5)
+	await _cek("e_basladi")
+
+
+static func _boy(iz: PackedVector2Array) -> float:
+	var b := 0.0
+	for i in range(1, iz.size()):
+		b += iz[i].distance_to(iz[i - 1])
+	return b
 
 
 ## 9 → 10z (Kadri) ya da 10b (Urban): teklif kabul edildi, aynı ordugâhta ateş başında vakit geçer, işin başına yürür
