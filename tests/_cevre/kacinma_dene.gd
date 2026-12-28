@@ -430,6 +430,8 @@ func _muhafiz() -> void:
 		var dondu := false
 		var kacis := 0
 		var cikti := false
+		var hamle := 0
+		var onceki := ""
 		while t < 9.0:
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
@@ -465,6 +467,8 @@ func _muhafiz() -> void:
 				Input.action_release("move_right")
 				Input.action_release("move_back")
 			kacis = maxi(kacis, tr_.kurtuldu)
+			hamle += int(tr_._hamle == "kalk" and onceki != "kalk")
+			onceki = tr_._hamle
 			if ad == "atilip cikar" and kacis > 0:      # kurtulunca koşarak dışarı
 				Input.action_release("move_right")
 				player.rotation.y = PI * 0.5
@@ -476,10 +480,10 @@ func _muhafiz() -> void:
 			elif kacis > 0 or tr_.caught > 0:
 				break
 		_birak()
-		var o := "tutuldu=%d kacis=%d t=%.2f can=%.0f" % [tr_.caught, kacis, t, player.hp - hp0]
+		var o := "tutuldu=%d kacis=%d hamle=%d t=%.2f can=%.0f" % [tr_.caught, kacis, hamle, t, player.hp - hp0]
 		match ad:
 			"durur", "yurur", "kosar", "uzaklasir", "gec atilir", "bot":
-				_bak("muhafiz: " + ad, tr_.caught == 1 and kacis == 0, o)
+				_bak("muhafiz: " + ad, tr_.caught == 1 and kacis == 0 and (hamle > 0 or ad in ["kosar", "bot"]), o)
 			"sert doner":
 				print("KACIN bilgi muhafiz: sert doner ", o)
 			"atilip cikar":

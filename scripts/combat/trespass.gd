@@ -6,6 +6,8 @@ extends Node
 ## Yakalama ancak bir savunucu GERÇEKTEN yetişince olur (sahibi, 26 Aralık: "bi kaç adım daha atıp ilerleyince ekran
 ## kararıyor bir anda"; süre dolunca kimse görünmeden kararıyordu). Yetişemeyen savunucular daha yakın, açık bir yerden
 ## yeniden çıkar. Güvenli yer yakınsa oyuncu kararmadan, kalkan darbesiyle geri itilir.
+## Yetişen savunucu önce hamle yapar: silahını geri çeker (HAMLE_KALK), sonra oyuncunun gideceği yere atılır (HAMLE_AT). Düz yürüyen,
+## koşan, duran yakalanır; hamle kalkarken yana atılan (Boşluk + A/D, player/kacinma.gd) ellerinden kurtulur ve geri çıkabilir.
 ## Kullanım: Trespass.attach(sahne, oyuncu, hud, içeride_mi, güvenli_yer, muhafız_çıkışı)
 ##   içeride_mi: func(p: Vector3) -> bool (boşsa byz_side); güvenli_yer: func() -> Vector3 (boşsa oyuncunun dışarıdaki
 ##   son sağlam yeri); muhafız_çıkışı: Vector3.INF ise oyuncunun girdiği yerin 8 m içerisi
@@ -17,6 +19,13 @@ extends Node
 const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
 const GRACE := 3.2            # uyarıdan sonra yakalanmaya kadar (sn)
 const RUN := 5.2              # muhafızların koşusu (m/sn)
+const HAMLE_YAKIN := 1.9      # bu kadar yaklaşan savunucu hamleye kalkar (m)
+const HAMLE_KALK := 0.45      # silahını geri çekmesi (sn): atılmanın zamanı
+const HAMLE_AT := 0.30        # öne atılışı (sn)
+const HAMLE_ERIM := 1.1       # atıldığı yerin bu kadar yakınındaki tutulur (m)
+const HAMLE_TOKEZ := 0.9      # boşa gidince tökezlemesi (sn)
+const HAMLE_PAY := 1.5        # her kurtuluş süreye bu kadar ekler (sn), girişte en çok HAMLE_EN kez
+const HAMLE_EN := 3
 
 var player: Player
 var hud: Hud
@@ -31,6 +40,13 @@ var _guards: Array[Person] = []
 var _home: Array[Vector3] = []
 var _last_safe := Vector3.INF
 var _sample := 0.0
+var kurtuldu := 0             # bu girişte kaç hamleden kaçıldı
+var _hamleci: Person
+var _hamle := ""              # "" | "kalk" | "at" | "tokez"
+var _hamle_t := 0.0
+var _hamle_hedef := Vector3.INF
+var _hamle_bas := Vector3.ZERO
+var _hamle_atilma := 0        # hamle kalkarken oyuncunun atılma sayısı (artarsa kanmıştır)
 var _yakindan := 0            # yetişemeyen savunucular kaç kez daha yakından çıktı
 var nobet: Node               # SurNobeti (savas ile)
 var _dovus := Callable()
@@ -104,13 +120,20 @@ func _process(delta: float) -> void:
 			_t = 0.0
 			_alarm(p)
 		_t += delta
-		var near := false
+		var near := _hamle_adim(delta, p) if not GameState.autotest else false
 		for g in _guards:
-			if not is_instance_valid(g) or not g.visible:
+			if not is_instance_valid(g) or not g.visible or (g == _hamleci and _hamle in ["at", "tokez"]):
 				continue
-			var to := p - g.global_position
+			var hd := p if _hamle == "" or _hamle_hedef == Vector3.INF else _hamle_hedef      # atılana kanan eski yere gider
+			var to := hd - g.global_position
 			to.y = 0.0
-			if to.length() < 1.3:
+			if not GameState.autotest:
+				# İnsan oyuncu: ilk yetişen hamleye kalkar, öbürleri bir adım geride bekler
+				if _hamle == "" and to.length() < HAMLE_YAKIN:
+					_hamle_kalk(g)
+				if _hamle != "" and to.length() < (1.3 if g == _hamleci else 2.0):
+					continue
+			elif to.length() < 1.3:
 				near = true
 				continue
 			# Katıların (barikat, moloz katmanı) içinden geçmez; görünen zemine basar
@@ -122,7 +145,7 @@ func _process(delta: float) -> void:
 			g.global_position = np
 		if near:
 			_catch()
-		elif _t >= GRACE:
+		elif _t >= GRACE and _hamle == "":
 			if _yakindan < 2 and _yakindan_cik(p):
 				_yakindan += 1
 				_t = GRACE - 1.8
@@ -134,6 +157,9 @@ func _process(delta: float) -> void:
 			_t = -1.0
 			_yakindan = 0
 			hud.set_qte("")
+			if kurtuldu > 0:
+				_kurtuldun()
+		_hamle_birak()
 		_send_home()
 
 
@@ -213,10 +239,108 @@ func _send_home() -> void:
 			g.visible = false
 
 
+# ---------------------------------------------------------------- savunucunun hamlesi
+
+func _hamle_kalk(g: Person) -> void:
+	_hamleci = g
+	_hamle = "kalk"
+	_hamle_t = 0.0
+	_hamle_hedef = Vector3.INF
+	_hamle_atilma = player.kacinma.sayi
+	g.look_target = player
+	g.set_activity("thrust_a")
+	Audio.sfx_at("bagir", g, -3.0, 1.12)
+	hud.set_qte(tr("UI_KACIN_MUHAFIZ"))
+
+
+## Hamlenin bir karesi. true: oyuncu tutuldu
+func _hamle_adim(delta: float, p: Vector3) -> bool:
+	if _hamle == "":
+		return false
+	if not is_instance_valid(_hamleci) or not _hamleci.visible:
+		_hamle_birak()
+		return false
+	_hamle_t += delta
+	var g := _hamleci
+	match _hamle:
+		"kalk":
+			# Hamle kalktıktan sonra atılan: savunucu onun eski yürüyüşüne göre gideceği yere bakakalır
+			if _hamle_hedef == Vector3.INF and player.kacinma.sayi > _hamle_atilma:
+				_hamle_hedef = player.kacinma.basladi + player.kacinma.onceki_hiz * HAMLE_AT
+			if _hamle_t >= HAMLE_KALK:
+				if _hamle_hedef == Vector3.INF:
+					_hamle_hedef = p + Vector3(player.velocity.x, 0, player.velocity.z).limit_length(RUN) * HAMLE_AT
+				_hamle = "at"
+				_hamle_t = 0.0
+				_hamle_bas = g.global_position
+				g.look_target = null
+				g.face_toward(_hamle_hedef)
+				g.set_activity("thrust_b")
+				Audio.sfx_at("iska", g, 0.0, 0.9)
+		"at":
+			var to := _hamle_hedef - _hamle_bas
+			to.y = 0.0
+			var yol := to.normalized() * maxf(0.0, to.length() - 0.55) * clampf(_hamle_t / HAMLE_AT, 0.0, 1.0)
+			_yurut(g, _hamle_bas + yol - g.global_position)
+			var ara := Vector2(p.x - g.global_position.x, p.z - g.global_position.z).length()
+			if ara < 0.75:      # üstüne geldi (duran, geri dönen)
+				_hamle_birak()
+				return true
+			if _hamle_t >= HAMLE_AT:
+				var h := Vector2(p.x - _hamle_hedef.x, p.z - _hamle_hedef.z).length()
+				if h <= HAMLE_ERIM and ara < HAMLE_ERIM + 0.6:
+					_hamle_birak()
+					return true
+				_hamle = "tokez"
+				_hamle_t = 0.0
+				kurtuldu += 1
+				if kurtuldu <= HAMLE_EN:
+					_t = maxf(0.0, _t - HAMLE_PAY)
+				if not GameState.stats.has("kacinma_ogrenildi"):
+					GameState.bump_stat("kacinma_ogrenildi")
+				Audio.sfx_at("zirh", g, -4.0)
+				hud.set_qte(tr("UI_TRESPASS_WARN"))
+		"tokez":
+			if _hamle_t > 0.25 and g.activity == "thrust_b":
+				g.set_activity("")
+			if _hamle_t >= HAMLE_TOKEZ:
+				_hamle_birak()
+	return false
+
+
+func _hamle_birak() -> void:
+	if is_instance_valid(_hamleci) and _hamleci.activity in ["thrust_a", "thrust_b"]:
+		_hamleci.set_activity("")
+	_hamleci = null
+	_hamle = ""
+	_hamle_hedef = Vector3.INF
+
+
+## Katıların içinden geçmeden, görünen zemine basarak ilerletir
+func _yurut(g: Person, adim: Vector3) -> void:
+	adim.y = 0.0
+	var np := g.global_position + Unclip.free_step(g, adim)
+	var fy := Unclip.floor_y(g, np, 0.9, 2.5)
+	if not is_nan(fy):
+		np.y = fy
+	g.global_position = np
+
+
+## Kendi ayağıyla dışarı çıktı: can gitmez, kısa yazı
+func _kurtuldun() -> void:
+	kurtuldu = 0
+	hud.set_qte(tr("UI_KACIN_KURTULDU"))
+	await get_tree().create_timer(2.0, false).timeout
+	if is_inside_tree() and _t < 0.0 and not _busy:
+		hud.set_qte("")
+
+
 ## Yakalanma: kalkan darbesi, kararma, kart; oyuncu güvenli yere atılır (biraz yaralı)
 func _catch() -> void:
 	_busy = true
 	caught += 1
+	kurtuldu = 0
+	_hamle_birak()
 	hud.set_qte("")
 	Audio.sfx("kilic_kalkan", -1.5, 0.93)
 	Audio.sfx("darbe", -7.5, 0.90)
