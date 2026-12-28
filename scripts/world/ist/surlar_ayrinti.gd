@@ -439,9 +439,7 @@ static func _scaffold(root: Node3D, x: float, z: float, h: float, dy := 0.0) -> 
 			_kati(root, Vector3(0.14, h + 1.4 - dy, 0.14), Vector3(x + sx, (h + 1.3 + dy) * 0.5, z + dz))
 	_kati(root, Vector3(2.5, 0.12, 1.24), Vector3(x, h * 0.8 + 0.035, z + 0.7))
 	if dy >= -0.5:
-		var lm := Ladder.new(h * 0.86 + 0.1, rad_to_deg(atan2(0.9, h * 0.86)), C_WOOD)
-		lm.position = Vector3(x, -0.1, z + 2.35)
-		root.add_child(lm)
+		Kayit.tarifli(root, BEN, "_merdiven", [h * 0.86 + 0.1, rad_to_deg(atan2(0.9, h * 0.86)), Vector3(x, -0.1, z + 2.35)])
 	if AYR.acik():
 		# yuvarlak direkler, çapraz bağlar, aralıklı kalas döşeme, sağlam merdiven (kutu direk ve çıtaydı)
 		var ds: Array = []
@@ -511,12 +509,41 @@ static func _model_var() -> bool:
 	return AYR.acik() and EsyaModel.var_mi("esya_gulle")
 
 
-static func _hut(root: Node3D, x: float, y: float, z: float, rng: RandomNumberGenerator) -> void:
+# Kayda (KURULU KAYIT) kurucusuyla giren parçalar: betikli ya da hazır modelli
+const Kayit := preload("res://scripts/level/kurulu_kayit.gd")
+const BEN := "res://scripts/world/ist/surlar_ayrinti.gd"
+const MUT_YOL := "res://scripts/level/mutfak.gd"
+
+
+static func _merdiven(root: Node3D, boy: float, egim: float, yer: Vector3) -> Node3D:
+	var lm := Ladder.new(boy, egim, C_WOOD)
+	lm.position = yer
+	root.add_child(lm)
+	return lm
+
+
+static func _kulube(root: Node3D, yer: Vector3) -> Node3D:
 	var kl := AYR.ornek("nobetci_kulubesi") if AYR.acik() else null
 	if kl != null:
-		kl.position = Vector3(x, y, z)
+		kl.position = yer
 		kl.rotation.y = PI      # açık yüzü sur yoluna (−z)
 		root.add_child(kl)
+	return kl
+
+
+static func _mancinik(root: Node3D, yer: Vector3) -> Node3D:
+	var mk := Node3D.new()
+	mk.position = yer
+	mk.set_meta("no_walk", true)
+	root.add_child(mk)
+	if AYR._e(mk, "mancinik", Vector3(1.7, 2.2, 3.6), Vector3.ZERO, 0.0, {"doygunluk": 0.6}) == null:
+		mk.free()
+		return null
+	return mk
+
+
+static func _hut(root: Node3D, x: float, y: float, z: float, rng: RandomNumberGenerator) -> void:
+	if Kayit.tarifli(root, BEN, "_kulube", [Vector3(x, y, z)]) != null:
 		var kt := Props.cyl(root, 0.95, 1.9, Vector3(x, y + 0.95, z), C_WOOD, Vector3.ZERO, 10)
 		Props.make_solid(kt, 0.9)
 		kt.visible = false
@@ -578,14 +605,8 @@ static func _flag(root: Node3D, x: float, y: float, z: float, c1: Color, c2: Col
 static func _mangonel(root: Node3D, x: float, y: float, z: float) -> void:
 	# Alçak, gerili mancınık: iki ayak, eksen, uzun kol ve ağırlık sandığı (çatı üstü)
 	_kati(root, Vector3(1.6, 1.7, 3.3), Vector3(x, y + 0.85, z))
-	if AYR.acik():
-		var mk := Node3D.new()
-		mk.position = Vector3(x, y, z)
-		mk.set_meta("no_walk", true)
-		root.add_child(mk)
-		if AYR._e(mk, "mancinik", Vector3(1.7, 2.2, 3.6), Vector3.ZERO, 0.0, {"doygunluk": 0.6}) != null:
-			return
-		mk.free()
+	if AYR.acik() and Kayit.tarifli(root, BEN, "_mancinik", [Vector3(x, y, z)]) != null:
+		return
 	var w := C_WOOD.darkened(0.1)
 	for sx in [-1.0, 1.0]:
 		Props.box(root, Vector3(0.16, 1.9, 0.16), Vector3(x + sx * 0.8, y + 0.95, z - 0.45), w, Vector3(0, 0, -sx * 14.0))
@@ -725,7 +746,7 @@ static func _beden(root: Node3D, lay: Dictionary, sd: int, stone: Color) -> void
 					kaya.append(Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf() * TAU, rng.randf())).scaled(Vector3(sc, sc * 0.8, sc)), Vector3(ex + rng.randf_range(-0.6, 0.6), HW + sc * 0.35 + (0.25 if k > 5 else 0.0), zp + rng.randf_range(-0.3, 0.3))))
 			1:
 				# kazan (yuvarlak, demir) üç ayaklı ocak üstünde
-				var kz := MUT.kazan(root, Vector3(ex, HW, zp), 0.84, ex * 40.0, {"ayak": 0.34, "ates": false, "icerik": Color("1d1712"), "ton": Color(0.62, 0.58, 0.55), "doygunluk": 0.4})
+				var kz := Kayit.tarifli(root, MUT_YOL, "kazan", [Vector3(ex, HW, zp), 0.84, ex * 40.0, {"ayak": 0.34, "ates": false, "icerik": Color("1d1712"), "ton": Color(0.62, 0.58, 0.55), "doygunluk": 0.4}])
 				if kz != null:
 					kz.set_meta("no_walk", true)
 					continue
@@ -740,7 +761,7 @@ static func _beden(root: Node3D, lay: Dictionary, sd: int, stone: Color) -> void
 				# ok sepetleri (yuvarlak hasır) ve içinde oklar
 				for k in 2:
 					var bxp := ex + k * 0.7
-					var sp := MUT.esya(root, "esya_sepet", Vector3(bxp, HW, zp), Vector3(0.52, 0.72, 0.52), k * 50.0, {"doygunluk": 0.7})
+					var sp := Kayit.tarifli(root, MUT_YOL, "esya", ["esya_sepet", Vector3(bxp, HW, zp), Vector3(0.52, 0.72, 0.52), k * 50.0, {"doygunluk": 0.7}])
 					if sp == null:
 						Props.cyl(root, 0.22, 0.75, Vector3(bxp, HW + 0.375, zp), Color("8a6a40"), Vector3.ZERO, 8, 0.26)
 					else:

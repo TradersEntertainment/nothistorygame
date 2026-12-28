@@ -261,10 +261,11 @@ const KALEM := ["res://scripts/world/ist/surlar.gd", "res://scripts/world/ist/su
 static func _adlar() -> Dictionary:
 	var gor := load("res://scripts/world/ist/sur_gorunus.gd") as GDScript
 	var h := {"etek": OTAG.etek_malzeme, "bant": OTAG._bant_malzeme, "zemin": ZEMIN._mat, "kaya": gor.kaya_tas_mat, "iz": IstSurlarAyrinti._iz_mat,
-		"kemer": IstSurlarKapi.kemer_mat, "kanat": IstSurlarKapi.kanat_mat, "kesme": IstSurlar._kesme_tas_mat, "gulle": IstSurlarAyrinti._gulle_mat,
+		"kemer": IstSurlarKapi.kemer_mat, "kanat": IstSurlarKapi.kanat_mat, "kanat_doku": IstSurlarKapi.damar_doku, "kesme": IstSurlar._kesme_tas_mat, "gulle": IstSurlarAyrinti._gulle_mat,
 		"yarik": IstSurlar.KULE._yarik_mat, "fici": IstSurlarAyrinti._fici_mat, "ot": IstSurlarAyrinti._ot_mat,
 		"cali": OTAG.KUME.mat, "bitki": (load("res://scripts/level/bitki_kit.gd") as GDScript).mat, "kumas": KUMAS.mat, "kumas_l": KUMAS.mat.bind(false),
-		"agac": Props.agac_doku, "ahsap": Props.kalas_doku, "damar": MUT.damar_mat, "kalas": _kalas_mat,
+		"kutuk": (load("res://scripts/level/slipway.gd") as GDScript)._kutuk_malzeme, "kutuk_doku": (load("res://scripts/level/slipway.gd") as GDScript)._kutuk_doku_uret,
+		"agac": Props.agac_doku, "ahsap": Props.kalas_doku, "damar": MUT.damar_mat, "damar_doku": func() -> Resource: return MUT.damar_mat().albedo_texture, "kalas": _kalas_mat,
 		"toprak": func() -> Resource: return Props.toprak_mat(Color.WHITE).albedo_texture}
 	for a: String in h:
 		var c: Callable = h[a]
@@ -291,13 +292,10 @@ static func _imza(kok: Node3D, d: Dictionary, pen := Vector2.ZERO) -> String:
 		IstSurlar.sehir_alt, IstGeo.OX, IstGeo.OZ, hash(IstGeo._duz), hash(IstGeo._yama), xf.origin.snappedf(0.001), xf.basis.x.snappedf(0.00001), xf.basis.z.snappedf(0.00001)]])
 
 
-## Kayıt varsa iş parçacığında okunmaya başlar; yoksa false. Tam ayrıntılı dilim (lod 0) kaydedilmez: içinde hazır modeller ve betikli
-## parçalar var, yüklemede örülür
+## Kayıt varsa iş parçacığında okunmaya başlar; yoksa false
 static func _kayit_oku(kok: Node3D, d: Dictionary) -> bool:
 	if d.has("oku"):
 		return true
-	if int(d["lod"]) == 0:
-		return false
 	d["imza"] = _imza(kok, d)
 	if OS.has_environment("SUR_KAYITSIZ") or not Kayit.var_mi(KAYIT_AD, d["imza"]):
 		return false
@@ -340,6 +338,7 @@ class Pencere extends RefCounted:
 		if _s != null:
 			if not _s.adim(SERIM_US):
 				return false
+			EskiSurS._yurunmez(_s.kok)
 			SurDoku.uygula(_s.kok, 0)
 			IstSurlar._levha_zemin_v2(_s.kok)
 			return true
@@ -367,9 +366,16 @@ static func _host(kok: Node3D, d: Dictionary, gorunur := true) -> Node3D:
 
 
 static func _serim_bitti(d: Dictionary, r: Node3D) -> void:
+	_yurunmez(r)
 	SurDoku.uygula(r, 0)
 	IstSurlar._levha_zemin_v2(r)
 	(d["host"] as Node3D).visible = true
+
+
+## Çarpışma kalemin gövdelerinde: WorldWalk ağdan gövde çıkarmasın (tarifle yeniden kurulan kazan, merdiven parçaları da)
+static func _yurunmez(r: Node3D) -> void:
+	for c in r.find_children("*", "GeometryInstance3D", true, false):
+		(c as Node).set_meta("no_walk", true)
 
 
 ## Tek dilim (kesim yereli kalem, dünya yerine), hemen: kaydı varsa ondan, yoksa örülür ve kaydı yazılır
@@ -402,8 +408,7 @@ static func _dilim_ic(kok: Node3D, d: Dictionary) -> void:
 	var tb := Time.get_ticks_usec()
 	if lod >= 1:
 		Props.bake_static(r, [r])
-	for c in r.find_children("*", "GeometryInstance3D", true, false):
-		(c as Node).set_meta("no_walk", true)
+	_yurunmez(r)
 	if d.has("imza") and not OS.has_environment("SUR_KAYITSIZ"):
 		var k := Kayit.al(r, _adlar())
 		if k.is_empty():

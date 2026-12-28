@@ -477,8 +477,14 @@ static func _soluk_doku(t: Texture2D, dy: float) -> Texture2D:
 	img.adjust_bcs(1.0, 1.0, dy)          # motorun kendi doygunluk ayarı (C++; piksel döngüsü yok)
 	img.generate_mipmaps()
 	var it := ImageTexture.create_from_image(img)
+	if t.resource_path != "" and not t.resource_path.contains("::"):      # diske yazılan kurulu ağaç dokuyu buradan yeniden bulur (level/kurulu_kayit.gd)
+		it.set_meta("kur_tarif", ["res://scripts/world/gmodel.gd", "_soluk_yol", [t.resource_path, dy]])
 	_soluk[key] = it
 	return it
+
+
+static func _soluk_yol(yol: String, dy: float) -> Texture2D:
+	return _soluk_doku(load(yol) as Texture2D, dy)
 
 
 ## G26b (DÜZELTME 9): kırmızı bezin rengi değişir (yeşil sancak). Dokunun kırmızı baskın pikselleri (r > 1,35·g ve

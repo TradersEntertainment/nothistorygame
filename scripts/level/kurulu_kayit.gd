@@ -8,6 +8,8 @@ extends RefCounted
 ## adlar: {"etek": Callable() -> Resource}: kodla üretilen ORTAK malzemeler ve dokular; kayda yalnız adı yazılır. Props.mat malzemeleri,
 ## Props.bake_static'in birleştirdikleri ve düz StandardMaterial3D'ler kendiliğinden tanınır; adı verilmemiş gölgelendirici malzemesi kayda
 ## sığmaz (ortak değerleri sonradan değişebilir). Ağlar motorun kendi yüzey verisiyle saklanır (bit bit aynı).
+## Betikli ya da hazır modelli parça (merdiven, kazan): Kayit.tarifli(ust, "res://…gd", "kazan", [yer, …]) ile kurulursa kayda ağı değil
+## kurucusu yazılır; serimde aynı durağan işlev(ust, …) yeniden çağrılır.
 
 const Ben := preload("res://scripts/level/kurulu_kayit.gd")      # iç sınıflar dış işlevleri buradan çağırır
 const DIR := "user://ist_onbellek/kur/"
@@ -18,17 +20,36 @@ const ATLA := ["script", "owner", "name", "multiplayer", "unique_name_in_owner",
 	"scale", "rotation_edit_mode", "rotation_order", "global_transform", "global_position", "global_basis", "global_rotation", "global_rotation_degrees",
 	"resource_local_to_scene", "resource_path", "resource_name", "resource_scene_unique_id"]
 
+const TARIF := "kur_tarif"
+const TARIF_NO := "kur_tarif_no"
+
 static var neden := ""
+
+
+## islev(ust, …deger) -> Node: ust'e eklediği düğümü döndürür; sonucu yalnız düz değerlere bağlı olmalı
+static func tarifli(ust: Node, betik: String, islev: String, deger: Array) -> Node:
+	var n: Node = (load(betik) as GDScript).callv(islev, [ust] + deger)
+	if n != null:
+		n.set_meta(TARIF, [betik, islev, deger])
+		var l := n.find_children("*", "", true, false)
+		for i in l.size():
+			l[i].set_meta(TARIF_NO, i)      # sonradan başka ağa katılıp silinen parça serimde de silinsin
+	return n
 
 
 # ---------------------------------------------------------------- kayıt
 
 static func al(kok: Node, adlar := {}) -> Dictionary:
 	neden = ""
-	for n in [kok] + kok.find_children("*", "", true, false):      # ağları okumadan önce: ucuz eleme
+	var sira: Array = [kok]
+	while not sira.is_empty():      # ağları okumadan önce: ucuz eleme
+		var n: Node = sira.pop_back()
+		if n.has_meta(TARIF):
+			continue
 		if n.get_script() != null or n.scene_file_path != "":
 			neden = "betikli ya da hazır sahne: %s" % n.name
 			return {}
+		sira.append_array(n.get_children())
 	var b := {"d": [], "k": [], "_i": {}, "_ad": {}, "_pr": {}, "_dk": {}}
 	for a: String in adlar:
 		b["_ad"][(adlar[a] as Callable).call()] = a
@@ -46,6 +67,8 @@ static func al(kok: Node, adlar := {}) -> Dictionary:
 static func _dugum(n: Node, ust: int, b: Dictionary) -> bool:
 	if n.is_queued_for_deletion():
 		return true
+	if n.has_meta(TARIF):
+		return _tarif(n, ust, b)
 	var oz := {}
 	for q: Dictionary in n.get_property_list():
 		if not (int(q["usage"]) & PROPERTY_USAGE_STORAGE) or q["name"] in ATLA:
@@ -69,6 +92,25 @@ static func _dugum(n: Node, ust: int, b: Dictionary) -> bool:
 	for c in n.get_children():
 		if not _dugum(c, no, b):
 			return false
+	return true
+
+
+static func _tarif(n: Node, ust: int, b: Dictionary) -> bool:
+	var t: Array = n.get_meta(TARIF)
+	var kalan := PackedInt32Array()
+	for c in n.find_children("*", "", true, false):
+		if c.has_meta(TARIF_NO):
+			kalan.append(int(c.get_meta(TARIF_NO)))
+	kalan.sort()
+	var im := {}
+	for a in n.get_meta_list():
+		if String(a) != TARIF:
+			im[String(a)] = n.get_meta(a)
+	if _nesneli(t[2]) or _nesneli(im):
+		neden = "tarifte nesne: %s" % n.name
+		return false
+	var ad := String(n.name)
+	b["d"].append([ust, "", "" if ad.begins_with("@") else ad, {"tarif": t, "kalan": kalan, "im": im}])
 	return true
 
 
@@ -112,10 +154,12 @@ static func _kaynak(r: Resource, b: Dictionary) -> int:
 		e = ["ad", b["_ad"][r]]
 	elif b["_dk"].has(r):
 		e = ["desen", b["_dk"][r]]
+	elif r.has_meta(TARIF):      # kodla üretilen ortak doku: üreten işlev kendi tarifini üstüne yazmış (GModel._soluk_doku)
+		e = ["tarif", r.get_meta(TARIF)]
 	elif r.resource_path != "" and not r.resource_path.contains("::") and not r.resource_path.begins_with("local"):
 		e = ["yol", r.resource_path]
 	elif r is Texture or r is Shader or r.get_script() != null:
-		neden = "kayda sığmayan kaynak " + r.get_class()
+		neden = "kayda sığmayan kaynak %s %s" % [r.get_class(), r.get_size() if r is Texture2D else ""]
 	else:
 		var oz := {}
 		for q: Dictionary in r.get_property_list():
@@ -295,7 +339,26 @@ class Serim extends RefCounted:
 				LoadingScreen.nabiz("kurulu_kayit")
 		return _n.size() >= _d.size()
 
+	func _tarif(e: Array) -> void:
+		var o: Dictionary = e[3]
+		var t: Array = o["tarif"]
+		var n := Ben.tarifli(_ust if int(e[0]) < 0 else _n[int(e[0])], t[0], t[1], t[2])
+		if n != null:
+			for c in n.find_children("*", "", true, false):
+				if is_instance_valid(c) and not (o["kalan"] as PackedInt32Array).has(int(c.get_meta(TARIF_NO, -1))):
+					c.free()
+			for a: String in o["im"]:
+				n.set_meta(a, o["im"][a])
+			if e[2] != "":
+				n.name = e[2]
+		_n.append(n)
+		if int(e[0]) < 0:
+			kok = n
+
 	func _dugum(e: Array) -> void:
+		if e[1] == "":
+			_tarif(e)
+			return
 		var n := ClassDB.instantiate(e[1]) as Node
 		if e[2] != "":
 			n.name = e[2]
@@ -332,6 +395,8 @@ class Serim extends RefCounted:
 				r = Props.mat(Color.WHITE, 0.0, false, e[1]).albedo_texture
 			"yol":
 				r = load(e[1])
+			"tarif":
+				r = (load(e[1][0]) as GDScript).callv(e[1][1], e[1][2])
 			_:
 				var oz: Dictionary = e[2]
 				if e[1] == "ArrayMesh":

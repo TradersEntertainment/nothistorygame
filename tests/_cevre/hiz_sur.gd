@@ -19,7 +19,12 @@ func _ready() -> void:
 	for i in dl.size():
 		var d: Dictionary = (dl[i] as Dictionary).duplicate()
 		d["i"] = i
-		d["lod"] = 1      # tam ayrıntılılar (lod 0) kaydedilmez, yüklemede örülür
+		d["lod"] = 1
+		_dene(kok, d)
+	for i in [4, 5, 10]:      # tam ayrıntılı dilim (oynanış alanının dibi; yüklemede kurulur)
+		var d: Dictionary = (dl[i] as Dictionary).duplicate()
+		d["i"] = i
+		d["lod"] = 0
 		_dene(kok, d)
 	for p in 13:
 		_pencere(kok, dl[2], Vector2(-1e9 if p == 0 else -42.0 + 7.0 * p, 1e9 if p == 12 else -42.0 + 7.0 * (p + 1)))
@@ -91,6 +96,52 @@ func _pencere(kok: Node3D, d0: Dictionary, pen: Vector2) -> void:
 		n.free()
 
 
+## İki ağaç düğüm düğüm: sınıf, yer, görünürlük, ağın yüzey dizileri, malzemenin değerleri, işaretler. "" = aynı
+func _derin(a: Node, b: Node) -> String:
+	var yol := String(a.name)
+	if a.get_class() != b.get_class() or a.get_script() != b.get_script():
+		return yol + " sınıf"
+	if a.get_child_count() != b.get_child_count():
+		return "%s çocuk %d/%d" % [yol, a.get_child_count(), b.get_child_count()]
+	var ma := a.get_meta_list()
+	var mb := b.get_meta_list()
+	ma.sort()
+	mb.sort()
+	if ma != mb:
+		return "%s işaret %s/%s" % [yol, ma, mb]
+	if a is Node3D and ((a as Node3D).transform != (b as Node3D).transform or (a as Node3D).visible != (b as Node3D).visible):
+		return "%s yer %s/%s" % [yol, (a as Node3D).transform, (b as Node3D).transform]
+	if a is GeometryInstance3D:
+		for q in ["cast_shadow", "visibility_range_begin", "visibility_range_end", "layers"]:
+			if a.get(q) != b.get(q):
+				return "%s %s" % [yol, q]
+		if _mal(a.material_override) != _mal(b.material_override):
+			return yol + " malzeme"
+	if a is MeshInstance3D and (a as MeshInstance3D).mesh != (b as MeshInstance3D).mesh:
+		var x := (a as MeshInstance3D).mesh
+		var y := (b as MeshInstance3D).mesh
+		if x == null or y == null or x.get_surface_count() != y.get_surface_count():
+			return yol + " ağ"
+		for i in x.get_surface_count():
+			if var_to_bytes(x.surface_get_arrays(i)) != var_to_bytes(y.surface_get_arrays(i)) or _mal(x.surface_get_material(i)) != _mal(y.surface_get_material(i)):
+				return "%s ağ yüzeyi %d" % [yol, i]
+	for i in a.get_child_count():
+		var r := _derin(a.get_child(i), b.get_child(i))
+		if r != "":
+			return yol + "/" + r
+	return ""
+
+
+func _mal(m: Material) -> String:
+	if m == null:
+		return ""
+	var l := [m.get_class()]
+	for q: Dictionary in m.get_property_list():
+		if int(q["usage"]) & PROPERTY_USAGE_STORAGE and not String(q["name"]).begins_with("resource_"):
+			l.append(m.get(q["name"]))
+	return str(l)
+
+
 func _kiyas(ad: String, a: Node3D, b: Node3D) -> void:
 	for h in [a, b]:
 		for c in h.find_children("SurGeceIzle", "", true, false):
@@ -102,9 +153,16 @@ func _kiyas(ad: String, a: Node3D, b: Node3D) -> void:
 	var na := Kayit.neden
 	var kb := Kayit.al(b.get_child(0), adlar)
 	if ka.is_empty() and kb.is_empty() and na.begins_with("betikli ya da hazır sahne"):
-		print("OLC %s · hazır model var: kaydedilmez, her seferinde örülür" % ad)
+		print("OLC %s · %s: kaydedilmez, her seferinde örülür" % [ad, na])
 		return
 	var ayni := not ka.is_empty() and var_to_bytes(ka) == var_to_bytes(kb)
+	var tarif := 0
+	for e: Array in ka.get("d", []):
+		tarif += int(e[1] == "")
+	if ayni and tarif > 0:      # kurucusuyla yazılan parçalar düğüm düğüm karşılaştırılır
+		Kayit.neden = _derin(a.get_child(0), b.get_child(0))
+		ayni = Kayit.neden == ""
+		ad += " · tarifli parça=%d" % tarif
 	if not ayni:
 		_hata += 1
 	var z := var_to_bytes(ka).compress(FileAccess.COMPRESSION_ZSTD).size() / 1024
