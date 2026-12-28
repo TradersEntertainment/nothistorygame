@@ -110,7 +110,7 @@ func _ready() -> void:
 	walls.night_assault([CLIMB_X])
 	_build()
 	guards = WallGuard.spawn_all(self, walls.live_spots, player)
-	WallGuard.is_ver(guards, player, {"dost": walls.hedefler(8), "alev": 0.3})
+	WallGuard.is_ver(guards, player, {"dost": walls.hedefler(8), "alev": 0.3, "gorev": walls.gorev})
 	_nobet_kur()
 	if GameState.autotest:
 		Engine.time_scale = 3.0

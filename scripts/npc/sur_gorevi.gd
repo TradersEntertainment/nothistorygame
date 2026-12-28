@@ -115,8 +115,14 @@ class Grup:
 	var malz: ShaderMaterial
 	var mm: Array[MultiMesh] = []
 	var mi: Array[MultiMeshInstance3D] = []
-	var buf: Array[PackedFloat32Array] = []
 	var no := {}
+	var kis: Array = []        # bu figürle çizilenler
+	var t := 0.0               # adım saati: gruplar ayrı karelerde yazılır, hepsi aynı kareye yığılmaz
+	var ds := 0.1
+	var dg := 0.1
+	var si := 0
+	var a := 1.0               # iki adım arası pay (gölgelendiricideki b_ara)
+	var cizildi := false
 
 
 class Kisi:
@@ -156,6 +162,8 @@ class Kisi:
 	var sira_disi := ""        # it(): sıradaki iş bununla kesilir
 	var yerde_t := 0.0
 	var can := 1
+	var gor := Callable()      # verildiyse: kişi yalnız bu doğruyken görülebilir (surun ardı); değilken ne adım atar ne çizilir
+	var vekil := false         # gerçek kişinin uzaktaki yerine geçer (WallGuard): yerini o yönetir
 	var satir := PackedFloat32Array()
 
 
@@ -167,15 +175,15 @@ var _gruplar := {}
 var _nearler: Array = []           # [yakın ağ, çiziliyor mu]
 var _ham: Array = []
 var _rng := RandomNumberGenerator.new()
-var _t := 0.0
-var _ds := ADIM
-var _dg := ADIM
-var _si := 0
+var _kume_t := 0.0
+var _acik := {}                    # donuk küme → 150 m içinde mi
+var _gor := {}                     # gor işlevi → son yanıt
+var _yanan: Array = []             # saplı yanan oklar [dönüşüm, kalan sn]
 var _saat := 0.0
 var _sustu := false
 var _yerde := {"B": 0, "O": 0}
 var _oklar: Array = []             # [a, v, t, sn, hedef kişi, taraf, yanar, son yer]
-var _sapli: Array = []             # [dönüşüm, kalan yanma]
+var _sapli := 0                    # saplı duran ok sayısı
 var _sap_i := 0
 var _ok_mm: MultiMesh
 var _sapli_mm: MultiMesh
@@ -221,7 +229,7 @@ func _ready() -> void:
 	_rng.seed = 145329 + _ham.size()
 	_mesh_kur()
 	_ekle()
-	_hazirla()
+	_hazirla.call_deferred()      # aynı karede eklenen vekiller de girsin
 
 
 func _ekle() -> void:
@@ -236,6 +244,7 @@ func _ekle() -> void:
 		k.coat = d.get("coat", Color("5a6a7a"))
 		var x := Transform3D(Basis(Vector3.UP, float(d.get("yon", 0.0))), d["yer"])
 		var gx := host.global_transform * x
+		k.gor = d.get("gor", Callable())
 		k.ev = gx.origin
 		k.ev_yon = atan2(gx.basis.z.x, gx.basis.z.z)
 		k.yer = k.ev
@@ -285,7 +294,7 @@ func _tanim(model: String, silah: String) -> Dictionary:
 func _hazirla() -> void:
 	var sira := {}
 	for k in kisiler:
-		if k.near == null or k.model == "":
+		if (k.near == null and not k.vekil) or k.model == "":
 			continue
 		var sl := str(ISLER[k.is_ad]["silah"])
 		var a := k.model + "|" + sl
@@ -310,6 +319,8 @@ func _hazirla() -> void:
 			_klip(k, "dur", 1.0, 0.0)
 			k.fa = _rng.randf()
 			_satir_bas(k)
+			g.kis.append(k)
+		g.t = fposmod(_gruplar.size() * 0.37, 1.0) * ADIM
 		await get_tree().process_frame
 	hazir = true
 
@@ -320,8 +331,8 @@ func _grup(f: Figur.F) -> Grup:
 	g.malz = f.malz.duplicate() as ShaderMaterial
 	if f.malz.next_pass is ShaderMaterial:
 		g.malz.next_pass = f.malz.next_pass.duplicate() as ShaderMaterial
-	# 0–3: dört ayrıntı basamağı; 4–6: ilk üçünün gölgesi, bir basamak sade ağdan
-	for l in 7:
+	# 0–3: dört ayrıntı basamağı; 4–5: ilk ikisinin gölgesi (26 m'ye dek), bir basamak sade ağdan
+	for l in 6:
 		var m := MultiMesh.new()
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.use_colors = true
@@ -336,8 +347,6 @@ func _grup(f: Figur.F) -> Grup:
 		add_child(mi)
 		g.mm.append(m)
 		g.mi.append(mi)
-		if l < 4:
-			g.buf.append(PackedFloat32Array())
 	g.no = f.klip_no
 	return g
 
@@ -351,25 +360,35 @@ func _process(dt: float) -> void:
 	_mermi_adim(dt)
 	if _gruplar.is_empty():
 		return
-	_t += dt
-	# Kişilerin adımı kareler arasına yayılır; adımın sonunda satırlar topluca yazılır
-	var n := kisiler.size()
-	var son := mini(n, ceili(n * _t / _ds))
-	while _si < son:
-		_kisi_adim(kisiler[_si])
-		_si += 1
-	if _t >= _ds:
-		_yayinla()
-		_si = 0
-		_t = minf(_t - _ds, ADIM * 0.5)
-		_dg = _ds
-		_ds = clampf(dt * 1.01, ADIM, 0.34)
-	var a := clampf(_t / _dg, 0.0, 1.0)
+	_kume_t -= dt
+	if _kume_t <= 0.0:
+		_kume_t = 0.25
+		_kume_adim()
+	var cam := get_viewport().get_camera_3d()
+	var kp := cam.global_position if cam else Vector3.ZERO
+	# Kişilerin adımı kareler arasına yayılır; her grup kendi saatiyle, kendi karesinde yazılır
 	for g: Grup in _gruplar.values():
-		RenderingServer.material_set_param(g.malz.get_rid(), "b_ara", a)
+		g.t += dt
+		var n := g.kis.size()
+		var son := mini(n, ceili(n * g.t / g.ds))
+		while g.si < son:
+			var k: Kisi = g.kis[g.si]
+			if k.gor.is_null() or bool(_gor.get(k.gor, true)) or not k.hal in ["is", "dikkat"]:
+				_kisi_adim(k)
+			g.si += 1
+		if g.t >= g.ds:
+			_yayinla(g, kp)
+			g.si = 0
+			g.t = minf(g.t - g.ds, ADIM * 0.5)
+			g.dg = g.ds
+			g.ds = clampf(dt * 1.01, ADIM, 0.34)
+		g.a = clampf(g.t / g.dg, 0.0, 1.0)
+		if not g.cizildi:
+			continue
+		RenderingServer.material_set_param(g.malz.get_rid(), "b_ara", g.a)
 		if g.malz.next_pass:
-			RenderingServer.material_set_param(g.malz.next_pass.get_rid(), "b_ara", a)
-	_elde_ciz(a)
+			RenderingServer.material_set_param(g.malz.next_pass.get_rid(), "b_ara", g.a)
+	_elde_ciz()
 	_blok_t -= dt
 	if _blok_t <= 0.0:
 		_blok_t = 0.2
@@ -428,7 +447,7 @@ func _klip(k: Kisi, ad: String, h := 1.0, gecis := GECIS) -> void:
 func _kisi_adim(k: Kisi) -> void:
 	if k.g == null:
 		return
-	var dt := _ds
+	var dt := k.g.ds
 	var s := k.satir
 	s[0] = s[1]
 	s[2] = s[3]
@@ -576,54 +595,56 @@ func _yerde_adim(k: Kisi, dt: float) -> void:
 	k.kal = _rng.randf_range(0.5, 2.0)
 
 
-func _yayinla() -> void:
+## Saniyede dört kez: 150 m sınırı (Crowd'un siluetine geçiş küme küme), surun ardı görülebilir mi
+func _kume_adim() -> void:
 	var cam := get_viewport().get_camera_3d()
 	var kp := cam.global_position if cam else Vector3.ZERO
-	# 150 m sınırı: Crowd'un siluetine geçiş küme küme (donuk kopya hazır figürün altında çizilmez)
-	var acik := {}
 	for q: Array in _nearler:
-		if not is_instance_valid(q[0]):
-			continue
-		var mmi: MultiMeshInstance3D = q[0]
-		acik[mmi] = Crowd.yakin_cizilir(mmi, kp)
-	for g: Grup in _gruplar.values():
-		for l in 4:
-			g.buf[l] = PackedFloat32Array()
-	var orten := {}
+		if is_instance_valid(q[0]):
+			_acik[q[0]] = Crowd.yakin_cizilir(q[0], kp)
 	for k in kisiler:
-		if k.g == null:
-			continue
-		orten[k.near] = true
-		if k.hal == "yok" or not acik.get(k.near, true):
+		if not k.gor.is_null():
+			_gor[k.gor] = null
+	for f: Callable in _gor.keys():
+		_gor[f] = bool(f.call())
+
+
+func _yayinla(g: Grup, kp: Vector3) -> void:
+	var b: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var az: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+	var cok: Array[Vector3] = [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]
+	for k: Kisi in g.kis:
+		if k.hal == "yok" or not _acik.get(k.near, true) or not (k.gor.is_null() or bool(_gor.get(k.gor, true))):
 			continue
 		var d := kp.distance_to(k.yer)
 		var l := 0 if d < BASAMAK[0] else 1 if d < BASAMAK[1] else 2 if d < BASAMAK[2] else 3
-		k.g.buf[l].append_array(k.satir)
-	for q: Array in _nearler:
-		if q[1] and orten.has(q[0]) and is_instance_valid(q[0]):
+		b[l].append_array(k.satir)
+		az[l] = az[l].min(k.yer)
+		cok[l] = cok[l].max(k.yer)
+	g.cizildi = false
+	for l in 6:
+		var kl := l if l < 4 else l - 4
+		var n := b[kl].size() / 20
+		var mi := g.mi[l]
+		if mi.visible != (n > 0):
+			mi.visible = n > 0
+		if n == 0:
+			continue
+		g.cizildi = true
+		# Yer dörder dörder ayrılır: kişi basamak değiştirdikçe ekran kartındaki alan yeniden kurulmasın
+		var m := g.mm[l]
+		var en := maxi(m.instance_count, ceili(n / 4.0) * 4)
+		if m.instance_count != en:
+			m.instance_count = en
+		if b[kl].size() != en * 20:
+			b[kl].resize(en * 20)
+		m.custom_aabb = AABB(az[kl] - Vector3(2.0, 0.8, 2.0), cok[kl] - az[kl] + Vector3(4.0, 4.4, 4.0))
+		m.buffer = b[kl]
+		m.visible_instance_count = n
+	for q: Array in _nearler:      # figürü çizilen kümenin donuk kopyası çizimden kalkar
+		if q[1] and is_instance_valid(q[0]) and g.kis.any(func(k: Kisi) -> bool: return k.near == q[0]):
 			q[1] = false
 			RenderingServer.instance_set_visible((q[0] as MultiMeshInstance3D).get_instance(), false)
-	for g: Grup in _gruplar.values():
-		for l in 7:
-			var b: PackedFloat32Array = g.buf[l] if l < 4 else g.buf[l - 4]
-			var n := b.size() / 20
-			var mi := g.mi[l]
-			if mi.visible != (n > 0):
-				mi.visible = n > 0
-			if n == 0:
-				continue
-			var m := g.mm[l]
-			if m.instance_count != n:
-				m.instance_count = n
-			var a := Vector3(b[1], b[5], b[3])
-			var z := a
-			for j in range(1, n):
-				var o := j * 20
-				var v := Vector3(b[o + 1], b[o + 5], b[o + 3])
-				a = a.min(v)
-				z = z.max(v)
-			m.custom_aabb = AABB(a - Vector3(2.0, 0.8, 2.0), z - a + Vector3(4.0, 4.4, 4.0))
-			m.buffer = b
 
 
 # ------------------------------------------------------------------ olaylar
@@ -812,13 +833,15 @@ func _mermi_adim(dt: float) -> void:
 			_alev_mm.set_instance_transform(al, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (0.85 + 0.3 * sin(_saat * 31.0 + i))), p + x.basis.z * 0.42))
 			al += 1
 	_ok_mm.visible_instance_count = n
-	for q: Array in _sapli:
-		if float(q[1]) > 0.0:
-			q[1] = float(q[1]) - dt
-			if al < 48:
-				var x: Transform3D = q[0]
-				_alev_mm.set_instance_transform(al, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * clampf(float(q[1]), 0.0, 1.0) * (0.9 + 0.25 * sin(_saat * 23.0 + al))), x.origin + x.basis.z * 0.3 + Vector3(0, 0.05, 0)))
-				al += 1
+	for i in range(_yanan.size() - 1, -1, -1):
+		var q: Array = _yanan[i]
+		q[1] = float(q[1]) - dt
+		if float(q[1]) <= 0.0:
+			_yanan.remove_at(i)
+		elif al < 48:
+			var x: Transform3D = q[0]
+			_alev_mm.set_instance_transform(al, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * clampf(float(q[1]), 0.0, 1.0) * (0.9 + 0.25 * sin(_saat * 23.0 + al))), x.origin + x.basis.z * 0.3 + Vector3(0, 0.05, 0)))
+			al += 1
 	_alev_mm.visible_instance_count = al
 
 
@@ -841,13 +864,12 @@ func _ok_indi(o: Array) -> void:
 	if not kalir:
 		return
 	var x := _bak_yon(son - v.normalized() * 0.36, v)
-	if _sapli.size() < SAPLI_EN:
-		_sapli.append([x, 5.0 if o[6] else 0.0])
-	else:
-		_sapli[_sap_i] = [x, 5.0 if o[6] else 0.0]
+	_sapli = mini(_sapli + 1, SAPLI_EN)
+	if o[6]:
+		_yanan.append([x, 5.0])
 	_sapli_mm.set_instance_transform(_sap_i, x)
 	_sap_i = (_sap_i + 1) % SAPLI_EN
-	_sapli_mm.visible_instance_count = _sapli.size()
+	_sapli_mm.visible_instance_count = _sapli
 
 
 ## Döner: düştü mü
@@ -855,7 +877,7 @@ func _vur(k: Kisi) -> bool:
 	if k.g == null or k.hal != "is":
 		return false
 	var en := maxi(1, int((_tar[k.taraf] as Array).size() * float(ayar["dusen"])))
-	if int(_yerde[k.taraf]) >= en or _rng.randf() < 0.35:
+	if k.vekil or int(_yerde[k.taraf]) >= en or _rng.randf() < 0.35:
 		_klip(k, "irkil")
 		k.kal = float(k.g.f.klip["irkil"][3])
 		k.olay = ""
@@ -878,7 +900,7 @@ func dusur(i: int) -> void:
 
 
 ## Eldeki taş ve kova, düşen taş: satırla aynı ara değerde
-func _elde_ciz(a: float) -> void:
+func _elde_ciz() -> void:
 	var n := 0
 	var kv := 0
 	var dt := get_process_delta_time()
@@ -900,8 +922,9 @@ func _elde_ciz(a: float) -> void:
 		_tas_mm.set_instance_transform(n, Transform3D(Basis.from_euler(Vector3(q[2], float(q[2]) * 0.7, 0)).scaled(Vector3(0.36, 0.25, 0.3)), q[0]))
 		n += 1
 	for k in kisiler:
-		if k.g == null or not k.ka in ELDE or k.hal != "is":
+		if k.g == null or k.hal != "is" or not k.ka in ELDE:
 			continue
+		var a := k.g.a
 		var f := lerpf(k.satir[9], k.satir[10], a)
 		var tas: bool = k.ka != "dok"
 		if f < float(ELDE[k.ka][0]) or f > float(ELDE[k.ka][1]) or (tas and n >= TAS_EN + 16) or (not tas and kv >= 8):
@@ -988,7 +1011,7 @@ func sayi(taraf := "B") -> int:
 func yakin(p: Vector3, r: float, taraf := "B", dy := 2.6) -> Array[int]:
 	var l: Array = []
 	for k: Kisi in _tar[taraf]:
-		if k.g == null or not k.hal in ["is", "dikkat"] or absf(k.yer.y - p.y) > dy:
+		if k.g == null or k.vekil or not k.hal in ["is", "dikkat"] or absf(k.yer.y - p.y) > dy:
 			continue
 		var u := Vector2(k.yer.x - p.x, k.yer.z - p.z).length()
 		if u <= r:
@@ -1101,3 +1124,54 @@ func gorulmez(i: int) -> bool:
 
 func yok_mu(i: int) -> bool:
 	return kisiler[i].hal == "yok"
+
+
+# ------------------------------------------------------------------ gerçek kişinin uzaktaki yerine geçen figür (WallGuard)
+
+## yer, yon dünyada. Yeni figür pişmesin diye zaten kullanılan modellerden biri seçilir; döner: sıra (-1: uygun model yok)
+func vekil_ekle(p_yer: Vector3, p_yon: float, is_ad: String, coat: Color) -> int:
+	var modeller: Array = []
+	for k in kisiler:
+		if k.taraf == "B" and k.model != "" and str(ISLER[k.is_ad]["silah"]) == str(ISLER[is_ad]["silah"]) and not modeller.has(k.model):
+			modeller.append(k.model)
+	if modeller.is_empty():
+		return -1
+	var k := Kisi.new()
+	k.i = kisiler.size()
+	k.vekil = true
+	k.is_ad = is_ad
+	k.adimlar = ISLER[is_ad]["adim"]
+	k.coat = coat
+	k.model = modeller[k.i % modeller.size()]
+	k.ev = p_yer
+	k.ev_yon = p_yon
+	k.yer = p_yer
+	k.yon = p_yon
+	k.renk = Esleme.TONLAR[Esleme.ton(hash(coat.to_html()))]
+	k.adim = _rng.randi() % k.adimlar.size() - 1
+	k.satir.resize(20)
+	k.satir[15] = 1.0
+	k.satir[11] = clampf(_rng.randf_range(0.1, 0.9), 0.0, 0.99)
+	k.hal = "yok"
+	_satir_bas(k)
+	kisiler.append(k)
+	(_tar["B"] as Array).append(k)
+	return k.i
+
+
+func model(i: int) -> String:
+	return kisiler[i].model
+
+
+func pisti(i: int) -> bool:
+	return kisiler[i].g != null
+
+
+## Göze batmadan değişilebilecek an: ayakta duruyor, bakıyor
+func duragan(i: int) -> bool:
+	return kisiler[i].ka in ["dur", "bak"] and kisiler[i].w > 0.8
+
+
+func gizle(i: int) -> void:
+	kisiler[i].hal = "yok"
+	kisiler[i].yerde_t = 0.0

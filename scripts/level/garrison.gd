@@ -532,8 +532,7 @@ static func far_men(parent: Node3D, xforms: Array, cols: Array, poses: Array = [
 	var items: Array = []
 	for i in xforms.size():
 		var arm: String = ["spear_shield", "bow", "spear"][i % 3]
-		var o: Vector3 = (xforms[i] as Transform3D).origin
-		var pose: String = "aim" if arm == "bow" and o.z > 10.0 and o.y > 5.0 else ""
+		var pose := ""      # yayı inik nöbet: germiş hâlde donup kalan okçu sahte duruyordu; ok atan okçu canlı parçalardan gelir (SurGorevi, karsi_sur, PoseCrew)
 		if i < poses.size() and str(poses[i]) != "":
 			pose = str(poses[i])
 			arm = "spear" if pose.begins_with("thrust") else ""

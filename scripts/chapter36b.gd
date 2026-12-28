@@ -136,6 +136,9 @@ func _ready() -> void:
 	walls.set_repair(LandWalls.STAGES)
 	walls.dawn_to(0.05, 0.01)
 	_build()
+	# Baskından sonra tek başına ordugâha yürüyen: nöbetçi azaplar karşılar, dövüşür; yenilirse kazılan siperin başına bırakılır
+	preload("res://scripts/combat/sur_nobeti.gd").tak(self, player, hud, {"taraf": "O", "icerde": func(q: Vector3) -> bool: return q.z > AT_Z2 + O.z,
+		"musait": func() -> bool: return phase in ["burn", "photo"]})
 	set_meta("at_isit", HayvanModel.isit("at", Horse.H))      # sipahiler sonda atla çıkar: model oyun ortasında kurulurken takılmasın
 	if GameState.autotest:
 		Engine.time_scale = 3.0

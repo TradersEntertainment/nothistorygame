@@ -107,6 +107,7 @@ func _ready() -> void:
 	_wall()
 	_palace()
 	if not eski:
+		_kule_kapilari(TOWERS, 4.0, WALL_Z1 - 2.1, WALL_Z1 - 0.3)
 		# korkuluk ve dişler: bölüm build_guards ile merdiven yerlerini verir (aynı karede); vermezse kare sonunda kurulur
 		_korkuluk.call_deferred()
 	if in_world:
@@ -435,6 +436,16 @@ func _join_tower() -> void:
 			"yc": WALL_H + 6.5, "tur": 1, "tohum": 1451 + i * 17, "hasar": 0.5, "kapi_z0": WALL_Z0 + 0.4, "kapi_z1": WALL_Z1 - 0.4,
 			"cati": false, "yazit": false, "tas": C_STONE}, 0)
 	load("res://scripts/world/ist/sur_doku.gd").uygula(_gor, 0)
+	_kule_kapilari([62.0, -62.0], 4.5, WALL_Z0 + 0.4, WALL_Z1 - 0.4)
+
+
+## Kulelerin sur yoluna açılan kapıları gece sürgülüdür: kapı açık görünüyor, kulenin kutu çarpışması eşikte görünmez duvar gibi
+## durduruyordu; Haliç ucundaki kapıdan da deniz görünüyordu. Şehrin ortak kanadı; ağları _korkuluk birleştirir
+func _kule_kapilari(xs: Array, yari: float, z0: float, z1: float) -> void:
+	var kanat := load("res://scripts/world/ist/kapi_kanat.gd")
+	for tx: float in xs:
+		for s: float in [-1.0, 1.0]:
+			kanat.kur(_gor, Vector3(tx + s * (yari - 0.22), WALK_Y + 0.03, (z0 + z1) * 0.5), -s * PI * 0.5, z1 - z0, 3.0, true, 0, tx + s, false)
 
 
 ## Blakherna'nın yapı kabuğu tek yerde (ortak kurucu): bölümün kendi sahnesi (Props: katı, desenli) ve tek haritanın uzak
@@ -750,6 +761,7 @@ func _avlu_kisileri() -> void:
 ## Surun ardındaki avlu: merdivenden inen boş kutuya değil yaralıların, yedek bölüğün, taş taşıyanların arasına iner (level/sur_ardi.gd).
 ## Ovadaki oyuncu göremez: orada hiç çizilmez
 func _avlu_yasat() -> void:
+	_avlu_kisileri()
 	if eski:
 		return
 	var sa := preload("res://scripts/level/sur_ardi.gd")
@@ -762,10 +774,12 @@ func _avlu_yasat() -> void:
 			return q.z < WALL_Z0 + 2.4 or q.y > WALK_Y}
 	sa.kur(self, yer)
 	_gorevli.append_array(sa.gorevli(yer))
+	for d: Dictionary in _gorevli:      # avludakiler: ovadan görülmezken ne adım atar ne çizilir
+		if (d["yer"] as Vector3).z < WALL_Z0 and (d["yer"] as Vector3).y < 3.0:
+			d["gor"] = yer["gorunur"]
 
 
 func _gorev_kur() -> void:
-	_avlu_kisileri()
 	gorev = SurGorevi.kur(self, _gorevli, {"zemin": func(x: float, z: float) -> float: return zemin_y(x, z), "hedefler": _alttakiler, "dok": _yag_dok,
 		"kanat": 0.22, "yuz_z": global_position.z + WALL_Z1})
 	_gorevli = []

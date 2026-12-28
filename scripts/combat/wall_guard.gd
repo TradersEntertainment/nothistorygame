@@ -10,6 +10,7 @@ const NOTICE := 28.0       # bu mesafede oyuncuya döner
 const REACH := 2.3         # bu mesafede dürter
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const ISLER := ["yay", "tas", "arbalet", "mizrak"]
+const FIGUR := [17.0, 21.0]      # vekil figür: 21 m'den uzakta figür (npc/sur_gorevi.gd), 17 m'den yakında kendi gövdesi
 const YAKIN := 9.0         # oyuncu bu kadar yakın ve aynı kattaysa iş durur, silah çekilir
 const COATS := [Color("7a2a24"), Color("5a6a7a"), Color("6a5a3a"), Color("2e4a6a"), Color("5a2a6a")]
 
@@ -29,9 +30,13 @@ var _egil := 0.0
 var _uzak_t := 0.0
 var _eski_silah: Array = []      # işin silahı (kılıç çekilince gizlenir)
 var _kilic: Array = []
+var _gorev: Node           # SurGorevi: uzaktayken yerine geçen figür (is_ver "gorev")
+var _fig := -1
+var _figur := false
 
 
-## Savaş işi: i. nöbetçi ISLER sırasından. opts: "dost" (Array: aşağıda hedef olabilecek kişiler), "alev" (0..1), "atla" (sıralar: iş almaz)
+## Savaş işi: i. nöbetçi ISLER sırasından. opts: "dost" (Array: aşağıda hedef olabilecek kişiler), "alev" (0..1), "atla" (sıralar: iş almaz),
+## "gorev" (SurGorevi): uzaktayken yerini aynı model, aynı kumaşla iş başındaki figür tutar (kare süresi); spawn_all ile AYNI karede çağrılmalı
 static func is_ver(guards: Array[WallGuard], p: Player, opts := {}) -> void:
 	for i in guards.size():
 		var g := guards[i]
@@ -40,6 +45,12 @@ static func is_ver(guards: Array[WallGuard], p: Player, opts := {}) -> void:
 		var ad: String = ISLER[i % ISLER.size()]
 		g.is_ad = ad
 		g._ev_yon = g.rotation.y
+		var gv = opts.get("gorev", null)
+		if gv != null and ad != "arbalet":      # arbaletin figürü yok: o hep kendi gövdesiyle
+			g._fig = gv.vekil_ekle(g.global_position, g.global_rotation.y, {"yay": "okcu", "tas": "tas", "mizrak": "mizrak"}[ad], g.soldier.coat)
+			if g._fig >= 0:
+				g._gorev = gv
+				g.soldier.set_meta("gderi_model", gv.model(g._fig))
 		if ad == "mizrak":
 			g._egil = g._rng.randf_range(0.5, 3.0)
 			g._isde = true
@@ -51,6 +62,27 @@ static func is_ver(guards: Array[WallGuard], p: Player, opts := {}) -> void:
 		g._nis = Nisanci.tak(g.soldier, p, {"silah": ad, "dost": opts.get("dost", []) if ad != "tas" else [], "pay": 0.0, "menzil": 60.0, "yurur": false, "isaret": false,
 			"alev": float(opts.get("alev", 0.0)) if ad == "yay" else 0.0, "bekle": Vector2(1.2, 3.4), "bos": Vector2(2.4, 4.6) if ad == "tas" else Vector2(15.0, 40.0)})
 		g._isde = true
+
+
+## Uzakta figür, yakında kendi gövdesi. Değişim ikisi de ayakta dururken ya da görülmezken olur. Döner: şu an figür mü
+func _vekil() -> bool:
+	if _fig < 0 or not is_instance_valid(_gorev) or soldier.get_parent() != self:
+		return false
+	var u := player.camera.global_position.distance_to(global_position)
+	if _figur:
+		if u < 11.0 or (u < FIGUR[0] and (_gorev.duragan(_fig) or _gorev.gorulmez(_fig))) or global_position.distance_to(_home) > 0.3:
+			_figur = false
+			_gorev.gizle(_fig)
+			soldier.visible = true
+			soldier.process_mode = Node.PROCESS_MODE_INHERIT
+			rotation.y = _ev_yon
+	elif u > FIGUR[1] and _isde and _gorev.pisti(_fig) and global_position.distance_to(_home) < 0.3 \
+			and (u > 45.0 or _gorev.gorulmez(_fig) or (soldier.rig and soldier.rig.activity == "")):
+		_figur = true
+		_gorev.geri(_fig)
+		soldier.visible = false
+		soldier.process_mode = Node.PROCESS_MODE_DISABLED
+	return _figur
 
 
 ## İş durur (oyuncu yanında, dövüşe girdi); kılıç çekilir
@@ -148,6 +180,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player) or soldier == null:
 		return
 	_cool -= delta
+	if _vekil():
+		return
 	var to := player.global_position - global_position
 	var flat := Vector2(to.x, to.z)
 	var d := flat.length()
