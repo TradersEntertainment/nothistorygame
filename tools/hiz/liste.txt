@@ -16,6 +16,11 @@ ipucu klip_duzelt.kare:gd res:g_deri
 ipucu klip_duzelt.olc:g res:g_deri
 ipucu g_deri._kp_iki res:konus_govde|Kipir
 ipucu g_deri._fxd_onde:kp res:konus_govde|Kipir
+ipucu ara_poz.g res:g_deri
+ipucu ara_poz.sr res:kisi_sirasi|K
+ipucu kisi_sirasi_K.gd res:g_deri
+ipucu g_deri._sr res:kisi_sirasi|K
+ipucu g_deri._ara res:ara_poz
 
 res://scripts/npc/ayak.gd _az_sifirla _coz _iki_kemik _kapat _kok_denet _yuruyus _zemin _zemin_ayak bayatsa_birak geri_al gorunur kamera kapsam_disi
 res://scripts/npc/ayak.gd uygula
@@ -70,6 +75,12 @@ res://scripts/npc/g_deri_durus.gd _arka _yuk_mu
 
 # iç sınıflar
 res://scripts/npc/konus_govde.gd|Kipir adim
+
+# KİŞİ SIRASI ve ARA POZ (28 Aralık): hangi kişi bu karede hesaplanacak, aradaki karelerde poz geçişi
+res://scripts/npc/ara_poz.gd al kare _kare geri _esya_oku _esya_yaz _uzay _bagli b_yeri
+res://scripts/npc/kisi_sirasi.gd plan
+res://scripts/npc/kisi_sirasi.gd|K olc
+res://scripts/npc/g_deri.gd _sira_atla _sira_olc _sdt_sinir ara_geri _alet_oynadi
 
 # Bilerek GDScript'te: g_deri._yakin_evre yalnız boşta klibi değişince koşar (kare işi değil) ve sort_custom(lambda) kullanır: motorun
 # kararsız sıralamasının eşit uzaklıklardaki sırasını C++'ta taklit etmek yerine motora bırakılır

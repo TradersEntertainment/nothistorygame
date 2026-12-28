@@ -29,7 +29,7 @@ python3 tools/hiz/derle.py --platform linux --godotcpp "$CPP" --uretim "$A/ureti
 # Kapı: matematik + kemik kemik eşdeğerlik (Linux'ta; Windows aynı kaynaktan, aynı bayraklarla)
 export GDERI_HIZ_KIT="$A/hiz.so"
 timeout 120 "$G" --headless --path . --script res://tests/_hiz44/sinama.gd 2>&1 | grep -q "HIZSINAMA PASS" || vaz "matematik sınaması tutmadı"
-S="--headless --fixed-fps 60 --path . res://tests/_hiz44/hiz.tscn -- sen=karma n=8 kare=600 isin=0 mod=dok"
+S="--headless --fixed-fps 60 --path . res://tests/_hiz44/hiz.tscn -- sen=karma n=8 kare=600 isin=0 mod=dok butce=1e9"
 timeout 600 "$G" $S dosya="$A/yeni.bin" > "$A/yeni.log" 2>&1 &
 P=$!
 GDERI_HIZ0=1 timeout 600 "$G" $S dosya="$A/eski.bin" > "$A/eski.log" 2>&1

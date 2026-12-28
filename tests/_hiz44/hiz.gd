@@ -5,11 +5,12 @@ extends Node3D
 ## mod=kare dosya=dizin adim=N: ekranlı koşuda (xvfb-run) her N karede bir görüntü (karşılaştıran: tests/_hiz44/kare_kiyas.py).
 ## godot --headless --fixed-fps 60 --path . res://tests/_hiz44/hiz.tscn -- sen=konus n=16 mod=sure kare=300
 ##   sen: dur | yuru | kos | don | konus | yurukon | esya | oku | tasi | otur | is | tirman | karma (her kişi başka iş, sırayla)
+##   butce=1e9: KISI_SIRA=1 ile koşarken kişi sırasının süre bütçesi (ms)
 ##   modeller=a,b,...  ya da  modeller=hepsi parca=k/m (158 modelin k. dilimi)   uzak=5   isin=90 (ısınma karesi)
 const VARS := ["nihat2", "fatih", "hikmet", "asker_yeniceri", "biz_erkek4", "buro_riza", "hacli_sovalye", "biz_kesis"]
 const ESYA := ["hammer", "sword", "spear", "bow", "shovel", "torch", "lamp", "axe", "bucket", "shield", "broom", "knife"]
 const IS := ["sit", "write", "hammer", "stir", "whittle", "sit_ground", "chop", "row", "arms_folded", "hands_behind", "clap", "doze"]
-var _arg := {"sen": "dur", "n": "16", "mod": "sure", "kare": "300", "isin": "90", "uzak": "5", "modeller": "", "parca": "", "dosya": "", "autotest": "0", "tohum": "7", "esya": "", "is": "", "adim": "60"}
+var _arg := {"sen": "dur", "n": "16", "mod": "sure", "kare": "300", "isin": "90", "uzak": "5", "modeller": "", "parca": "", "dosya": "", "autotest": "0", "tohum": "7", "esya": "", "is": "", "adim": "60", "butce": ""}
 var _ps: Array = []
 var _bas: Array = []
 var _f := 0
@@ -38,6 +39,10 @@ func _ready() -> void:
 		if p.size() == 2:
 			_arg[p[0]] = p[1]
 	GameState.autotest = str(_arg["autotest"]) == "1"
+	if str(_arg["butce"]) != "":      # KISI_SIRA=1 ile eşdeğerlik: bütçe ölçülen süreye bağlı, sınırsız (1e9) verilirse iki yol aynı kişileri hesaplar
+		var ks = load("res://scripts/npc/kisi_sirasi.gd")
+		ks.BUTCE_AZ = float(_arg["butce"])
+		ks.BUTCE_COK = float(_arg["butce"])
 	process_priority = -100000
 	seed(int(_arg["tohum"]))
 	get_tree().process_frame.connect(_kare_basi)      # GDeri._tum'dan önce bağlanır: aktarım da ölçünün içinde

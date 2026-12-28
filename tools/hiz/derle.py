@@ -2,7 +2,10 @@
 """HIZ 44: yerel kitaplığı derler (yayın ve geliştirme). Yalnız standart kütüphane + derleyici ister.
 
   python3 tools/hiz/derle.py --platform linux|windows|macos --godotcpp DİZİN --uretim URET --cikti DOSYA [--ara DİZİN] [--is N]
+  python3 tools/hiz/derle.py --platform ... --ince --api extension_api.json --arayuz DİZİN --uretim URET --cikti DOSYA
 
+--ince: godot-cpp yerine kendi ince katmanımız (tools/hiz/ince). Gereken iki dosyayı motorun kendisi yazar: --dump-extension-api
+(extension_api.json) ve --dump-gdextension-interface (gdextension_interface.h; --arayuz onun dizini).
 godot-cpp'nin tamamı (950 sınıf) değil, yalnız kullanılan dosyaları derlenir. Hızlı matematik ve çarp-topla birleştirme YOK:
 sonuç GDScript yoluyla aynı kalmalı (docs/_kanit_hiz44/GOREV_HIZ44.md, eşdeğerlik kapısı).
 """
@@ -83,10 +86,25 @@ def yamala(g, d):
     return {os.path.basename(y): os.path.join(d, y) for y in kay if y.startswith("src/")}
 
 
+def godotcpp_kaynak(g, u, ara):
+    """godot-cpp'den derlenecek dosyalar, başlık yolları, özetlenen başlıklar"""
+    kut = sorted(glob.glob(g + "/src/core/*.cpp")) + sorted(glob.glob(g + "/src/variant/*.cpp")) + sorted(glob.glob(g + "/gen/src/variant/*.cpp"))
+    kut += [g + "/src/godot.cpp", g + "/src/classes/wrapped.cpp", g + "/src/classes/editor_plugin_registration.cpp"]
+    kut += [g + "/gen/src/classes/%s.cpp" % s for s in SINIF]
+    yama = yamala(g, os.path.join(ara, "yama"))
+    kut = [yama.get(os.path.basename(k), k) if "/variant/" in k else k for k in kut]
+    ic = ["-I" + x for x in (os.path.join(ara, "yama", "include"), os.path.join(KOK, "tools/hiz/src"), u, g + "/gdextension", g + "/include", g + "/gen/include")]
+    bas = glob.glob(os.path.join(ara, "yama/include/godot_cpp/variant/*.hpp")) + glob.glob(os.path.join(KOK, "tools/hiz/src/*.hpp")) + glob.glob(os.path.join(u, "*.hpp"))
+    return kut, ic, bas
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--platform", required=True, choices=PLAT)
-    a.add_argument("--godotcpp", required=True)
+    a.add_argument("--godotcpp")
+    a.add_argument("--ince", action="store_true")
+    a.add_argument("--api")
+    a.add_argument("--arayuz")
     a.add_argument("--uretim", required=True)
     a.add_argument("--cikti", required=True)
     a.add_argument("--ara")
@@ -95,8 +113,10 @@ def main():
     a.add_argument("--ek", default="")
     a.add_argument("--artimli", action="store_true", help="değişmeyen kendi dosyalarını yeniden derleme (geliştirme)")
     a = a.parse_args()
-    g, u = os.path.abspath(a.godotcpp), os.path.abspath(a.uretim)
-    if not os.path.isdir(os.path.join(g, "gen", "include")):
+    if not (a.ince and a.api and a.arayuz) and not a.godotcpp:
+        sys.exit("--godotcpp DİZİN ya da --ince --api DOSYA --arayuz DİZİN gerek")
+    g, u = a.godotcpp and os.path.abspath(a.godotcpp), os.path.abspath(a.uretim)
+    if not a.ince and not os.path.isdir(os.path.join(g, "gen", "include")):
         sys.path.insert(0, g)
         import binding_generator
         binding_generator.generate_bindings(os.path.join(g, "gdextension", "extension_api.json"), True, "64", "single", g)
@@ -105,13 +125,18 @@ def main():
     ara = a.ara or os.path.join(os.path.dirname(os.path.abspath(a.cikti)), "ara_" + a.platform)
     os.makedirs(ara, exist_ok=True)
     kay = sorted(glob.glob(os.path.join(KOK, "tools/hiz/src/*.cpp"))) + sorted(glob.glob(os.path.join(u, "*.cpp")))
-    kut = sorted(glob.glob(g + "/src/core/*.cpp")) + sorted(glob.glob(g + "/src/variant/*.cpp")) + sorted(glob.glob(g + "/gen/src/variant/*.cpp"))
-    kut += [g + "/src/godot.cpp", g + "/src/classes/wrapped.cpp", g + "/src/classes/editor_plugin_registration.cpp"]
-    kut += [g + "/gen/src/classes/%s.cpp" % s for s in SINIF]
-    yama = yamala(g, os.path.join(ara, "yama"))
-    kut = [yama.get(os.path.basename(k), k) if "/variant/" in k else k for k in kut]
-    ic = ["-I" + x for x in (os.path.join(ara, "yama", "include"), os.path.join(KOK, "tools/hiz/src"), u, g + "/gdextension", g + "/include", g + "/gen/include")]
-    bas = glob.glob(os.path.join(ara, "yama/include/godot_cpp/variant/*.hpp")) + glob.glob(os.path.join(KOK, "tools/hiz/src/*.hpp")) + glob.glob(os.path.join(u, "*.hpp"))
+    if a.ince:
+        inc, yer = os.path.join(KOK, "tools/hiz/ince"), os.path.join(ara, "ince")
+        s = subprocess.run([sys.executable, "-X", "utf8", os.path.join(inc, "uret.py"), "--api", a.api, "--cikti", yer] + kay
+                           + sorted(glob.glob(os.path.join(KOK, "tools/hiz/src/*.hpp"))) + sorted(glob.glob(os.path.join(u, "*.hpp"))))
+        if s.returncode:
+            sys.exit("ince katman üretilemedi")
+        kut = sorted(glob.glob(inc + "/*.cpp")) + [os.path.join(yer, "ince_yerlesik.cpp")]
+        ic = ["-I" + x for x in (inc + "/include", yer, os.path.join(KOK, "tools/hiz/src"), u, os.path.abspath(a.arayuz))]
+        bas = glob.glob(inc + "/include/**/*.hpp", recursive=True) + glob.glob(yer + "/*.hpp") + glob.glob(os.path.join(KOK, "tools/hiz/src/*.hpp")) + glob.glob(os.path.join(u, "*.hpp"))
+        bas.append(os.path.join(a.arayuz, "gdextension_interface.h"))
+    else:
+        kut, ic, bas = godotcpp_kaynak(g, u, ara)
     bayrak = ORTAK.split() + bay.split() + a.ek.split()
 
     def ozet(d):
@@ -122,7 +147,7 @@ def main():
         # godot-cpp'de aynı adlı dosyalar var (core/object, classes/object): dizin adı da girer
         o = os.path.join(ara, ("k_" + os.path.basename(os.path.dirname(k)) + "_" if k in kut else "h_") + os.path.basename(k)[:-4] + ".o")
         # içerik özetiyle: tarihe bakmak yanıltıyor (nesne, kaynak yeniden üretilirken derlenmiş olabilir)
-        gor = [x for x in bas if k not in kut or x.endswith("hiz_sayac.hpp") or "/yama/" in x]
+        gor = [x for x in bas if a.ince and "uretilen" not in os.path.basename(x) or k not in kut or x.endswith("hiz_sayac.hpp") or "/yama/" in x]
         oz = hashlib.sha256(" ".join([cxx] + bayrak + [ozd[x] for x in gor] + [ozet(k)]).encode()).hexdigest()
         if os.path.exists(o) and (k in kut or a.artimli) and os.path.exists(o + ".oz") and open(o + ".oz").read() == oz:
             return o, ""

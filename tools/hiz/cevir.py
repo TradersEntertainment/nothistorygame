@@ -1136,7 +1136,8 @@ class Islev:
                   "any": ("", "if (%s) return true;" % self.bool_(y), "false", "bool"),
                   "all": ("", "if (!%s) return false;" % self.bool_(y), "true", "bool")}[ad]
             if ad == "filter" and et != "Variant":
-                dn = ("Array r_ = %s;" % self.tipli(t, "Array()"),) + dn[1:3] + (t,)
+                # Array.filter sonucu kaynağın türünü taşır; betik türü için boş kopya
+                dn = ("Array r_ = %s;" % (self.tipli(t, "Array()") if et in TIPNO else "%s.duplicate(false); r_.clear()" % g),) + dn[1:3] + (t,)
             return X("[&]{ Array %s = %s; %s for (int64_t i_ = 0; i_ < dz_n(%s); i_++) { const Variant %s = dz_oku(%s, i_); %s } return %s; }()" % (
                 g, x.c, dn[0], g, o, g, dn[1], dn[2]), dn[3], y.s and x.s)
         arg = [self.ifade(y) for y in e["arg"]]
