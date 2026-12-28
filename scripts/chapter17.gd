@@ -886,11 +886,12 @@ func _light() -> void:
 	cam.max_dist = 520.0
 	cam.cone_deg = 8.0
 	cam.taken.connect(func(path: String): _photo = path)
+	if not GameState.autotest:
+		cam.sure = 22.0      # ışık bu kadar yanar: kalan süre hedefin yanında sayılır (habersizce sönüyordu)
 	if not (GameState.autotest and GameState.autotest_variant == "nophoto"):
 		cam.start()
 	var t := 0.0
-	var limit := 4.0 if GameState.autotest else 22.0
-	while not cam.done and t < limit:
+	while not cam.done and not cam.doldu and (t < 4.0 or not GameState.autotest):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -911,12 +912,13 @@ var _egik := 0.0      # 0..1: kürek başında eğilmiş (göz alçalır)
 
 ## "Eğilin!": tayfa, kaptan ve Tolga bir an küpeştenin arkasına siner, yakına gülle düşer; sonra kürek sürer
 func _egil() -> void:
-	hud.set_objective(tr("UI_OBJ17_COCO"), func() -> Vector3: return coco_boat.global_position + Vector3(0, 2.4, 0))
+	# İş kürektir, işaret Coco'da kalır ("Coco'ya yetiş" deniyordu: önden gidip vurulan kayığa yetişilemez)
+	hud.set_objective(GameState.tr_pad("UI_OBJ17_ROW"), func() -> Vector3: return coco_boat.global_position + Vector3(0, 2.4, 0))
 	if Stage.fast():
 		return
 	_yun_sekmesi()
 	meter.enabled = false
-	_gun_t = 2.6
+	_gun_t = 2.9
 	_top(batteries[1], boat.to_global(Vector3(6.0, 0.0, -7.5)))
 	for r in rowers:
 		r.set_activity("crouch")
@@ -1842,10 +1844,34 @@ func _guns(delta: float) -> void:
 	if _gun_t > 0.0:
 		return
 	_gun_t = randf_range(1.6, 3.2)
+	if phase == "guns" and not Stage.fast():
+		_kurek_topu()
+		return
 	# Gülle suya düşer: su sütunu. Kurtarmada süre azaldıkça toplar menzili bulur, gülleler kayığa yaklaşır (yalnız görüntü)
 	var k := clampf(_rescue_t / maxf(_rescue_total, 1.0), 0.0, 1.0) if _rescue_live else 1.0
 	var yan := randf_range(-14, 14) * lerpf(0.55, 1.0, k)
 	_top(batteries[randi() % batteries.size()], boat.global_position + Vector3(yan, 0, randf_range(lerpf(5.5, 6.0, k), lerpf(8.0, 22.0, k))))
+
+
+var _kurek_top := 0
+
+## Toplar açılınca biri de bizim kayığa nişan alır: kürek çeken altından çıkar, durana dibinden çarpar (kürekler ıslanır, kayık
+## yavaşlar). Küreği bırakmakla çekmek arasında fark yoktu
+func _kurek_topu() -> void:
+	_kurek_top += 1
+	var yan := 1.0 if _kurek_top % 2 == 1 else -1.0
+	_top(batteries[_kurek_top % batteries.size()], Vector3.INF)
+	await get_tree().create_timer(0.7, false).timeout
+	if phase != "guns" or not is_instance_valid(boat):
+		return
+	var ceken := meter.enabled and _t - _last_press < RowMeter.PERIOD * 1.3
+	_splash(boat.to_global(Vector3(yan * (7.0 if ceken else 2.8), 0.0, -4.0 if ceken else -3.0)))
+	if ceken:
+		meter.say(tr("UI_17_ISKA"), Color("9fe08a"), 1.8)
+	else:
+		_speed *= 0.4
+		player.shake(0.8)
+		meter.say(tr("UI_19O_ISLANDI"), Color("ff9a6a"), 2.0)
 
 
 ## Bir top atışı: namluda ateş ve ses, 0,7 sn sonra `hedef`te su sütunu (INF: sütun yok)

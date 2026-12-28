@@ -1793,7 +1793,11 @@ func _sur_topcusu() -> void:
 		return
 	# Topun iki yanındaki mazgallarda dört savunucu: gülle vurunca siner, yakındakiler kaçar
 	for q: Array in [[-5.25, "bow", 31], [4.75, "spear", 32], [-7.75, "spear", 33], [7.25, "bow", 34]]:
-		_sur_er.append(Garrison.man(self, Vector3(q[0], y, z + 1.05), PI, q[2], q[1]))
+		var er := Garrison.man(self, Vector3(q[0], y, z + 1.05), PI, q[2], q[1], "", "", true)      # önü su: ok batar, mızrak boşluğa dürtülmez
+		for c in er.get_children():
+			if c.is_in_group("sur_dongu") and "reach" in c:
+				c.set("reach", Vector2(13.0, 24.0))      # oklar köprünün ucuna erişmez, önüne düşer
+		_sur_er.append(er)
 	# Son atışın açacağı oyuk şimdiden hesaplanır: önce topun mazgalı ve iki dişi, az sonra yanındaki diş de çöker
 	var kutu := func(o: Vector3, b: Vector3, egik: float) -> Transform3D:
 		return Transform3D(Basis(Vector3.BACK, egik) * Basis.from_scale(b), o)
@@ -1834,16 +1838,25 @@ func _sindir() -> void:
 		usta.look_target = player
 
 
-## Son bölümde oyalanana karşı sur ateşi sürdürür: yalnız görüntü, ses ve hafif sarsıntı (yeşil bant ve sonuç değişmez).
-## "Son bölümü yetiştir" deniyor, beklenince hiçbir şey olmuyordu
+## Son bölümde oyalanana karşı sur ateşi sürdürür: ilk ikisi görüntü, ses ve hafif sarsıntı. İlk bağı hâlâ atmayanın (~25 sn)
+## fıçılarını üçüncü gülle sürükler, halattan geri çekilir (bir kez). Yeşil bant, kaçan bağ sayısı ve sonuç değişmez.
+## "Son bölümü yetiştir" deniyor, beklemenin bedeli yoktu
 func _son_atislar() -> void:
 	if not _canli():
 		return
 	var yan := 1.0
+	var n := 0
 	await get_tree().create_timer(4.5, false).timeout
 	while phase == "build" and built == SECTIONS - 1:
 		if step in ["barrels", "lash"] and lashes == 0 and not _dalga_gelecek:
-			_karsi_atis(yan, randf_range(5.8, 7.4), false, 0.0, true)
+			n += 1
+			if n == 3 and _yuzuyor() and _g < 0.0:
+				_dalga_gelecek = true
+				_istem_yenile()
+				_karsi_atis(yan, 4.6, true, 0.0)
+			else:
+				n = mini(n, 2) if n == 3 else n      # o an düğüm göstergesi açık: bedel sıradaki atışa kalır
+				_karsi_atis(yan, randf_range(5.8, 7.4), false, 0.0, true)
 			yan = -yan
 		await get_tree().create_timer(randf_range(8.0, 11.0), false).timeout
 
