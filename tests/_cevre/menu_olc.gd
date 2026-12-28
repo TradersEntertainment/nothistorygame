@@ -291,6 +291,31 @@ func _bolume(m: Node, b: String) -> void:
 		print("MENUOLC PROFIL duraklatildi")
 		await _bekle(8.0)
 		print("MENUOLC PROFIL bitti")
+		# Duraklatılmış karenin süresi nereye gidiyor: sırayla kapatılıp ölçülür
+		_basla("dur_a/duz")
+		await _bekle(2.0)
+		var kap: Array[CanvasLayer] = []
+		for k: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+			if k != m and not m.is_ancestor_of(k) and not k.is_ancestor_of(m) and k.visible:
+				kap.append(k)
+				k.visible = false
+		_basla("dur_b/oteki_katman_yok_%d" % kap.size())
+		await _bekle(2.0)
+		var gizli: Array[CanvasItem] = []
+		for c in hud.get_children():
+			if c is CanvasItem and c != m and (c as CanvasItem).visible:
+				gizli.append(c)
+				(c as CanvasItem).visible = false
+		_basla("dur_c/hud_cizim_yok_%d" % gizli.size())
+		await _bekle(2.0)
+		for c in gizli:
+			c.visible = true
+		for k in kap:
+			k.visible = true
+		OS.low_processor_usage_mode = true
+		_basla("dur_d/az_islem")
+		await _bekle(2.0)
+		OS.low_processor_usage_mode = false
 		_son_yaz()
 		return
 	await _bekle(3.0)

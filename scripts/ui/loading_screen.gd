@@ -414,14 +414,24 @@ class _Olcer extends Node:
 	## Uzun karenin ne kadarı işlem (betik, kurulum), ne kadarı çizim (gölgelendirici, doku, ağ yükleme): YUKLEMEKARE
 	var _son_ciz := 0
 	var _cizbas := 0
+	var _fiz0 := 0      # son çizimden sonraki ilk fizik adımı; _fizn: kaç adım; _surec: process başı
+	var _fizn := 0
+	var _surec := 0
 
 	func _ready() -> void:
 		if LoadingScreen._iz > 0 or OS.get_environment("YUKLEME_IZ").to_int() > 0:
+			get_tree().physics_frame.connect(func() -> void:
+				if _fizn == 0:
+					_fiz0 = Time.get_ticks_msec()
+				_fizn += 1)
+			get_tree().process_frame.connect(func() -> void: _surec = Time.get_ticks_msec())
 			RenderingServer.frame_pre_draw.connect(func() -> void: _cizbas = Time.get_ticks_msec())
 			RenderingServer.frame_post_draw.connect(func() -> void:
 				var s := Time.get_ticks_msec()
 				if _son_ciz > 0 and s - _son_ciz >= 300:
-					print("YUKLEMEKARE islem_ms=%d cizim_ms=%d hazir=%s kare=%d" % [_cizbas - _son_ciz, s - _cizbas, _hazir_t >= 0, _sayac])
+					print("YUKLEMEKARE islem_ms=%d (fizik %d ms/%d adım, process %d ms) cizim_ms=%d hazir=%s kare=%d" % [_cizbas - _son_ciz,
+						maxi(_surec - _fiz0, 0) if _fizn > 0 else 0, _fizn, maxi(_cizbas - maxi(_surec, _son_ciz), 0), s - _cizbas, _hazir_t >= 0, _sayac])
+				_fizn = 0
 				_son_ciz = s)
 
 	func _process(_d: float) -> void:

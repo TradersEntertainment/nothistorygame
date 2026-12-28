@@ -2091,8 +2091,15 @@ func quit_game() -> bool:
 		if res != "quit":
 			return false
 	_pt_close("quit")
+	_pencere_indir()
 	get_tree().quit()
 	return true
+
+
+## Kapanışta motor sahneyi ve arkada derlenen betikleri bırakana dek birkaç saniye donmuş pencere kalıyordu: önce pencere iner
+func _pencere_indir() -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 
 
 func _pt_survey_then(path: String, jump: bool) -> void:
@@ -2115,8 +2122,10 @@ func _notification(what: int) -> void:
 			if Hazirlik.hazir():
 				yol_gd().kazanc_yaz()
 			_pt_close("quit")           # motor kendisi kapatır
+			_pencere_indir()
 		elif _pt_send_open:
 			_pt_close("quit")           # kart açıkken ikinci kapatma: beklemeden çık
+			_pencere_indir()
 			get_tree().quit()
 		else:
 			# Bildirim kökten yayılırken köke çocuk eklenemez: gönderim kartı yayılma bitince açılır (eskiden kart

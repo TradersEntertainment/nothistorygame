@@ -144,6 +144,22 @@ func _tolga_onden() -> void:
 		t += get_process_delta_time()
 		if t > DURGUN:
 			_quips_kur()
+			await _portre_isit()
+
+
+## Kurulan portre bir kez de görünmeden çizilir: ilk lafta gölgelendirici ve doku yüklemesi 0,15 sn takılıyordu
+func _portre_isit() -> void:
+	for i in 3:
+		await get_tree().process_frame
+	if GameState.autotest or not is_instance_valid(_quips) or _quips.visible:
+		return
+	var st: Node = _quips.get("_studio")
+	st.set("box", null)      # laf kutusu kapalıyken stüdyo kendini durdurur
+	st.call("show_for", "SPK_TOLGA", Color("8ecbff"), false, get_viewport())
+	for i in 2:
+		await get_tree().process_frame
+	if is_instance_valid(st):
+		st.set("box", _quips)      # laf başlamadıysa bir sonraki karede kendisi durur
 
 
 func _quips_kur() -> void:
