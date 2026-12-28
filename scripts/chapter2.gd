@@ -418,6 +418,9 @@ func _run_step(delta: float) -> void:
 		var ds: float = o["s"] - s
 		if tur == "istif":
 			o["resolved"] = s > float(o["son"])
+			# Yolu kapatan yığının tuşu yazmıyordu: önünde duran oyuncu arka arkaya 17 kez yakalandı
+			if prompt == "" and ds < ISTEM_M + 2.0 and ds > -0.6 and x > float(o["x"][0]) - 0.35 and x < float(o["x"][1]) + 0.35:
+				prompt = GameState.tr_pad("UI_QTE_DODGE")
 			continue
 		var onunde := _engel_onde(o, x)
 		if ds <= 0.0:
@@ -598,6 +601,32 @@ func _son_durak(s: float) -> float:
 	return son
 
 
+## Aynı durakta ikinci kez yakalanan, önü açık şeritte başlar: hep aynı engelin karşısında açılıp aynı yerde yakalanmasın
+var _onceki_durak := INF
+var _ayni_durak := 0
+
+func _baslangic_x(durak: float) -> float:
+	_ayni_durak = _ayni_durak + 1 if durak == _onceki_durak else 0
+	_onceki_durak = durak
+	var en := 0.0
+	if _ayni_durak == 0:
+		return en
+	var en_az := INF
+	for x: float in [0.0, Slipway.LANES[0] + 0.4, Slipway.LANES[2] - 0.4]:
+		var n := 0.0
+		for o in level.obstacles:
+			if o["s"] <= durak or o["s"] > durak + 16.0 or o["kind"] in ["rope", "kutuk"]:
+				continue
+			if o["kind"] == "istif":
+				n += 2.0 if x > float(o["x"][0]) - 0.4 and x < float(o["x"][1]) + 0.4 else 0.0
+			elif _engel_onde(o, x):
+				n += 1.0
+		if n < en_az:
+			en_az = n
+			en = x
+	return en
+
+
 func _caught(s: float) -> void:
 	_kac_kez += 1
 	if GameState.autotest:
@@ -619,9 +648,12 @@ func _caught(s: float) -> void:
 	await hud.card([[tr(GameState.line_variant("UI_CAUGHT_SHIP")), 24, Color(1, 1, 1, 0.9)]], 2.4 if _kac_kez == 1 else 1.4)
 	hud.clear_card()
 	_gemi_basa(durak - 1.0)
-	player.global_position = level.s_to_world(durak, 0.0, 0.4)
+	var bas_x := _baslangic_x(durak)
+	player.global_position = level.s_to_world(durak, bas_x, 0.4)
 	player.velocity = Vector3.ZERO
-	player.face(level.s_to_world(durak + 29.0, 0.0, -2.0))
+	player.face(level.s_to_world(durak + 29.0, bas_x if _ayni_durak > 0 else 0.0, -2.0))
+	if GameState.autotest:
+		print("DURAK x=%.1f ayni=%d" % [bas_x, _ayni_durak])
 	level.reset_obstacles_after(-99.0 if bastan else durak)
 	for o in level.obstacles:
 		if bastan or o["s"] > durak:
@@ -3231,6 +3263,8 @@ func _auto_step(s: float, delta: float) -> void:
 		var k: String = o["kind"]
 		if k == "istif":      # yol ayrımı: zincir botu soldan (kısa, kütüklü), ötekiler sağdaki cepten
 			hedef = float(o["x"][0]) - 1.0 if tur.contains("chain") else float(o["x"][1]) + 1.4
+			if tur == "yigin":      # yığını anlamayan oyuncu: ortadan toslar, durakta açıldığı yerden dümdüz koşar
+				hedef = 1.5 if _kac_kez == 0 else x
 			break
 		if k in ["rope", "kutuk"]:
 			var atlama: bool = tur == "" and k == "rope" and o["s"] < 30.0
@@ -3286,6 +3320,10 @@ func _autotest_report() -> void:
 		printerr("AUTOTEST: beklenen sonuç %s, gelen %s" % [expected, _outcome])
 	if GameState.autotest_variant == "bos":      # boş duran en az bir kez kadırganın altında kalır
 		ok = _outcome == "2.1" and _kac_kez > 0
+	if GameState.autotest_variant == "yigin":      # aynı durakta sonsuz döngü yok: ikinci yakalanmadan sonra önü açık başlar
+		ok = _kac_kez == 2
+		if not ok:
+			printerr("AUTOTEST: yığında %d kez yakalandı, 2 bekleniyordu" % _kac_kez)
 	if GameState.autotest_variant == "perfect" and hits != 0:
 		ok = false
 		printerr("AUTOTEST: kusursuz koşuda %d tökezleme" % hits)
