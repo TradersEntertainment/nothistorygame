@@ -260,7 +260,7 @@ func _tus_yaz(kol: bool) -> void:
 	if mode == "main":
 		_tus_yazi.text = "▲▼ + A · B: " + tr("UI_MENU_KEYS").get_slice(": ", 1) if kol else tr("UI_MENU_KEYS")
 	else:
-		_tus_yazi.text = GameState.tus_satiri("UI_CONTROLS")
+		_tus_yazi.text = GameState.tus_satiri("UI_CONTROLS") + " · " + GameState.pad_text(tr("UI_KACIN_TUS"))
 	_layout.call_deferred()
 
 
