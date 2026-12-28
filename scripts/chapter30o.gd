@@ -216,7 +216,7 @@ func _nobet_kur() -> void:
 
 ## Sur yolu, burçlar ve surun ardı (avlu): savunanların yeri
 func _surda_mi(p: Vector3) -> bool:
-	return p.z < Blachernae.WALL_Z1 + 0.2 and (p.y > Blachernae.WALK_Y - 0.8 or p.z < Blachernae.WALL_Z0 - 0.3) and p.y > -3.0
+	return Blachernae.icerde(p)      # surun dışındaki kıyı ve deniz içerisi değil: köşe kulesini yüzerek dönene suda saldırıyorlardı
 
 
 # ---------------------------------------------------------------- surdaki okçular
@@ -2044,6 +2044,7 @@ func _azap_yol_ver(end: Vector3) -> void:
 func _flee_loop(chasers: Array) -> void:
 	var t := 0.0
 	var grab_t := -1.0
+	var avluda := 0.0      # surun ardına (avluya) atlayan kaçmış sayılmaz: savunanlar oradan kovar, uzarsa hikâye yürür
 	var lead: Soldier = chasers[0][0]
 	var push_spot := Vector3(CLIMB_X + 0.65, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 1.0)
 	var sprint := GameState.autotest_variant == "sprint"
@@ -2059,7 +2060,9 @@ func _flee_loop(chasers: Array) -> void:
 			t += dt
 		var pp := player.global_position
 		var on_walk := grab_t < 0.0 and player.ladder == null and pp.y > Blachernae.WALK_Y - 0.8 and not player.frozen
-		if grab_t < 0.0 and player.ladder == null and pp.y < Blachernae.WALK_Y - 6.0 and player.is_on_floor():
+		if grab_t < 0.0 and pp.z < Blachernae.WALL_Z0 - 0.3 and pp.y < Blachernae.WALK_Y - 6.0:
+			avluda += dt if _yol_acik else 0.0
+		if grab_t < 0.0 and player.ladder == null and pp.y < Blachernae.WALK_Y - 6.0 and player.is_on_floor() and (pp.z > Blachernae.WALL_Z1 - 0.5 or avluda > 60.0):
 			made_it = true      # merdiveni beklemedi, mazgaldan atladı: merdiven arkasından boş yıkılır
 			grab_t = t
 		# Merdivenin başına varınca tutunur (tepeden inilir; sur yolundan W ile tutunulamıyordu)
