@@ -26,6 +26,7 @@ const GECE_TABAN := 0.16
 const AY_RENGI := Color(0.62, 0.7, 0.95)
 ## Taban gömmesi (m): model tabanı döşemenin/zeminin altında (eş düzlem titreşmesi yok)
 const GOMME := 0.06
+const ModelKayit := preload("res://scripts/world/gmodel_kayit.gd")      # tarama ve pişmiş ağ diskten
 
 static var _bayrak_okundu := false
 static var _acik := true
@@ -154,9 +155,7 @@ static func _sablon_of(ad: String) -> Array:
 		tmp.free()
 		return []
 	var out: Array = []
-	var ab := AABB()
-	var ilk := true
-	var pts := PackedVector3Array()
+	var parcalar: Array = []
 	for c in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null:
@@ -169,119 +168,21 @@ static func _sablon_of(ad: String) -> Array:
 		var mats: Array = []
 		for si in mi.mesh.get_surface_count():
 			mats.append(mi.get_active_material(si))
-		var temiz := _kopuk_temizle(ad, mi.mesh)
-		if temiz == null:
-			continue
-		if ad == "ordugah_tezgah":      # gri ve oluklu, sac gibi okunuyordu: tahta dokusu, düz üst yüz
-			temiz = load("res://scripts/level/tezgah_tahta.gd").sablon(temiz, mats)
-		out.append({"mesh": temiz, "xf": xf, "mats": mats})
-		var b := xf * temiz.get_aabb()
-		ab = b if ilk else ab.merge(b)
-		ilk = false
-		for si in temiz.get_surface_count():
-			var arr := temiz.surface_get_arrays(si)
-			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
-				continue
-			for v: Vector3 in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-				pts.append(xf * v)
+		parcalar.append([mi.mesh, xf])
+		out.append({"mesh": mi.mesh, "xf": xf, "mats": mats})
+	var son := Callable()
+	if ad == "ordugah_tezgah":      # gri ve oluklu, sac gibi okunuyordu: tahta dokusu, düz üst yüz
+		son = func(m: Mesh, i: int) -> Mesh: return load("res://scripts/level/tezgah_tahta.gd").sablon(m, out[i]["mats"])
+	var ky := ModelKayit.sablon(ad, p, parcalar, son)
+	for i in out.size():
+		out[i]["mesh"] = ky["a"][i]
 	tmp.free()
 	if out.is_empty():
 		return []
 	_sablon[ad] = out
-	_bilgi[ad] = {"ab": ab, "noktalar": pts}
+	_bilgi[ad] = {"ab": ky["ab"], "noktalar": ky["n"]}
 	yuklenen[ad] = true
 	return out
-
-
-## Kopuk parça temizliği: üretici kimi modelde ana gövdeden ayrık, havada duran küçük parçalar bırakıyor (Pantepoptes'in
-## kubbesinin üstünde bir kırıntı; HAVADA DURAN HİÇBİR ŞEY OLMAZ). Üçgenler konumu ortak köşelerle bileşenlere ayrılır;
-## en büyük bileşenin kutusuna (2 % büyütülmüş) değmeyen, toplamın %3'ünden küçük bileşenler atılır. Temizlenen ağ
-## yeniden kurulur (LOD'suz: model ~2–6 bin üçgen); temiz modelin ağı olduğu gibi kalır.
-static var kopuk_rapor := {}
-
-static func _kok(par: Array, x: int) -> int:
-	while int(par[x]) != x:
-		par[x] = par[int(par[x])]
-		x = int(par[x])
-	return x
-
-
-static func _kopuk_temizle(ad: String, mesh: Mesh) -> Mesh:
-	if mesh == null:
-		return mesh
-	var am := ArrayMesh.new()
-	var atilan := 0
-	var toplam := 0
-	for si in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(si)
-		# G26b: yüzey dizisi boş olabilir (yük altında bölüm kapanırken yarım yüklenmiş kaynak; tam koşuda Bölüm 15 sonu):
-		# temizlik yapılmaz, ağ olduğu gibi döner
-		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
-			return mesh
-		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var ia = arr[Mesh.ARRAY_INDEX]
-		var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
-		if idx.is_empty():
-			idx.resize(vs.size())
-			for i in vs.size():
-				idx[i] = i
-		# birleşim-bulma: aynı konumdaki köşeler bir
-		var anahtar := {}
-		var par: Array = []
-		par.resize(vs.size())
-		for i in vs.size():
-			var q := Vector3i(roundi(vs[i].x * 2000.0), roundi(vs[i].y * 2000.0), roundi(vs[i].z * 2000.0))
-			if anahtar.has(q):
-				par[i] = int(anahtar[q])
-			else:
-				anahtar[q] = i
-				par[i] = i
-		for t in range(0, idx.size() - 2, 3):
-			var a: int = _kok(par, idx[t])
-			for j in [1, 2]:
-				var b: int = _kok(par, idx[t + j])
-				if a != b:
-					par[b] = a
-		# bileşen kutuları ve üçgen sayıları
-		var kutu_c := {}
-		var say := {}
-		for t in range(0, idx.size() - 2, 3):
-			var r: int = _kok(par, idx[t])
-			say[r] = int(say.get(r, 0)) + 1
-			var bb := AABB(vs[idx[t]], Vector3.ZERO).expand(vs[idx[t + 1]]).expand(vs[idx[t + 2]])
-			kutu_c[r] = (kutu_c[r] as AABB).merge(bb) if kutu_c.has(r) else bb
-		var ana := -1
-		for r: int in say:
-			if ana < 0 or int(say[r]) > int(say[ana]):
-				ana = r
-		var tri_n := idx.size() / 3
-		toplam += tri_n
-		var ana_k: AABB = kutu_c[ana]
-		ana_k = ana_k.grow(ana_k.size.length() * 0.02)
-		var at := {}
-		for r: int in say:
-			if r != ana and int(say[r]) < tri_n * 0.03 and not ana_k.intersects(kutu_c[r]):
-				at[r] = true
-		if at.is_empty():
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(si))
-			continue
-		var yeni := PackedInt32Array()
-		for t in range(0, idx.size() - 2, 3):
-			if at.has(_kok(par, idx[t])):
-				atilan += 1
-				continue
-			yeni.append(idx[t])
-			yeni.append(idx[t + 1])
-			yeni.append(idx[t + 2])
-		arr[Mesh.ARRAY_INDEX] = yeni
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(si))
-	if atilan == 0:
-		return mesh
-	kopuk_rapor[ad] = "%d/%d" % [atilan, toplam]
-	print("GMODEL kopuk ad=%s atilan_ucgen=%d toplam=%d" % [ad, atilan, toplam])
-	return am
 
 
 ## Modelin yerel kutusu (yüklenmemişse yükler)
@@ -910,34 +811,12 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 		var key := "%s|%s|%d|%.3f|%s|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin, (hedef.get("ton", Color.WHITE) as Color).to_html() + (hedef.get("kirmizi", Color.WHITE) as Color).to_html() + str(hedef.get("doygunluk", ""))]
 		var mesh: Mesh = _mm_ag.get(key)
 		if mesh == null:
-			var im := ImporterMesh.new()
-			var mxf: Transform3D = xf * (e["xf"] as Transform3D)
-			var src: Mesh = e["mesh"]
 			var mats: Array = e["mats"]
-			var nb := mxf.basis.inverse().transposed()
-			for si in src.get_surface_count():
-				var arr := src.surface_get_arrays(si)
-				if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
-					continue          # 0.99.136: yarım yüklenmiş kaynak (yük altında bölüm kapanırken; tam136 Bölüm 6/16)
-				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var nv := PackedVector3Array()
-				nv.resize(vs.size())
-				for i in vs.size():
-					nv[i] = mxf * vs[i]
-				arr[Mesh.ARRAY_VERTEX] = nv
-				var ns = arr[Mesh.ARRAY_NORMAL]
-				if ns is PackedVector3Array and (ns as PackedVector3Array).size() == vs.size():
-					var nn := PackedVector3Array()
-					nn.resize(vs.size())
-					for i in vs.size():
-						nn[i] = (nb * (ns as PackedVector3Array)[i]).normalized()
-					arr[Mesh.ARRAY_NORMAL] = nn
-				arr[Mesh.ARRAY_TANGENT] = null
+			mesh = ModelKayit.ag(ad, yol(ad), ei, e["mesh"], xf * (e["xf"] as Transform3D), ad != "ordugah_tezgah")
+			for si in mesh.get_surface_count():
 				var m: Material = mats[si] if si < mats.size() else null
-				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si, hedef) if m != null else null)
-			# ayrıntı düzeyleri (pişirme köşeleri yeniden kurduğu için içe aktarmanın LOD'ları kalmaz: yeniden üret)
-			im.generate_lods(25.0, 60.0, [])
-			mesh = im.get_mesh()
+				if m != null:
+					mesh.surface_set_material(si, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si, hedef))
 			mesh.set_meta(AG_TARIF, ["res://scripts/world/gmodel.gd", "pismis_ag_no", [ad, hedef.duplicate(true), dis_hat, out.size()]])
 			_mm_ag[key] = mesh
 		out.append(mesh)
