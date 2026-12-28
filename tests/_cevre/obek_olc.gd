@@ -154,7 +154,10 @@ func _gecis(g: String, kam: Camera3D) -> void:
 		print("OBEK silme: kume %d -> %d -> %d bitti %s" % [once_n, sonra_n, UO.ornek._kumeler.size(), UO.bitti()])
 	var once := get_tree().current_scene.get_instance_id()
 	print("OBEK gecis %s basliyor" % g)
-	GameState.change_scene("res://scenes/chapter%s.tscn" % g, false)
+	if "--dogrudan" not in OS.get_cmdline_user_args():
+		GameState.change_scene("res://scenes/chapter%s.tscn" % g, false)
+	else:
+		get_tree().change_scene_to_file("res://scenes/chapter%s.tscn" % g)      # perdesiz: 26'dan çıkarken parça kapalıyken de çöküyor
 	while is_instance_id_valid(once):
 		await get_tree().process_frame
 	await get_tree().process_frame
