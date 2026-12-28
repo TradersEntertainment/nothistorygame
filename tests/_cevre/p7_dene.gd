@@ -399,15 +399,22 @@ func _29o_tayfa() -> void:
 # ---------------------------------------------------------------- 19o, 38o
 
 func _19o_foto() -> void:
-	if not await olunca(func(): return ch.cam != null and is_instance_valid(ch.cam) and ch.cam.is_inside_tree(), 300.0):
-		return
+	# Makine evre değişince iki fizik adımı sonra açılır: bot tam o arada bırakılır (kendisi tek karede çekiyor)
+	var son := Time.get_ticks_msec() + 300000
+	while ch.phase != "leave":      # hızlı koşuda iki fizik adımı tek kareye sığıyor: adım adım bakılır
+		await get_tree().physics_frame
+		if Time.get_ticks_msec() > son:
+			yaz("OLMADI leave evre=%s" % ch.phase)
+			return
 	bot(false)
-	ch._photo_step()      # bot fotoğrafı tek karede çekiyor: adım gerçek oyundaki gibi yeniden açılır
+	await olunca(func(): return ch.cam != null and is_instance_valid(ch.cam) and ch.cam.sure > 0.0, 30.0)
 	await bekle(3.0)
 	pl.face(ch.ship.global_position + Vector3(0, 4.0, 0))
 	await bekle(0.6)
 	await kare("19o_foto")
-	yaz("sure=%.0f doldu=%s" % [ch.cam.sure, ch.cam.doldu])
+	var hal: Person = ch.brig_crew[4]
+	yaz("sure=%.0f doldu=%s halatci=%s diz=%.2f uzak=%.0f" % [ch.cam.sure, ch.cam.doldu, hal.rig.activity, hal.rig.knee_l.rotation.x,
+		hal.global_position.distance_to(pl.global_position)])
 	await olunca(func(): return ch.cam.doldu or ch.cam.done, 40.0)
 	await bekle(0.5)
 	await kare("19o_foto_doldu")

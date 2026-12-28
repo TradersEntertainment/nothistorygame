@@ -275,6 +275,10 @@ func _build_ship() -> void:
 	brig_ek.assign(k["ek"])
 	for p: Tayfa in brig_crew + brig_ek:
 		p.sindi = _tayfa_sindi
+	# Halatçının çömelişi önceden oturur: halat tutuşu gövdeyi kilitler, sonradan çömelemez (33o'da ayakta kaldığı görüldü)
+	brig_crew[4].set_activity("crouch")
+	for i in 12:
+		brig_crew[4].rig.update(0.1, false, false)
 	Brigantin.gece_isleri(ship, brig_crew, brig_ek, boat)
 	# Reise cevap veren kaptan sancak yanında: iskeleden yanaşan devriyeden çizmesine kadar görünür, önündeki hat boş
 	captain.position = Vector3(1.0, BRIG_DECK, 0.6)
