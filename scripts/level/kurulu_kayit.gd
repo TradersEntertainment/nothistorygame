@@ -36,6 +36,7 @@ const TARIF_NO := "kur_tarif_no"
 static var ag_isde := not GORUNTUSUZ
 static var neden := ""
 static var _budandi := false
+static var tarif_ms := {}          # tarifle kurulan ortak kaynak → ilk kuruluşu (ms), yalnız 20 ms üstü
 static var _ortak := {}      # değerleri aynı düz malzeme → tek nesne (zayıf bağ: kullanan kalmayınca bırakılır)
 
 
@@ -476,7 +477,10 @@ class Serim extends RefCounted:
 			"yol":
 				r = load(e[1])
 			"tarif":
+				var t0 := Time.get_ticks_usec()
 				r = (load(e[1][0]) as GDScript).callv(e[1][1], e[1][2])
+				if Time.get_ticks_usec() - t0 > 20000:
+					Ben.tarif_ms[str(e[1][2]).left(60)] = (Time.get_ticks_usec() - t0) / 1000
 			_:
 				var oz: Dictionary = e[2]
 				if e[1] == "ArrayMesh":

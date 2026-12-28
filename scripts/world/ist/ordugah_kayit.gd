@@ -27,6 +27,8 @@ const BETIK := ["world/ist/ordugah", "world/ist/ordugah_cadir", "world/ist/ordug
 
 static var acik := OS.get_environment("IST_ORDU_KAYIT") != "0"
 static var say := {"serilen": 0, "yazilan": 0, "sigmayan": 0}
+static var sure := {"imza": 0, "oku": 0, "serim": 0, "ortak": 0}      # µs, ana iş parçacığında (kapanışta yazılır)
+static var ortak := {}                 # ortak ağ adı → ilk kuruluşu (ms), yalnız 20 ms üstü
 static var neden := {}                  # kayda sığmayan öğe → nedeni
 static var _genel := ""
 static var _bul := {}                   # ortak ağ, malzeme → adı
@@ -111,6 +113,16 @@ static func ad_bul(r: Resource) -> String:
 
 
 static func ad_al(ad: String) -> Resource:
+	var t0 := Time.get_ticks_usec()
+	var r := _ad_al(ad)
+	var dt := Time.get_ticks_usec() - t0
+	sure["ortak"] += dt
+	if dt > 20000:
+		ortak[ad.left(60)] = dt / 1000
+	return r
+
+
+static func _ad_al(ad: String) -> Resource:
 	var b := ad.get_slice("|", 0)
 	var s := ad.substr(b.length() + 1)
 	match b:

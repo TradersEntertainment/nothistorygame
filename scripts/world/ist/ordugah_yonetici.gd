@@ -217,7 +217,7 @@ static func _renk(m: Material) -> Color:
 
 
 func _exit_tree() -> void:
-	print("ISTORDU kayit %s kurulan=%d sigmayan=%s en_uzun=%s" % [KY.say, kurulan, KY.neden, kur_ms])
+	print("ISTORDU kayit %s kurulan=%d sigmayan=%s en_uzun=%s sure_us=%s ortak_ms=%s tarif_ms=%s" % [KY.say, kurulan, KY.neden, kur_ms, KY.sure, KY.ortak, KY.Kayit.tarif_ms])
 	for it: Dictionary in items:
 		_ky_birak(it)
 
@@ -352,6 +352,8 @@ func _kur_item(i: int, lod: int, us := 0) -> bool:
 		return true
 	var t0 := Time.get_ticks_usec()
 	_iste(i, lod, us <= 0)
+	var t1 := Time.get_ticks_usec()
+	KY.sure["imza"] += t1 - t0
 	var ky: Dictionary = it["ky"]
 	var host: Node3D = null
 	if ky["o"] != null:
@@ -359,9 +361,12 @@ func _kur_item(i: int, lod: int, us := 0) -> bool:
 			if us > 0 and not ky["o"].hazir():
 				return false
 			ky["s"] = KY.serim(ky["o"], self)
+			KY.sure["oku"] += Time.get_ticks_usec() - t1
+			t1 = Time.get_ticks_usec()
 		var s = ky["s"]
 		if s != null:
 			var bitti: bool = s.adim(us)
+			KY.sure["serim"] += Time.get_ticks_usec() - t1
 			if not bitti:
 				(s.kok as Node3D).visible = false      # bitene dek eski katman çizilir
 				return false
