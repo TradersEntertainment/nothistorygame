@@ -5,7 +5,7 @@ extends Node
 ## İşler: 33o_dusus 33o_kurek 17o_haber 17o_sessiz 17_top 18_bekle 29o_kanca 19o_foto 38o_ibre
 
 const ILK := {"33o_dusus": "33o", "33o_kurek": "33o", "33o_tayfa": "33o", "17o_haber": "17o", "17o_sessiz": "17o", "17_top": "17", "18_bekle": "18", "29o_kanca": "29o", "29o_tayfa": "29o", "38o_foto": "38o",
-	"19o_foto": "19o", "38o_ibre": "38o"}
+	"19o_foto": "19o", "38o_ibre": "38o", "33o_batan": "33o", "29o_sultan": "29o"}
 var surucu := false
 var ad := ""
 var out := "C:/oyun/kare/gece28/P7"
@@ -430,6 +430,31 @@ func _38o_foto() -> void:
 	pl.face(ch.cam.target.global_position)
 	await bekle(1.5)
 	await kare("38o_kovala_foto")
+
+
+## Bot, makine açılmadan bırakılır: süre yalnız oyuncuda işliyor (bot fotoğrafı tek karede çekiyor)
+func _makine(an: Callable, n: String, sonra: float) -> void:
+	var son := Time.get_ticks_msec() + 400000
+	while not an.call():
+		await get_tree().physics_frame
+		if Time.get_ticks_msec() > son:
+			yaz("OLMADI an evre=%s" % ch.phase)
+			return
+	bot(false)
+	if not await olunca(func(): return ch.cam != null and is_instance_valid(ch.cam) and ch.cam.sure > 0.0 and ch.cam.active, 60.0):
+		return
+	await bekle(sonra)
+	pl.face(ch.cam.target.global_position)
+	await bekle(1.0)
+	await kare(n)
+
+
+func _33o_batan() -> void:
+	await _makine(func(): return ch.phase == "big" and ch.crew.state == "fly", "33o_batan_foto", 2.0)
+
+
+func _29o_sultan() -> void:
+	await _makine(func(): return ch.phase == "sultan", "29o_sultan_foto", 2.0)
 
 
 func _38o_ibre() -> void:
