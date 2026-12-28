@@ -1233,6 +1233,7 @@ func _plank_phase() -> void:
 	var ok_var := 0.0
 	var fell_once := false
 	var gecti := false
+	var cagri := 0
 	t = 0.0
 	while player.global_position.z > FAR_Z + 0.2 or player.global_position.y < _far_y() - 0.6:
 		await get_tree().process_frame
@@ -1305,8 +1306,13 @@ func _plank_phase() -> void:
 				player.global_position = Vector3(PLANK_X, PLANK_Y + 0.15, EDGE_Z - 0.8)
 			elif GameState.autotest and p.z <= FAR_Z + 0.6 and p.y > PLANK_Y - 0.6:      # bot kalasın son adımında 70 sn dikiliyordu
 				player.global_position = Vector3(PLANK_X, _far_y() + 0.05, FAR_Z - 0.4)
-		if t > 90.0:
-			player.global_position = Vector3(PLANK_X, _far_y() + 0.05, FAR_Z - 0.4)
+		# Oyalanana önce Turgut seslenir; olmuyorsa gelir, bileğinden tutup kendisi geçirir (90. saniyede karşı kıyıya ışınlanıyordu)
+		if not on and not gecti and not GameState.autotest and (t > 32.0 and cagri == 0 or t > 62.0 and cagri == 1):
+			cagri += 1
+			IsDurumu.seslen([turgut], player)
+			turgut.emote("point")
+		if t > 90.0 and not on:
+			await _elinden_gecir(gecti)
 	balance.visible = false
 	player.speed_mult = 1.0
 	if GameState.autotest:
@@ -1318,6 +1324,37 @@ func _plank_phase() -> void:
 	hud.set_objective("")
 	if not gecti:
 		_karsiya_gec()
+
+
+const Yakalanma := preload("res://scripts/level/yakalanma.gd")
+const IsDurumu := preload("res://scripts/level/is_durumu.gd")
+
+## Kalası bir türlü geçemeyeni (kıyıda duran, hendekten çıkamayan) Turgut geçirir: yanına gelir, bileğinden tutar; kısa bir
+## kararmanın ardından ikisi karşı kıyıda yan yanadır
+func _elinden_gecir(bolum_gecti: bool) -> void:
+	balance.visible = false
+	player.camera.rotation.z = 0.0
+	player.frozen = true
+	hud.set_prompt("")
+	if not Stage.fast():
+		if not bolum_gecti and player.global_position.y > PLANK_Y - 0.6:
+			Audio.sfx_at("bagir", turgut, 1.0)
+			await Stage.approach(turgut, player.global_position, 1.0, 4.4, Vector3.ZERO, _floor_y)
+			await Yakalanma._tut(turgut, player, {"zemin": _floor_y})
+		await hud.fade_to(1.0, 0.35)
+	var yer := Vector3(PLANK_X, _far_y() + 0.05, FAR_Z - 0.4)
+	player.velocity = Vector3.ZERO
+	player.global_position = yer
+	# Siperin kapısından içeri bakar: karşısında Turgut (çapraz bakınca siper duvarının karanlık yanı bütün ekranı kaplıyordu)
+	player.face(Vector3(PLANK_X + 0.5, _far_y() + 1.5, FAR_Z - 3.0))
+	if not bolum_gecti:
+		var q := Vector3(PLANK_X + 0.5, 0, FAR_Z - 3.0)
+		turgut.global_position = Vector3(q.x, _floor_y(q.x, q.z), q.z)
+		Stage.face(turgut, yer)
+	if not Stage.fast():
+		await get_tree().create_timer(0.2, false).timeout
+		await hud.fade_to(0.0, 0.35)
+	player.frozen = false
 
 
 func _ova_yer(_x: float, _z: float) -> float:
@@ -2121,6 +2158,8 @@ func _gec_biri(who: Node3D, hedef: Vector3, bak: Vector3, gecik: float) -> void:
 	for q: Vector3 in [Vector3(kx, 0, EDGE_Z + 0.4), Vector3(kx, 0, FAR_Z - 1.0), Vector3(PLANK_X + 2.6, 0, teras_z), Vector3(-3.4, 0, teras_z)]:
 		if not is_instance_valid(who):
 			return
+		if q.z > who.global_position.z + 1.0:      # zaten karşıda (kâtibi elinden geçiren Turgut): kıyıya geri dönmez
+			continue
 		await _yandan(who, q, 3.8)
 		await Stage.walk_on_ground(who, q, _floor_y, 3.8)
 	if is_instance_valid(who):
@@ -3558,7 +3597,8 @@ func _dawn() -> void:
 	player.frozen = true
 	player._fov_to(1.0, 0.8)
 	_outcome = "37O.1" if ok else "37O.2"
-	Siege.record(37, _photo, "SIEGE_NOTE_37O_%s" % _outcome.split(".")[1])
+	# 2B: üçten az da olsa fıçı sökene "kancalar fıçıları tutmadı" denmez
+	Siege.record(37, _photo, "SIEGE_NOTE_37O_2B" if not ok and barrels_down > 0 else "SIEGE_NOTE_37O_%s" % _outcome.split(".")[1])
 
 
 ## Oyuncu barikata gerçekten bakınca (6°) görüş yavaşça yaklaşır: gece açılan yol kapanmış, savunanlar yerinde
