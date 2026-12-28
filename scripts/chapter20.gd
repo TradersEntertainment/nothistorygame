@@ -976,6 +976,12 @@ func _sura_cik(yer: Vector3) -> bool:
 	return false
 
 
+## Barikatın gerisindeki kazık çitin ardı: dövüş oradan başlarsa azaplarla oyuncunun arasında çit kalır, kılıçlar kazıkların
+## arasından sallanır
+func _cit_ardinda(p: Vector3) -> bool:
+	return not sur.eski_mi and absf(p.x - sur.gedik().x) < sur.gedik_en() * 0.5 + 0.4 and p.z < sur.dis_sur_z0() - 5.2 and p.z > sur.dis_sur_z0() - 12.0
+
+
 ## Atıştan sonra aynı merdivenden gediğe iner; azaplar gediğe varmak üzere: 40 sn'de inmezse false
 func _gedige_in() -> bool:
 	player.frozen = false
@@ -987,7 +993,7 @@ func _gedige_in() -> bool:
 			continue
 		t += get_process_delta_time()
 		var p := player.global_position
-		if p.y < sur.dis_yol_y() - 3.0 and player.ladder == null and p.distance_to(sur.gedik_onu()) < 5.0:
+		if p.y < sur.dis_yol_y() - 3.0 and player.ladder == null and p.distance_to(sur.gedik_onu()) < 5.0 and not _cit_ardinda(p):
 			player.frozen = true
 			hud.set_objective("")
 			return true
@@ -1075,6 +1081,8 @@ func _gun_phase() -> void:
 		await hud.fade_to(1.0, 0.35)
 		if step and is_instance_valid(step):
 			step.queue_free()
+		if _cit_ardinda(back):
+			back = sur.on_rubble(sur.gedik_onu()) + Vector3(0, 0.05, 0)
 		player.global_position = back
 		player.face(sur.gedik() + Vector3(0, 1.5, 0))
 		if _leon:
@@ -1199,7 +1207,11 @@ func _dawn() -> void:
 	hud.set_objective("")
 	if carrying != "":
 		_drop()
-	# Düello kaybedildiyse ya da Tolga gece iki kez yere serildiyse gedik sabaha yetişmez
+	# Düello kaybedildiyse ya da Tolga gece iki kez yere serildiyse gedik sabaha yetişmez. Barikat o ana dek tamamlandıysa gecenin
+	# son güllesi ortasını yarar: dolu barikatın önünde "gedik hâlâ yarım" deniyordu
+	if repair >= LandWalls.STAGES and player.downs >= 2:
+		await _yarik_ac()
+		await get_tree().create_timer(0.1 if Stage.fast() else 2.4, false).timeout      # "Bir sıra gitti. Yeniden."
 	var complete := repair >= LandWalls.STAGES and player.downs < 2      # düello kaybı barikatı söker (yukarıda)
 	await _giust_hatti_ac()
 	if complete:
