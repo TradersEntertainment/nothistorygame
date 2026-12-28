@@ -204,7 +204,7 @@ func _detect(delta: float) -> void:
 	var p := _player
 	var on_floor := p.is_on_floor()
 	# Zıplama: tuşa basıldığı an (yerdeyken) ya da yerden kalkış (kare hızı düşükse kalkış anı kaçabilir)
-	var jumped := Input.is_action_just_pressed("jump") and on_floor
+	var jumped := Input.is_action_just_pressed("jump") and on_floor      # yana atılana da bakarlar (bilerek)
 	_jump_lock -= delta
 	if jumped or (_jump_lock <= 0.0 and _was_floor and not on_floor and p.velocity.y > 1.5):
 		_jump_lock = 0.5

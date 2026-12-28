@@ -236,6 +236,7 @@ func _ready() -> void:
 
 	his = HareketHis.new(self)
 	add_child(his)
+	kacinma = Kacinma.new(self)
 	kalkan = (load("res://scripts/player/kalkan.gd") as GDScript).new(self)
 	kalkan.name = "Kalkan"
 	add_child(kalkan)
@@ -622,8 +623,9 @@ func _exit_tree() -> void:
 
 
 func _fizik_adim(delta: float) -> void:
-	if _dive_t >= 0.0 and (frozen or pinned or move_mode == "script" or ladder != null or (powers and powers.flying) or _in_duel()):
-		_dive_t = -1.0          # atılma sürerken düello/merdiven/uçuş başladı: bırakılır (kamera yatık kalmasın)
+	if kacinma.t >= 0.0 and (frozen or pinned or floating or move_mode == "script" or ladder != null or (powers and powers.flying) \
+			or (GameState.autotest and _in_duel())):
+		kacinma.birak()          # atılma sürerken merdiven/uçuş/ara sahne başladı: bırakılır (kamera yatık kalmasın)
 	_health_tick(delta)
 	_fall_guard(delta)
 	if _ladder_hands and (ladder == null or frozen or pinned):
@@ -662,23 +664,25 @@ func _fizik_adim(delta: float) -> void:
 			traversal.after_walk(delta)
 		_after_move(delta)
 		return
-	if _dive_t >= 0.0:
-		_dive_step(delta)
+	if kacinma.t >= 0.0:
+		kacinma.adim(delta)
 		_after_move(delta)
 		return
 	var dir := Vector3.ZERO
 	if not frozen:
 		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		dir = (transform.basis * Vector3(input.x, 0, input.y)).normalized()
-		# Tüfekçi nişan alırken Boşluk + yana: zıplamak yerine yana atılır
-		if dive_ready > 0 and not is_down and absf(input.x) > 0.3 and absf(input.x) >= absf(input.y) \
-				and Input.is_action_just_pressed("jump") and dive(transform.basis.x * signf(input.x)):
+		# Boşluk + yana ya da geri: zıplamak yerine atılır (kacinma.gd)
+		if not is_down and kacinma.iste(input, Input.is_action_just_pressed("jump")):
 			_zipla_tampon = 0.0
-			_after_move(delta)
-			return
-		if not is_down and _zipla_iste(delta):
+			if kacinma.t >= 0.0:
+				_after_move(delta)
+				return
+		elif not is_down and _zipla_iste(delta):
 			if hand_style == "nihat" and not can_climb and not _nihat_refused:
 				_nihat_wall()
+		if kacinma._kenar > 0.0:
+			dir = kacinma.yurume(dir)
 	else:
 		_zipla_tampon = 0.0
 	var speed := (RUN if Input.is_action_pressed("sprint") else WALK) * hiz() * _wound_mult() * float(kalkan.hiz())
@@ -1091,81 +1095,30 @@ func disable_climb() -> void:
 		hk.set_stamina(1.0, false, false)
 
 
-## Yana atılma: tüfekçi nişan alırken (dive_ready > 0) Boşluk + A/D. Sahibi (27 Kasım): "dodgelamak için sağa kayınca
-## çok kötü, yürüyerek kayıyoruz; atlama gibi bir şey olmalı". 0,42 sn'de ~2 m yana sıçrar (başta hızlı, sonda yavaş),
-## kamera o yana yatıp alçalır, inişte toz ve gümleme. Ayağının altı boşsa (sur kenarı) kısa atılır. Bot da kullanır.
-const DIVE_T := 0.42
-const DIVE_DIST := 2.1
-var dive_ready := 0                 # tehdit sayacı (Gunner nişan alırken +1)
-var _dive_t := -1.0
-var _dive_dir := Vector3.ZERO
-var _dive_dist := 0.0
-var _dive_side := 0.0               # +1 sağa, -1 sola (kamera yatışı)
+## Yana ve geri atılma (Boşluk + A/D/S): kuralı, sayıları ve hareketi kacinma.gd'de. Sahibi (27 Kasım): "dodgelamak için sağa
+## kayınca çok kötü, yürüyerek kayıyoruz; atlama gibi bir şey olmalı". Bu üçü ince kapı: tüfekçi, kalkan, 37o ve sınamalar çağırır.
+const Kacinma := preload("res://scripts/player/kacinma.gd")
+var kacinma: Kacinma
+var dive_ready := 0                 # tehdit sayacı (Gunner, Kalkan nişan alınırken +1)
+var _kac_yatis := 0.0               # atılmanın kameraya eklediği yatış (sonraki karede geri alınır)
 
 
 func diving() -> bool:
-	return _dive_t >= 0.0
+	return kacinma != null and kacinma.t >= 0.0
 
 
+## Nişan altındaki atılma. Botta düelloda kapalı: hareketi Duel yönetir (move_mode "script")
 func dive(dir: Vector3) -> bool:
-	# Düelloda (hareketi Duel yönetir: move_mode "script", A/D vuruş yönü) ve merdivende atılma yok: atılma serbest
-	# yürüyüşün dalında ilerler, başka dalda başlarsa hiç bitmiyordu
-	if _dive_t >= 0.0 or not is_on_floor() or frozen or pinned or is_down or not is_inside_tree() \
-			or move_mode == "script" or ladder != null or (powers and powers.flying) or _in_duel():
+	if frozen or pinned or is_down or not is_inside_tree() or move_mode == "script" or ladder != null or (powers and powers.flying) \
+			or (GameState.autotest and _in_duel()):
 		return false
-	dir.y = 0.0
-	if dir.length() < 0.1:
-		return false
-	dir = dir.normalized()
-	var dist := 0.0
-	for k: float in [1.0, 0.75, 0.5]:
-		if _dive_floor(global_position + dir * DIVE_DIST * k):
-			dist = DIVE_DIST * k
-			break
-	if dist <= 0.0:
-		return false
-	_dive_dir = dir
-	_dive_dist = dist
-	_dive_side = signf(global_transform.basis.x.dot(dir))
-	_dive_t = 0.0
-	velocity.y = 2.4
-	Audio.sfx("bez", -9.0, 1.18)
-	return true
+	return kacinma.basla(dir, "tehdit")
 
 
 ## Düello sürüyor mu (Duel "active_duel" grubunda): düelloda A/D vuruş yönü, oyuncuyu düello iter ve konumunu düzeltir;
 ## atılma onunla çakışıp fragman kaydında sayısal taşma (NaN dönüşüm) üretiyordu
 func _in_duel() -> bool:
 	return is_inside_tree() and get_tree().get_first_node_in_group("active_duel") != null
-
-
-## Atılınca varılacak yerde ayak hizasının 0,9 m altında zemin var mı (oyuncunun kendisi sayılmaz)
-func _dive_floor(p: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.5, 0), p + Vector3(0, -0.9, 0), 1)
-	q.exclude = [get_rid()]
-	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
-
-
-func _dive_step(delta: float) -> void:
-	_dive_t += delta
-	var k := clampf(_dive_t / DIVE_T, 0.0, 1.0)
-	var v := _dive_dist / DIVE_T * 2.0 * (1.0 - k)       # ∫ 2(1−k) = 1: toplam yol _dive_dist
-	velocity.x = _dive_dir.x * v
-	velocity.z = _dive_dir.z * v
-	if gravity_on and not is_on_floor():
-		velocity.y -= _gravity * delta
-	move_and_slide()
-	if not frozen and not pinned:
-		_separate_from_persons()
-	if k >= 1.0:
-		_dive_t = -1.0
-		velocity.x = 0.0
-		velocity.z = 0.0
-		_cam_dy -= 0.16
-		shake(0.2)
-		Audio.sfx("dus_govde", -11.0, 1.04)
-		if get_parent() is Node3D:
-			Vfx.dust(get_parent() as Node3D, global_position + Vector3(0, 0.05, 0), 0.45)
 
 
 var _sersem_tw: Tween
@@ -1288,6 +1241,7 @@ func _after_move(delta: float) -> void:
 		_butce_his_us += Time.get_ticks_usec() - th
 	else:
 		his.adim(delta, horiz)
+	kacinma.sonra(delta)
 	var sw := 1.0 if GameState.settings.get("sway", true) else 0.0      # erişilebilirlik: sallanma kapalı
 	var y := eye_height + sin(_bob * 2.0) * 0.03 * clampf(horiz / WALK, 0.0, 1.0) * sw
 	_cam_dy = lerpf(_cam_dy, 0.0, clampf(delta * 14.0, 0.0, 1.0))
@@ -1297,12 +1251,12 @@ func _after_move(delta: float) -> void:
 	if floating:
 		_float_t += delta
 		roll = his.ek_yatis      # göz yüksekliği his.kamera_y() içinde (yuzme.gd)
-	camera.rotation.z = lerpf(camera.rotation.z - _sars_yatis, roll, clampf(delta * 4.0, 0.0, 1.0))      # önceki karenin sarsıntı yatışı birikmesin
+	camera.rotation.z = lerpf(camera.rotation.z - _sars_yatis - _kac_yatis, roll, clampf(delta * 4.0, 0.0, 1.0))      # önceki karenin sarsıntı yatışı birikmesin
 	_sars_yatis = 0.0
-	if _dive_t >= 0.0:      # yana atılma: kamera o yana yatar ve alçalır (yumuşatmasız; bitince lerp geri getirir)
-		var ds := sin(PI * clampf(_dive_t / DIVE_T, 0.0, 1.0))
-		camera.rotation.z = roll - _dive_side * 0.28 * ds
-		y -= 0.4 * ds
+	var kac: Vector2 = kacinma.kamera()      # atılma: kamera o yana hafif yatar
+	_kac_yatis = kac.x
+	camera.rotation.z += kac.x
+	y -= kac.y
 	# ASCI 44: sarsıntı her karede rastgele sıçrıyordu (karıncalanma). Yumuşak gürültü: hızlı başlar, sönerken yavaşlar; kamera
 	# kayar ve hafifçe yatar. Şiddet ve süre aynı
 	_sars_t += delta * (9.0 + 9.0 * clampf(_shake, 0.0, 1.0))
@@ -1384,6 +1338,7 @@ func _animate_hands(delta: float, horiz: float) -> void:
 		var hk := his.hava()
 		pos += Vector3(0.045, 0.025, 0.02) * hk
 		rot.z -= 14.0 * hk
+	pos += kacinma.el()
 	pos.x += _hand_sway.x
 	pos.y += _hand_sway.y
 	rot.y += _hand_sway.x * 200.0

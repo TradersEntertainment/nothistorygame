@@ -68,7 +68,8 @@ func _physics_process(delta: float) -> void:
 				6: _speak("STUB_WALL_3")
 	elif not want or moving:
 		_push = 0.0
-	if Input.is_action_just_pressed("jump") and p.is_on_floor():
+	if Input.is_action_just_pressed("jump") and p.is_on_floor() \
+			and not p.kacinma.yonlu(Input.get_vector("move_left", "move_right", "move_forward", "move_back")):      # yana atılmak zıplamak değil
 		_jumps.append(_clock)
 		while not _jumps.is_empty() and _clock - _jumps[0] > JUMP_WINDOW:
 			_jumps.pop_front()
