@@ -148,9 +148,7 @@ const GRIPS_MODEL := {
 }
 
 ## Kumaş dokusu ve kabartması pişmiş kollar (arac/kol_kumas.py): yün dokuma, kırışık, paça dikişi, düğme
-## Nihat: yalnız doku; kumaşın iki ayrı tonu (gri ve zeytin yamalar) paltosunun ölçülmüş grisinde birleşti
-const KUMAS := {"kol_tolga": ["res://scripts/player/kol_tolga_kumas.res", "res://scripts/player/kol_tolga_kumas_n.res"],
-	"kol_nihat": ["res://scripts/player/kol_nihat_kumas.res"]}
+const KUMAS := {"kol_tolga": ["res://scripts/player/kol_tolga_kumas.res", "res://scripts/player/kol_tolga_kumas_n.res"]}
 ## Kaftanlı kol: eli, tutuşları ve alttaki ceket kolu kol_tolga'nın, üstüne kaftanın kolu giyilir [sağ, sol, doku]. Kaftanlı
 ## kolun kendi modelinde bilek avucun ortasındaydı (parmak kökü bilekten 2 cm): eşya açık elin üstünde havada duruyordu.
 ## Kumaş o modelden ayrıldı; dokusu da onun içinden (yanına çıkarılmış jpg eski bir modelindi, kolda ten yamaları vardı).
@@ -569,9 +567,8 @@ func _kur_model() -> void:
 		mm.next_pass = null
 		if KUMAS.has(el) and OS.get_environment("GDERI_KOL0") != "1":
 			mm.albedo_texture = load(KUMAS[el][0])
-			if KUMAS[el].size() > 1:
-				mm.normal_enabled = true
-				mm.normal_texture = load(KUMAS[el][1])
+			mm.normal_enabled = true
+			mm.normal_texture = load(KUMAS[el][1])
 		kisi_malz(mm)
 		m = mm
 		_malz[el + Isik.ek()] = m
