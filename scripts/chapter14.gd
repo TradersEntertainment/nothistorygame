@@ -150,19 +150,22 @@ func _new_model() -> void:
 	_outcome = "14.5"
 
 
-## Bekleme Salonu'nun uzayan sırası: koridorun çağlar salonuna açılan kısmı
+## Bekleme Salonu'nun uzayan sırası: koridorun çağlar salonuna açılan kısmı. Banklar sütunların (z -42,5 / -46,5 / -50,5)
+## tam arasında durur: bank sırtı da numaratör de sütunun içinden geçiyor, numaranın ilk hanesi görünmüyordu
+const SALON_Z := -44.9      # Tolga'nın yeri; yanındaki şövalye 1,1 m beride
+
 func _salon_kur() -> void:
 	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
-	tolga_npc.position = Vector3(1.4, 0, -46.0)
+	tolga_npc.position = Vector3(1.4, 0, SALON_Z)
 	tolga_npc.rotation.y = -PI / 2.0
 	tolga_npc.look_target = player
 	add_child(tolga_npc)
 	if Esya.acik():
-		Esya.bank(self, Vector3(1.57, 0, -45.6), -90.0, 2.4)
-		Esya.numarator(self, Vector3(2.0, 2.3, -46.0), -90.0, 1.5, 0.42)
+		Esya.bank(self, Vector3(1.57, 0, SALON_Z + 0.4), -90.0, 2.4)
+		Esya.numarator(self, Vector3(2.0, 2.3, SALON_Z + 0.4), -90.0, 1.5, 0.42)
 	else:
-		Props.box(self, Vector3(0.5, 0.45, 2.4), Vector3(1.55, 0.22, -46.0), Color("6a4a30"))
-	Props.label(self, "4.582.119", Vector3(1.878 if Esya.acik() else 1.9, 2.3, -46.0), 40, Color("ffd08a"), Vector3(0, -90, 0), 1.2)
+		Props.box(self, Vector3(0.5, 0.45, 2.4), Vector3(1.55, 0.22, SALON_Z + 0.4), Color("6a4a30"))
+	Props.label(self, "4.582.119", Vector3(1.878 if Esya.acik() else 1.9, 2.3, SALON_Z + 0.4), 40, Color("ffd08a"), Vector3(0, -90, 0), 1.2)
 	tolga_npc.set_activity("sit")      # yalnız rig.activity yazılınca kişi ayakta sayılıyordu
 	_waiting_crowd()
 
@@ -318,15 +321,15 @@ func _mufide_at_door() -> void:
 ## Duvarda numaratör: şu an 1453 (Büro'nun bekleme odasındaki gibi, hiç değişmez). Tolga 4.582.119.
 func _waiting_crowd() -> void:
 	if Esya.acik():
-		Esya.bank(self, Vector3(1.57, 0, -50.0), -90.0, 2.6)
+		Esya.bank(self, Vector3(1.57, 0, -48.5), -90.0, 2.6)
 		Esya.bank(self, Vector3(-1.57, 0, -49.4), 90.0, 2.6)
 	else:
-		Props.box(self, Vector3(0.5, 0.45, 2.6), Vector3(1.55, 0.22, -50.0), Color("6a4a30"))
+		Props.box(self, Vector3(0.5, 0.45, 2.6), Vector3(1.55, 0.22, -48.5), Color("6a4a30"))
 		Props.box(self, Vector3(0.5, 0.45, 2.6), Vector3(-1.55, 0.22, -49.4), Color("6a4a30"))
 	var who := [
-		[Vector3(1.4, 0, -44.9), -PI / 2.0, {"coat": Color("e8e4d8"), "pants": Color("7a7a80"), "hat": "helm", "beard": true, "skin": Color("e8c0a0")}, "cross"],
-		[Vector3(1.4, 0, -49.3), -PI / 2.0, {"coat": Color("3a3028"), "robe": Color("3a3028"), "pants": Color("3a3028"), "hat": "hood", "beard": true, "skin": Color("d8b090")}, ""],
-		[Vector3(1.4, 0, -50.7), -PI / 2.0, {"coat": Color("2a4a6a"), "pants": Color("2a2a30"), "skirt": true, "hat": "veil", "skin": Color("e8c0a0")}, ""],
+		[Vector3(1.4, 0, SALON_Z + 1.1), -PI / 2.0, {"coat": Color("e8e4d8"), "pants": Color("7a7a80"), "hat": "helm", "beard": true, "skin": Color("e8c0a0")}, "cross"],
+		[Vector3(1.4, 0, -47.8), -PI / 2.0, {"coat": Color("3a3028"), "robe": Color("3a3028"), "pants": Color("3a3028"), "hat": "hood", "beard": true, "skin": Color("d8b090")}, ""],
+		[Vector3(1.4, 0, -49.2), -PI / 2.0, {"coat": Color("2a4a6a"), "pants": Color("2a2a30"), "skirt": true, "hat": "veil", "skin": Color("e8c0a0")}, ""],
 		[Vector3(-1.4, 0, -48.9), PI / 2.0, {"coat": Color("6a5a48"), "pants": Color("4a4038"), "hat": "fedora", "mustache": true, "skin": Color("e0b08a")}, "paper"],
 		[Vector3(-1.4, 0, -49.9), PI / 2.0, {"coat": Color("8a2b22"), "pants": Color("2a2a30"), "hat": "fez", "mustache": true, "skin": Color("d8a070")}, ""],
 	]
@@ -1042,15 +1045,8 @@ func _run_shots() -> void:
 	hud.set_fade(0.0)
 	# Bekleme Salonu
 	player.global_position = Vector3(-0.3, 0.05, -42.6)
-	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
-	tolga_npc.position = Vector3(1.4, 0, -46.0)
-	tolga_npc.rotation.y = -PI / 2.0
-	tolga_npc.look_target = player
-	add_child(tolga_npc)
-	Props.box(self, Vector3(0.5, 0.45, 2.4), Vector3(1.55, 0.22, -46.0), Color("6a4a30"))
-	tolga_npc.set_activity("sit")      # yalnız rig.activity yazılınca kişi ayakta sayılıyordu
-	_waiting_crowd()
-	player.face(Vector3(1.0, 0.9, -47.5))
+	_salon_kur()
+	player.face(Vector3(1.0, 0.9, -46.4))
 	await get_tree().create_timer(0.8, false).timeout
 	hud.bark("SPK_TOLGA", "D14_T_W1", 30.0)
 	await _shot("c14_00a_bekleme.png")

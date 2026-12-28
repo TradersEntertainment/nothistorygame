@@ -472,7 +472,7 @@ func _depot() -> void:
 		tut.queue_free()
 		YururSoz.ac(kapali)
 		hud.set_prompt("")
-		hud.set_objective("")
+		_objective("")      # saat işlerken eski hedef ("dönem kıyafeti al") şapkadan sonra bir an geri geliyordu
 	player.frozen = true
 	player.velocity = Vector3.ZERO
 	# Şapkayı alır ve başına koyar: tezgâhtan kameraya doğru kalkar

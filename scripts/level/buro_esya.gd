@@ -1009,8 +1009,8 @@ static func banka_lambasi(b: Node3D, p: Vector3, yaw := 0.0) -> void:
 	var f := func(u: float, v: float) -> Vector3:      # başlık: x boyunca oluk, altı açık
 		var a := lerpf(-0.10, PI + 0.10, v)
 		return Vector3((u - 0.5) * 0.235, 0.228 + sin(a) * 0.047, 0.014 + cos(a) * 0.066)
-	o.kabuk(t, f, 4, 16, func(_u: float, _v: float) -> Color: return cam, false, false, "parlak")
-	o.kabuk(t * Transform3D(Basis.from_scale(Vector3(0.985, 0.985, 0.97)), Vector3.ZERO), f, 2, 16, func(_u: float, _v: float) -> Color: return Color("f3ecd2"), false, true, "parlak")
+	o.kabuk(t, f, 4, 16, func(_u: float, _v: float) -> Color: return cam, false, true, "parlak")      # dış yüz yeşil, astarı sütlü
+	o.kabuk(t * Transform3D(Basis.from_scale(Vector3(0.985, 0.985, 0.97)), Vector3.ZERO), f, 2, 16, func(_u: float, _v: float) -> Color: return Color("f3ecd2"), false, false, "parlak")
 	for s: float in [-1.0, 1.0]:      # yan kapaklar
 		o.kutu(t * _t(Vector3(s * 0.118, 0.246, 0.014)), Vector3(0.006, 0.046, 0.100), 0.0025, cam.darkened(0.25), "parlak")
 	o.boru(t * Vector3(0.060, 0.236, 0.046), t * Vector3(0.060, 0.150, 0.046), 0.0014, PIRINC, "parlak", 6)
