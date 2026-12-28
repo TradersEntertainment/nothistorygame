@@ -75,6 +75,8 @@ func bot(on: bool) -> void:
 
 
 func kos() -> void:
+	if DisplayServer.get_name() != "headless":      # odak almaz: başka pencereye geçilince oyun duraklayıp deneme takılıyordu
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		match a.get_slice("=", 0):
@@ -425,7 +427,7 @@ func _38o_foto() -> void:
 		return
 	bot(false)
 	await olunca(func(): return ch.cam.sure > 0.0, 60.0)
-	pl.face(ch.target.global_position)
+	pl.face(ch.cam.target.global_position)
 	await bekle(1.5)
 	await kare("38o_kovala_foto")
 
@@ -456,6 +458,6 @@ func _38o_ibre() -> void:
 		return
 	bot(false)
 	await olunca(func(): return ch.cam.sure > 0.0, 60.0)
-	pl.face(ch.target.global_position)
+	pl.face(ch.cam.target.global_position)
 	await bekle(1.5)
 	await kare("38o_kovala_foto")
