@@ -94,7 +94,8 @@ const SPEAKERS := ["SPK_NIKO", "SPK_CITY_GUARD", "SPK_LOOKOUT", "SPK_HASAN", "SP
 ## Uyarı sözleri: [konuşan, anahtar] (surdan ya da siperden; koşunca ayrı söz). Tolga'nın cevabı sırayla.
 const WARN_WALL := [["SPK_LOOKOUT", "D8Y_WALL_WARN_1"], ["SPK_LOOKOUT", "D8Y_WALL_WARN_2"]]
 const WARN_TRENCH := [["SPK_HASAN", "D8Y_HASAN_WARN_1"], ["SPK_HUSEYIN", "D8Y_HUSEYIN_WARN_2"]]
-const WARN_TOLGA := [["SPK_TOLGA", "D8Y_T_WARN_1"], ["SPK_TOLGA", "D8Y_T_WARN_2"], ["SPK_TOLGA", "D8Y_T_WARN_3"]]
+const WARN_TOLGA := ["D8Y_T_WARN_1", "D8Y_T_WARN_2", "D8Y_T_WARN_3"]
+const WARN_TOLGA_KENAR := ["D8Y_T_WARN_2", "D8Y_T_WARN_3"]      # kenara çıkarken havlu zaten yukarıda: "Yukarıda!" uymaz
 const RADIO := [["SPK_HIKMET", "D8Y_H_RADIO_1"], ["SPK_TOLGA", "D8Y_T_RADIO_1"], ["SPK_HIKMET", "D8Y_H_RADIO_2"]]
 ## Çantadan gösterilecek eşya: bu sırayla ilk bulunan (Hasan ile Hüseyin'in tepkisi REACT_GUARDS_<EŞYA>; eşya verilmez)
 const SHOW_ORDER := ["chickpeas", "cologne", "thermos", "phone", "cube", "book", "powerbank", "lighter", "tape", "selfie"]
@@ -1436,7 +1437,7 @@ func _move_lead() -> void:
 	f.y = 0.0
 	f = f.normalized() if f.length() > 0.01 else Vector3.BACK
 	var r := f.cross(Vector3.UP)        # sağ
-	var walking := (not _busy or _dur_bekler or not player.frozen) and phase in ["peri", "out", "field", "lines"]
+	var walking := (not _busy or _dur_bekler or not player.frozen) and phase in ["peri", "gate", "out", "field", "lines"]
 	var p := player.global_position + (f * 3.4 + r * 1.3 if walking else f * 1.4 + r * 0.9)
 	_lead.global_transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z)), Vector3(p.x, player.global_position.y, p.z))
 
@@ -1509,11 +1510,11 @@ func _warn(reason: String) -> void:
 	if reason == "side":
 		# Kenarda havlu yukarıda: "Havlu yukarı!" yanlış olur (E'ye basan havluyu indiriyordu). Söz yalnız Tolga'nın yansız
 		# şaşkınlığı; hedef işareti kısa süre koridorun içini gösterir
-		_warn_lines([], WARN_TOLGA[1 + _warnings % 2], reason)
+		_warn_lines([], WARN_TOLGA_KENAR, reason)
 		_ortayi_goster(pp)
 		return
 	var line: Array = (WARN_WALL if from_wall else WARN_TRENCH)[1 if reason == "run" else 0]
-	_warn_lines(line, WARN_TOLGA[(_warnings - 1) % WARN_TOLGA.size()], reason)
+	_warn_lines(line, WARN_TOLGA, reason)
 
 
 func _okcu_sec(surdan: bool) -> Soldier:
@@ -1560,7 +1561,9 @@ func _havluyu_del(src: Vector3) -> void:
 	_shoot_arrow(bez, son)
 
 
-func _warn_lines(line: Array, answer: Array, reason: String) -> void:
+## cevap: Tolga'nın söyleyebilecekleri. Hangisi olacağı söylenirken seçilir, her biri bir kez duyulur, bitince Tolga susar (kenar
+## ile koşu ayrı sayaçtan seçiyordu: aynı söz altı saniye arayla iki kez geliyordu).
+func _warn_lines(line: Array, cevap: Array, reason: String) -> void:
 	# Telsiz ya da Tolga'nın hikâye yorumu (keçi vb.) sürüyorsa uyarı SÖZÜ bitmesini bekler (ok yine anında saplanır);
 	# eskiden interrupt=true repliği ortasında kesiyordu. O sırada nedeni soldaki hedef yazısı anlatır (kural orada yazılı).
 	var no := _warnings
@@ -1578,7 +1581,7 @@ func _warn_lines(line: Array, answer: Array, reason: String) -> void:
 		hud.bark(line[0], line[1], 3.6, true)
 	await _wait(1.6)
 	if phase in ["out", "field"] and not _busy and no == _warnings:      # "Dur orada!" sırasındaysa Tolga'nın cevabı onu 8 sn geciktirmesin
-		hud.bark(answer[0], answer[1], 3.6)
+		hud.bark_sec("SPK_TOLGA", cevap, 3.6, false, {"sirayla": true, "bir_kez": true})
 
 
 ## Ovada uyarı sözünün kesmemesi gereken bir söz sürüyor: telsiz ya da Tolga'nın hikâye yorumu
@@ -1621,14 +1624,16 @@ func _yol_hedefi() -> void:
 	hud.set_objective(tr("UI_OBJ8Y_FIELD"), _siradaki_yer, 0.0)
 
 
+## İşaret geçidin eşiğinde değil bir buçuk adım ötesinde durur: dibinde sönüyor, oyuncu açıklıkta ne yapacağını bilmeden
+## duruyordu (sıradaki yer ancak işaretin 0,9 m ötesinde yazılıyordu)
 func _siradaki_yer() -> Vector3:
 	var pz := player.global_position.z
 	if pz < BRIDGE_Z + 1.0:
-		return _yer(0.0, FIELD_Z)
+		return _yer(0.0, FIELD_Z + 1.5)
 	for i in 3:
-		if pz < (PATH[i] as Vector3).z + 0.9:
-			return _yer((PATH[i] as Vector3).x * 0.94, (PATH[i] as Vector3).z)
-	return _yer(0.0, 104.0)
+		if pz < (PATH[i] as Vector3).z + 0.6:
+			return _yer((PATH[i] as Vector3).x * 0.94, (PATH[i] as Vector3).z + 1.6)
+	return _yer(0.0, TRENCH_Z + 1.8)
 
 
 ## saplan false: ok hedefinde durmaz, geçer (havlu)
@@ -1848,6 +1853,11 @@ func _process(delta: float) -> void:
 		"peri":
 			if not _busy and pz > GATE_TRIGGER_Z and not hud.chain_busy():      # yoldaki sözler bitmeden kapı sahnesi başlamaz
 				_gate_scene()
+		"gate":
+			# Geçidi nöbetçi ile Niko tutar: kapı açılana dek sürgünün ve savrulan kanatların yoluna girilmez
+			if pz > GUARD_AT.z - 0.75:
+				player.global_position.z = GUARD_AT.z - 0.75
+				player.velocity.z = minf(player.velocity.z, 0.0)
 		"out":
 			_towel_tick(delta)      # kural kapıdan çıkınca başlar: Niko "koşma" dedi, rampada koşana kimse bir şey demiyordu
 			if not _busy and pz > BRIDGE_Z and not _fired.has("bridge"):
@@ -1873,37 +1883,33 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- dış sur kapısı
 
+## Oyuncu serbesttir (31 sn donuk dinliyordu): gezinir, nöbetçiye ve kapıya bakar. Kural sözü ("havluyu indirme, koşma")
+## nöbetçi sürgüyü kaldırırken söylenir, vedalaşma kapıdan çıkarken. Oklar ancak kural duyulunca işler (phase "out").
 func _gate_scene() -> void:
 	_busy = true
 	phase = "gate"
-	player.frozen = true
-	hud.set_objective("")
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_NIKO"), niko, 1.9)
 	await Stage.settle(niko)
 	guard.look_target = player
 	_rest_towel(true)        # sırık omza: nöbetçiyi ve kapıyı kendi kolu örtmesin
-	Stage.oyuncu_don(player, guard.global_position + Vector3(0, 1.5, 0), 0.5)
-	await _say("SPK_NIKO", "D8Y_NIKO_GATE")
-	await _say("SPK_CITY_GUARD", "D8Y_GUARD_GATE")
-	await _say("SPK_NIKO", "D8Y_NIKO_GATE2")
-	# Son sözle kamera Niko'daydı: nöbetçi sürgüyü kaldırırken oyuncu ona döner, iş sürerken etrafa da bakabilir
-	Stage.oyuncu_don(player, BAR_AT, 0.5)
-	player.free_look = true
-	await _open_gate()
-	player.free_look = false
-	Stage.oyuncu_don(player, niko.global_position + Vector3(0, 1.4, 0), 0.45)
-	await _say("SPK_NIKO", "D8Y_NIKO_RULES")
-	await _t("D8Y_T_BYE")
-	await _say("SPK_NIKO", "D8Y_NIKO_BYE")
+	var ayar := {"konusan": niko, "menzil": 11.0, "birakilmaz": true}
+	await hud.soz_akisi([["SPK_NIKO", "D8Y_NIKO_GATE"], ["SPK_CITY_GUARD", "D8Y_GUARD_GATE"], ["SPK_NIKO", "D8Y_NIKO_GATE2"]], ayar)
+	var acildi := [false]
+	var ac := func() -> void:
+		await _open_gate()
+		acildi[0] = true
+	ac.call()
+	await hud.soz_akisi([["SPK_NIKO", "D8Y_NIKO_RULES"]], ayar)
+	while is_inside_tree() and not acildi[0]:
+		await get_tree().process_frame
 	_rest_towel(false)
-	Stage.oyuncu_don(player, Vector3(0, 1.6, 30.0), 0.6)
-	await _wait(0.6)
 	for a: Soldier in _archers:
 		a.look_target = player
 	phase = "out"
 	_warn_cd = 1.5
 	_yol_hedefi()
-	player.frozen = false
 	_kapiyi_kapat()
+	hud.soz_akisi([["SPK_TOLGA", "D8Y_T_BYE"], ["SPK_NIKO", "D8Y_NIKO_BYE"]])      # menzilsiz: köprüye varan oyuncu sözü bekletmesin
 	_busy = false
 
 
@@ -2115,6 +2121,7 @@ func _pull_leaves() -> void:
 func _bridge_scene() -> void:
 	_fired["bridge"] = true
 	_busy = true
+	await hud.soz_bitsin()      # vedalaşma, oyuncu Niko'dan uzaklaşmış olsa da biter
 	player.frozen = true
 	await _cshot("gecit")
 	lookout.look_target = player
@@ -2131,14 +2138,14 @@ func _bridge_scene() -> void:
 	await _cshot("yay_2_indi", 0.6)
 	while hud.is_talking():
 		await get_tree().process_frame
-	await _say("SPK_LOOKOUT", "D8Y_WALL_2")
-	Stage.oyuncu_don(player, player.global_position + Vector3(0, 1.5, 12.0), 0.8)
+	# Yaylar indi, gözcü göründü: gerisi köprüden yürürken duyulur (13 sn donuk dinliyordu)
 	_rest_towel(false)
-	await _t("D8Y_T_BRIDGE")
+	await Stage.oyuncu_don(player, player.global_position + Vector3(0, 1.5, 12.0), 0.7)
 	player.frozen = false
 	_busy = false
-	# Telsiz köprüde yürürken çalar: ovanın başında çalınca (15,6 sn) Tolga'nın yorumları sırada bekleyip düşüyordu
 	_fired["radio"] = true
+	await hud.soz_akisi([["SPK_LOOKOUT", "D8Y_WALL_2"], ["SPK_TOLGA", "D8Y_T_BRIDGE"]])
+	# Telsiz köprüde yürürken çalar: ovanın başında çalınca (15,6 sn) Tolga'nın yorumları sırada bekleyip düşüyordu
 	_radio()
 
 
@@ -2338,6 +2345,8 @@ func _trench() -> void:
 	hasan.look_target = player
 	huseyin.look_target = player
 	var dur := false
+	if hud.chain_busy() or hud.is_talking():      # köprü geçildi: "Hendek köprüsünden geç" yazısı söz boyunca kalıyordu
+		hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_HASAN"), hasan, 1.9)
 	while hud.chain_busy() or hud.is_talking():
 		if player.global_position.z > mid.z - 2.8:
 			player.global_position.z = mid.z - 2.8

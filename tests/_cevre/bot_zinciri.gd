@@ -3,7 +3,8 @@ extends Node
 ## (scripts/boot.gd'nin --chapter yolu gibi), sonucu beklenenle karşılaştırılır.
 ##   UZUN=1 SURE=600 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/bot_zinciri.tscn --autotest --sira=8y:8Y.1,9/hikmet:9.1,10/fail:10O.2
 ## Sıra: bölüm[/varyant]:beklenen sonuç. SON iş bölümün kendi raporuyla biter (ayrıntılı PASS ölçütü); öncekilerde yalnız sonuca
-## bakılır, çünkü rapor oyunu kapatır. --takili=240: bir bölüm bu kadar gerçek saniyede bitmezse evresi yazılır, sıradakine geçilir.
+## bakılır, çünkü rapor oyunu kapatır. --takili=240: bir bölüm bu kadar saniyede bitmezse evresi ve oyuncunun yeri yazılır, sıradakine
+## geçilir (dolu makinede dakikalar süren kurulum donmaları sayılmaz: kare başına en çok 1 sn).
 
 var surucu := false
 var isler: PackedStringArray = []
@@ -17,6 +18,8 @@ var bas := 0
 var acildi := 0
 var sonuc := ""
 var takili := 240.0
+var gecen := 0.0      # donmasız süre
+var onceki := 0
 
 
 func _ready() -> void:
@@ -63,6 +66,8 @@ func _siradaki() -> void:
 	GameState.son_sonuc = {}
 	sahne = null
 	bas = Time.get_ticks_msec()
+	onceki = bas
+	gecen = 0.0
 	get_tree().change_scene_to_file(yol)
 
 
@@ -70,8 +75,13 @@ func _process(_delta: float) -> void:
 	if not surucu or i < 0 or i >= isler.size():
 		return
 	var sn := (Time.get_ticks_msec() - bas) / 1000.0
-	if sn > takili:
-		print("AUTOTEST ZINCIR FAIL %s/%s TAKILDI evre=%s %d sn" % [bolum, varyant, str(sahne.get("phase")) if is_instance_valid(sahne) else "yok", sn])
+	gecen += minf((Time.get_ticks_msec() - onceki) / 1000.0, 1.0)
+	onceki = Time.get_ticks_msec()
+	if gecen > takili:
+		var v := is_instance_valid(sahne)
+		var o = sahne.get("player") if v else null
+		print("AUTOTEST ZINCIR FAIL %s/%s TAKILDI evre=%s oyuncu=%s mesgul=%s açılış=%d sn toplam=%d sn" % [bolum, varyant, str(sahne.get("phase")) if v else "yok",
+			str((o as Node3D).global_position.snappedf(0.1)) if is_instance_valid(o) else "yok", str(sahne.get("_busy")) if v else "yok", acildi, sn])
 		sahne = null
 		_siradaki()
 		return
