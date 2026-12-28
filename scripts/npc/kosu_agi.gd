@@ -71,30 +71,38 @@ static func _dosya(anahtar: String, model: String) -> String:
 	return "%s/k%s.bin" % [Figur.KLASOR, s.md5_text()]
 
 
-static func _oku(yol: String) -> Dictionary:
-	var y := KodImza.oku_yolu(yol)
-	if not FileAccess.file_exists(y):
-		return {}
+## Havuzda: paket diskten okunup açılır (figür başına ~25 ms), `son` dolar
+static func _oku(y: String, son: Dictionary) -> void:
 	var f := FileAccess.open_compressed(y, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
-		return {}
+		return
 	var v: Variant = f.get_var()
-	return v if v is Dictionary and (v as Dictionary).has("aglar") else {}
+	if v is Dictionary and (v as Dictionary).has("aglar"):
+		son.merge(v)
 
 
 ## Verilen figürleri ({model, silah}) hazırlar: bellekte yoksa diskten, orada da yoksa pişirir. Kişiler ana iş parçacığında kurulur,
 ## ağların sadeleşmesi çekirdeklere dağılır
 static func hazirla(tanimlar: Array) -> void:
 	var isler: Array = []
+	var okunan: Array = []      # paketler çekirdeklere dağılıp okunur
 	for t0: Dictionary in tanimlar:
 		var t := {"model": _guncel(t0["model"]), "silah": t0["silah"]}
 		var a := _anahtar(t)
-		if _figur.has(a):
+		if _figur.has(a) or okunan.any(func(o: Array) -> bool: return o[0] == a):
 			continue
 		var y := _dosya(a, t["model"])
-		var ham := _oku(y)
-		if not ham.is_empty():
-			_bitir(a, t, ham)
+		var yol := KodImza.oku_yolu(y)
+		var ham := {}
+		okunan.append([a, t, y, ham, WorkerThreadPool.add_task(_oku.bind(yol, ham), true, "kosu_agi_oku") if FileAccess.file_exists(yol) else -1])
+	for o: Array in okunan:
+		var a: String = o[0]
+		var t: Dictionary = o[1]
+		var y: String = o[2]
+		if int(o[4]) >= 0:
+			Bekle.gorev(o[4])
+		if not (o[3] as Dictionary).is_empty():
+			_bitir(a, t, o[3])
 			continue
 		var son := {}
 		var ev := Evre.basla(str(t["model"]))      # aynı modelin boyu silahıyla değişmesin
