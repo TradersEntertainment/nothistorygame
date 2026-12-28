@@ -262,7 +262,8 @@ class Okuma extends RefCounted:
 	var _is := -1
 	var _kutu := [{}]
 
-	func _init(ad: String, imza: String) -> void:
+	## acele: yüklemede hemen beklenecek kayıt; iş parçacığı sırasında öne geçer
+	func _init(ad: String, imza: String, acele := false) -> void:
 		var y := HAZIR + Ben._yol(ad, imza)
 		if not FileAccess.file_exists(y):
 			y = DIR + Ben._yol(ad, imza)
@@ -272,7 +273,7 @@ class Okuma extends RefCounted:
 			var v: Variant = f.get_var(false) if f else null
 			if v is Dictionary and int((v as Dictionary).get("surum", 0)) == SURUM:
 				Ben._aglar(v)
-				k[0] = v, false, "kurulu_kayit")
+				k[0] = v, acele, "kurulu_kayit")
 
 	func hazir() -> bool:
 		return _is < 0 or WorkerThreadPool.is_task_completed(_is)

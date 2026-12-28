@@ -156,7 +156,10 @@ static func kur(f: SiegeField) -> Node3D:
 		var d: Dictionary = dl[i]
 		d["i"] = i
 		d["lod"] = lod_sec(f, float(d["x0"]), float(d["x1"]))
-		_kayit_oku(kok, d)
+	for yakin: bool in [true, false]:      # yakın dilimler yükleme bitmeden gerekli: önce onlar okunur
+		for d: Dictionary in dl:
+			if (int(d["lod"]) == 0) == yakin:
+				_kayit_oku(kok, d)
 	for i in dl.size():
 		var d: Dictionary = dl[i]
 		say[int(d["lod"])] += 1
@@ -299,7 +302,7 @@ static func _kayit_oku(kok: Node3D, d: Dictionary) -> bool:
 	d["imza"] = _imza(kok, d)
 	if OS.has_environment("SUR_KAYITSIZ") or not Kayit.var_mi(KAYIT_AD, d["imza"]):
 		return false
-	d["oku"] = Kayit.Okuma.new(KAYIT_AD, d["imza"])
+	d["oku"] = Kayit.Okuma.new(KAYIT_AD, d["imza"], int(d["lod"]) == 0)
 	return true
 
 
