@@ -223,3 +223,27 @@ func an_yarali20o() -> void:
 	ch.call("_yarali_indir")
 	ch.call("_yarali_sarilir")
 	await _seri("sarar", 8, 0.7)
+
+
+## 20o gece: hücumda koşulan yer ve gediğin tepesindeki dövüş ("evre": "rush" beklenmez, akşamdan kurulur)
+func an_tepe20o() -> void:
+	await _bekle(func() -> bool: return ch.get("phase") == "assault" and not pl.frozen and not hud.is_faded(), 200.0)
+	var ks := InputEventAction.new()
+	ks.action = "interact"
+	var u := ch.get("urban") as Node3D
+	_yer(u.global_position + Vector3(0.6, 0, 3.0), u.global_position + Vector3(0, 1.4, 0))
+	for i in 240:
+		if ch.get("phase") == "rush":
+			break
+		if i % 4 == 0:
+			ks.pressed = not ks.pressed
+			Input.parse_input_event(ks.duplicate())
+		await _sn(0.5)
+	print("P5KARE tepe hedef=", ch.get("_tepe_yer"), " evre=", ch.get("phase"))
+	if ch.get("phase") != "rush":
+		return
+	var at: Vector3 = ch.get("_tepe_yer")
+	_yer(at + Vector3(0, 0.4, 5.5), at + Vector3(0, 1.4, -2.0))
+	await _seri("kosu", 2, 0.8)
+	_yer(at + Vector3(0, 0.2, 0.6), at + Vector3(0, 1.4, -4.0))
+	await _seri("dovus", 7, 2.2)
