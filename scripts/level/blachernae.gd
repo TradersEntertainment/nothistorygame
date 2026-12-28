@@ -799,6 +799,14 @@ func hedefler(n: int) -> Array:
 	return _alttakiler().slice(0, n)
 
 
+## Savunanların yeri: sur yolu, burçlar ve surun ardındaki avlu (SurNobeti "icerde"). Köşe kulesinin dışındaki kıyı şeridi ve deniz değil:
+## surun hizasını geçen yüzücü "içeride" sayılıyor, savunanlar suda karşısına çıkıyordu
+static func icerde(p: Vector3) -> bool:
+	if p.y > WALK_Y - 0.8:
+		return p.z < WALL_Z1 + 0.2 and absf(p.x) < 67.0
+	return p.z < WALL_Z0 - 0.3 and p.x > AVLU_X and p.y > -1.0
+
+
 ## Surdan atılanın düşeceği yer: dış yüzden 3,4 m ötede, kulenin ve merdivenin altı değil
 func dus_yeri(p: Vector3) -> Vector3:
 	var x := p.x
