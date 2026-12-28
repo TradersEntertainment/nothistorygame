@@ -224,6 +224,33 @@ func _karsila() -> void:
 	turgut.emote("nod")
 
 
+## 28O'nun izi: Şahi'yi öküzlere çektirdiysen öküzcü yolda seni tanır, el eder; avucuna kolonya döktüysen kokuyu anar
+const OKUZCU_YERI := Vector3(-2.6, 0, 42.0)
+
+func _oku_selam() -> void:
+	if str(GameState.flags.get("ch28o_yol", "")) != "okuz":
+		return
+	var s := Soldier.new(Color("7a5232"), "stand", "turban")
+	s.set_meta("no_talk", true)
+	s.set_meta("gderi_model", "deveci")      # 28o'daki öküzcünün yüzü
+	s.set_meta("spk", "SPK_SOLDIER")
+	add_child(s)
+	load("res://scripts/npc/uvendire.gd").kur(s)
+	var y := yard.at(OKUZCU_YERI)
+	s.global_position = Vector3(y.x, SiegeField.surf(y.x - O.x, y.z - O.z) + O.y, y.z)
+	s.face_toward(player.global_position)
+	while is_inside_tree() and player.global_position.distance_to(s.global_position) > 5.0:
+		if GameState.autotest:
+			return
+		await get_tree().create_timer(0.2, false).timeout
+	if not is_inside_tree():
+		return
+	s.look_target = player
+	s.emote("wave")
+	if GameState.flags.get("ch28o_koku", false):
+		hud.bark("SPK_SOLDIER", "DST_ODD_COLOGNE_O_1", 4.5)
+
+
 func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH41O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH41O_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
@@ -245,6 +272,7 @@ func _run() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ_TALIM_HOCA_O"), turgut, 1.9)
 	hud.say_chain([["SPK_NIHAT", "D41O_N_01"]])
+	_oku_selam()
 	await drill.yaklas(turgut, 4.6, _karsila)
 	turgut.look_target = player
 	if GameState.autotest:
