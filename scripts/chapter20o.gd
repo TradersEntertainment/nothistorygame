@@ -801,6 +801,11 @@ func _gedik_eni() -> float:
 	return [4.8, 4.8, 6.4, 8.0][clampi(hits, 0, 3)]
 
 
+## Akşam ustanın durduğu açıklık (yikim)
+func _aksam_usta() -> Vector3:
+	return Vector3(AKSAM.x + 3.4, sur.ova_y(), sur.ova_z0() + AKSAM.y + 11.5)
+
+
 func _evening() -> void:
 	phase = "evening"
 	await hud.fade_to(1.0, 0.8)
@@ -814,8 +819,12 @@ func _evening() -> void:
 			SavasAlani.rampa(walls)
 			_onaran.visible = true
 			_onaran.process_mode = Node.PROCESS_MODE_INHERIT
-		player.global_position = Vector3(AKSAM.x, sur.ova_y() + 0.05, sur.ova_z0() + AKSAM.y)
-		urban.global_position = Vector3(AKSAM.x + 3.4, sur.ova_y(), sur.ova_z0() + AKSAM.y + 11.5)
+		if _kisa():
+			player.global_position = Vector3(AKSAM.x, sur.ova_y() + 0.05, sur.ova_z0() + AKSAM.y)
+			urban.global_position = Vector3(AKSAM.x + 3.4, sur.ova_y(), sur.ova_z0() + AKSAM.y + 11.5)
+		else:      # bataryanın önünde, siper sepetlerinin dışında açılır; açıklığa ustanın ardından kendi yürür (55 m ileri konuyordu)
+			player.global_position = Vector3(gun.position.x + 3.0, sur.ova_y() + 0.05, gun.position.z - 8.6)
+			urban.global_position = Vector3(gun.position.x + 5.4, sur.ova_y(), gun.position.z - 11.0)
 	else:
 		walls.gun_screen(true, 0.02)      # siperlik kalkık: fotoğraf kapalı kalaslara bakarak çekiliyordu
 		# Fotoğraf siperliğin açık ağzından: topun arkasından çekilince karede gedik değil namlu ve siperlik çıkıyordu
@@ -842,6 +851,9 @@ func _evening() -> void:
 	cam = TespitCam.new(player, hud, target, "siege20o")
 	hud.add_child(cam)
 	cam.max_dist = 140.0
+	if yikim and not _kisa():      # sepetlerin dibinden gedik seçilmiyor: açıklığa gelince çekilir (vizör o zamana dek "uzak")
+		cam.max_dist = _aksam_usta().distance_to(target.global_position) + 3.0
+		Yoldas.onden(urban, player, [_aksam_usta()], {"geri": 22.0, "hiz": 2.7})
 	cam.cone_deg = 8.0
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
@@ -920,7 +932,10 @@ func _assault() -> void:
 	# hendeğin uzak yakasının 5 m ötesi (eski z 41 ↔ yeni ova_z0 + 5)
 	var oz := sur.ova_z0() - 36.0
 	var yuru := yikim != null and not _kisa()
-	player.global_position = Vector3(2.0, sur.ova_y() + 0.05, 41.0 + oz) if not yuru else Vector3(AKSAM.x, sur.ova_y() + 0.05, sur.ova_z0() + 24.0)
+	if not yuru:
+		player.global_position = Vector3(2.0, sur.ova_y() + 0.05, 41.0 + oz)
+	elif player.global_position.z < sur.ova_z0() + 24.0:      # yoksa akşam durduğu yerde kalır, sipere kendi yürür (21 m ileri konuyordu)
+		player.global_position = Vector3(AKSAM.x, sur.ova_y() + 0.05, sur.ova_z0() + 24.0)
 	player.face(Vector3(0, y + 1.2, 15.3))
 	sur_er.bosalt(-12.5, 12.5)       # atış hedefleri bu mazgallara dizilir
 	urban.global_position = Vector3(4.2, sur.ova_y(), (42.5 if not yuru else 39.4) + oz)
@@ -1089,6 +1104,10 @@ func _akin_ileri() -> void:
 		return
 	var boy := AKIN_GERI + sur.hendek_z1() - sur.hendek_z0() + 0.6
 	var l: Array = _akin._runners.slice(3)
+	while is_inside_tree() and phase == "assault" and player.global_position.z > sur.hendek_z1() + AKIN_GERI + 3.5:      # yanlarına gelince kalkarlar
+		await get_tree().process_frame
+	if not is_instance_valid(_akin):
+		return
 	for i in l.size():
 		l[i]["siper"] = 0.3 + 0.5 * i
 	while is_inside_tree() and is_instance_valid(_akin) and phase == "assault":
@@ -1273,6 +1292,11 @@ func _geri_don() -> void:
 	hud.set_objective("")
 	if _sirtta != null:
 		_yarali_indir()
+		await _yarali_sarilir()
+		# Taşıdığı dosyaya da geçer (sonuç notunun sonunda)
+		var not_: String = (GameState.flags.get("dossier", {}) as Dictionary).get("20", {}).get("note", "")
+		if not_ != "":
+			Siege.record(20, _photo, not_ + "Y")
 	await hud.soz_bitsin()
 	player.frozen = true
 
@@ -1347,6 +1371,30 @@ func _yarali_al() -> void:
 	_sirtta = Omuz.kur(self, player, _yarali, {"zemin": func(p: Vector3) -> float: return sur.dis_zemin_y(p.x, p.z), "hiz": 0.75})
 	_sirtta.kaldir()
 	hud.set_objective(tr("UI_OBJ20O_YARALI"), Vector3(2.0, sur.ova_y() + 1.6, sur.hendek_z1() + 11.0))
+
+
+## Ovaya inen yaralıyı usta karşılar: koşup yanına çömelir, bacağını sarar; azap taşıyana elini kaldırır (bırakıldığı an iş
+## bitiyor, taşımanın karşılığı görülmüyordu)
+func _yarali_sarilir() -> void:
+	if Stage.fast() or not is_instance_valid(_yarali):
+		return
+	_yarali.look_target = player
+	Stage.oyuncu_don(player, _yarali.global_position + Vector3(0, 0.8, 0), 0.6, 2.5)
+	var on := player.global_position - _yarali.global_position
+	on.y = 0.0
+	var yan := on.normalized().cross(Vector3.UP) if on.length() > 0.1 else Vector3.RIGHT
+	if yan.dot(urban.global_position - _yarali.global_position) < 0.0:
+		yan = -yan
+	urban.look_target = null
+	await Stage.approach(urban, _yarali.global_position + yan * 0.85 + on.normalized() * 0.25, 0.0, 4.2, Vector3.ZERO, sur.dis_zemin_y)
+	Stage.face(urban, _yarali.global_position)
+	urban.set_activity("crouch")
+	urban.reach_to(_yarali.global_position + Vector3(0, 0.3, 0), 1.8)
+	Audio.sfx_at("kumas", urban, -6.0)
+	await get_tree().create_timer(1.4, false).timeout
+	if is_instance_valid(_yarali):
+		_yarali.emote("wave")
+	await get_tree().create_timer(1.8, false).timeout
 
 
 func _yarali_indir() -> void:
@@ -1592,7 +1640,7 @@ func _yuru_surucu() -> void:
 			break
 		await _tus()
 		await get_tree().create_timer(0.5, false).timeout
-	await _yb("urban_aksam", urban.global_position, func() -> bool: return phase != "evening" or player.frozen)
+	await _yb("urban_aksam", _aksam_usta(), func() -> bool: return phase != "evening" or player.frozen)
 	while phase != "assault" or player.frozen or hud.is_faded():
 		await get_tree().process_frame
 	await _yb("urban_gece", urban.global_position, func() -> bool: return player.frozen)
