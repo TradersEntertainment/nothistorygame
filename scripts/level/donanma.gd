@@ -1414,9 +1414,7 @@ static func kayik_liman(p: Node3D, pos: Vector3, yaw: float, k: float, renk: Col
 
 static var _ag_mat: StandardMaterial3D
 
-## Kuruyan balık ağı: iki direk arasındaki sırıktan sarkan, gözenekli, kıvrımlı ağ; alt kenarında mantar şamandıralar.
-## a, b: sırığın uçları; boy: sarkma
-static func balik_agi(parent: Node3D, a: Vector3, b: Vector3, boy: float, tohum := 1) -> void:
+static func balik_agi_mat() -> StandardMaterial3D:
 	if _ag_mat == null:
 		var im := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 		for y in 64:
@@ -1434,6 +1432,12 @@ static func balik_agi(parent: Node3D, a: Vector3, b: Vector3, boy: float, tohum 
 		_ag_mat.alpha_scissor_threshold = 0.32
 		_ag_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_ag_mat.roughness = 1.0
+	return _ag_mat
+
+
+## Kuruyan balık ağı: iki direk arasındaki sırıktan sarkan, gözenekli, kıvrımlı ağ; alt kenarında mantar şamandıralar.
+## a, b: sırığın uçları; boy: sarkma
+static func balik_agi(parent: Node3D, a: Vector3, b: Vector3, boy: float, tohum := 1) -> void:
 	var ag := Gemi.Ag.new()
 	var L := a.distance_to(b)
 	var x := (b - a).normalized()
@@ -1451,7 +1455,7 @@ static func balik_agi(parent: Node3D, a: Vector3, b: Vector3, boy: float, tohum 
 			ag.c.append(Color("7c6a48").darkened(0.25 * t))
 			ag.u.append(Vector2(u * L / 0.42, sark / 0.42))
 	ag.izgara(0, NR + 1, NS + 1, false)
-	Gemi._koy(parent, ag, _ag_mat, "BalikAgi")
+	Gemi._koy(parent, ag, balik_agi_mat(), "BalikAgi")
 	var m := Gemi.Ag.new()
 	silindir(m, a - x * 0.3, b + x * 0.3, 0.035, 0.03, Color("6e5236"), 7)
 	for i in int(L / 0.7):
@@ -1949,12 +1953,7 @@ static func liman_suyu(parent: Node3D, boy: Vector2, pos: Vector3) -> MeshInstan
 	pm.subdivide_width = clampi(int(boy.x / 3.0), 1, 60)
 	pm.subdivide_depth = clampi(int(boy.y / 3.0), 1, 40)
 	w.mesh = pm
-	if _liman_su == null:
-		_liman_su = ShaderMaterial.new()
-		_liman_su.shader = load("res://assets/shaders/water.gdshader")
-		_liman_su.set_shader_parameter("wave_height", 0.07)
-		_liman_su.set_shader_parameter("shore_z", 1.0e6)
-	w.material_override = _liman_su
+	w.material_override = liman_su_mat()
 	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	w.position = pos
 	parent.add_child(w)
@@ -1962,6 +1961,14 @@ static func liman_suyu(parent: Node3D, boy: Vector2, pos: Vector3) -> MeshInstan
 
 
 static var _liman_su: ShaderMaterial
+
+static func liman_su_mat() -> ShaderMaterial:
+	if _liman_su == null:
+		_liman_su = ShaderMaterial.new()
+		_liman_su.shader = load("res://assets/shaders/water.gdshader")
+		_liman_su.set_shader_parameter("wave_height", 0.07)
+		_liman_su.set_shader_parameter("shore_z", 1.0e6)
+	return _liman_su
 
 
 # ---------------------------------------------------------------- ordugâh ateşi (uzak ve orta uzaklık)

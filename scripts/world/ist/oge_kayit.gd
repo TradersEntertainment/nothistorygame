@@ -23,7 +23,7 @@ const KLASOR := ["res://scripts/world/ist/", "res://scripts/world/"]
 ## İnsan, yürüme ve uçuş betikleri: anıtın ağına girmez, sık değişir (değişince bütün kayıtlar boşa yenilenmesin)
 const KARISMAZ := ["world_walk", "world_flight", "rear_life", "shader_warmup", "city_life", "hayat", "ordugah_kisi", "ordugah_yonetici"]
 const KALEM := ["props", "dressing", "cati_ag", "agac_kume", "bitki_kit", "mutfak", "ahsap_ag", "scenery", "nature", "lowpoly", "moloz", "mekan_doku", "kaldirim", "slipway",
-	"blachernae", "byz_city", "ayasofya", "kurulu_kayit"]
+	"blachernae", "byz_city", "ayasofya", "kurulu_kayit", "flame", "donanma"]
 
 static var acik := OS.get_environment("IST_OGE_KAYIT") != "0"
 static var say := {"serilen": 0, "yazilan": 0, "sigmayan": 0}
@@ -204,6 +204,10 @@ static func ad_bul(r: Resource) -> String:
 			if SURDOKU._mats[a] == r:
 				var m := r as ShaderMaterial
 				return "sur|" + var_to_str([int(m.get_shader_parameter("tur")), m.get_shader_parameter("renk"), float(m.get_shader_parameter("yerel_dip")) > 0.5])
+		for a: String in Flame._mats:
+			if Flame._mats[a] == r:      # ortak alev malzemesi: gün ışığını Flame.update_day hepsine birden yazar
+				var m := r as ShaderMaterial
+				return "alev|" + var_to_str([a.get_slice("|", 0), m.get_shader_parameter("energy"), m.get_shader_parameter("core_color"), m.get_shader_parameter("edge_color")])
 	var n := Props._noise_cache.size() + ESER._palet_tex.size() + IstBitkiYama._gtex.size() + IstBitkiYama._gmats.size() + GORUNUS._moloz.size()
 	if n != _bul_n:
 		_bul_n = n
@@ -234,6 +238,9 @@ static func ad_al(ad: String) -> Resource:
 		"sur":
 			var d: Array = str_to_var(s)
 			return SURDOKU.mat(d[0], d[1], d[2])
+		"alev":
+			var d: Array = str_to_var(s)
+			return Flame.mat(d[0], d[1], d[2], d[3])
 		"desen":
 			return Props._pattern_tex(s)
 		"tarla":
@@ -258,6 +265,10 @@ static func _sabit() -> Dictionary:
 		"yontma": func() -> Resource: return load("res://scripts/level/mekan_doku.gd").yontma_mat().albedo_texture,
 		"toprak": func() -> Resource: return Props.toprak_mat(Color.WHITE).albedo_texture,
 		"kiremit": func() -> Resource: return Props.cati_mat().albedo_texture,
+		"kirik_m": (load("res://scripts/level/moloz.gd") as GDScript).kirik_mat, "gulle_izi": IstSurlarAyrinti._iz_mat, "liman_su": (load("res://scripts/level/donanma.gd") as GDScript).liman_su_mat,
+		"kalas_m": (load("res://scripts/world/ist/eski_sur.gd") as GDScript)._kalas_mat, "oda": ESER._oda_mat,
+		"balik_agi": (load("res://scripts/level/donanma.gd") as GDScript).balik_agi_mat,
+		"bez": (load("res://scripts/level/mutfak.gd") as GDScript).bez_mat.bind(false), "bez_i": (load("res://scripts/level/mutfak.gd") as GDScript).bez_mat.bind(true),
 		"kanat": IstSurlarKapi.damar_doku, "kirik": func() -> Resource: return load("res://scripts/level/moloz.gd").kirik_mat().albedo_texture,
 		"zemin_sur": (load("res://scripts/world/ist/sur_zemin.gd") as GDScript)._mat, "etek": (load("res://scripts/world/ist/sur_oturtma_ag.gd") as GDScript).etek_malzeme,
 		"bant": (load("res://scripts/world/ist/sur_oturtma_ag.gd") as GDScript)._bant_malzeme,
