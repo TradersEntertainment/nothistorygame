@@ -12,8 +12,8 @@ extends Node3D
 ## 10B'de ad konan topu Urban adıyla anar; döküm kötüyse (ch10b_quality < 2) top bir çatlakla başlar.
 ## Dallanma v3: Edirne'deki kısa deneme güllesi (34O.2) topu bir çatlakla başlatır; 28o'da kayan kızak (28O.2) yatağı eğri
 ## bırakır (nişan bandı dar), ilk seferde oturan kızak (28O.1) sağlam (bant geniş).
-##   --autotest[=wide|lose|hot|hot_taped|hot_tape|named|flawed|edirne|edirne_ok]   (varsayılan: 20O.1; hot*: namlu hiç
-##   soğutulmaz; edirne: 34O.2 + 28O.2, edirne_ok: 34O.1 + 28O.1)
+##   --autotest[=wide|lose|hot|hot_taped|hot_tape|named|flawed|edirne|edirne_ok|edirne_cember]   (varsayılan: 20O.1; hot*: namlu hiç
+##   soğutulmaz; edirne: 34O.2 + 28O.2, edirne_ok: 34O.1 + 28O.1, edirne_cember: edirne, ama çatlak 34o'da bulunup çemberlenmiş)
 ##   --eskisur[=20o]   eski set (LandWalls) — geri dönüş anahtarı (karar 13); anahtarsız: yeni Mesoteikhion kesimi
 ##                     (SurSetSahne + bölüm bağdaştırıcısı SurSet; Bölüm 20 ile aynı sahne ve çerçeve)
 
@@ -27,6 +27,7 @@ const SurYikim := preload("res://scripts/level/sur_yikim.gd")
 const KarsiAtes := preload("res://scripts/combat/karsi_ates.gd")
 const DipKurtar := preload("res://scripts/player/dip_kurtar.gd")
 const Omuz := preload("res://scripts/npc/omuz.gd")
+const NamluCember := preload("res://scripts/level/namlu_cember.gd")
 const IsiIbresi := preload("res://scripts/ui/isi_ibresi.gd")
 const SHOTS := 3
 const COOL_TIME := 2.4
@@ -85,7 +86,9 @@ func _ready() -> void:
 			GameState.gain("tape", "test")
 	if GameState.autotest and v.begins_with("edirne"):
 		# Dallanma v3: topun geçmişi. edirne: 34O.2 + 28O.2 (kısa deneme, eğri yatak) · edirne_ok: 34O.1 + 28O.1
-		var bad := v == "edirne"
+		var bad := v != "edirne_ok"
+		if v == "edirne_cember":
+			GameState.flags["cember34"] = true
 		GameState.chapter_outcomes[34] = "34O.2" if bad else "34O.1"
 		GameState.chapter_outcomes[28] = "28O.2" if bad else "28O.1"
 	if GameState.autotest and v in ["named", "flawed"]:
@@ -122,6 +125,9 @@ func _ready() -> void:
 	yikim = SurYikim.kur(walls, sur)      # gün sağlam surla başlar: her isabet bir aşama yıkar (gedik ve moloz baştan hazırdı)
 	walls.set_repair(LandWalls.STAGES if yikim == null else 0)
 	gun = walls.build_great_gun()
+	if GameState.flags.get("cember34", false):      # Edirne'de geçirilen çemberler topla birlikte geldi (yazı "çember tutmuş" diyor)
+		for c: Vector2 in [Vector2(-2.01, 1.03), Vector2(-2.53, 1.045), Vector2(-2.95, 1.055)]:      # yarıçaplar: tests/_cevre/cember_olc.gd
+			NamluCember.halka(gun.get_node("Pivot"), c.x, c.y, 0.0, 0.11, 0.022)
 	SavasAlani.topcu_yeri(gun)
 	SavasAlani.set_nobeti.call_deferred(self, [-20.5, -23.5, -27.5, -30.5, -34.5, -38.5, -42.0, -46.5])      # setin nöbetçileri ve kazıcıları
 	SavasAlani.zemin.call_deferred(gun, Vector2(gun.position.x, gun.position.z))      # ova maskesi kurulunca
@@ -503,7 +509,15 @@ func _gun_history() -> Array:
 	var soz: Array = []
 	match Siege.outcome(34):
 		"34O.2":
-			if cracks == 0:
+			# 34o'da tunç korunduysa (kolonyayla bulunan çatlağa çember ya da az barut) top güne çatlakla başlamaz
+			var korundu := ""
+			if GameState.flags.get("cember34", false):
+				korundu = "UI_20O_TUNC_CEMBER"
+			elif String(GameState.flags.get("tunc34", "")) == "az_barut":
+				korundu = "UI_20O_TUNC_AZBARUT"
+			if cracks == 0 and korundu != "":
+				get_tree().create_timer(3.0, false).timeout.connect(func() -> void: hud._toast(tr(korundu), Color("c8e6c8"), 4.5))
+			elif cracks == 0:
 				cracks = 1
 				_edirne_crack = true
 				soz.append(["SPK_URBAN", "D20O_U_EDIRNE_SHORT", urban.emote.bind("facepalm")])
@@ -1610,9 +1624,9 @@ func _autotest_report() -> void:
 	var crack_ok: bool = cracks == want_cracks and _tape_held == (v == "hot_taped") and (_taped_now == 2) == (v in ["hot_tape", "hot_bang"]) \
 		and _flawed == (v == "flawed") and _edirne_crack == (v == "edirne")
 	# Kızağın yatağı (28o): eğri → bant dar, sağlam → geniş
-	var want_tol: float = {"edirne": 11.0, "edirne_ok": 21.0}.get(v, 16.0)
+	var want_tol: float = {"edirne": 11.0, "edirne_cember": 11.0, "edirne_ok": 21.0}.get(v, 16.0)
 	crack_ok = crack_ok and is_equal_approx(gun_crew.tolerance, want_tol) \
-		and _bed == ({"edirne": "crooked", "edirne_ok": "sound"}.get(v, "") as String)
+		and _bed == ({"edirne": "crooked", "edirne_cember": "crooked", "edirne_ok": "sound"}.get(v, "") as String)
 	if v in ["hot_tape", "hot_bang"]:
 		crack_ok = crack_ok and GameState.last_use("tape") == "cannon_20o"
 	var page: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get("20", {})
