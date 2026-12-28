@@ -363,7 +363,7 @@ func needed() -> String:
 var _gun_on := false      # tüfek sahnesinde hedefi GunRange yazar ("ok sandığını al" üstüne yazılıyordu)
 
 func _update_objective() -> void:
-	if _gun_on or phase == "duel":
+	if _gun_on or phase in ["duel", "dawn"]:      # şafakta yarılan barikat "Depodan getir" hedefini geri getiriyordu
 		return
 	if _warn and _acik and phase == "work":
 		var best: Vector3 = sur.siperler()[0]

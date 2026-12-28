@@ -644,7 +644,7 @@ func _kedi_hedefi() -> void:
 		return
 	if _kedi_hal == "bekci":
 		hud.set_objective(tr("UI_OBJ16_KEDI"), cat, 0.5)
-	elif _kedi_hal == "kac":
+	elif _kedi_hal in ["kac", "cekil", "kovala"]:      # düğmenin önü boş: gagalanabilir
 		hud.set_objective(tr("UI_OBJ16_IKI"), REMOTE + Vector3(0, 0.6, 0))
 
 
