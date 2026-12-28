@@ -26,6 +26,7 @@ const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const YaraSar := preload("res://scripts/npc/yara_sar.gd")
+const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const AtesSepeti := preload("res://scripts/level/ates_sepeti.gd")
 const CLIMB_X := 10.0
 ## Sur dibinde vurulan yaralı: sura boylu boyunca, başı ovaya hafif dönük (başı surun eteğinin içinde kalıyordu)
@@ -1833,15 +1834,22 @@ func _clear_field() -> void:
 		extras.process_mode = Node.PROCESS_MODE_DISABLED
 
 
-## Dövüş kaybedildiyse (oyuncu zaten sur dibindeki çalıda): boru, kararma; muhafızlar mazgallara dizilip aşağıya taş ve
-## ok yağdırır, oyuncu yaralının yanında açar.
+## Oyuncu boru çalmadan surdan inmiş: boru çalar, muhafızlar mazgallara dizilip aşağıya taş ve ok yağdırır, yaralı seslenir.
+## Surun dış dibindeyse ekran kararmaz, oyuncu yaralıya kendi yürür (zaten yerdeyken karartılıp başka yere konuyordu); şehir
+## tarafına inmişse dönüş yolu yok: kısa kararmayla dışarıda, yaralının yanında açar.
 func _retreat_fade() -> void:
+	var disarida := not Stage.fast() and player.global_position.z > Blachernae.WALL_Z1 + 0.3
 	await _boru()
 	await hud.say("SPK_ZAGANOS", "D30O_Z_RETREAT")
-	await hud.fade_to(1.0, 0.5)
-	emperor.visible = false
-	for m in _imp_muhafiz:
-		m.visible = false
+	if disarida:
+		_gozden_cek(emperor)
+		for m in _imp_muhafiz:
+			_gozden_cek(m)
+	else:
+		await hud.fade_to(1.0, 0.5)
+		emperor.visible = false
+		for m in _imp_muhafiz:
+			m.visible = false
 	_takviye_hal = 3
 	_clear_field()
 	# Sur yolundaki herkes (yatan cesetler, nöbetçiler) dolu sayılır: muhafız boş mazgala geçer
@@ -1864,6 +1872,12 @@ func _retreat_fade() -> void:
 				continue
 			if busy.all(func(b: Vector3): return Vector2(b.x - c.x, b.z - c.z).length() > 1.0):
 				spot = c
+		if disarida:
+			if spot == Vector3.INF:
+				_gozden_cek(s)
+			else:
+				_mazgala_yuru(s, spot, "throw_down" if i % 3 == 0 else "lean_down")
+			continue
 		if spot == Vector3.INF:
 			s.visible = false
 			continue
@@ -1871,11 +1885,45 @@ func _retreat_fade() -> void:
 		s.face_toward(s.global_position + Vector3(0, 0, 5.0))
 		if s.rig:
 			s.rig.activity = "throw_down" if i % 3 == 0 else "lean_down"
-	player.global_position = Vector3(CLIMB_X - 1.6, Blachernae.slope_y(Blachernae.WALL_Z1 + 2.4) + 0.05, Blachernae.WALL_Z1 + 2.4)
 	wounded.visible = true
+	if disarida:
+		IsDurumu.seslen([wounded], player)
+		for yan in 2:
+			_bozgun_basla(yan)
+		return
+	player.global_position = Vector3(CLIMB_X - 1.6, Blachernae.slope_y(Blachernae.WALL_Z1 + 2.4) + 0.05, Blachernae.WALL_Z1 + 2.4)
 	_start_rout()
 	player.face(wounded.global_position + Vector3(0, 0.3, 0))
 	await hud.fade_to(0.0, 0.5)
+
+
+## Sur yolundaki kişi oyuncunun kadrajından çıkınca çekilir (göz önünde yok olmaz)
+func _gozden_cek(k: Node3D) -> void:
+	while is_instance_valid(k) and k.is_inside_tree() and k.visible and player.camera.is_position_in_frustum(k.global_position + Vector3(0, 1.2, 0)):
+		await get_tree().process_frame
+	if is_instance_valid(k):
+		k.visible = false
+
+
+func _mazgala_yuru(s: Soldier, yer: Vector3, is_: String) -> void:
+	await Stage.walk_on_ground(s, yer, func(_x: float, _z: float) -> float: return Blachernae.WALK_Y, randf_range(2.6, 3.4), yer + Vector3(0, 0, 5.0))
+	if is_instance_valid(s) and s.rig:
+		s.rig.activity = is_
+
+
+## Kaçanlar oyuncunun gözü önünde belirmez: o yan kadrajdan çıkınca koşuya kalkarlar (6 sn'de çıkmazsa o yan boş kalır)
+func _bozgun_basla(yan: int) -> void:
+	var t := 0.0
+	var x0 := CLIMB_X - 17.0 if yan == 0 else CLIMB_X + 5.0
+	while [0.0, 6.0, 12.0].any(func(d: float) -> bool: return player.camera.is_position_in_frustum(
+			Vector3(x0 + d, Blachernae.slope_y(Blachernae.WALL_Z1 + 4.0) + 1.0, Blachernae.WALL_Z1 + 4.0))):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		t += get_process_delta_time()
+		if t > 6.0:
+			return
+	_start_rout(true, [], [yan])
 
 
 # ================================================================ panik inişi
@@ -2465,11 +2513,13 @@ func _leap(n: Node3D, cx: float) -> void:
 ## Bozgun: sur dibinden ordugâha dağınık koşanlar (dönüp bakan, topallayan, yaralı koltuklayan); surdan ok ve taş.
 ## Sağdaki bölük tüfekçinin kulesinin önünden çıkar (kule surdan 10 m öne taşar). at_player: oklar oyuncunun çevresine
 ## de iner (oyuncu sur dibindeyse; sur yolundayken oklar oradan atılıyor). avoid: başka kaçanların varış yerleri.
-func _start_rout(at_player := true, more_avoid: Array = []) -> void:
+func _start_rout(at_player := true, more_avoid: Array = [], yanlar := [0, 1]) -> void:
 	var gy := func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)
 	var avoid: Array = [zaganos.global_position] + more_avoid
 	for side: Array in [[Vector3(CLIMB_X - 17.0, 0, Blachernae.WALL_Z1 + 3.0), Vector3(CLIMB_X - 4.5, 0, Blachernae.WALL_Z1 + 3.0), 7, 3011],
 			[Vector3(CLIMB_X + 5.0, 0, Blachernae.WALL_Z1 + 6.9), Vector3(CLIMB_X + 16.0, 0, Blachernae.WALL_Z1 + 6.9), 6, 3012]]:
+		if not (0 if side[3] == 3011 else 1) in yanlar:
+			continue
 		var rt := Rout.new()
 		add_child(rt)
 		_routs.append(rt)
