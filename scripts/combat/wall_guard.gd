@@ -3,9 +3,14 @@ extends Node3D
 ## Sur yolunda canlı savunan: uzak kalabalık (MultiMesh) yerine gerçek asker. Oyuncu yakındayken ona döner ve başını
 ## çevirir; yanına sokulursa mızrağıyla dürter (can götürür, sendeletir). `active` kapalıyken yalnız bakar.
 ## Bölüm Blachernae.live_spots'tan kurar: WallGuard.spawn_all(scene, walls.live_spots, player)
+## is_ver(guards, player, {...}): savaş sürerken boş durmazlar. Sırayla okçu, taşçı, arbaletçi, mızraklı: aşağıya atar, taş yuvarlar,
+## mazgaldan eğilir (combat/nisanci.gd; oyuncuya atmazlar, pay 0). Oyuncu yanlarına sokulunca işi bırakır, kılıca davranırlar.
 
 const NOTICE := 28.0       # bu mesafede oyuncuya döner
 const REACH := 2.3         # bu mesafede dürter
+const Nisanci := preload("res://scripts/combat/nisanci.gd")
+const ISLER := ["yay", "tas", "arbalet", "mizrak"]
+const YAKIN := 9.0         # oyuncu bu kadar yakın ve aynı kattaysa iş durur, silah çekilir
 const COATS := [Color("7a2a24"), Color("5a6a7a"), Color("6a5a3a"), Color("2e4a6a"), Color("5a2a6a")]
 
 var soldier: Soldier
@@ -16,6 +21,108 @@ var pokes := 0
 var _cool := 0.0
 var _home := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
+var is_ad := ""            # yay | tas | arbalet | mizrak | ""
+var _nis: Node             # Nisanci
+var _ev_yon := 0.0
+var _isde := false
+var _egil := 0.0
+var _uzak_t := 0.0
+var _eski_silah: Array = []      # işin silahı (kılıç çekilince gizlenir)
+var _kilic: Array = []
+
+
+## Savaş işi: i. nöbetçi ISLER sırasından. opts: "dost" (Array: aşağıda hedef olabilecek kişiler), "alev" (0..1), "atla" (sıralar: iş almaz)
+static func is_ver(guards: Array[WallGuard], p: Player, opts := {}) -> void:
+	for i in guards.size():
+		var g := guards[i]
+		if i in opts.get("atla", []) or not is_instance_valid(g) or not is_instance_valid(g.soldier):
+			continue
+		var ad: String = ISLER[i % ISLER.size()]
+		g.is_ad = ad
+		g._ev_yon = g.rotation.y
+		if ad == "mizrak":
+			g._egil = g._rng.randf_range(0.5, 3.0)
+			g._isde = true
+			continue
+		for e in g._elde():      # mızrağını duvara dayadı: iki eli yayda, taşta
+			e.visible = false
+		if g.soldier.rig:
+			g.soldier.rig.arm_shield = null
+		g._nis = Nisanci.tak(g.soldier, p, {"silah": ad, "dost": opts.get("dost", []) if ad != "tas" else [], "pay": 0.0, "menzil": 60.0, "yurur": false, "isaret": false,
+			"alev": float(opts.get("alev", 0.0)) if ad == "yay" else 0.0, "bekle": Vector2(1.2, 3.4), "bos": Vector2(2.4, 4.6) if ad == "tas" else Vector2(15.0, 40.0)})
+		g._isde = true
+
+
+## İş durur (oyuncu yanında, dövüşe girdi); kılıç çekilir
+func is_birak() -> void:
+	if not _isde:
+		return
+	_isde = false
+	if is_instance_valid(_nis):
+		_nis.call("dur")
+	if soldier.rig and soldier.rig.activity in ["lean_down", "crouch"]:
+		soldier.rig.activity = ""
+	if is_ad == "mizrak":
+		return
+	if _kilic.is_empty():
+		_eski_silah = _elde().filter(func(e: Node3D) -> bool: return e.visible)
+		var once := _elde()
+		soldier.equip("sword_shield", COATS[_rng.randi() % COATS.size()])
+		_kilic = _elde().filter(func(e: Node3D) -> bool: return not e in once)
+		if soldier.rig:
+			_kilic.append(soldier.rig.arm_shield)
+	_silah(true)
+	Audio.sfx_at("kilic_cek", self, -9.0, _rng.randf_range(0.95, 1.1))
+
+
+func _ise_don() -> void:
+	if _isde or is_ad == "":
+		return
+	_isde = true
+	if is_ad != "mizrak":
+		_silah(false)
+	if is_instance_valid(_nis):
+		_nis.call("surdur")
+
+
+func _silah(kilic: bool) -> void:
+	for e in _eski_silah:
+		if is_instance_valid(e):
+			e.visible = not kilic
+	for e in _kilic:
+		if is_instance_valid(e):
+			e.visible = kilic
+	if soldier.rig and not _kilic.is_empty():
+		soldier.rig.arm_shield = _kilic[-1] if kilic and is_instance_valid(_kilic[-1]) else null
+
+
+## Elindekiler (mızrak, kılıç, kalkan, yay, arbalet)
+func _elde() -> Array:
+	var o: Array = []
+	for n in soldier.find_children("*", "Node3D", true, false):
+		if n.has_meta("esya_tur") or n.name == &"Arbalet":
+			o.append(n)
+	if soldier.rig and is_instance_valid(soldier.rig.arm_shield) and not soldier.rig.arm_shield in o:
+		o.append(soldier.rig.arm_shield)
+	return o
+
+
+## Oyuncu uzakta: işinin başında (Nisanci kendi döner); mızraklı mazgaldan eğilip aşağı bakar, doğrulur, haykırır
+func _isle(dt: float) -> void:
+	soldier.look_target = null
+	if is_ad != "mizrak":
+		return
+	rotation.y = lerp_angle(rotation.y, _ev_yon, clampf(dt * 4.0, 0.0, 1.0))
+	_egil -= dt
+	if _egil <= 0.0 and soldier.rig:
+		if soldier.rig.activity == "lean_down":
+			soldier.rig.activity = ""
+			_egil = _rng.randf_range(0.8, 2.6)
+			if _rng.randf() < 0.4:
+				soldier.emote("cheer")
+		elif soldier.rig.activity == "":
+			soldier.rig.activity = "lean_down"
+			_egil = _rng.randf_range(1.2, 3.0)
 
 
 static func spawn_all(scene: Node3D, spots: Array[Transform3D], p: Player) -> Array[WallGuard]:
@@ -44,6 +151,17 @@ func _process(delta: float) -> void:
 	var to := player.global_position - global_position
 	var flat := Vector2(to.x, to.z)
 	var d := flat.length()
+	if is_ad != "":
+		if d > (YAKIN if _isde else YAKIN + 5.0) or absf(to.y) > 3.0:
+			_uzak_t += delta
+			if not _isde and _uzak_t > 2.5:
+				_ise_don()
+			if _isde:
+				_isle(delta)
+				return
+		else:
+			_uzak_t = 0.0
+			is_birak()
 	if d > NOTICE or absf(to.y) > 6.0:
 		soldier.look_target = null
 		return

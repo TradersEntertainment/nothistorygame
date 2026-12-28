@@ -10,6 +10,11 @@ extends Node
 ##   içeride_mi: func(p: Vector3) -> bool (boşsa byz_side); güvenli_yer: func() -> Vector3 (boşsa oyuncunun dışarıdaki
 ##   son sağlam yeri); muhafız_çıkışı: Vector3.INF ise oyuncunun girdiği yerin 8 m içerisi
 
+## dovus (isteğe bağlı): func() -> bool. Savaş sürüyorsa (oyuncunun belinde kılıç varsa) yakalama yerine DÖVÜŞ olur: savunanlar
+## üstüne yürür, oyuncu kılıcını çeker, kazanırsa nefes alır, daha kalabalığı gelir, yenilirse aynı güvenli yere atılır (combat/sur_nobeti.gd).
+## Kullanım: Trespass.attach(…).savas(func() -> bool: return phase == "hucum")
+
+const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
 const GRACE := 3.2            # uyarıdan sonra yakalanmaya kadar (sn)
 const RUN := 5.2              # muhafızların koşusu (m/sn)
 
@@ -27,6 +32,8 @@ var _home: Array[Vector3] = []
 var _last_safe := Vector3.INF
 var _sample := 0.0
 var _yakindan := 0            # yetişemeyen savunucular kaç kez daha yakından çıktı
+var nobet: Node               # SurNobeti (savas ile)
+var _dovus := Callable()
 
 const ITME := 11.0            # bu kadar yakındaki güvenli yere kararmadan itilir (m)
 
@@ -41,6 +48,15 @@ static func attach(scene: Node, p_player: Player, p_hud: Hud, p_inside := Callab
 	t.guards_from = from
 	scene.add_child(t)
 	return t
+
+
+## Savaş süren evrelerde yakalama yerine dövüş. opts: SurNobeti ayarları ("canli", "gorev", "dus", "zorluk", "dost"…)
+func savas(p_dovus: Callable, opts := {}) -> Trespass:
+	_dovus = p_dovus
+	var o := {"icerde": inside, "musait": func() -> bool: return enabled and not _busy and bool(_dovus.call()), "disari": safe}
+	o.merge(opts, true)
+	nobet = SurNobeti.tak(get_parent() as Node3D, player, hud, o)
+	return self
 
 
 ## Kuşatma boyunca Bizans'ın elindeki yer: surların içi (şehir) ve iki sur arası (peribolos). Dış surun önü, hendek ve
@@ -70,6 +86,11 @@ func _process(delta: float) -> void:
 	# Kara ara sahnede ve düelloda bakmaz: gedikte dövüşte cephe hattı oynaktır (rakibin peşinden moloz dilinin içine
 	# birkaç adım girilir)
 	if player.frozen or hud.is_faded() or not get_tree().get_nodes_in_group("active_duel").is_empty():
+		return
+	if nobet != null and (nobet.hal == "dovus" or _dovus.call()):
+		if _t >= 0.0:
+			_t = -1.0
+			hud.set_qte("")
 		return
 	var p := player.global_position
 	var is_in: bool = inside.call(p)

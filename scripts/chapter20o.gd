@@ -112,7 +112,7 @@ func _ready() -> void:
 		_ceset = SurSetSahne.ceset_sayac(self, sur)
 	# Kuşatma sürerken şehir ve surlar arası Bizans'ın: oyuncu gedikten ya da açık bir kapıdan içeri girerse savunucular
 	# yakalayıp dışarı atar (Trespass)
-	_trespass = Trespass.attach(self, player, hud)
+	_trespass = Trespass.attach(self, player, hud).savas(func() -> bool: return phase in ["assault", "rush", "geri"])      # gece hücumunda kılıcı belinde: yakalanmaz, dövüşür
 	_dip = DipKurtar.kur(self, player, hud, {"yer": _dolgu_basi, "bak": sur.gedik() + Vector3(0, 1.6, 0), "evre": func() -> String: return phase,
 		"acik": not sur.eski_mi, "dipte": func(p: Vector3) -> bool: return phase in ["evening", "assault", "rush", "geri"] \
 			and p.y < sur.teras_y() - 2.6 and p.z > sur.hendek_z0()})
@@ -1487,12 +1487,20 @@ func _make_night() -> void:
 ## Moloz yamacındaki kutuların (görünen, çarpışmasız) içine düşmemek için p'ye en yakın serbest nokta.
 func _clear_spot(base: Vector3) -> Vector3:
 	for dz in [0.0, 1.0, -1.0, 2.0]:
-		for dx in [0.0, 1.5, -1.5, 3.0, -3.0]:
+		for dx in [0.0, 1.5, -1.5, 3.0, -3.0] if yikim == null else [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, 3.0, -3.0]:
 			var p := base + Vector3(dx, 0.0, dz)
 			p.y = sur.dis_zemin_y(p.x, p.z)
+			# Yıkılan duvarın yığını zeminden yüksek, tepesi de kendi ağının kutusunun tepesi: gediğin ortası "eşyanın üstü" sayılıp
+			# dövüş yeri duvarın dibine (x 3) kayıyordu. Ayağın altında basılacak katı varsa ağ sorulmaz.
+			var fy := Unclip.floor_y(self, p, 1.6, 1.2) if yikim else NAN
+			if not is_nan(fy):
+				p.y = fy
 			if p.y < sur.teras_y() - 1.0:
 				continue
-			if Unclip.in_solid(self, p) or Unclip.in_solid(self, p + Vector3(0, 0.6, 0)) or Unclip.on_mesh(self, p):
+			var kati := Unclip.in_solid(self, p) or Unclip.in_solid(self, p + Vector3(0, 0.6, 0))
+			if GameState.autotest:
+				print("YURU20O yer=%s kati=%s ag=%s" % [p.snapped(Vector3.ONE * 0.1), kati, Unclip.on_mesh(self, p)])
+			if kati or (is_nan(fy) and Unclip.on_mesh(self, p)):
 				continue
 			return p
 	return base

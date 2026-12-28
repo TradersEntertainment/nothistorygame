@@ -217,6 +217,8 @@ func _ready() -> void:
 				(l as OmniLight3D).light_energy *= 0.62
 				(l as OmniLight3D).omni_range += 1.5
 	trespass = Trespass.attach(self, player, hud, _iceride, _stockade_spot)
+	if GameState.autotest_variant != "trespass":      # gece hücumu: barikatın ardına atlayan yakalanmaz, dövüşür (deneme yakalanmayı ölçer)
+		trespass.savas(func() -> bool: return phase in ["plank", "stockade", "yuklen", "cekil", "drag"])
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
 		_yuru()
 		return
@@ -1192,6 +1194,7 @@ var _hendek_merdiven := {}      # -1 / 1 (kalasın solu, sağı) → hendekten �
 
 func _plank_phase() -> void:
 	phase = "plank"
+	Audio.intensity(2, "walls_night")      # yürüyüşte tempoyu oyuncunun zili verir; hendeğin başında marş
 	_yigin_kur()
 	player.frozen = false
 	# Kalas inmeden hendeğe düşen de tırmanıp çıkabilsin (tırmanma ancak kalastan sonra açılıyordu)

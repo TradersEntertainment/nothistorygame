@@ -56,6 +56,7 @@ var stones := 0
 var stone_budget := 4
 var _stone_falling := false
 var climbed := false
+var _ihlal: Trespass
 var oil: OilHazard
 var _ditch_bar: Node3D        # ova ile hendek arasındaki görünmez sınır: tırmanışta kalkar (hendekten merdivene yürünür)
 ## Dallanma v3: 18 Nisan'ın (37o) izi. Azap bölükbaşı Turgut merdivenin dibinde: barikat söküldüyse (37O.1) adamları
@@ -104,6 +105,9 @@ func _ready() -> void:
 	SavasAlani.rampa.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES - 3)
 	_build_walls_scene()
+	# Merdiven yerine gedikten içeri dalan: savunanlar üstüne yürür, dövüşür; yenilirse geri atılır (Trespass.savas). Sura çıkınca hikâyenin dövüşü
+	_ihlal = Trespass.attach(self, player, hud, func(p: Vector3) -> bool: return p.y > -1.5 and p.z < (LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()) - 0.3) \
+		.savas(func() -> bool: return not climbed)
 	SavasAlani.siper_onu.call_deferred(self, OO)      # Hasan'ın ateşinden kovayla gelinen yolun iki yanı
 	if not sur.eski_mi:      # surun dibindeki yangınların ışığı: sur düz lacivert bir şeritti
 		var sz := sur.dis_sur_z1() + 0.12
@@ -364,7 +368,7 @@ func _o_wave_start(n: int) -> void:
 	if n < 3 and walls:
 		walls.dawn_to([0.0, 0.12, 0.38][n], 110.0)
 	Audio.sfx("crowd_camp", 0.0, 0.8 + n * 0.1)
-	Audio.intensity(mini(n, 2), "walls_night")
+	Audio.intensity(2, "walls_night")      # her dalgada hücum marşı; dalga arasında bekleyiş (wave_runner)
 	_dalga_geri()
 	_spawn_attackers(_dalga_sayisi(n), n)
 	# Önceden kurulanın yerine o arada biri gelmiş olabilir
@@ -887,6 +891,7 @@ func _wall_climb() -> void:
 	_hasan_yukari()
 	player.frozen = true
 	climbed = player.global_position.y > sur.dis_yol_y() - 0.3 and player.global_position.z < sur.dis_sur_z1()
+	_ihlal.enabled = false
 	if GameState.autotest:
 		print("CLIMB t=%.1f stones=%d hits=%d at=%s" % [t, stones, stone_hits, player.global_position.snapped(Vector3.ONE * 0.1)])
 	# Sur yolu: oyuncunun iki yanı; Cenevizliler kuleden (doğudan) iner

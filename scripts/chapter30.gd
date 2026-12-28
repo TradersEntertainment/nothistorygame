@@ -68,6 +68,10 @@ func _ready() -> void:
 	preload("res://scripts/level/savas_alani.gd").sur_yolu.call_deferred(self, WALK, Blachernae.WALL_Z0, Blachernae.WALL_Z1 - 0.6, 0.0)
 	preload("res://scripts/level/savas_alani.gd").sur_dibi.call_deferred(self, 0.0, Blachernae.WALL_Z1, -19.0, 19.0, LADDERS)
 	walls.night_assault(LADDERS + [6.0, -6.0], false)
+	# Surdan ovaya inen savunucu: azaplar üstüne yürür, dövüşür; yenilirse adamları onu surdaki son yerine çeker
+	preload("res://scripts/combat/sur_nobeti.gd").tak(self, player, hud, {"taraf": "O", "gorev": walls.gorev,
+		"icerde": func(p: Vector3) -> bool: return p.z > Blachernae.WALL_Z1 + 0.8 and p.y < Blachernae.WALK_Y - 4.0,
+		"musait": func() -> bool: return phase in ["gun", "ladders"]})
 	emperor = Person.new({"coat": Color("5a2a6a"), "pants": Color("3a1a4a"), "hat": "stemma", "face": "emperor", "beard": true,
 		"mustache": true, "hair": Color("6a6a6a"), "robe": Color("5a2a6a")})
 	emperor.set_meta("spk", "SPK_EMPEROR")

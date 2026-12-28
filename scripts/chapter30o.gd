@@ -110,6 +110,8 @@ func _ready() -> void:
 	walls.night_assault([CLIMB_X])
 	_build()
 	guards = WallGuard.spawn_all(self, walls.live_spots, player)
+	WallGuard.is_ver(guards, player, {"dost": walls.hedefler(8), "alev": 0.3})
+	_nobet_kur()
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.autotest and GameState.autotest_variant in ["kare", "yuru"]:
@@ -197,6 +199,24 @@ func _build() -> void:
 
 func _zemin_y(x: float, z: float) -> float:
 	return Blachernae.zemin_y(x, z)
+
+
+# ---------------------------------------------------------------- görev dışında sura çıkan oyuncu
+
+const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
+var nobet: Node
+
+## Yandaki merdivenden sura çıkana savunanların karşılığı (ortak parça). Hikâyenin kendi dövüşü, kaçışı sürerken susar;
+## hikâyenin sayılarına (fell, dalga, hak) dokunmaz
+func _nobet_kur() -> void:
+	nobet = SurNobeti.tak(self, player, hud, {"icerde": _surda_mi, "musait": func() -> bool: return phase in ["intro", "gir", "climb", "retreat"] and not carried and not climbed,
+		"gorev": walls.gorev, "canli": func() -> Array: return guards,
+		"dus": func(p: Vector3) -> Vector3: return walls.dus_yeri(p), "kazandi": func(p: Vector3, _k: int) -> void: walls.gedik_ac(p.x)})
+
+
+## Sur yolu, burçlar ve surun ardı (avlu): savunanların yeri
+func _surda_mi(p: Vector3) -> bool:
+	return p.z < Blachernae.WALL_Z1 + 0.2 and (p.y > Blachernae.WALK_Y - 0.8 or p.z < Blachernae.WALL_Z0 - 0.3) and p.y > -3.0
 
 
 # ---------------------------------------------------------------- surdaki okçular
@@ -335,7 +355,7 @@ func _run() -> void:
 	await hud.card([[tr("UI_CH30O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH30O_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
 	Audio.ambience("amb_wall_night")
-	Audio.intensity(2, "walls_night")
+	Audio.intensity(1, "walls_night")      # yürüyüş ve söz: bekleyiş; merdiven omza alınınca marş
 	# Birkaç adım geride başlar: Nihat yolda anlatır, Paşa'nın yanına yürünür, merdivenin boş yerine oyuncu kendisi girer,
 	# gerisi taşırken konuşulur (yarım dakika kıpırdamadan dinleniyordu)
 	player.global_position = START + Vector3(-1.4, Blachernae.slope_y(START.z + 10.5) + 0.05, 10.5)
@@ -400,9 +420,11 @@ func _merdivene_gir() -> void:
 ## Eskiden kameraya bağlı iki sopaydı (basamaksız; "merdivenin aralıkları yok"), taşıyanların omzunda bir şey yoktu.
 func _carry_ladder() -> void:
 	phase = "carry"
+	Audio.intensity(2, "walls_night")
 	if _carry_lad == null:
 		_merdiven_omuzda()
 	player.speed_mult = 0.7
+	player.merdiven_yok = true      # omzunda merdivenle yandaki merdivene çıkılmaz
 	# İki el merdivenin yakın dikmesini kavrar (sahibi, 27 Kasım: el merdivenin yanında havada duruyordu). Noktalar
 	# taşınan merdivenin yerelinde: yakın dikme x = −W/2, oyuncunun hizası y = CARRY_BACK; merdivenle birlikte gider
 	_tasima_yon = _carry_fwd()
@@ -443,6 +465,7 @@ func _carry_ladder() -> void:
 	hud.set_objective("")
 	player.release_both()
 	player.speed_mult = 1.0
+	player.merdiven_yok = false
 	# Merdiven kaldırılır: ayağı sur dibine, ucu mazgala (taşıyanlar iter); sonra gerçek (tırmanılan) merdiven
 	var lup := ladder.global_transform.basis * Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0)) * Vector3.UP
 	for k in carriers.size():
@@ -648,7 +671,9 @@ func _climb() -> void:
 	var okcu_gitti := false
 	var hz := 1.0
 	var t := 0.0
-	while not (player.ladder == null and player.global_position.y > Blachernae.WALK_Y - 0.3 and player.global_position.z < Blachernae.WALL_Z1):
+	# Yandaki merdivenden çıkan hikâyenin dövüşünü başlatmaz: kendi merdiveninin başına gelene dek nöbetçiler karşılar (SurNobeti)
+	while not (player.ladder == null and player.global_position.y > Blachernae.WALK_Y - 0.3 and player.global_position.z < Blachernae.WALL_Z1 \
+			and absf(player.global_position.x - CLIMB_X) < 6.0 and nobet.hal != "dovus"):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue

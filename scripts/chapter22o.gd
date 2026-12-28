@@ -156,7 +156,7 @@ func _ready() -> void:
 	SavasAlani.rampa.call_deferred(walls, true)
 	# Kuşatma sürerken şehir ve surlar arası Bizans'ın: oyuncu gedikten ya da açık bir kapıdan içeri girerse savunucular
 	# yakalayıp dışarı atar (Trespass)
-	Trespass.attach(self, player, hud)
+	Trespass.attach(self, player, hud).savas(func() -> bool: return phase != "dawn")      # kılıcı belinde: içeri tek başına giren dövüşür
 	walls.set_repair(LandWalls.STAGES)
 	_build()
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
@@ -1454,6 +1454,7 @@ func _fire_night() -> void:
 	hud.set_fade(1.0)      # _tower_gun ekranı kararttı
 	await hud.card([[tr("UI_CH22O_NIGHT2"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
+	Audio.intensity(2, "walls_night")      # kuleye hücum: marş
 	_make_night()
 	for i in 3:
 		var p := carpenters[i]

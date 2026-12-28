@@ -12,6 +12,7 @@ extends Node3D
 
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
+const SurGorevi := preload("res://scripts/npc/sur_gorevi.gd")
 const WALL_Z0 := 0.0
 const WALL_Z1 := 4.6
 const WALK_Y := 12.0
@@ -37,6 +38,9 @@ var live_range := Vector2(1.0, -1.0)
 var live_spots: Array[Transform3D] = []
 ## Bu kulenin tepesi boş kalır (bölüm oraya kendi tüfekçisini koyar)
 var quiet_tower := INF
+## Surdakilerin ve siper ardındaki Osmanlı okçularının işi (npc/sur_gorevi.gd); night_assault kurar
+var gorev: Node3D
+var _gorevli: Array = []             # kurulacak kişiler
 var _t := 0.0
 ## TAŞIMA-9: yeni görünüş (şehirdeki Blakherna kalemi: scripts/world/ist/blak_set.gd) ya da eski set. Çarpışma, ölçü ve bütün
 ## bağlar (WALK_Y, WALL_Z0/Z1, TOWERS, rampa, korkuluklar, zemin y 0) İKİSİNDE AYNI; yalnız görünen ağ değişir.
@@ -54,6 +58,14 @@ var _korkuluk_kuruldu := false
 static var _yeni_etkin := false
 
 const BLAK_YOL := "res://scripts/world/ist/blak_set.gd"
+## Haliç yanı (kıyı parçası level/kiyi.gd): düz ovanın ve avlunun bittiği x'ler; batısı suya inen kıyı. Köşe kulesinin batı yüzü suda
+const KIYI := preload("res://scripts/level/kiyi.gd")
+const KIYI_X := -36.0
+const AVLU_X := -60.0
+const KIYI_HAT := [Vector2(-75, -96), Vector2(-73, -78), Vector2(-70, -62), Vector2(-68, -40), Vector2(-67.2, -15), Vector2(-67, 2), Vector2(-65, 9),
+	Vector2(-62, 17), Vector2(-58.5, 28), Vector2(-55, 40), Vector2(-50.5, 52), Vector2(-46.5, 62), Vector2(-45.3, 70), Vector2(-45.3, 90)]
+var kiyi: Node3D
+static var _kiyi_etkin: Node3D      # zemin_y durağan: son kurulan sahnenin kıyısı
 const ESER_YOL := "res://scripts/world/ist/sehir_eser.gd"
 
 
@@ -67,6 +79,10 @@ static func slope_y(_z: float) -> float:
 static func zemin_y(x: float, z: float) -> float:
 	if not _yeni_etkin:
 		return 0.0
+	if x < KIYI_X and is_instance_valid(_kiyi_etkin):
+		var y: float = _kiyi_etkin.y(x, z)
+		if not is_nan(y):
+			return y
 	return load(BLAK_YOL).zemin_y(x, z)
 
 
@@ -90,14 +106,15 @@ func _ready() -> void:
 	_ground()
 	_wall()
 	_palace()
-	_outside()
 	if not eski:
 		# korkuluk ve dişler: bölüm build_guards ile merdiven yerlerini verir (aynı karede); vermezse kare sonunda kurulur
 		_korkuluk.call_deferred()
 	if in_world:
 		# Oynanış alanı: surun iki yanı (x ±70), içeride avlu, dışarıda yamaç
 		world = World1453.surround(self, "blachernae", [Rect2(-75.0, -62.0, 150.0, 130.0)])
+		_kiyi_kur()      # komşu arazinin yüksekliği dünya kurulunca bellidir
 		_join_tower()
+	_outside()
 
 
 static var _etkin_sahip := 0      # _yeni_etkin'i en son yazan sahne: arada başka Blakherna kurulduysa çıkan onunkini bozmaz
@@ -105,6 +122,7 @@ static var _etkin_sahip := 0      # _yeni_etkin'i en son yazan sahne: arada baş
 func _enter_tree() -> void:
 	if is_node_ready():      # sahneden çıkarılıp geri konan set (uyuyan dünya) kendi durumunu yeniden yazar
 		_yeni_etkin = not eski
+		_kiyi_etkin = kiyi
 		_etkin_sahip = get_instance_id()
 
 
@@ -162,14 +180,16 @@ func _process(delta: float) -> void:
 
 func _ground() -> void:
 	# İçeride avlu (katı, düz)
-	var avlu := Props.solid(self, Vector3(140, 0.4, 60), Vector3(0, -0.2, -30.0), Color.WHITE)
+	var ax := AVLU_X if _kiyili() else -70.0
+	var dx := KIYI_X if _kiyili() else -70.0
+	var avlu := Props.solid(self, Vector3(70.0 - ax, 0.4, 60), Vector3((70.0 + ax) * 0.5, -0.2, -30.0), Color.WHITE)
 	Props.set_pattern(avlu, Color("7a6e5a"), "cobble")
 	_gizle(avlu, "ground")
 	# Dışarıda yamaç: üç kademeli katı parçalar (yürünür)
 	for k in 6:
 		var z0 := WALL_Z1 + k * 10.0
 		var y0 := slope_y(z0 + 5.0)
-		var b := Props.solid(self, Vector3(140, 0.4, 10.2), Vector3(0, y0 - 0.2, z0 + 5.0), Color.WHITE)
+		var b := Props.solid(self, Vector3(70.0 - dx, 0.4, 10.2), Vector3((70.0 + dx) * 0.5, y0 - 0.2, z0 + 5.0), Color.WHITE)
 		Props.set_pattern(b, Color("4e4a36"), "dirt")
 		_gizle(b, "ground")
 	if eski:
@@ -177,9 +197,50 @@ func _ground() -> void:
 	# TAŞIMA-9: görünen zemin sur kuşağının zemin dilinde (Mesoteikhion'un ovası ve peribolosuyla aynı: kuru ot yamaları,
 	# çıplak toprak, sura doğru taş tozu, ot tutamları). Çarpışma yukarıdaki düz levhalar (y 0, aynı)
 	var BLAK := load(BLAK_YOL)
-	BLAK.zemin(_gor, -70.0, 70.0, WALL_Z1, WALL_Z1 + 61.2, 0.0, [WALL_Z1], "BlakZemin_Dis")
-	BLAK.zemin(_gor, -70.0, 70.0, -20.0, WALL_Z0, 0.0, [WALL_Z0], "BlakZemin_Ic")
-	BLAK.zemin(_gor, -70.0, 70.0, -60.0, -20.0, 0.0, [WALL_Z0], "BlakZemin_Ic2")
+	BLAK.zemin(_gor, dx, 70.0, WALL_Z1, WALL_Z1 + 61.2, 0.0, [WALL_Z1], "BlakZemin_Dis")
+	BLAK.zemin(_gor, ax, 70.0, -20.0, WALL_Z0, 0.0, [WALL_Z0], "BlakZemin_Ic")
+	BLAK.zemin(_gor, ax, 70.0, -60.0, -20.0, 0.0, [WALL_Z0], "BlakZemin_Ic2")
+
+
+func _kiyili() -> bool:
+	return in_world and not eski
+
+
+## Haliç yanı: ova suya iner, sur köşe kulesiyle suda biter, avlunun batısını deniz suru kapatır (levhanın kenarı havada bitiyordu; altından
+## yüzüp şehre giriliyordu). Komşu arazinin görünen yüzüne kaynaşır: kuzeyde kuşatma ovası, güneyde Haliç surunun kıyı şeridi
+func _kiyi_kur() -> void:
+	_kiyi_etkin = null
+	if not _kiyili():
+		return
+	kiyi = KIYI.kur(self, {"alan": [Rect2(-93.0, -78.0, 33.0, 82.5), Rect2(-93.0, 4.5, 57.0, 64.5)], "hat": KIYI_HAT, "su_y": World1453.SEA_Y,
+		"sev": func(_x: float, z: float) -> float: return lerpf(lerpf(6.2, 13.0, smoothstep(-2.0, 8.0, z)), 9.0, smoothstep(30.0, 60.0, z)),
+		"dunya": _dunya_y, "kaynas": func(_x: float, z: float) -> float: return maxf(smoothstep(-64.0, -77.0, z), smoothstep(54.0, 68.0, z)),
+		"kaya": 26, "saz": 16, "tohum": 1453})
+	_kiyi_etkin = kiyi
+	var SUR := load("res://scripts/world/ist/sur_kule.gd")
+	var tas: Material = SUR._tas_mat(C_STONE, 0)
+	var zc := (WALL_Z0 + WALL_Z1) * 0.5
+	KIYI.temel(_gor, Rect2(-66.5, zc - 4.5, 9.0, 9.0), -7.0, 0.05, tas)
+	# Avlunun batı duvarı: Haliç surunun dünyadaki kalemi ve boyu; kuzeyde köşe kulesine, güneyde dünyanın suruna bağlanır
+	var ag = SUR.Ag.new()
+	var DS := load("res://scripts/world/ist/deniz_set.gd")
+	const HH := 10.0
+	DS.uzak_parca(ag, Vector3(AVLU_X, 0, WALL_Z0 - 2.0), Vector3(AVLU_X, 0, -62.4), 3.0, HH, -3.0, Vector3.LEFT)
+	DS.uzak_kule(ag, Vector3(AVLU_X - 1.0, 0, -31.0), 8.0, HH + 4.5, -3.0, 0.0)
+	var m: MeshInstance3D = ag.mesh_ekle(self, load("res://scripts/world/ist/sur_doku.gd").mat(1, Color("c9b89a"), false), "HalicSuru")
+	if m:
+		m.set_meta("no_bake", true)
+	for k: Array in [[Vector3(3.0, HH + 7.0, 60.6), Vector3(AVLU_X, (HH - 7.0) * 0.5, -32.1)], [Vector3(0.5, 1.8, 60.6), Vector3(AVLU_X - 1.25, HH + 0.7, -32.1)],
+			[Vector3(8.2, HH + 5.6 + 7.0, 8.2), Vector3(AVLU_X - 1.0, (HH + 5.6 - 7.0) * 0.5, -31.0)]]:
+		_gizle(Props.solid(self, k[0], k[1], Color.WHITE), "wall")
+
+
+## Dünyanın bu noktada GÖRÜNEN arazisi (yerel): kuzeyde ovanın ızgarası, güneyde Haliç surunun dışındaki kıyı şeridi
+func _dunya_y(x: float, z: float) -> float:
+	var o := World1453.region("blachernae").origin
+	if z > 0.0:
+		return SiegeField.surf(x + o.x, z + o.z) + 0.03
+	return lerpf(-0.03, -4.0, clampf((-61.5 - x) / 29.2, 0.0, 1.0))
 
 
 ## Yeni sette kabuğun katı kutusu yalnız çarpışmadır: görünen kutu ağı gizlenir, gövde "görünür katı" sayılır (Unclip:
@@ -289,9 +350,10 @@ func build_guards(gaps: Array, inner_open := true) -> void:
 		for tx: float in TOWERS:
 			bos.append([tx - 4.7, tx + 4.7])
 		preload("res://scripts/level/savas_alani.gd").tirabzan(self, -58.0, 58.0, WALK_Y, WALL_Z0 + 0.14, bos)
-	# İç kenar: merdiven başında açıklık (Bizans tarafı iner); Osmanlı bölümünde kapalı (şehre inilmez)
-	for seg: Vector2 in ([Vector2(-60.0, -7.4), Vector2(-4.6, 60.0)] if inner_open else [Vector2(-60.0, 60.0)]):
-		var g2 := Props.solid(self, Vector3(seg.y - seg.x, 3.0, 0.3), Vector3((seg.x + seg.y) * 0.5, WALK_Y + 1.5, WALL_Z0 + 0.1), Color.WHITE)
+	# İç kenar: taş merdivenin ağzı iki tarafta da açık (çıkan iner; Osmanlı bölümünde ağız görünmez duvarla kapalıydı). Gerisinde görünen
+	# tırabzanın boyunda engel: üstünden atlayan avluya düşer
+	for seg: Vector2 in [Vector2(-60.0, -7.4), Vector2(-4.6, 60.0)]:
+		var g2 := Props.solid(self, Vector3(seg.y - seg.x, 1.1, 0.2), Vector3((seg.x + seg.y) * 0.5, WALK_Y + 0.55, WALL_Z0 + 0.14), Color.WHITE)
 		g2.get_child(0).visible = false
 		g2.set_meta("no_climb", true)
 
@@ -342,7 +404,7 @@ func _outside() -> void:
 	for i in 50:
 		var p := Vector3(rng.randf_range(-58.0, 58.0), 0, rng.randf_range(WALL_Z1 + 1.5, 50.0))
 		var r := rng.randf_range(0.2, 0.55)
-		p.y = slope_y(p.z) + r * 0.18
+		p.y = zemin_y(p.x, p.z) + r * 0.18
 		var b := Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), i * 2.4, rng.randf_range(-0.3, 0.3))).scaled(Vector3(1.2, 0.75, 1.0) * r * 1.7)
 		(tas[i % 4] as Array).append(Transform3D(b, p))
 	for i in 4:
@@ -482,7 +544,10 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 		if not near:
 			var lad := Ladder.new(lh, 14.0 + rng.randf_range(-2.0, 3.0), Color("6a4a2c").darkened(rng.randf_range(0.0, 0.25)))
 			lad.position = Vector3(x + rng.randf_range(-1.0, 1.0), 0.0, WALL_Z1 + lh * sin(deg_to_rad(lad.tilt)) + 0.12)
+			lad.position.x = MAZGAL_X0 + MAZGAL * roundf((lad.position.x - MAZGAL_X0) / MAZGAL)      # dişe değil mazgal açıklığına dayanır
+			lad.position.y = minf(0.0, zemin_y(lad.position.x, lad.position.z))
 			add_child(lad)
+			lad.inilir = ottoman_side      # surdan ovaya bu merdivenlerden de dönülür
 			lad.set_meta("no_climb", true)
 			engel.append(Rect2(lad.position.x - 1.7, WALL_Z1, 3.4, lad.position.z + 4.4 - WALL_Z1))
 			for k in rng.randi_range(1, 3):
@@ -511,7 +576,7 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 	var pavez: Array = []
 	var gx := -58.0
 	while gx < 58.0:
-		var clear := true
+		var clear := not (kiyi and gx < -46.0)      # orası artık kumluk ve su
 		for sx: float in skip:
 			if absf(gx - sx) < 7.0:
 				clear = false
@@ -527,8 +592,9 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 			engel.append(Rect2(gx - 1.35, mz - 0.5, 2.7, 2.0))
 			engel.append(Rect2(gx - 1.7, mz + 16.5, 3.6, 5.2))
 			for k in 2:
-				items.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.2, 0.2)), Vector3(gx - 0.7 + k * 1.4, 0, mz + 1.0)),
-					{"side": "O", "coat": [Color("2e4a7a"), Color("7a2a24"), Color("6a4a2a")][k + int(gx) % 2], "hat": "bork", "arm": "bow", "pose": "aim"}])
+				# Siperin iki yanından surdakilere ok atarlar (pavezin tam ardında tahtaya nişan alıyorlardı)
+				_gorevli.append({"yer": Vector3(gx - 1.0 + k * 2.0, zemin_y(gx - 1.0 + k * 2.0, mz + 0.9), mz + 0.9), "yon": PI + rng.randf_range(-0.2, 0.2), "is": "okcu_siper", "taraf": "O",
+					"coat": [Color("2e4a7a"), Color("7a2a24"), Color("6a4a2a")][k + int(gx) % 2]})
 			for r in 3:
 				for k in 3:
 					# Bekleyen bölük cetvelle dizilmiş durmaz: her er biraz başka yere bakar, boyu ve yeri oynar (yeni rastgele sayı çekilmez, düzen aynı kalır)
@@ -594,8 +660,10 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 		if not near2:
 			_man(men, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)), Vector3(mx, WALK_Y, WALL_Z1 - 1.0)))
 		mx += rng.randf_range(2.6, 4.2)
-	Garrison.far_men(self, men, Garrison.COATS)
+	_on_sira(men, skip)
 	_wall_works(skip, rng)
+	_avlu_yasat()
+	_gorev_kur()
 	# Ovanın geri kalanı: büyük gece hücumunun ordusu (bölükler, sura koşan dalgalar, ateşler, mehter). Kuzeyde
 	# (x < −55) Haliç başlar; güneyde (x > 60) Theodosius surlarının önü
 	var army := NightArmy.new()
@@ -610,6 +678,8 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 		for ky: Rect2 in SiegeField.KUYU_YERI:
 			army.ates_bos.append(Rect2(ky.position - Vector2(kay.x, kay.z), ky.size).grow(0.5))
 		army.ground = func(gx2: float, gz2: float) -> float:
+			if gx2 < KIYI_X and gz2 <= 69.0:
+				return zemin_y(gx2, gz2)
 			return 0.0 if absf(gx2) <= 70.0 and gz2 <= WALL_Z1 + 61.2 else SiegeField.surf(gx2 + kay.x, gz2 + kay.z)
 	army.wall_z = WALL_Z1
 	army.skip = skip
@@ -627,6 +697,175 @@ func _dusus() -> float:
 	return randf_range(3.0, 10.0) if randf() < 0.6 else INF
 
 
+const MAZGAL_X0 := -58.05            # mazgal açıklıklarının ortası: MAZGAL_X0 + 1,9 k
+const MAZGAL := 1.9
+
+
+## Ön sıra: her adam bir mazgal açıklığında, yan yana iki iş aynı değil; yandaki merdivenlerin başında itenler
+func _on_sira(men: Array, skip: Array) -> void:
+	var dolu := {}
+	var xs: Array = []
+	for m: Transform3D in men:
+		var k := roundi((m.origin.x - MAZGAL_X0) / MAZGAL)
+		if dolu.has(k):
+			k += 1 if m.origin.x > MAZGAL_X0 + MAZGAL * k else -1
+		if dolu.has(k):
+			continue
+		dolu[k] = true
+		xs.append(MAZGAL_X0 + MAZGAL * k)
+	# Boş kalan açıklıklar da dolar: son hücum gecesi surun üstünde omuz omuza dövüşülüyordu (üç dört metrede bir adam vardı)
+	for k in 62:
+		var gx := MAZGAL_X0 + MAZGAL * k
+		if dolu.has(k) or gx > 56.0 or _near_skip(gx, skip, 9.0) or _near_skip(gx, TOWERS, 4.6):
+			continue
+		if gx >= live_range.x and gx <= live_range.y and (_near_skip(gx, skip, 15.5) \
+				or live_spots.any(func(t: Transform3D) -> bool: return absf(t.origin.x - gx) < 1.35 and t.origin.z > WALL_Z1 - 1.8)):
+			continue
+		xs.append(gx)
+	xs.sort()
+	var isler: Array = SurGorevi.sirala(xs.size())
+	var itici := {}
+	for c: Dictionary in _climbers:
+		var lx: float = (c["lad"] as Node3D).position.x
+		if itici.has(lx) or (lx >= live_range.x and lx <= live_range.y):
+			continue
+		var en := -1
+		for i in xs.size():
+			if (en < 0 or absf(float(xs[i]) - lx) < absf(float(xs[en]) - lx)) and not itici.values().has(i):
+				en = i
+		if en >= 0 and absf(float(xs[en]) - lx) < 2.4:
+			itici[lx] = en
+			xs[en] = lx
+			isler[en] = "itici"
+	for i in xs.size():
+		_gorevli.append({"yer": Vector3(xs[i], WALK_Y, WALL_Z1 - (0.95 if isler[i] in ["okcu", "itici"] else 0.8)), "yon": 0.0, "is": isler[i],
+			"coat": Garrison.COATS[i % Garrison.COATS.size()]})
+
+
+## Taş merdivenin ayağındaki iki nöbetçi: avluya inenin ilk gördükleri (yedek bölük ve taşçılar _avlu_yasat'ta)
+func _avlu_kisileri() -> void:
+	var c := Garrison.COATS
+	_gorevli.append({"yer": Vector3(-20.6, 0.0, -9.6), "yon": PI * 0.5, "is": "nobet", "coat": c[1]})
+	_gorevli.append({"yer": Vector3(-16.2, 0.0, -11.4), "yon": -0.2, "is": "nobet", "coat": c[0]})
+
+
+## Surun ardındaki avlu: merdivenden inen boş kutuya değil yaralıların, yedek bölüğün, taş taşıyanların arasına iner (level/sur_ardi.gd).
+## Ovadaki oyuncu göremez: orada hiç çizilmez
+func _avlu_yasat() -> void:
+	if eski:
+		return
+	var sa := preload("res://scripts/level/sur_ardi.gd")
+	var yer := {"tas": Vector3(-22.8, 0, -5.6), "yarali": Vector3(-33.0, 0, -2.35), "ates": Vector3(-27.0, 0, -9.6), "yedek": Vector3(23.5, 0, -8.0), "tohum": 29,
+		"gorunur": func() -> bool:
+			var c := get_viewport().get_camera_3d()
+			if c == null:
+				return true
+			var q := to_local(c.global_position)
+			return q.z < WALL_Z0 + 2.4 or q.y > WALK_Y}
+	sa.kur(self, yer)
+	_gorevli.append_array(sa.gorevli(yer))
+
+
+func _gorev_kur() -> void:
+	_avlu_kisileri()
+	gorev = SurGorevi.kur(self, _gorevli, {"zemin": func(x: float, z: float) -> float: return zemin_y(x, z), "hedefler": _alttakiler, "dok": _yag_dok,
+		"kanat": 0.22, "yuz_z": global_position.z + WALL_Z1})
+	_gorevli = []
+
+
+## Sur dibindeki gerçek kişiler: tırmananlar ve sırasını bekleyenler (okçuların ve taşçıların hedefi)
+func _alttakiler() -> Array:
+	var o: Array = []
+	for w in _bekleyen:
+		if is_instance_valid(w):
+			o.append(w)
+	return o
+
+
+## Bölümün canlı nöbetçilerinin ok atacağı kişiler (merdiven ayağında bekleyenler)
+func hedefler(n: int) -> Array:
+	return _alttakiler().slice(0, n)
+
+
+## Surdan atılanın düşeceği yer: dış yüzden 3,4 m ötede, kulenin ve merdivenin altı değil
+func dus_yeri(p: Vector3) -> Vector3:
+	var x := p.x
+	for _d in 6:
+		var z := WALL_Z1 + (9.4 if _near_skip(x, TOWERS, 5.0) else 3.4)
+		var q := Vector3(x, 0.0, z)
+		if not _merdiven_altinda(q):
+			q.y = zemin_y(x, z) + 0.05
+			return q
+		x += 1.3 if x < 0.0 else -1.3
+	return Vector3(x, zemin_y(x, WALL_Z1 + 4.4) + 0.05, WALL_Z1 + 4.4)
+
+
+## Oyuncu x'in çevresindeki savunanları kaçırdı: oradaki merdivenden tırmananlar artık itilmez, sur yoluna atlayıp tutunur
+var _gedik := {}          # merdiven kimliği -> [kalan yer, …]
+
+func gedik_ac(x: float) -> void:
+	for c: Dictionary in _climbers:
+		var lad: Ladder = c["lad"]
+		if absf(lad.position.x - x) >= 11.0:
+			continue
+		if not _gedik.has(lad.get_instance_id()):
+			_gedik[lad.get_instance_id()] = 0
+		c["dus"] = INF          # yolda da vurulmazlar: yukarısı boşaldı
+		c["speed"] = maxf(float(c["speed"]), 1.1)
+
+
+## Tepeye varan azap mazgaldan sur yoluna iner, yolun kıyısında sura arkasını verip çevreyi kollar (en çok üç kişi)
+func _yola_ciksin(c: Dictionary) -> bool:
+	var lad: Ladder = c["lad"]
+	var id := lad.get_instance_id()
+	if not _gedik.has(id) or int(_gedik[id]) >= 3:
+		return false
+	var k: int = _gedik[id]
+	_gedik[id] = k + 1
+	var p: Person = c["p"]
+	var ca: Node = CLIMB.of(p)
+	if ca:
+		ca.release(true, "")
+	c["fall"] = -1.0
+	c["yolda"] = true
+	p.rotation.x = 0.0
+	p.remove_meta("climber")
+	var bas := p.position
+	var ic := Vector3(lad.position.x, WALK_Y, WALL_Z1 - 1.3)
+	# Merdivenin ağzını ve oyuncunun önünü kapatmazlar: iki yana açılıp sur yolunu tutarlar; kulenin içine yürümezler
+	var sx: float = lad.position.x + [-4.4, 4.6, 2.4][k]
+	if _near_skip(sx, TOWERS, 4.6):
+		sx = lad.position.x + [-2.2, 2.4, 1.2][k]
+	var son := Vector3(sx, WALK_Y, [WALL_Z1 - 1.5, WALL_Z1 - 1.8, WALL_Z1 - 3.0][k])
+	var tw := p.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		p.position = bas.lerp(ic, u) + Vector3(0, sin(u * PI) * 0.7, 0), 0.0, 1.0, 0.75)
+	tw.tween_callback(func() -> void:
+		Audio.sfx_at("inis", p, -9.0)
+		p.equip("sword")
+		Stage.walk_on_ground(p, to_global(son), func(_x: float, _z: float) -> float: return to_global(Vector3(0, WALK_Y, 0)).y, 2.6, to_global(son + Vector3(-6.0 if k % 2 == 0 else 6.0, 0, -1.0)))
+		# Tuttuğu yerde kılıcını kaldırıp aşağıdakileri çağırır (kolları sarkık dikilmez)
+		var cg := p.create_tween().set_loops(5)
+		cg.tween_interval(2.6 + k * 0.9)
+		cg.tween_callback(func() -> void:
+			if is_instance_valid(p) and p.is_inside_tree() and not (p.get_parent() is Duelist):
+				p.emote("cheer")
+				if k == 0:
+					Audio.sfx_at("nara", p, -6.0, 1.05)))
+	if k == 0:
+		Audio.sfx_at("nara", p, -2.0, 1.02)
+	return true
+
+
+var _yag: WallFight
+
+func _yag_dok(a: Vector3, b: Vector3) -> void:
+	if _yag == null:
+		_yag = WallFight.new()
+		add_child(_yag)
+	_yag.pour_from(a, b, 0)
+
+
 func _merdiven_altinda(p: Vector3) -> bool:
 	for c: Dictionary in _climbers:
 		if absf((c["lad"] as Node3D).position.x - p.x) < 1.3:
@@ -641,7 +880,6 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 	var d := Dressing.new(1206)
 	var nd := Dressing.new(1207)
 	var zi := WALL_Z0 + 0.55
-	var men: Array = []
 	# İşler gerçek eşyayla (eskiden yalnız |x| < 36; yolun iki ucunda düz silindir kazan, köşeli gülle kalıyordu): kırık atma taşı, sacayağında yağ kazanı, sepette ok demeti ve
 	# korkuluğa yaslı kalkan, demir mangal (küre taş, kütük gibi demet ve havada eğik duran düz kırmızı daire vardı)
 	var MU := preload("res://scripts/level/mutfak.gd")
@@ -716,9 +954,19 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 					d.cyl(0.08, 0.7, Vector3(x, y + 0.35, zi), Color("3a3634"), Vector3.ZERO, 5)
 					d.cyl(0.35, 0.18, Vector3(x, y + 0.78, zi), Color("2a2622"), Vector3.ZERO, 8)
 					nd.glow(Vector3(0.45, 0.35, 0.45), Vector3(x, y + 0.95, zi), Color("ffa040"))
-			# İkinci sıra: ok atan, taş taşıyan
+			# İkinci sıra, donanımın başında: taşı yığından ön sıraya aktaran, kazanı karıştıran, yön gösteren, soluklanan yedek
 			if rng.randf() < 0.6:
-				_man(men, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.4, 0.4)), Vector3(x + rng.randf_range(0.8, 1.6), WALK_Y, WALL_Z1 - 2.2)))
+				var ay := rng.randf_range(-0.4, 0.4)
+				var ax := x + rng.randf_range(0.8, 1.6)
+				var tk := k % 5
+				if ax >= live_range.x and ax <= live_range.y:      # bölümün canlı savunanı (WallGuard)
+					live_spots.append(Transform3D(Basis(Vector3.UP, ay), Vector3(ax, WALK_Y, WALL_Z1 - 2.2)))
+				elif tk == 1:
+					_gorevli.append({"yer": Vector3(x + 0.86, WALK_Y, zi + 0.12), "yon": -PI * 0.5, "is": "kazan", "coat": Garrison.COATS[k % Garrison.COATS.size()]})
+				elif tk == 0:
+					_gorevli.append({"yer": Vector3(x + 0.1, WALK_Y, zi + 0.92), "yon": PI, "is": "istif", "coat": Garrison.COATS[k % Garrison.COATS.size()]})
+				else:
+					_gorevli.append({"yer": Vector3(ax, WALK_Y, WALL_Z1 - 2.5), "yon": ay, "is": "komutan" if tk == 2 else "yedek", "coat": Garrison.COATS[k % Garrison.COATS.size()]})
 			k += 1
 		x += rng.randf_range(3.6, 5.2)
 	d.build(self)
@@ -727,10 +975,8 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 	if not sepet.is_empty():
 		MU.sepetler(is_kok, sepet)
 	Flame.from_glow_boxes(nd.build(self))     # kazanların altındaki ateşler kutu değil alev
-	if not men.is_empty():
-		Garrison.far_men(self, men, Garrison.COATS)
 	# Kulelerde sancaklar (Palaiologos: kırmızı üstüne altın haç ve dört B) ve kule tepesinde okçular
-	var tm: Array = []
+	var ti := 0
 	for tx: float in TOWERS:
 		var top := WALL_H + 5.0
 		Props.cyl(self, 0.06, 5.0, Vector3(tx, top + 2.5, WALL_Z1 + 1.6), Color("4a3420"), Vector3.ZERO, 5)
@@ -746,8 +992,9 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 		if absf(tx - quiet_tower) < 1.0:
 			continue
 		for s2: float in [-2.4, 0.0, 2.4]:
-			tm.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)), Vector3(tx + s2, top, WALL_Z1 + 4.4)))
-	Garrison.far_men(self, tm, Garrison.COATS)
+			_gorevli.append({"yer": Vector3(tx + s2, top, WALL_Z1 + 4.4), "yon": rng.randf_range(-0.3, 0.3), "is": SurGorevi.SIRA_KULE[ti % SurGorevi.SIRA_KULE.size()],
+				"coat": Garrison.COATS[ti % Garrison.COATS.size()]})
+			ti += 1
 
 
 ## Palaiologos sancağının deseni (bayrak yamaları, 0…1; 12b'deki sancağın aynısı): altın haç, dört köşesinde dört B. Direk
@@ -802,6 +1049,8 @@ var _cekiliyor := false
 ## Hücum bitti (boru): ovadaki ordu geri döner, yandaki merdivenlerdekiler iner, ovaya yürür; yenisi başlamaz
 func geri_cekil() -> void:
 	_cekiliyor = true
+	if is_instance_valid(gorev):
+		gorev.sus()
 	if is_instance_valid(_ordu):
 		_ordu.geri_cekil()
 	for i in _bekleyen.size():
@@ -847,11 +1096,14 @@ func _climber_pose(p: Person, act: String) -> void:
 		p.rig.activity = act
 
 
+var _oy_mer: Ladder      # oyuncunun son çıktığı yan merdiven
+var _oy_t := 0.0
+
 func _update_climbers(delta: float) -> void:
 	# Aynı merdivendekiler arasında en az 2 m (merdivende bir boy, aşağıda sırada 0,8 m): hızlısı yavaşın içine girmez
 	var by_lad := {}
 	for c: Dictionary in _climbers:
-		if float(c["fall"]) < 0.0 and is_instance_valid(c["p"]):
+		if float(c["fall"]) < 0.0 and is_instance_valid(c["p"]) and not c.has("yolda"):
 			var k: int = (c["lad"] as Node).get_instance_id()
 			if not by_lad.has(k):
 				by_lad[k] = []
@@ -861,11 +1113,28 @@ func _update_climbers(delta: float) -> void:
 		line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) > float(b["t"]))
 		for i in range(1, line.size()):
 			line[i]["t"] = minf(float(line[i]["t"]), float(line[i - 1]["t"]) - 2.0)
+	# Oyuncu bu merdivenlerden birinde: altındaki bir boy geriden peşinden çıkar (vurulmaz, içine girmez), üstündeki önünden hızlanır.
+	# Yukarıda dövüşürken yeni kimse sıradan çıkmaz: yardıma gelen dost aynı basamaklardan geçecek (SurNobeti)
+	var oy := get_tree().get_first_node_in_group("player") as Player if is_inside_tree() else null
+	if is_instance_valid(oy) and oy.ladder != null:
+		_oy_mer = oy.ladder
+		_oy_t = 8.0
+		for c: Dictionary in _climbers:
+			if c["lad"] != oy.ladder or float(c["fall"]) >= 0.0 or c.has("yolda"):
+				continue
+			if float(c["t"]) - 0.93 < oy._ladder_t + 0.4:
+				c["dus"] = INF
+				c["t"] = minf(float(c["t"]), oy._ladder_t + 0.93 - 2.0)
+				c["speed"] = maxf(float(c["speed"]), 1.2)
+			else:
+				c["t"] = maxf(float(c["t"]) + 1.4 * delta, oy._ladder_t + 0.93 + 1.9)
+	elif _oy_t > 0.0:
+		_oy_t -= delta
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	for c: Dictionary in _climbers:
 		var p: Person = c["p"]
 		var lad: Ladder = c["lad"]
-		if not is_instance_valid(p):
+		if not is_instance_valid(p) or c.has("yolda"):
 			continue
 		if float(c["fall"]) >= 0.0:
 			var fca: Node = CLIMB.of(p)
@@ -888,13 +1157,21 @@ func _update_climbers(delta: float) -> void:
 			continue
 		if _cekiliyor:      # basamakta iner, yerde yedeklerin hizasına (surdan ~36 m) dek yürür
 			c["t"] = maxf(float(c["t"]) - (1.3 if float(c["t"]) > 0.0 else 7.0) * delta, -85.0)
+		elif lad == _oy_mer and _oy_t > 0.0 and float(c["t"]) <= 0.0 and oy != null and oy.ladder == null:
+			pass
 		else:
 			c["t"] = float(c["t"]) + float(c["speed"]) * delta
 		var t: float = c["t"]
 		# Sırada ayakta bekler; merdivende el ve ayak sırayla (eskiden her durumda tek bir tırmanma pozunda donuktu:
 		# yerde, sırada bir ayağı havada, eğik duran asker)
 		_climber_pose(p, "" if t <= 0.0 else ("climb_a" if int(t / 0.42) % 2 == 0 else "climb_b"))
+		if t >= lad.height - 2.3 and not _cekiliyor and not c.has("itildi") and is_instance_valid(gorev) and not _gedik.has(lad.get_instance_id()):
+			c["itildi"] = true
+			gorev.it(lad.position.x)      # başındaki savunan merdivene abanır, tepeye varanı atar
 		if t >= lad.height - 1.2 and not _cekiliyor:
+			c.erase("itildi")
+			if _yola_ciksin(c):
+				continue
 			c["fall"] = 0.0            # tepede itilir (savunanlar)
 			continue
 		# Merdivende ortak tırmanma animasyonu (gövde merdivene paralel, eller/ayaklar basamakta); sırada ayakta bekler.

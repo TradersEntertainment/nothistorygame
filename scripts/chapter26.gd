@@ -128,6 +128,10 @@ func _ready() -> void:
 		# ok sandığından (x −4,6) gediğe giden yol çitin ortasından geçer; boydan boya kapalıyken yük gediğe götürülemiyordu
 		(walls as SurSetSahne).cit_gecidi(Vector2(-3.7, -1.7))
 	walls.set_repair(LandWalls.STAGES)
+	# Dalga arasında gedikten çıkıp hendeğe, ovaya yürüyen savunucu: azaplar üstüne yürür, dövüşür; yenilirse gedikteki yerine çekilir
+	preload("res://scripts/combat/sur_nobeti.gd").tak(self, player, hud, {"taraf": "O",
+		"icerde": func(p: Vector3) -> bool: return p.z > (sur.hendek_z0() if not sur.eski_mi else LandWalls.OUTER_Z1 + 4.0) + 0.6,
+		"musait": func() -> bool: return phase in ["wave1", "wave2", "wave3"]})
 	# HIZ 44: hücumda ve düellolarda ilk kez görünenler
 	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri_kirmizi", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build_walls_scene()
