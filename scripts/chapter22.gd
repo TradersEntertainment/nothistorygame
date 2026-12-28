@@ -652,8 +652,8 @@ func _kolonya() -> void:
 		if carrying:
 			if _carry.has_meta("carry"):
 				(_carry.get_meta("carry") as Carry).release()
+			_kucak_birak()
 			_carry.visible = false
-			player.free_hold = Vector3.INF
 			yerde = Node3D.new()
 			var on := -player.global_basis.z
 			var p := player.global_position + Vector3(on.x, 0, on.z).normalized() * 0.6
@@ -896,10 +896,11 @@ func _take() -> void:
 	if b:
 		b.visible = false
 	_carry = Node3D.new()
-	_carry.position = Vector3(0.38, -0.78, -0.85)     # sağ altta: yürürken önü görünsün
+	_carry.position = KUCAK
+	_carry.rotation = Vector3(0.05, 0.1, 0.0)
 	player.camera.add_child(_carry)
-	_powder_barrel(_carry)
-	_carry.scale = Vector3.ONE * 0.8
+	_yatik_fici(_carry)
+	_carry.scale = Vector3.ONE * KUCAK_OLCEK
 	Props.strip_outlines(_carry)
 	player.speed_mult = 0.7
 	_kucakla()
@@ -907,11 +908,21 @@ func _take() -> void:
 	_on_focus(player.focus_id)         # "[E] Barut fıçısını al" elde fıçı varken ekranda kalıyordu (odak kimliği değişmiyor)
 
 
+## Fıçı iki kolun üstünde yatık taşınır (Bölüm 20'nin su fıçısı gibi); tek yumruğun ucunda asılı duruyordu
+const EldeYuk := preload("res://scripts/level/elde_yuk.gd")
+const KUCAK := Vector3(0.0, -0.37, -0.74)
+const KUCAK_OLCEK := 0.62
+
 func _kucakla() -> void:
-	player.free_hold = Vector3(0.2, -0.52, -0.72)        # sol el fıçıyı tutar (havada süzülüyordu)
-	if _carry.has_node("GModel"):
-		player.sol_tut(Vector3(0.12, -0.24, -0.8), Vector3.UP)      # yumruk fıçının sol yanında, çemberin kenarında
 	Carry.attach(player, _carry, {"weight": 0.85})
+	EldeYuk._kavra(player, _carry)
+
+
+## Eller fıçıdan ayrılır (oluğa kondu, yere indi)
+func _kucak_birak() -> void:
+	player.free_hold = Vector3.INF
+	if is_instance_valid(_carry):
+		EldeYuk._el(player, _carry)
 
 
 ## Oluğa koy ve fitili yak: gösterge dolmaya başlar; ikinci E bırakır.
@@ -921,9 +932,9 @@ func _light() -> void:
 	player.frozen = true
 	player.face(TOWER + Vector3(0, 1.0, 0))
 	# Fıçı oluğa konur (elde kalsaydı ekranın ortasını, kuleyi ve göstergeyi örtüyordu)
+	_kucak_birak()        # fıçı olukta: eller boşta havayı kavrayıp kalmasın
 	if _carry:
 		_carry.visible = false
-	player.free_hold = Vector3.INF        # fıçı olukta: sol el boşta havayı kavrayıp kalmasın
 	_chute_barrel = Node3D.new()
 	add_child(_chute_barrel)
 	_yatik_fici(_chute_barrel)
@@ -948,7 +959,7 @@ func _release() -> void:
 	_gauge.queue_redraw()
 	hud.set_prompt("")
 	carrying = false
-	player.free_hold = Vector3.INF
+	_kucak_birak()
 	if _carry:
 		_carry.queue_free()
 		_carry = null
@@ -1122,7 +1133,8 @@ func _roll(result: String) -> Array:
 	b.queue_free()
 	_nobetci_kac()
 	if result == "men":
-		_burn(1)
+		_burn(mini(hits + 1, 2))      # oyuncunun tek isabetinin üstüne gelirse kuleyi tümüyle sarar
+		_sucu_kac()
 		_kule_okcu_kac()
 		for k in 2:
 			fight.burn(TOWER + Vector3(randf_range(0.8, 2.1) * (1.0 if randf() < 0.5 else -1.0), 0, randf_range(2.6, 3.6)))
@@ -1341,16 +1353,19 @@ func _finale() -> void:
 		await get_tree().process_frame
 	if carrying:          # oyalanan oyuncunun elindeki fıçı yanında, yerde kalır
 		carrying = false
-		player.free_hold = Vector3.INF
+		_kucak_birak()
 		if _carry:
 			_carry.queue_free()
 			_carry = null
 		player.speed_mult = 1.0
-	if hits == 0:
+	# Tek isabet kuleyi yalnız dipten tutuşturur, tepeden su döküyorlar: işi komutanın adamının fıçısı bitirir (hedefte "isabet 1/2"
+	# yazarken kule kendiliğinden baştan başa yanıyor, ikinci isabetin karşılığı görülmüyordu). Sonuç yine 22.1/22.2
+	if hits < 2:
 		player.face(TOWER + Vector3(0, 1.0, 0))
 		var adam := _adam_getir()
 		await hud.say("SPK_GIUST", "D22_G_MEN")
 		await _adam_birak(adam)
+	_sucu_kac()      # kovalılar alevlerin içinde su dökmeyi sürdürüyordu
 	_burn(2)
 	preload("res://scripts/ui/tutanak.gd").yaz("kule", 1.4)
 	await get_tree().create_timer(0.6, false).timeout
