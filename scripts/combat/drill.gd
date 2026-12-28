@@ -310,6 +310,7 @@ func _set_phase(id: String) -> void:
 	phase = id
 	if duel:      # siper ve karşılama dersinde kırmızı okun üstünde tekme tuşu yanıp sönüyor, oyuncu kalkan yerine ona basıyordu
 		duel.tekme_ipucu = id in ["kick", "finish", "spar"]
+		duel.atilma_acik = id == "spar"      # siperi bekleyen ders atılanla ilerlemezdi
 	phase_changed.emit(id)
 	if GameState.autotest:
 		print("DRILL phase=%s" % id)
