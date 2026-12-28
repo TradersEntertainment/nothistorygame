@@ -920,8 +920,7 @@ func _egil() -> void:
 	meter.enabled = false
 	_gun_t = 2.9
 	_top(batteries[1], boat.to_global(Vector3(6.0, 0.0, -7.5)))
-	for r in rowers:
-		r.set_activity("crouch")
+	# Kürekçiler küreğin üstüne kapanır (_animate_oars): çömelme duruşunda elleri küreği bırakıp boşlukta kalıyordu
 	if is_instance_valid(trevisano):
 		trevisano.set_activity("crouch")
 	var tw := create_tween()
@@ -929,8 +928,6 @@ func _egil() -> void:
 	tw.tween_interval(1.1)
 	tw.tween_property(self, "_egik", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(1.5, false).timeout
-	for r in rowers:
-		r.set_activity("row")
 	if is_instance_valid(trevisano):
 		trevisano.set_activity("")
 	if phase == "guns":
@@ -1826,6 +1823,8 @@ func _animate_oars() -> void:
 	var ours := meter.enabled and _t - _last_press < RowMeter.PERIOD * 1.3 and phase in ["row", "row2", "guns"]
 	var theirs := phase in ["row", "row2", "light", "guns"] and _coco_v > 0.7      # yalnız kayıkları yürürken
 	var ph := OarGrip.meter(meter.phase) if ours else Rig.ROW_REST
+	if _egik > 0.02:      # gülleden sinen küreğin üstüne kapanır, elini bırakmaz
+		ph = 0.0
 	for r in rowers:
 		if r.rig:
 			r.rig.row_phase = ph

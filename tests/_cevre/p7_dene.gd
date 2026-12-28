@@ -4,7 +4,7 @@ extends Node
 ##   … res://tests/_cevre/p7_dene.tscn -- --is=33o_dusus --out=C:/oyun/kare/gece28/P7
 ## İşler: 33o_dusus 33o_kurek 17o_haber 17o_sessiz 17_top 18_bekle 29o_kanca 19o_foto 38o_ibre
 
-const ILK := {"33o_dusus": "33o", "33o_kurek": "33o", "17o_haber": "17o", "17o_sessiz": "17o", "17_top": "17", "18_bekle": "18", "29o_kanca": "29o", "29o_tayfa": "29o", "38o_foto": "38o",
+const ILK := {"33o_dusus": "33o", "33o_kurek": "33o", "33o_tayfa": "33o", "17o_haber": "17o", "17o_sessiz": "17o", "17_top": "17", "18_bekle": "18", "29o_kanca": "29o", "29o_tayfa": "29o", "38o_foto": "38o",
 	"19o_foto": "19o", "38o_ibre": "38o"}
 var surucu := false
 var ad := ""
@@ -175,6 +175,32 @@ func _33o_kurek() -> void:
 	await kare("33o_k5_batan_foto")
 
 
+## Durdurulan gemide herkesin işi: güverteye konup bakılır
+func _33o_tayfa() -> void:
+	if not await olunca(func(): return ch.phase == "toll" and is_instance_valid(ch.genoa), 260.0):
+		return
+	bot(false)
+	await bekle(1.0)
+	pl.frozen = false
+	pl.global_position = ch.genoa.to_global(Vector3(-0.4, SeaBattle.CARRACK_DECK + 0.05, 0.2))
+	var t: Array = (ch.genoa.get_meta("crew") as Array).filter(func(c): return c is Person)
+	await bekle(1.0)
+	for q: Array in [[3, "roda"], [5, "kangal"], [2, "gozcu"], [0, "sohbet"]]:
+		var p: Person = t[q[0]]
+		var uz := (p.global_position - pl.global_position) * Vector3(1, 0, 1)
+		if uz.length() > 2.6:
+			pl.global_position = p.global_position - uz.normalized() * 2.4 + Vector3(0, 0.05, 0)
+			pl.global_position.y = ch.genoa.to_global(Vector3(0, SeaBattle.CARRACK_DECK + 0.05, 0)).y
+		pl.face(p.global_position + Vector3(0, 0.8, 0))
+		await bekle(0.7)
+		await kare("33o_t_%s" % q[1])
+		yaz("is=%s kilit=%d diz=%.2f/%.2f" % [p.rig.activity, p.rig.lock, p.rig.knee_l.rotation.x, p.rig.knee_r.rotation.x])
+	ch._bos_barut()
+	pl.face(t[3].global_position + Vector3(0, 0.8, 0))
+	await bekle(0.5)
+	await kare("33o_t_irkilme")
+
+
 # ---------------------------------------------------------------- 17o
 
 func _kundakci(haber: bool) -> void:
@@ -237,10 +263,30 @@ func _17_top() -> void:
 # ---------------------------------------------------------------- 18
 
 func _18_bekle() -> void:
-	if not await olunca(func(): return ch.phase == "build" and ch.built == ch.SECTIONS - 1 and ch.step == "lash" and ch.lashes == 0, 420.0):
+	# Beş bölüm bölümün kendi kare kurulumundaki gibi (_run_shots) kurulur; adım adı değişince botun döngüsü bekler
+	if not await olunca(func(): return ch.phase == "build", 420.0):
 		return
+	GameState.shots_dir = "yok"
+	for i in ch.SECTIONS - 1:
+		ch.step = "barrels"
+		ch._do_barrels()
+		ch.lashes = 2
+		(ch.sections[ch.built].get_node("Rope") as Node3D).visible = true
+		ch._do_planks()
+	GameState.shots_dir = ""
+	ch.step = "dur"
 	bot(false)
+	await olunca(func(): return not hud.chain_busy(), 40.0)
+	await bekle(1.0)
+	yaz("kurulu=%d" % ch.built)
+	(ch.sections[ch.built].get_node("Barrels") as Node3D).visible = true
+	ch.lashes = 0
+	ch._menzilde = true
+	ch._dalga_gelecek = false
+	ch.step = "lash"
+	ch._update_objective()
 	ch._son_atislar()
+	pl.frozen = false
 	pl.global_position = Vector3(0.6, ch.DECK_Y + 0.05, ch._bas_z(ch.built) - 1.6)
 	pl.face(Vector3(0.0, 0.6, ch._bas_z(ch.built) + 2.0))
 	await bekle(1.0)
@@ -251,11 +297,18 @@ func _18_bekle() -> void:
 		pl.face(Vector3(0.0, 0.6, ch._bas_z(ch.built) + 2.0))
 		await kare("18_2_surukleme_%d" % k)
 		await bekle(0.6)
-	bot(true)
-	await olunca(func(): return ch.step != "cek", 60.0)
+	# Oyuncu gibi: halata bakar, E'yi basılı tutar
+	pl.global_position = Vector3(0.0, ch.DECK_Y + 0.05, ch._bas_z(ch.built) - 0.7)
+	pl.face(ch._lash_point.global_position)
+	await bekle(0.5)
+	yaz("odak=%s donuk=%s" % [pl.focus_id, pl.frozen])
+	Input.action_press("interact")
+	await bekle(1.5)
+	await kare("18_3_cekerken")
+	await olunca(func(): return ch.step != "cek", 25.0)
+	Input.action_release("interact")
 	yaz("cekildi adim=%s misses=%s" % [ch.step, ch.misses])
-	bot(false)
-	await bekle(1.0)
+	await bekle(0.5)
 	await kare("18_3_sonra")
 	# Karşı surdakiler (yakınlaştırmadan, oyuncunun gözü)
 	pl.face(ch.SUR_TOPU)
