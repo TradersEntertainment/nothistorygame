@@ -21,6 +21,8 @@ const Olay := preload("res://scripts/level/deniz_olay.gd")
 const YanTop := preload("res://scripts/combat/yan_top.gd")
 const Gemi := preload("res://scripts/level/gemi.gd")
 const Kurekci := preload("res://scripts/player/kurekci.gd")
+const Brigantin := preload("res://scripts/level/brigantin.gd")
+const Sohbet := preload("res://scripts/npc/sohbet.gd")
 const IKINCI_TOP := Bogaz.BIG_GUN + Vector3(14.0, 0.0, 0.6)      # Urban'ın ikinci topu (kasımda)
 const OYNA_ESIK := 0.22        # taşın salınımı bundan azken (rad) indirilir: göstergenin yeşil bandı da budur
 const STONES := 4
@@ -387,7 +389,13 @@ func _scaffold() -> void:
 					if bot_t > 0.8:
 						player.global_position = Vector3(-4.0, Bogaz.DECK2_Y + 0.05, -21.0)
 			"climb":
-				hud.set_objective(tr("UI_OBJ33O_CLIMB"), _ladder3.top_exit() + Vector3(0, 0.6, 0) if is_instance_valid(_ladder3) else Vector3(Bogaz.CLIMB_X, Bogaz.WALK_Y + 1.0, Bogaz.WALK_Z))
+				if _kalas_yenile and (player.ladder != null or GameState.autotest):      # oyuncu merdivendeyken ustalar yenisini çakar
+					_kalas_yenile = false
+					_reset_planks()
+				if p.y < Bogaz.DECK2_Y - 1.0:      # rıhtıma dek düşen önce ikinci kata çıkar
+					hud.set_objective(tr("UI_OBJ33O_CLIMB"), level.ladder1.global_position + Vector3(0, 1.6, 0))
+				else:
+					hud.set_objective(tr("UI_OBJ33O_CLIMB"), _ladder3.top_exit() + Vector3(0, 0.6, 0) if is_instance_valid(_ladder3) else Vector3(Bogaz.CLIMB_X, Bogaz.WALK_Y + 1.0, Bogaz.WALK_Z))
 				if p.y > Bogaz.WALK_Y - 0.25:
 					stage = "walk"
 				if GameState.autotest:
@@ -419,16 +427,14 @@ func _scaffold() -> void:
 				else:
 					hud.set_qte("")
 				if p.y < Bogaz.WALK_Y - 1.5:
-					# Düştü: 2. kata, yeniden tırmanış
+					# Düştü: kalasla birlikte 2. kata iner, düştüğü yerde kalkar, yedek merdivene kendi yürür (merdivenin dibine
+					# ışınlanıyordu)
 					scaffold_falls += 1
 					hud.set_qte("")
-					player.hurt(15.0, Vector3.INF, true)
-					hud.bark("SPK_MASON", "D33O_M_FALL", 3.0)
-					_reset_planks()
+					hud.set_objective("")
 					player.ladder = null
-					player.velocity = Vector3.ZERO
-					player.global_position = Vector3(-7.5, Bogaz.DECK2_Y + 0.1, -20.4)
-					player.face(_ladder3.global_position + Vector3(0, 1.5, 0) if is_instance_valid(_ladder3) else Vector3(Bogaz.CLIMB_X, Bogaz.DECK2_Y + 1.5, -21.0))
+					await _dususu_bitir()
+					_kalas_yenile = true
 					stage = "climb"
 					bot_t = 0.0
 					fall_wait = false
@@ -442,13 +448,48 @@ func _scaffold() -> void:
 						player.global_position = player.global_position.move_toward(Vector3(1.6, Bogaz.WALK_Y + 0.1, Bogaz.WALK_Z), dt * 4.5)
 						if player.global_position.x > 1.4:
 							player.global_position = Vector3(0.6, Bogaz.TOP_Y + 0.1, -25.0)
-		if t > 240.0:
+		if t > (240.0 if GameState.autotest else 480.0):      # takılıp kalan: karartmada yukarı alınır (göz önünde kulenin tepesine sıçrıyordu)
+			if not GameState.autotest:
+				await hud.fade_to(1.0, 0.6)
+			player.ladder = null
 			player.global_position = Vector3(0.6, Bogaz.TOP_Y + 0.1, -25.0)
+			if not GameState.autotest:
+				await hud.fade_to(0.0, 0.6)
 			break
 	hud.set_qte("")
 	hud.set_objective("")
 	player.disable_climb()
 	player.frozen = true
+
+
+var _kalas_yenile := false      # düşen kalasın yeri daha boş
+
+
+## Düşen oyuncu yere varana dek beklenir; dizlerinin üstüne çöker, kalkar, yedek merdivene döner
+func _dususu_bitir() -> void:
+	var t := 0.0
+	while t < 3.5 and not player.is_on_floor():
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		if not get_tree().paused:
+			t += get_physics_process_delta_time()
+	Audio.sfx("inis", -3.0, 0.86)
+	Vfx.dust(self, player.global_position, 0.5)
+	player.hurt(15.0, Vector3.INF, true)
+	hud.bark("SPK_MASON", "D33O_M_FALL", 3.0)
+	if Stage.fast():
+		return
+	player.frozen = true
+	Fx.trauma(0.5)
+	var tw := player.create_tween()
+	tw.tween_property(player, "eye_height", 0.55, 0.14).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.55)
+	tw.tween_property(player, "eye_height", Player.EYE, 0.7).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	if player.global_position.y > Bogaz.DECK2_Y - 1.0 and is_instance_valid(_ladder3):
+		Stage.oyuncu_don(player, _ladder3.global_position + Vector3(0, 1.8, 0), 0.6)
+	player.frozen = false
 
 
 func _break_ladder() -> void:
@@ -591,14 +632,59 @@ func _drop_plank(i: int) -> void:
 		if c is StaticBody3D:
 			(c as StaticBody3D).collision_layer = 0
 	Audio.sfx("wood_creak", -2.0, 0.6)
+	_altindan_kac(pl.global_position.x)
 	var tw := pl.create_tween()
 	pl.set_meta("dusus", tw)
-	tw.tween_property(pl, "position:y", Bogaz.QUAY_Y + 0.1, 1.0).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(pl, "rotation:z", randf_range(-1.2, 1.2), 1.0)
-	tw.tween_callback(func(): Vfx.dust(self, pl.global_position, 0.6))
+	# Altındaki ikinci kat döşemesine düşer, orada yatar (döşemenin içinden geçip rıhtıma iniyordu)
+	tw.tween_property(pl, "position:y", Bogaz.DECK2_Y + 0.09, 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var don := randf_range(-0.5, 0.5)
+	var yat := randf_range(-0.8, 0.8)
+	tw.parallel().tween_method(func(k: float): pl.rotation = Vector3(0, don * k, yat * sin(k * PI)), 0.0, 1.0, 1.0)
+	tw.tween_callback(func():
+		Audio.sfx_at("kalas", pl, -4.0, 0.92)
+		Vfx.dust(self, pl.global_position, 0.6))
+
+
+var _kacan: Array = []      # [işçi, yeri, yönü, işi]: kalas düşerken altından çekilenler
+
+## İkinci katta kalasın altına denk gelen işçi çatırtıyı duyar, iki adım açılır; yenisi çakılınca işine döner (kalas da, düşen
+## Tolga da üstlerine iniyordu)
+func _altindan_kac(x: float) -> void:
+	if Stage.fast():
+		return
+	var altta: Array = [climber, _yardimci]
+	altta.append_array(level.get_children())
+	for c: Node in altta:
+		var w := c as Person
+		if w == null or absf(w.position.y - Bogaz.DECK2_Y) > 0.5 or absf(w.position.x - x) > 1.35 or w.position.z > -21.4:
+			continue
+		_kacan.append([w, w.position, w.rotation.y, w.activity])
+		w.set_activity("")
+		w.emote("surprise")
+		w.rotation.y = 0.0
+		w.create_tween().tween_property(w, "position:z", -20.6, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+func _ise_don() -> void:
+	for q: Array in _kacan:
+		var w: Person = q[0]
+		if not is_instance_valid(w):
+			continue
+		w.rotation.y = PI
+		var tw := w.create_tween()
+		tw.tween_property(w, "position", q[1], 1.1).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func():
+			w.rotation.y = q[2]
+			w.set_activity(q[3])
+			if q[3] == "hammer":
+				w.give_tool("hammer")
+			elif q[3] == "stir":
+				w.give_tool("paddle", {"aim": Vector3(-0.55, 0.62, 0.35)}))
+	_kacan.clear()
 
 
 func _reset_planks() -> void:
+	_ise_don()
 	for i in 6:
 		_plank_t[i] = 0.0
 		var dus = level.planks[i].get_meta("dusus") if level.planks[i].has_meta("dusus") else null      # düşmekte olan kalas da yerine çakılır (tween geri çekiyordu)
@@ -670,7 +756,15 @@ func _crane() -> void:
 	phase = "crane"
 	_dignitaries()
 	_cikrik_sozu()
-	player.global_position = Vector3(0.0, Bogaz.TOP_Y + 0.1, -25.6)
+	# Vincin başına kendi yürür (dört adım öteden ışınlanıyordu)
+	var vinc := Vector3(0.0, Bogaz.TOP_Y + 0.1, -25.6)
+	if Stage.fast():
+		player.global_position = vinc
+	else:
+		await Stage.walk_player(player, vinc, 0.0, Bogaz.ARM_TIP + Vector3(0, -6.0, 0), 4.0)
+		var kay := create_tween()
+		kay.tween_property(player, "global_position", vinc, maxf(0.05, player.global_position.distance_to(vinc) / 2.6)).set_trans(Tween.TRANS_SINE)
+		await kay.finished
 	player.face(Bogaz.ARM_TIP + Vector3(0, -6.0, 0))
 	_rope = Bogaz.make_rope(self)
 	# Kılavuz ipi (yayma P3): taştan Tolga'nın iki yumruğuna, oradan ayağının dibindeki kangala. Yakın planda yuvarlak
@@ -1111,6 +1205,7 @@ func _toll() -> void:
 	if EsyaModel.acik() and EsyaModel.var_mi("esya_sehzade_defteri"):      # yük beyanı koltuğunun altında
 		genoese.tuck(EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),
 			{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}))
+	_gemi_isleri()
 	_build_cargo()
 	_build_boat()
 	_resif_kur()
@@ -1131,6 +1226,23 @@ func _toll() -> void:
 	await _row()
 	await _board()
 	await _hold()
+
+
+## Durdurulan Ceneviz gemisinde herkesin işi var: iki tayfa inen yelkenin halatını toplar, ikisi başta söyleşir, ikisi yaklaşan
+## kayığı gözler (altısı da küpeştede sırtını dönüp kıpırdamadan duruyordu)
+func _gemi_isleri() -> void:
+	var t: Array[Person] = []
+	t.assign((genoa.get_meta("crew", []) as Array).filter(func(c: Node) -> bool: return c is Person))
+	if t.size() < 6:
+		return
+	Brigantin.rodada(genoa, t[3])
+	Brigantin.kangalda(t[5])
+	for p: Person in [t[2], t[4]]:
+		p.look_target = player
+	# Başta söyleşen ikili güverteye iner, birbirine döner
+	t[0].position = Vector3(-0.75, SeaBattle.CARRACK_DECK, -5.9)
+	t[1].position = Vector3(0.45, SeaBattle.CARRACK_DECK, -5.8)
+	Sohbet.halka([t[0], t[1]], {"topla": false})
 
 
 ## Rıhtımdaki ve kayıktaki sözler tek sıra: T_06'dan sonrası kayığa binince akar
@@ -1241,6 +1353,7 @@ func _row() -> void:
 	_strokes.clear()
 	var target := genoa.global_position + Vector3(0, 0, -5.5)       # iskele (sol) bordası
 	var left := ROW_TIME
+	var uyandi := false         # Firuz'un boş atışından sonra: kürekçiler sıkı çeker
 	var speed := 0.0
 	var rocks := false          # akıntı kayalara çekiyor
 	var gecti := false          # kayalar geride
@@ -1273,7 +1386,7 @@ func _row() -> void:
 			else:
 				speed *= 0.5
 			Audio.sfx("kurek", -9.0, 1.07)
-		speed = maxf(2.0 if bos > 5.0 else 0.0, speed - dt * 0.7)
+		speed = maxf(3.4 if uyandi else (2.0 if bos > 5.0 else 0.0), speed - dt * 0.7)
 		# İşaret direk boyunda: öndeki kürekçinin yüzünün üstüne düşüyordu
 		hud.set_objective(tr("UI_OBJ33O_ROW"), target + Vector3(0, 3.0 + 0.17 * boat.global_position.distance_to(target), 0))
 		var to := target - boat.global_position
@@ -1319,11 +1432,13 @@ func _row() -> void:
 			hiz -= kv.normalized() * 2.2
 		boat.global_position += hiz * dt
 		boat.rotation.y = lerp_angle(boat.rotation.y, atan2(-dir.x, -dir.z), dt * 2.0)
-		if left <= 0.0:
-			# Firuz surdan boş barut atar: uyandırma
+		if left <= 0.0 and not uyandi and not agir:
+			# Firuz surdan boş barut atar, uyandırma: kürekçiler irkilir, sıkı çeker; gemidekiler de duyar (süre sessizce baştan
+			# başlıyor, atış hiçbir şeyi değiştirmiyordu)
+			uyandi = true
+			_kurek.ayar["kendi_sn"] = 1.2
 			hud.bark("SPK_FIRUZ", "D33O_FZ_LATE", 3.0)
-			Audio.sfx("top_orta", 4.0, 1.07)
-			left = ROW_TIME
+			_bos_barut()
 		if t > 240.0:
 			boat.global_position = Vector3(target.x, boat.global_position.y, target.z)
 	hud.set_qte("")
@@ -1332,6 +1447,20 @@ func _row() -> void:
 	for r in _rowers:
 		if r.rig:
 			r.rig.row_phase = Rig.ROW_REST
+
+
+## Rıhtımdaki küçük top boş barut atar: namlu parlar, kürekçiler sıçrar, gemidekiler rıhtıma döner
+func _bos_barut() -> void:
+	Vfx.gun_blast(self, (level.small_gun.get_node("Pivot/Muzzle") as Node3D).global_position, 1.0, Vector3.INF, true)
+	Audio.sfx("top_orta", 4.0, 1.07)
+	player.shake(0.3)
+	for r in _rowers:
+		r.emote("surprise")
+	for c: Node in genoa.get_meta("crew", []):
+		if c is Person:
+			(c as Person).look_target = level.small_gun
+			(c as Person).emote("surprise")
+	genoese.emote("surprise")
 
 
 ## Bordada ip merdiven: W ile tırman; gemi 4 sn'de bir yalpalar (1 sn önce uyarı); yalpada tırmanmaya devam eden suya düşer
@@ -1409,6 +1538,8 @@ func _board() -> void:
 			hud.bark("SPK_GENOESE", "D33O_G_ROLL", 1.5)
 		if GameState.autotest:
 			climb = not warn_on or wf_once
+		elif t > 120.0:      # hiç tırmanmayan: Tolga kendisi, yalpaları kollayarak çıkar (bir anda küpeştede beliriyordu)
+			climb = not warn_on
 		var rolling := roll_t <= 0.0
 		if rolling:
 			genoa.rotation.z = sin(t * 6.0) * 0.06
@@ -1451,7 +1582,7 @@ func _board() -> void:
 		_merdiven_eli(s * 5.4)
 		player.global_position = genoa.to_global(lad_local + Vector3(-0.5, 0.2 + s * 5.4, 0))
 		player.face(genoa.to_global(lad_local + Vector3(2.0, 0.7 + s * 5.4, 0)))
-		if t > 120.0:
+		if t > 120.0 and GameState.autotest:
 			s = 1.0
 	hud.set_qte("")
 	genoa.rotation.z = 0.0
@@ -1988,9 +2119,11 @@ func _big_gun() -> void:
 	cam.max_dist = 260.0
 	cam.cone_deg = 10.0
 	cam.taken.connect(func(path: String): _photo = path)
+	if not GameState.autotest:
+		cam.sure = 20.0      # gemi batıyor: kalan süre hedefin yanında sayılır
 	cam.start()
 	t = 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 20.0):
+	while not cam.done and not cam.doldu and (t < 3.0 or not GameState.autotest):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
