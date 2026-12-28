@@ -245,29 +245,32 @@ func _run() -> void:
 	await _tv_dene()
 	while hud.chain_busy():
 		await get_tree().process_frame
-	# Panel hedefi uyarılar bitip panel gerçekten açılınca yazılır (16 sn boyunca çalışmayan paneli gösteriyordu)
-	hud.say_chain([["SPK_HIKMET", "D1_H_19"], ["SPK_TOLGA", "D1_T_20"],
-		["SPK_HIKMET", "D1_H_21"], ["SPK_HIKMET", "D1_H_SPARE"]])     # yedek kumanda (Bölüm 5'te aranır) burada anılır
+	# Panel uyarılar başlarken açılır, söz iş sürerken akar (15 sn hedef boş duruyor, panel çalışmıyordu)
+	_uyarida = true
+	hud.soz_akisi([["SPK_HIKMET", "D1_H_19"], ["SPK_TOLGA", "D1_T_20"],
+		["SPK_HIKMET", "D1_H_21"], ["SPK_HIKMET", "D1_H_SPARE"]], {"is": true})     # yedek kumanda (Bölüm 5'te aranır) burada anılır
 	# Uyarılar sürerken televizyon açık kalır: "belgesel" kanalı bulunana ya da söz bitene dek başka kanala bakılır
-	if not GameState.autotest and _tv_kanal > 0 and _tv_kanal < 4:
-		_tv_deniyor = true
-		hud.set_objective(tr("UI_OBJ1_TV3"), garage.to_global(TV_YER), 0.0)
+	if not GameState.autotest:
+		_tv_deniyor = _tv_kanal > 0 and _tv_kanal < 4
+		_panel_ac(not _tv_deniyor)
+		if _tv_deniyor:
+			hud.set_objective(tr("UI_OBJ1_TV3"), garage.to_global(TV_YER), 0.0)
 	while hud.chain_busy():
 		await get_tree().process_frame
 		if _tv_deniyor and _tv_kanal >= 4:
 			_tv_deniyor = false
-			hud.set_objective("")
+			if phase == "panel" and not _panel_busy:
+				_panel_ac()
 	_tv_deniyor = false
-	hud.set_objective("")
+	_uyarida = false
 
 	# Panel
-	phase = "panel"
-	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_PANEL"), garage.panel_node, 1.1)
-	_on_focus(player.focus_id)
-	hud.bark("SPK_HIKMET", "D1_H_22", 3.5)
-	hud.show_controls(true, "UI_RED_HINT")
-	_hatirlat("panel", "D1_H_22", 24.0)
+	if phase in ["remote", "panel"]:
+		if not _panel_busy:
+			_panel_ac()
+			hud.bark("SPK_HIKMET", "D1_H_22", 3.5)
+		hud.show_controls(true, "UI_RED_HINT")
+		_hatirlat("panel", "D1_H_22", 24.0)
 	if GameState.autotest:
 		await _use_panel()
 	while phase == "panel":
@@ -276,12 +279,37 @@ func _run() -> void:
 	if phase == "done":
 		return
 
-	# Platform
+	# Platform (Hikmet "çık platforma" derken oyuncu zaten yürür; önce varan, sözün sonunu platformun üstünde serbestçe bekler)
 	hud.set_objective(tr("UI_OBJ_PLATFORM"), Garage.PLATFORM_POS + Vector3(0, 0.3, 0))
-	await _wait_on_platform()
-	if phase == "done":
-		return
+	while true:
+		await _wait_on_platform()
+		if phase == "done":
+			return
+		if not _panel_sozde and not hud.chain_busy():
+			break
+		await get_tree().process_frame
 	await _departure()
+
+
+## Yıl girildi: "Saat mi kurdun evlât?" oyuncu platforma yürürken akar (panelin başında 10 sn donuktu). Uyarılar sürüyorsa onların ardından
+var _panel_sozde := false
+
+func _panel_sozu() -> void:
+	_panel_sozde = true
+	while hud.chain_busy():
+		await get_tree().process_frame
+	await hud.soz_akisi([["SPK_HIKMET", "D1_H_23"], ["SPK_TOLGA", "D1_T_24"], ["SPK_HIKMET", "D1_H_25"]], {"is": true})
+	_panel_sozde = false
+
+
+var _uyarida := false         # Hikmet'in kırmızı düğme uyarısı sürüyor: düğme henüz etkisiz (yanlışlıkla erken dönüş olmaz)
+
+func _panel_ac(hedef := true) -> void:
+	phase = "panel"
+	player.frozen = false
+	if hedef:
+		hud.set_objective(tr("UI_OBJ_PANEL"), garage.panel_node, 1.1)
+	_on_focus(player.focus_id)
 
 
 func _canta_ac() -> void:
@@ -1480,7 +1508,7 @@ func _kanal_degistir() -> void:
 
 
 func _tv_istem() -> void:
-	var goster := phase == "remote" and player.kumanda_var and not player.frozen and player.focus_id == "" and _tv_deniyor and _tv_bakiyor()
+	var goster := phase in ["remote", "panel"] and player.kumanda_var and not player.frozen and player.focus_id == "" and _tv_deniyor and _tv_bakiyor()
 	if goster != _tv_istemde:
 		_tv_istemde = goster
 		hud.set_prompt(GameState.tr_pad("UI_PROMPT1_TV") if goster else "")
@@ -1818,7 +1846,7 @@ func _process(delta: float) -> void:
 		hud._keypad_active = false
 
 	# Kırmızı düğme: Telsiz-Kumanda verildikten sonra, kalkıştan önce ve diyalog sırasında değil
-	if remote_given and phase in ["panel", "platform"] and not _panel_busy:
+	if remote_given and phase in ["panel", "platform"] and not _panel_busy and not _uyarida:
 		if Input.is_action_pressed("red_button"):
 			red_hold += delta
 			hud.set_red_progress(red_hold / RED_HOLD_SECONDS)
@@ -1851,7 +1879,7 @@ func _on_focus(id: String) -> void:
 	elif id == "hikmet" and phase == "ver":
 		hud.set_prompt(tr("UI_PROMPT1_GIVE"))
 	elif id == "lever" and phase == "lever":
-		hud.set_prompt(tr("UI_PROMPT1_OFFPAD") if _platformda() else tr("UI_CH13_LEVER"))
+		hud.set_prompt("[E] " + tr("UI_PROMPT1_OFFPAD") if _platformda() else tr("UI_CH13_LEVER"))
 	elif id == "ok_terlik" and phase == "ok" and not _ok_alindi:
 		hud.set_prompt(tr("UI_PROMPT_BED_SLIPPER"))
 	elif id == "halka" and _halka_kutu:
@@ -1875,6 +1903,8 @@ func _on_interact(id: String) -> void:
 		_pick(id.trim_prefix("item:"))
 	elif id == "panel" and phase == "panel":
 		_use_panel()
+	elif id == "lever" and phase == "lever" and _platformda() and not player.frozen:
+		await _panel_onune()
 	elif id == "hikmet" and phase == "ver":
 		_terlik_verildi = true
 	elif id == "ok_terlik" and phase == "ok":
@@ -1947,12 +1977,24 @@ func _put_back(index: int) -> void:
 	_esya_sozu("HIKMET_ITEM_BACK", 3.0)
 
 
+## Tuşların ve kolun önü. Platformdan kola uzanan iner (istem yazıyor ama tuşu yoktu), panele arkasından ya da yanından basan önüne
+## dolanır (panelle bobinin arasında kalıyor, "Platforma çık" deyince panele toslayıp duruyordu)
+func _panel_onune() -> void:
+	player.frozen = true
+	await Stage.walk_player(player, garage.panel_node.to_global(Vector3(0.0, 0.05, 1.3)), 0.0, garage.panel_node.global_position + Vector3(0, 1.1, 0), 3.0)
+	player.frozen = false
+	player.odak_yenile()
+
+
 func _use_panel() -> void:
 	if _panel_busy:
 		return
 	_panel_busy = true
-	player.frozen = true
 	hud.set_prompt("")
+	if not GameState.autotest and garage.panel_node.to_local(player.global_position).z < 0.35:
+		await _panel_onune()
+		hud.set_prompt("")
+	player.frozen = true
 	hud.toggle_bag(false)
 	_kirmizi_birak()
 	while true:
@@ -1965,13 +2007,24 @@ func _use_panel() -> void:
 			return
 		if v == "1453":
 			break
-		elif v == "1977":
-			await _h("D1_H_YEAR_1977")
-		elif v == "2026":
-			await _h("D1_H_YEAR_2026")
+		elif v in ["1977", "2026"]:
+			if hud.chain_busy():      # uyarılar sürerken tuşladı: sözün bitmesi beklenmez, araya girer
+				hud.bark("SPK_HIKMET", "D1_H_YEAR_" + v, 3.0, true)
+			else:
+				await _h("D1_H_YEAR_" + v)
 		else:
 			await _t("D1_T_YEAR_OTHER")
 	garage.panel_screen.text = "14:53"
+	var kutu := garage.panel_node.find_child("Interact_panel", false, false) as StaticBody3D
+	if kutu:
+		kutu.collision_layer = 0      # yıl yazıldı: panelin işi bitti, bakınca nişan açılıp boş durmasın
+	if not GameState.autotest:
+		_panel_sozu()
+		player.frozen = false
+		_panel_busy = false
+		if phase == "panel":
+			phase = "platform"
+		return
 	hud.set_objective("")
 	player.face(garage.panel_screen.global_position)
 	await _h("D1_H_23")
