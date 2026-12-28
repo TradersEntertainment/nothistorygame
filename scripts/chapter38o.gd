@@ -1305,7 +1305,10 @@ func _ladder_phase() -> void:
 		var input := Input.get_axis("move_left", "move_right") if _holding else 0.0
 		if GameState.autotest and _holding:
 			input = -signf(_bal) * 0.9 if absf(_bal) > 0.1 else 0.0
-		_bal += (swell * 0.4 * _swell_k + input * 1.4 + (randf_range(-0.6, 0.6) * _swell_k if not _holding else 0.0)) * dt
+		# Tutulan merdiven eğildikçe ağırlaşır (tuşa hiç basmadan ibre ortada kalıyordu); yaşlı tayfa yardımdaysa yarısı kadar.
+		# Ateşe koşarken merdiveni mürettebat tutar: kaçış payı yok
+		_bal = BalanceMeter.adim(_bal, swell * 0.4 * _swell_k + (0.0 if _holding else randf_range(-0.6, 0.6) * _swell_k),
+			input, dt, 0.4 * _swell_k if _holding else 0.0)
 		balance.value = _bal
 		ladder.rotation.z = _bal * 0.05
 		# Tayfa merdivende basamak basamak çıkar; sallantıda ve çatalda tutunup bekler (kayıştan sonra güverteden
@@ -2672,6 +2675,8 @@ func _chase() -> void:
 			foto_t += dt
 			if foto_t < 7.0:
 				gun_t = maxf(gun_t, 1.5)      # nişan alana kadar top susar
+			if not GameState.autotest:      # gemiler uzaklaşıyor: kalan süre hedefin yanında sayılır (kovalama habersizce bitiyordu)
+				cam.sure = cam._gecen + maxf(0.05, 42.0 - t)
 		cekis = meter.phase if meter.enabled else fmod(cekis + dt / RowMeter.PERIOD, 1.0)
 		if Input.is_action_just_pressed("jump"):
 			meter.press()
