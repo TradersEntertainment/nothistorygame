@@ -60,7 +60,9 @@ func _yuru(pl: Player, hedef: Vector3, yakin: float, en: float, bitti := Callabl
 	var ok := false
 	var son := pl.global_position
 	var takil := 0
-	while is_instance_valid(pl) and pl.is_inside_tree() and Time.get_ticks_msec() - t < en * 1000.0:
+	var oyun := 0.0      # süre oyun saatiyle: makine yavaşken fizik geri kalıyor, 60 duvar saniyesinde 14 m yürünüyordu
+	while is_instance_valid(pl) and pl.is_inside_tree() and oyun < en and Time.get_ticks_msec() - t < en * 5000.0:
+		oyun += get_physics_process_delta_time()
 		var d := hedef - pl.global_position
 		d.y = 0
 		if d.length() < yakin or (bitti.is_valid() and bitti.call()):

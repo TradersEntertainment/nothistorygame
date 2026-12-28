@@ -19,6 +19,7 @@ const GIRDAP_M := "res://tests/_cevre/yol_sahte/chapter24o.tscn"
 const GIRDAP_N := "res://tests/_cevre/yol_sahte/chapter43o.tscn"
 var surucu := false
 var asama := "1"
+var yarim := false                         # aşama başladı ama son adımına varmadı
 var kareler: PackedFloat32Array = []      # yürüyüş sırasında kare süreleri (ms)
 var perde := -1.0                          # izlenen kararma: bölüm bitişinden serbest kalışa en koyu an (-1: izlenmiyor)
 var onek := ""
@@ -303,10 +304,14 @@ func _kos() -> void:
 		ilk[k] = GameState.get(k).duplicate(true)
 	for i in liste.size():
 		asama = liste[i]
+		get_tree().root.set_meta("yol_asama", asama)      # sahnenin kendi betiği hangi aşamada olduğunu buradan bilir (birleşik koşuda argüman hepsini taşır)
 		hata = 0
 		if i > 0:
 			await _temizle(ilk)
+		yarim = false
 		await _asama_kos(T)
+		if yarim:      # adımlardan biri hatayla kesilince kalanı hiç denenmiyor, aşama yine "PASS" yazıyordu
+			_bak(asama + " sonuna kadar koştu", false, "yarıda kaldı")
 		_yaz("SONUÇ asama=%s hata=%d %s" % [asama, hata, "PASS" if hata == 0 else "FAIL"])
 		toplam += hata
 	if liste.size() > 1:
@@ -1010,20 +1015,21 @@ func _kirkbir() -> void:
 ## Sonraki bölüm kapalı yerde açılıyor (lağım, arşiv, otağ): durağa tarifin izinden yürür (varsa kişinin ardından), E, bölüm
 ## oyuncuyu kendi yerine koyar ve başlar
 func _kapaliya(bolum: String, betik: String, sonuc: String, hedef: String) -> void:
+	yarim = true
 	onek = asama + "_"
 	GameState.chapter_outcomes[6] = "6b.1" if sonuc == "9.5" else "6a.3"
 	var m := await _baslat(bolum, betik)
 	var pl: Player = m.player
 	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 30.0)
 	await _bek(2.0)
-	perde = 0.0 if bolum == "chapter9" else -1.0
+	perde = 0.0
 	if bolum == "chapter25":
 		m.bitir()
 	else:
 		m.bitir(sonuc)
 	await _kadar(func() -> bool: return Y.evre() == 1 and not pl.frozen, 20.0)
 	await _bek(1.5)
-	_bak(asama + " serbest, kararmadı", not pl.frozen and Y.evre() == 1 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
+	_bak(asama + " serbest, kararmadı", not pl.frozen and Y.evre() == 1 and perde >= 0.0 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
 	perde = -1.0
 	await _cek("a_serbest")
 	var s: Dictionary = Y.satir()
@@ -1060,6 +1066,7 @@ func _kapaliya(bolum: String, betik: String, sonuc: String, hedef: String) -> vo
 	pl = n.player
 	sozler.clear()
 	_bak(asama + " bölüm başladı: ilk söz", await _kadar(func() -> bool: return not sozler.is_empty(), 40.0), [sozler.slice(0, 2), pl.global_position, Y.evre()])
+	yarim = false
 	await _bek(1.5)
 	await _cek("e_basladi")
 
