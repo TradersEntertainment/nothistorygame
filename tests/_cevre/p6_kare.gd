@@ -17,7 +17,7 @@ func _ready() -> void:
 		elif a.begins_with("--yalniz="):
 			yalniz = a.get_slice("=", 1).split(",")
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
-	var isler := {"10": _on_tepsi, "10a": _on_a, "9": _dokuz, "8y": _sekiz_y, "10z": _on_z}
+	var isler := {"10": _on_tepsi, "9": _dokuz, "8y": _sekiz_y, "10a": _on_a, "10z": _on_z}
 	for k: String in isler:
 		if not yalniz.is_empty() and not k in yalniz:
 			continue
@@ -28,8 +28,12 @@ func _ready() -> void:
 			await (isler[k] as Callable).call()
 			bitti[0] = true
 		kos.call()
-		while not bitti[0] and Time.get_ticks_msec() - t0 < 330000:
+		var sn := 0.0      # kurulum donmaları sayılmaz (kare başına en çok 0,5 sn)
+		var son := t0
+		while not bitti[0] and sn < 200.0:
 			await get_tree().process_frame
+			sn += minf((Time.get_ticks_msec() - son) / 1000.0, 0.5)
+			son = Time.get_ticks_msec()
 		print("KARE %s %s %d sn" % [k, "bitti" if bitti[0] else "YARIM KALDI", (Time.get_ticks_msec() - t0) / 1000])
 		if is_instance_valid(ch):
 			ch.queue_free()

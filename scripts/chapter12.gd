@@ -286,7 +286,7 @@ func _yaklas() -> void:
 		return
 	hud.set_objective(tr("UI_OBJ12_YAKLAS"), YAKIN + Vector3(0, 0.1, 0), 1.0)
 	player.frozen = false
-	while is_inside_tree() and player.global_position.z > YAKIN.z + 0.8:
+	while is_inside_tree() and player.global_position.z > YAKIN.z + 1.4:      # işaretin bir adım gerisinde duran da varmış sayılır
 		await get_tree().process_frame
 	player.frozen = true
 	await _walk_in(YAKIN)

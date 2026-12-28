@@ -1013,7 +1013,7 @@ func _aranir() -> void:
 		g.look_target = null
 	_yuru(huseyin, [yer + Vector3(0.5, 0, 0)], 1.9)
 	Stage.walk_player(player, _at(Vector3(0, 0, GATE_Z + 1.95)), 0.0, _at(yer) + Vector3(0, 1.35, 0), 1.6)
-	await _yuru(hasan, [yer + Vector3(-0.5, 0, 0)], 1.9)
+	await _yuru(hasan, [yer + Vector3(-0.5, 0, 0)], 1.9)      # tepsi yolunda zaten buradadırlar (_tepsi_tutsun)
 	if not is_inside_tree():
 		return
 	for g: Soldier in [hasan, huseyin]:
@@ -1086,10 +1086,13 @@ func _aranir() -> void:
 	tp.queue_free()
 	for g: Soldier in [hasan, huseyin]:
 		g.look_target = null
-	_yuru(huseyin, [HUSEYIN_EV + Vector3(0, 0, 0.35)], 1.9)
-	await _yuru(hasan, [HASAN_EV + Vector3(0, 0, 0.35)], 1.9)
-	for g: Soldier in [hasan, huseyin]:
-		Stage.face(g, g.global_position + Vector3(0, 0, 3))
+	for g: Array in [[hasan, HASAN_EV], [huseyin, HUSEYIN_EV]]:      # yerlerine dönerken oyuncu beklemez, yol yarım saniyede açılır
+		var don := func() -> void:
+			await _yuru(g[0], [(g[1] as Vector3) + Vector3(0, 0, 0.35)], 1.9)
+			if is_instance_valid(g[0]):
+				Stage.face(g[0], (g[0] as Node3D).global_position + Vector3(0, 0, 3))
+		don.call()
+	await _bekle(0.5)
 
 
 ## Cebindekini oyuncu kendisi uzatır (E); dokunmazsa iki buçuk saniyede sıra ilerler (arama on saniye elleri bağlı izleniyordu)
@@ -1120,6 +1123,9 @@ func _tepsi_tutsun(k: Person) -> void:
 	hud.set_objective("")
 	k.look_target = null
 	k.set_meta("no_audit", true)
+	for g: Soldier in [hasan, huseyin]:      # tepsi el değiştirirken ikizler de yola çıkar
+		g.look_target = null
+		_yuru(g, [Vector3(-0.5 if g == hasan else 0.5, 0, GATE_Z + 0.55)], 1.9)
 	Stage.walk_player(player, _at(Vector3(0, 0, GATE_Z + 1.95)), 0.0, Vector3.INF, 1.6)
 	await _yuru(k, [Vector3(0.95, 0, GATE_Z + 1.45)], 2.6)
 	Stage.face(k, player.global_position)
@@ -1205,8 +1211,9 @@ func _tepsi_al() -> void:
 ## Tepsi otağın kapısına oyuncunun elinde gelir: Ağa yoldan çekilir, kapı açılır; ikizler eşikte cepleri bu yolda da arar
 ## (Bölüm 12'de Fatih "Kapıda ceplerini de boşalttılar" der, mutfaktan geçen hiç aranmıyordu; altı metre sonra kararıyordu)
 func _tepsiyle_kapidan(kadri: Person) -> void:
-	var y: Node = Yoldas.onden(kadri, player, [_yer(-5.6, -9.4), _yer(-1.5, -14.0), _at(Vector3(0.6, 0, -24.0)), _at(Vector3(1.3, 0, -34.0)), _at(Vector3(1.5, 0, GATE_Z + 3.2))], {"hiz": 2.3})
-	hud.set_objective(tr("UI_OBJ10_TEPSI"), _at(Vector3(0, 0, GATE_Z + 1.6)) + Vector3(0, 1.2, 0), 0.0)
+	var y: Node = Yoldas.yaninda(kadri, player, {"yan": 1.25, "ileri": 0.75, "hiz": 3.4})      # öne geçen oyuncunun arkasında, mutfakta kalıyordu
+	# İşaret otağın içinde: eşikteyken oyuncu bir metre geride durup bekliyor, ikizler hiç yolunu kesmiyordu
+	hud.set_objective(tr("UI_OBJ10_TEPSI"), _at(Vector3(0, 0, GATE_Z - ICERI_ISARET)) + Vector3(0, 0.2, 0), 1.4)
 	if GameState.autotest:
 		player.global_position = _at(Vector3(0.2, 0, GATE_Z + 9.5)) + Vector3(0, 0.1, 0)
 		Stage.walk_player(player, _at(Vector3(0, 0, GATE_Z + 2.0)), 0.0, Vector3.INF, 9.0)
