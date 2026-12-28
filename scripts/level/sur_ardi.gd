@@ -92,11 +92,20 @@ func _yarali(o: Node3D, tohum: int) -> void:
 	SavasAlani.lekeler(o, [[Vector3(-2.0, 0, -1.3), 0.42], [Vector3(0.2, 0, -1.5), 0.3], [Vector3(2.3, 0, -1.2), 0.36], [Vector3(0.6, 0, -3.4), 0.26]], Color(0.17, 0.07, 0.05, 0.7), tohum)
 
 
-## Yer ocağı ve çevresinde ısınanlar
+## Yer ocağı ve çevresinde ısınanlar. Mutfak.ates_basi'nin kişileri Osmanlı ordugâhınındır (saray avlusunda börklü yeniçeri oturuyordu):
+## oradan yalnız eşya gelir, oturanlar savunanlardır
 func _ates(o: Node3D, tohum: int) -> void:
 	Mutfak.yer_ocagi(o, 0.5, tohum)
 	Mutfak.ates_kume(o, 0.12, 0.3, 0.62, 1.3)
-	Mutfak.ates_basi(o, Vector3.ZERO, PI * 0.5, tohum, 3)
+	Mutfak.ates_basi(o, Vector3.ZERO, PI * 0.5, tohum, 0)
+	var renk: Array = Crowd.BYZ_COATS
+	var l: Array = []
+	for m: Array in [[-0.42, 1.7, 0.4, "sit_ground"], [0.46, 1.7, -0.4, "sit_ground"], [-2.05, 2.05, 0.2, "goge_bak"]]:      # kilimdeki ikisi, ayaktaki
+		var a := PI * 1.5 + float(m[0])
+		var q := Vector3(cos(a), 0, sin(a)) * float(m[1])
+		l.append([Transform3D(Basis(Vector3.UP, atan2(-q.x, -q.z) + float(m[2])), q), {"side": "B", "coat": renk[(tohum + l.size() * 2) % renk.size()], "arm": "", "pose": m[3]}])
+	Crowd.idle_vary(Crowd.place(o, l, false, false), {"max_mm": 2, "turn": 0.25})
+	Crowd.yumusak(o, l)
 
 
 ## Sura çıkacak taşın yığını: katı, tepesi basık
