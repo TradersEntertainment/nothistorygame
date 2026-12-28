@@ -1,5 +1,5 @@
 extends Node
-## SU: oyuncu suya girince yüzme kendiliğinden başlar (sıçrama, kulaç, Shift hız, Ctrl dalış, nefes), sığda ayağı yere basar, alçak
+## SU: oyuncu suya girince yüzme kendiliğinden başlar (sıçrama, kulaç, Shift hız, Ctrl dalış, baş su altındayken nefes), sığda ayağı yere basar, alçak
 ## kenara ya da merdivene kendi çıkar. Bölüm yalnız su yüzünün yüksekliğini verir; görüntü ve ses player/yuzme.gd'de.
 ##   var su: Node = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, 0.0)
 ##   su.girdi / su.cikti(yer) sinyalleri · su.yuzuyor · ayar: aşağıdaki AYAR tablosunun istenen satırları
@@ -32,7 +32,8 @@ const GOZ := 0.2                 # durgunken gözün sudan yüksekliği
 var ayar := {}
 var kot := 0.0
 var yuzuyor := false
-var nefes := 1.0
+var nefes := 1.0      # yalnız baş suyun altındayken azalır (çubuğu da yalnız o zaman görünür)
+var takat := 1.0      # Shift'le hızlı kulacın gücü: çubuğu yok, yorulunca solukları sıklaşır ve yavaşlar
 
 var _p: Player
 var _hud: Hud
@@ -165,6 +166,7 @@ func _basla() -> void:
 	_p.su_y = kot
 	_p.floating = true
 	nefes = 1.0
+	takat = 1.0
 	_dal = 0.0
 	_sn = 0.0
 	_yol = 0.0
@@ -204,22 +206,25 @@ func _yuz(d: float) -> void:
 	var once := _p.global_position
 	# Nefes, hız, dalış
 	var shift := Input.is_action_pressed("sprint") and not kendi
-	var hizli := shift and nefes > 0.08 and _dal <= 0.0
+	var hizli := shift and takat > 0.08 and _dal <= 0.0
 	var taban := float(ayar["hiz"])
 	_p.speed_mult = taban if hizli or not shift else taban * Player.WALK / Player.RUN
+	takat = clampf(takat + d * (-0.2 if hizli and _p.velocity.length() > 0.5 else 0.14), 0.0, 1.0)
+	if _altta or _dal > 0.0:
+		nefes = maxf(0.0, nefes - d * 0.3)
+	else:
+		nefes = minf(1.0, nefes + d * 0.5)
 	if _dal > 0.0:
 		_dal -= d
-		nefes = maxf(0.0, nefes - d * 0.3)
 		if nefes <= 0.0:
 			_dal = 0.0
 	else:
-		nefes = clampf(nefes + d * (-0.2 if hizli and _p.velocity.length() > 0.5 else 0.14), 0.0, 1.0)
 		if ayar["dalis"] and not kendi and nefes > 0.25 and Input.is_action_just_pressed("dive"):
 			_dal = DALIS_SN
 			GameState.flags["yuzme_ogrendi"] = true
 			Audio.sfx("dalis", -5.0, 1.07)
 	if _p.yuzme:
-		_p.yuzme.set("nefes", nefes)
+		_p.yuzme.set("nefes", minf(nefes, lerpf(0.45, 1.0, takat)))
 	_nefes_cubugu()
 	# Yükseklik: su kaldırır, dalgın düşen önce batar sonra çıkar
 	var q := _p.global_position
@@ -391,9 +396,9 @@ func _merdivende() -> bool:
 func _nefes_cubugu() -> void:
 	if _hud == null or GameState.autotest:
 		return
-	if not _cubuk and (nefes > 0.92 or _hud._chase_box.visible):      # bölümün kendi çubuğu varken karışmaz
+	if not _cubuk and (not _altta or _hud._chase_box.visible):      # bölümün kendi çubuğu varken karışmaz
 		return
-	_cubuk = nefes < 0.995
+	_cubuk = _altta      # baş sudan çıkınca çubuk da gider
 	_hud.set_chase(tr("UI_SWIM_BREATH") if _cubuk else "", nefes, false)
 
 

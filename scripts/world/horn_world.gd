@@ -305,6 +305,13 @@ func _halic_suyu() -> void:
 		j1 = clampi(floori((k.end.y - z0) / sz), 0, nz)
 		kuru = Rect2()
 		_dalga = 0.16      # düz kıyı sudan 0,26 m yüksek; uzaktaki dalga tepesi (1,6 × 0,35) onu aşıp askerleri göl içinde bırakıyordu
+	# Blakherna'dan kuzeye ova suya 16 m içeride giriyor: su levhasının kenarı kıyıdan uzakta, kuru çukurun üstünde asılı bitiyordu
+	var kz := ceili((4.6 - z0) / sz)
+	if j1 <= kz:
+		_plane(World1453.HORN_S_X, World1453.HORN_S_X + 20.0, z0 + kz * sz, 560.0)
+		var km := (get_child(get_child_count() - 1) as MeshInstance3D).mesh as PlaneMesh
+		km.subdivide_width = 4
+		km.subdivide_depth = nz - kz - 1
 	if i1 <= i0 or j1 <= j0:
 		_plane(x0, World1453.HORN_S_X, z0, 560.0, 4)
 		return
