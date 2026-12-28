@@ -5,7 +5,7 @@ extends Node
 ## godot --headless --fixed-fps 60 --path . res://tests/_hiz44/bolum.tscn -- --chapter=26 --deneme betik=assault,wall_fight kare=600 dosya=x.bin
 ##   iz=1: ortak rastgele diziden iki düğüm arasında kaç sayı çekildiği yazılır (dosya.iz); iki yol nerede ayrılıyor diye bakmak için
 ##   isin=60: bölüm hazır olduktan sonra beklenen kare   ayrinti=f ya da a-b: o karelerde değişkenlerin metni de yazılır (dosya.txt)
-##   dugum=n: metin yalnız n. düğümün; iskelet (rig) ve GDeri üyeleri de yazılır
+##   dugum=n,m: metin yalnız o düğümlerin; iskelet (rig) ve GDeri üyeleri de yazılır
 var _arg := {"betik": "", "kare": "600", "isin": "60", "dosya": "", "ayrinti": "-1", "cizim": "1", "iz": "0", "dugum": "-1"}
 var _hedef: PackedStringArray = []
 var _d: FileAccess
@@ -154,14 +154,11 @@ func _kare_sonu() -> void:
 		var h := PackedInt32Array()
 		for ad: String in _dug[i][2]:
 			h.append(_oz(n.get(ad), 0))
-			if _f >= _ay[0] and _f <= _ay[1] and int(_arg["dugum"]) in [-1, i]:
+			if _f >= _ay[0] and _f <= _ay[1] and (str(_arg["dugum"]) == "-1" or str(i) in str(_arg["dugum"]).split(",")):
 				_ayr.store_line("%d %d %s.%s = %s" % [_f, i, _dug[i][1], ad, _metin(n.get(ad))])
-		if _f >= _ay[0] and _f <= _ay[1] and int(_arg["dugum"]) == i:
-			for e: Array in [["rig", n.get("rig")], ["gderi", (n as Node).get_node_or_null("GDeri")]]:
-				if e[1] is Object:
-					for p: Dictionary in (e[1] as Object).get_property_list():
-						if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-							_ayr.store_line("%d %d %s.%s = %s" % [_f, i, e[0], p["name"], _metin((e[1] as Object).get(p["name"]))])
+		if _f >= _ay[0] and _f <= _ay[1] and str(i) in str(_arg["dugum"]).split(","):
+			_dok("%d %d rig" % [_f, i], n.get("rig"), 0)
+			_dok("%d %d gderi" % [_f, i], (n as Node).get_node_or_null("GDeri"), 0)
 		h.append(_alt(n))
 		_d.store_32(i)
 		_d.store_32(h.size())
@@ -173,6 +170,18 @@ func _kare_sonu() -> void:
 		set_process(false)
 		_bas = false
 		get_tree().quit()
+
+
+## Nesnenin betik üyeleri; betikli yardımcı nesneler (baş, göz, yüz) iki düzey açılır
+func _dok(on: String, o: Variant, duzey: int) -> void:
+	if not is_instance_valid(o):
+		return
+	for p: Dictionary in (o as Object).get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var v: Variant = (o as Object).get(p["name"])
+			_ayr.store_line("%s.%s = %s" % [on, p["name"], _metin(v)])
+			if duzey < 2 and v is RefCounted and (v as RefCounted).get_script() != null:
+				_dok("%s.%s" % [on, p["name"]], v, duzey + 1)
 
 
 func _metin(v: Variant) -> String:
