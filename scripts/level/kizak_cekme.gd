@@ -600,6 +600,8 @@ func _cekici_yuru(delta: float) -> void:
 	_kutuk_bos = 0.0
 	var son := float(a["mesafe"])
 	var to := minf(yol + cekici * delta, son)
+	if son - to < 0.02:      # son santimde "vardı" sayılıp bir parmak geride duruyordu
+		to = son
 	cekici_m += to - yol
 	_ilerlet(to)
 	_cekici_ses -= delta

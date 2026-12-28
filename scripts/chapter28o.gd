@@ -2338,8 +2338,8 @@ func _autotest_report() -> void:
 	if v == "edirne":
 		ok = ok and hit           # Urban'ın nişanı tutar
 	if not ok:
-		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s foto=%s usta=%s kütük=%.1f)" % [expected, _outcome, not page.is_empty(),
-			cam != null and cam.done, _master, _roller_every])
+		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s foto=%s usta=%s kütük=%.1f kızak=%.4f pay=%.1f kolonya=%d koku=%s)" % [expected, _outcome, not page.is_empty(),
+			cam != null and cam.done, _master, _roller_every, haul_x, gun_crew.tolerance, GameState.charge("cologne"), GameState.flags.get("ch28o_koku", false)])
 	print("AUTOTEST %s chapter=28o variant=%s outcome=%s stakes=%d slips=%d hit=%s master=%s roller_every=%.1f rollers=%d sur=%s yol=%s not=%s cekici=%.1f" % [
 		"PASS" if ok else "FAIL", v, _outcome, stakes, slips, hit, _master, _roller_every, rollers_set, "eski" if sur.eski_mi else "yeni", yol, not_ad, kizak.cekici_m])
 	get_tree().quit(0 if ok else 1)
