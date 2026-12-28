@@ -46,7 +46,8 @@ static func kur(parent: Node3D, bolge: String, alan: Rect2, yuk: Callable, renk:
 	var dis := Rect2(minf(p.x, q.x), minf(p.z, q.z), absf(q.x - p.x), absf(q.z - p.z))
 	if not guney.is_empty():
 		dis = Rect2(alan.position.x - float(guney["bati"]), alan.position.y - float(guney["arka"]), alan.size.x + float(guney["bati"]) + float(guney["dogu"]), 0.0)
-	dis.size.y = alan.end.y - dis.position.y      # yerel +z kıyı ve su: orada kuşak yok
+	var su_uc := dis.end.y if guney.is_empty() else alan.end.y
+	dis.size.y = alan.end.y - dis.position.y      # yerel +z kıyı ve su: orada kuşağı kıyı ayağı kapatır (aşağıda)
 	HornWorld.kusak = World1453.world_rect(xf, dis)
 	HornWorld.kusak_sahibi = parent.get_instance_id()
 	var h := func(x: float, z: float) -> float:
@@ -71,20 +72,33 @@ static func kur(parent: Node3D, bolge: String, alan: Rect2, yuk: Callable, renk:
 		var wp := xf * Vector3(x, 0, z)
 		var dc := Color("5e6a3e").lerp(Color("7a7048"), (0.5 + 0.5 * sin(wp.x * 0.011 + wp.z * 0.007)) * 0.5)      # HornWorld'ün çimeni
 		return (renk.call(x, z, y, s) as Color).lerp(dc, smoothstep(0.0, 30.0, g))
+	# Kıyı ayağı: yan kuşağın su ucu suyun üstünde asılı bir levhaydı, altından yüzülüyordu; bölgenin kıyısı dünyanın kıyısına burada bağlanır
+	var ha := func(x: float, z: float) -> float:
+		var kx := clampf(x, alan.position.x, alan.end.x)
+		var en := alan.position.x - dis.position.x if x < alan.get_center().x else dis.end.x - alan.end.x
+		var wp := xf * Vector3(x, 0, z)
+		return lerpf(float(yuk.call(kx, z)) - (0.04 if x != kx else 0.05), dunya_y(wp.x, wp.z) - xf.origin.y - ALT, smoothstep(0.0, maxf(en - 1.0, 1.0), absf(x - kx)))
+	var ca := func(x: float, z: float, y: float, s: float) -> Color:
+		var wp := xf * Vector3(x, 0, z)
+		return (renk.call(x, z, y, s) as Color).lerp(Color("5e6a3e").lerp(Color("7a7048"), (0.5 + 0.5 * sin(wp.x * 0.011 + wp.z * 0.007)) * 0.5),
+			smoothstep(0.0, 30.0, absf(x - clampf(x, alan.position.x, alan.end.x))) * smoothstep(0.2, 1.6, y + xf.origin.y - World1453.SEA_Y))
 	for r: Rect2 in [Rect2(dis.position.x, dis.position.y, dis.size.x, alan.position.y - dis.position.y + BIN),
 			Rect2(dis.position.x, alan.position.y + BIN, alan.position.x - dis.position.x + BIN, alan.size.y - BIN),
-			Rect2(alan.end.x - BIN, alan.position.y + BIN, dis.end.x - alan.end.x + BIN, alan.size.y - BIN)]:
+			Rect2(alan.end.x - BIN, alan.position.y + BIN, dis.end.x - alan.end.x + BIN, alan.size.y - BIN),
+			Rect2(dis.position.x, alan.end.y, alan.position.x - dis.position.x + BIN, su_uc - alan.end.y),
+			Rect2(alan.end.x - BIN, alan.end.y, dis.end.x - alan.end.x + BIN, su_uc - alan.end.y)]:
 		if r.size.x < BIN + 0.5 or r.size.y < BIN + 0.5:
 			continue
 		# Bütünü suyun altındaysa kurulmaz (kıyının önü)
 		var ust := -INF
 		for i in 9:
 			for j in 9:
-				ust = maxf(ust, float(h.call(r.position.x + r.size.x * i / 8.0, r.position.y + r.size.y * j / 8.0)))
+				ust = maxf(ust, float((ha if r.position.y >= alan.end.y - 0.01 else h).call(r.position.x + r.size.x * i / 8.0, r.position.y + r.size.y * j / 8.0)))
 		if ust + xf.origin.y < World1453.SEA_Y:
 			continue
 		LoadingScreen.nabiz("kenar_kusagi")
-		var t := LowPoly.terrain(r.position.x, r.end.x, r.position.y, r.end.y, maxi(3, ceili(r.size.x / adim)), maxi(3, ceili(r.size.y / adim)), h, c, 1.0)
+		var ayak := r.position.y >= alan.end.y - 0.01
+		var t := LowPoly.terrain(r.position.x, r.end.x, r.position.y, r.end.y, maxi(3, ceili(r.size.x / adim)), maxi(3, ceili(r.size.y / adim)), ha if ayak else h, ca if ayak else c, 1.0)
 		t.name = "KenarKusagi"
 		parent.add_child(LowPoly.solid(t))
 		out.append(t)
