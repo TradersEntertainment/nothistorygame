@@ -556,7 +556,7 @@ class Islev:
             if y:
                 return y
             if b.sinifi("func", ad)[1]:
-                raise Olmaz("işlev değer olarak: " + ad)
+                return self.islev_deger("no(%s)" % x.c, b, ad)
             return self.uye_al(X("(%s)" % a.cev(x, "o:" + b.motor), "o:" + b.motor, x.s), ad)
         if t.startswith("S:"):
             y = self.sinif_uyesi(a.betik(t[2:]), ad)
@@ -588,8 +588,8 @@ class Islev:
                 if t in ("AABB", "Rect2") and ad == "end":
                     return X("(%s).get_end()" % x.c, u, x.s)
                 c = "(%s).%s" % (x.c, ad)
-                if t == "Color" and ad not in "rgba":
-                    raise Olmaz("Color." + ad)
+                if t == "Color" and ad not in "rgba":      # h, s, v, r8…: motorun kendi alıcısı
+                    return X(a.cev(X("dal(V(%s), %s)" % (x.c, a.SN(ad)), "Variant"), u), u, x.s)
                 if u == "float":
                     c = "(double)" + c
                 elif u == "int":
@@ -601,6 +601,11 @@ class Islev:
         if t == "Variant":
             return X("dal(%s, %s)" % (x.c, a.SN(ad)), "Variant", x.s)
         raise Olmaz("%s.%s" % (t, ad))
+
+    def islev_deger(self, no, b, ad):
+        """işlev adı değer olarak: Callable"""
+        k, fn = b.sinifi("func", ad)
+        return X("nesne_islev(%s, %s)" % ("bt_" + k.ad if fn["static"] else no, self.a.SN(ad)), "Callable")
 
     def sinif_uyesi(self, b, ad):
         """sabit, durağan, enum (sınıf düzeyi)"""
@@ -658,6 +663,8 @@ class Islev:
             return X(self.a.SK(d), t, True, True)
         if t == "StringName":
             return X(self.a.SN(d), t, True, True)
+        if t == "NodePath":
+            return X("NodePath(%s)" % self.a.SK(d), t, True)
         raise Olmaz("sabit " + t)
 
     def e_self(self, e):
@@ -701,7 +708,9 @@ class Islev:
         if y:
             return y
         if b.sinifi("func", ad)[1]:
-            raise Olmaz("işlev değer olarak: " + ad)
+            if self.f is not None and self.f["static"] and not b.sinifi("func", ad)[1]["static"]:
+                raise Olmaz("durağan işlevde örnek işlevi değeri " + ad)
+            return self.islev_deger("no(self)", b, ad)
         if ad in a.api.tekil:
             return X(a.TK(ad), "E:" + ad, True, True)
         if ad in a.oto:
@@ -1091,7 +1100,7 @@ class Islev:
         if f["k"] != "uye":
             raise Olmaz("çağrılan ifade")
         ad = f["ad"]
-        if ad == "call" and f["a"]["k"] == "ad" and (self.yerel(f["a"]["ad"]) or " ")[1] == "LAMBDA":
+        if ad == "call" and f["a"]["k"] == "ad" and (self.yerel(f["a"]["ad"]) or ("", ""))[1] == "LAMBDA":
             return self.lambda_cagri(f["a"]["ad"], e["arg"])
         if f["a"]["k"] == "ad" and not self.yerel(f["a"]["ad"]) and f["a"]["ad"] in a.api.yerlesik and not self.b.sinifi("var", f["a"]["ad"])[1]:
             t = f["a"]["ad"]
@@ -1100,6 +1109,13 @@ class Islev:
                 raise Olmaz("%s.%s" % (t, ad))
             arg = [self.ifade(x) for x in e["arg"]]
             return self.yerlesik_metot(X(t + "::", t), ad, arg)
+        if ad == "emit" and f["a"]["k"] == "ad" and not self.yerel(f["a"]["ad"]) and self.f is not None and not self.f["static"]:
+            q = self.b      # kendi sinyali: ad.emit(...)
+            while q and f["a"]["ad"] not in q.d["signal"]:
+                q = q.ust
+            if q or any(z["name"] == f["a"]["ad"] for w in a.api.ata(self.b.motor) for z in a.api.sinif[w].get("signals", [])):
+                arg = [self.ifade(z) for z in e["arg"]]
+                return self.sirala(arg, lambda c: "cag(no(self), %s, %s%s)" % (a.SN("emit_signal"), a.SN(f["a"]["ad"]), "".join(", " + z for z in c)), "void", self.vk, saf=False)
         if ad in ("connect", "is_connected", "disconnect") and f["a"]["k"] == "uye":
             x = self.ifade(f["a"]["a"])
             mt = a.api.tekil.get(x.t[2:]) if x.t[:2] == "E:" else x.t[2:] if x.t[:2] == "o:" else None
@@ -1140,6 +1156,11 @@ class Islev:
                 dn = ("Array r_ = %s;" % (self.tipli(t, "Array()") if et in TIPNO else "%s.duplicate(false); r_.clear()" % g),) + dn[1:3] + (t,)
             return X("[&]{ Array %s = %s; %s for (int64_t i_ = 0; i_ < dz_n(%s); i_++) { const Variant %s = dz_oku(%s, i_); %s } return %s; }()" % (
                 g, x.c, dn[0], g, o, g, dn[1], dn[2]), dn[3], y.s and x.s)
+        if t.startswith("Array") and ad == "sort_custom" and len(e["arg"]) == 1 and e["arg"][0]["k"] == "lambda":
+            # sıralamayı motorun kendisi yapar (eşitlerin sırası aynı kalsın), yalnız karşılaştırma C++'ta
+            i, j = self.yeni("a"), self.yeni("b")
+            y = self.lambda_govde(e["arg"][0], [(i, "Variant"), (j, "Variant")])
+            return X("dz_sirala(%s, [&](const Variant &%s, const Variant &%s) -> bool { return %s; })" % (x.c, i, j, self.bool_(y)), "void", False)
         arg = [self.ifade(y) for y in e["arg"]]
         if t.startswith("E:"):
             s = t[2:]
@@ -1326,7 +1347,7 @@ class Islev:
             return X("String(%s)" % a.cev(arg[0], "Variant"), t, arg[0].s) if at[0] not in ("String", "StringName") else X(a.cev(arg[0], "String"), t, arg[0].s)
         if t in ("StringName", "NodePath") and n == 1 and at[0] in ("String", "StringName", "NodePath"):
             return X("%s(%s)" % (t, arg[0].c), t, arg[0].s) if at[0] != t else arg[0]
-        if t in ("Array", "Dictionary") and n == 0:
+        if t in ("Array", "Dictionary", "Callable") and n == 0:
             return X(t + "()", t)
         if t == "Array" and n == 1:
             if at[0].startswith("Array"):
@@ -1463,6 +1484,9 @@ class Islev:
         et = x.t[6:-1] if x.t.startswith("Array[") else "Variant"
         if t == "StringName":
             x, t = X("String(%s)" % x.c, "String", x.s), "String"
+        if t == "Callable" and ad in ("call", "is_valid", "is_null"):      # motorun kendi yöntemi, devingen
+            y = self.sirala([x] + arg, lambda c: "dcag(%s, %s%s)" % (c[0], a.SN(ad), "".join(", " + z for z in c[1:])), "Variant", self.vk, saf=False)
+            return y if ad == "call" else X(a.cev(y, "bool"), "bool", False)
         if t in ("null", "Callable", "Signal"):
             raise Olmaz("%s.%s()" % (t, ad))
         m = a.api.yerlesik.get(t, {}).get("_m", {}).get(ad)
@@ -2243,8 +2267,12 @@ def sinama_kodu(a):
     return '#include "uretilen.hpp"\n#include "hiz_sinama.hpp"\nnamespace hiz {\nint sinama() {\n\tint n0 = kotu_n;\n' + "\n".join(c) + "\n\treturn kotu_n - n0;\n}\n} // namespace hiz\n"
 
 
+YAZILAN = set()
+
+
 def yaz(cik, ad, s):
     """değişmediyse dokunma (yeniden derlenmesin)"""
+    YAZILAN.add(ad)
     y = os.path.join(cik, ad)
     if os.path.exists(y) and open(y, encoding="utf-8").read() == s:
         return
@@ -2267,6 +2295,9 @@ def main():
             ipucu[m.group(1)] = m.group(2)
     a = Ana(Api(s.api), json.load(open(s.sabit)), liste, ipucu)
     uret(a, giris, s.cikti, s.ayrinti)
+    for ad in os.listdir(s.cikti):      # önceki çeviriden kalan parça derlemeye girmesin
+        if re.fullmatch(r"uretilen_.*\.[ch]pp", ad) and ad not in YAZILAN:
+            os.remove(os.path.join(s.cikti, ad))
 
 
 if __name__ == "__main__":

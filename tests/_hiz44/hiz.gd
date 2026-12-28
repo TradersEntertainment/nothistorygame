@@ -8,6 +8,8 @@ extends Node3D
 ##   butce=1e9: KISI_SIRA=1 ile koşarken kişi sırasının süre bütçesi (ms)
 ##   cizim=1: aktarım (GDeri._tum) pencereli oyundaki gibi kişilerin adımından SONRA koşar. Ekransızda process_frame'dedir (adımdan önce);
 ##            KISI_SIRA=1 sırayı adımda dağıttığından o düzende tam hesap hiç bitmez: kişi sırası yalnız cizim=1 ile sınanır
+##   isik=1:  ayak altı temas gölgesi (temas_golge.gd, temas_esya.gd) ve ışık bağlayıcı (isik.gd) da koşar: duvar, lamba, alev, eşya, günü geceye dönen ortam.
+##            Dökümün sonuna bir "kişi" daha eklenir: leke satırları, zemin rengi haritası, ortam ve lamba değerleri (cizim=1 ile kullanın)
 ##   modeller=a,b,...  ya da  modeller=hepsi parca=k/m (158 modelin k. dilimi)   uzak=5   isin=90 (ısınma karesi)
 const VARS := ["nihat2", "fatih", "hikmet", "asker_yeniceri", "biz_erkek4", "buro_riza", "hacli_sovalye", "biz_kesis"]
 const ESYA := ["hammer", "sword", "spear", "bow", "shovel", "torch", "lamp", "axe", "bucket", "shield", "broom", "knife"]
@@ -27,6 +29,13 @@ var _bitti := false
 var _acik := false
 var _son: Node
 var _isl0 := 0.0
+var _isik: Node = null
+var _temas: Node = null
+var _ort: Environment = null
+var _gun: DirectionalLight3D = null
+var _isiklar: Array = []
+var _esyalar: Array = []
+var _sahnem: Node3D = null
 
 
 class Son extends Node:
@@ -98,6 +107,8 @@ func _ready() -> void:
 		s.position = Vector3((i % 8 - 3.5) * 1.4, 0, -1.8 * floorf(i / 8.0))
 		_ps.append(s)
 		_bas.append(s.position)
+	if str(_arg.get("isik", "0")) == "1":
+		_isik_kur()
 	if str(_arg["mod"]) == "kare":
 		var is1 := DirectionalLight3D.new()
 		is1.rotation = Vector3(-0.8, 0.6, 0)
@@ -134,6 +145,8 @@ func _process(dt: float) -> void:
 	if str(_arg["mod"]) == "kare":      # yazılımla çizimde yalnız kaydedilen kareler çizilsin
 		RenderingServer.render_loop_enabled = _f % int(_arg["adim"]) == 0
 	var is_ := int(_arg["isin"])
+	if _isik != null:
+		_isik_adim()
 	if _f == 20:
 		for i in _ps.size():
 			_basla(i, str(_arg["sen"]))
@@ -286,17 +299,167 @@ func _kare_sonu() -> void:
 		if get_tree().process_frame.is_connected(gd._tum):
 			get_tree().process_frame.disconnect(gd._tum)
 		gd._tum()
+	if _isik != null and _temas != null:
+		_isik._kam = _cam
+		var t0 := Time.get_ticks_usec()
+		_isik._cizimden_once()
+		_temas_us.append((Time.get_ticks_usec() - t0) / 1000.0)
 	if _bitti or _f <= int(_arg["isin"]):
 		return
 	_sureler.append(float(Time.get_ticks_usec() - _t0) / 1000.0)
 	_sonlar.append(float(preload("res://scripts/npc/g_deri.gd").son_us) / 1000.0)
 
 
+var _temas_us: PackedFloat32Array = []
+
+## Temas gölgesi ve ışık bağlayıcı sınaması. isik.gd'nin sürekli taraması süre bütçelidir (iki koşuda aynı karede aynı ağa bakmaz):
+## eşyalar temas gölgesine burada, sabit karelerde verilir; taramanın yalnız SONUCU (son karedeki sayılar) kıyaslanır
+func _isik_kur() -> void:
+	_sahnem = Node3D.new()
+	add_child(_sahnem)
+	var we := WorldEnvironment.new()
+	_ort = Environment.new()
+	_ort.background_mode = Environment.BG_SKY
+	_ort.sky = Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.35, 0.5, 0.75)
+	_ort.sky.sky_material = sm
+	_ort.fog_enabled = true
+	_ort.fog_density = 0.01
+	_ort.adjustment_enabled = true
+	_ort.adjustment_saturation = 1.2
+	_ort.adjustment_contrast = 1.08
+	we.environment = _ort
+	_sahnem.add_child(we)
+	_gun = DirectionalLight3D.new()
+	_gun.rotation = Vector3(-0.8, 0.6, 0)
+	_gun.shadow_enabled = true
+	_gun.shadow_bias = 0.03
+	_sahnem.add_child(_gun)
+	# duvar (görünen ağlı), basamak, görünmez katı
+	for v: Array in [[Vector3(0, 1.5, -5.2), Vector3(14, 3, 0.3), true], [Vector3(2.5, 0.1, 1.2), Vector3(2, 0.2, 1.4), true], [Vector3(-3, 1.0, 1.6), Vector3(0.2, 2, 2), false]]:
+		var k := StaticBody3D.new()
+		var ks := CollisionShape3D.new()
+		var kb := BoxShape3D.new()
+		kb.size = v[1]
+		ks.shape = kb
+		k.add_child(ks)
+		k.position = v[0]
+		if v[2]:
+			var m := _kutu(v[1], Color(0.62, 0.5, 0.36))
+			k.add_child(m)
+		_sahnem.add_child(k)
+	for i in 5:
+		var l: Light3D = SpotLight3D.new() if i == 3 else OmniLight3D.new()
+		l.position = Vector3(-4.0 + i * 2.1, 2.1 + 0.2 * (i % 2), 1.0 - 1.3 * (i % 3))
+		l.light_energy = 1.0 + 0.4 * i
+		l.light_color = Color(1.0, 0.8 - 0.1 * i, 0.5)
+		l.set("omni_range", 5.0 + i)
+		l.set("spot_range", 7.0)
+		l.rotation.x = -1.2 if i == 3 else 0.0
+		_sahnem.add_child(l)
+		_isiklar.append(l)
+	var alev := Node3D.new()
+	alev.set_meta("flame", true)
+	alev.position = Vector3(3.6, 1.2, 3.2)
+	alev.add_child(_kutu(Vector3(0.1, 0.2, 0.1), Color(1, 0.6, 0.2)))
+	_sahnem.add_child(alev)
+	_isiklar.append(alev)
+	for i in 14:
+		var m := _kutu(Vector3(0.3 + 0.05 * i, 0.12 + 0.08 * (i % 4), 0.3 + 0.03 * i), Color.from_hsv(i * 0.07, 0.5, 0.6))
+		if i % 5 == 4:
+			var c := CylinderMesh.new()
+			c.top_radius = 0.2
+			c.bottom_radius = 0.25
+			c.height = 0.5
+			m.mesh = c
+		m.position = Vector3(-4.5 + 0.7 * i, (m.mesh.get_aabb().size.y) * 0.5, 2.4 + 0.4 * (i % 3))
+		m.rotation.y = 0.3 * i
+		if i % 6 == 5:      # duvara asılı levha
+			m.mesh = BoxMesh.new()
+			(m.mesh as BoxMesh).size = Vector3(0.6, 0.9, 0.04)
+			m.position = Vector3(-2.0 + 0.6 * i, 1.4, -4.9)
+			m.rotation.y = 0.0
+		_sahnem.add_child(m)
+		_esyalar.append(m)
+	_isik = (load("res://scripts/level/isik.gd") as GDScript).new()
+	_isik.name = "Isik"
+	_isik.process_priority = 99999
+	add_child(_isik)
+
+
+func _kutu(b: Vector3, r: Color) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var x := BoxMesh.new()
+	x.size = b
+	m.mesh = x
+	var mz := StandardMaterial3D.new()
+	mz.albedo_color = r
+	m.material_override = mz
+	return m
+
+
+func _isik_adim() -> void:
+	if _temas == null and _isik._temas != null:
+		_temas = _isik._temas
+		if RenderingServer.frame_pre_draw.is_connected(_isik._cizimden_once):      # burada elle çağrılıyor (kişilerin adımından sonra)
+			RenderingServer.frame_pre_draw.disconnect(_isik._cizimden_once)
+	if _temas == null:
+		return
+	if _f % 7 == 3:
+		for m: MeshInstance3D in _esyalar:
+			_temas.esya.aday(m, _cam.global_position)
+	# gün → gece → gün; sis başka bir yerden de yazılır (gün akışı gibi)
+	var sm := _ort.sky.sky_material as ProceduralSkyMaterial
+	if _f > 150 and _f < 420:
+		sm.sky_top_color = Color(0.35, 0.5, 0.75).lerp(Color(0.02, 0.03, 0.08), clampf((_f - 150) / 90.0, 0.0, 1.0) if _f < 330 else 1.0 - (_f - 330) / 90.0)
+		_gun.light_energy = 1.0 - 0.9 * clampf((_f - 150) / 90.0, 0.0, 1.0)
+	if _f == 260:
+		_ort.fog_density = 0.02
+	if _f == 300:
+		_ort.background_mode = Environment.BG_COLOR      # iç mekân
+	if _f == 360:
+		_ort.background_mode = Environment.BG_SKY
+	if _f == 200:
+		(_esyalar[3] as Node3D).position.x += 0.4
+	if _f == 240:
+		(_isiklar[1] as Node3D).queue_free()
+	if _f == 280:
+		(_esyalar[6] as Node3D).free()
+		_esyalar.remove_at(6)
+	if _f == 380:
+		(_isiklar[5] as Node3D).visible = false
+	_cam.position.x = 1.5 * sin(_f * 0.01)
+	_cam.rotation.y = 0.5 * sin(_f * 0.02)
+
+
+func _isik_dok() -> void:
+	var y := PackedFloat32Array()
+	if _temas != null:
+		var n: int = _temas.multimesh.visible_instance_count
+		y.append(n)
+		y.append_array((_temas._dizi as PackedFloat32Array).slice(0, n * 16))
+		var h := hash((_temas._har as Image).get_data())
+		y.append_array([h & 0xffff, (h >> 16) & 0xffff, _temas.esya.sayi, _temas.esya._var.size(), _temas.esya._red.size(), _temas.esya._levha.size()])
+	y.append_array([_ort.fog_density, _ort.adjustment_saturation, _ort.adjustment_contrast, _isik._gk, _gun.shadow_bias, _gun.shadow_normal_bias])
+	for l in _isiklar:
+		if is_instance_valid(l) and l is OmniLight3D:
+			y.append(l.omni_range)
+	var a = _isik._alev_l
+	y.append_array([0.0, 0.0, 0.0] if a == null else [a.light_energy, a.global_position.x, a.global_position.y])
+	if _f >= int(_arg["isin"]) + int(_arg["kare"]):      # son kare: tarama bitmiştir
+		y.append_array([_isik._bitti.size(), _isik._kod.size(), _isik._yamali.size(), _isik._hepsi.size(), _isik._alevler.size(), _isik.lambalar.size(), _isik._gunesler.size(), hash(_isik._env_iz) & 0xffffff])
+	_dos.store_32(0)
+	_dos.store_32(0)
+	_dos.store_32(y.size())
+	_dos.store_buffer(y.to_byte_array())
+
+
 ## Kare kaydı: kişi başına [kemik sayısı][dünya pozları 12 float] + eldeki/iskelete bağlı eşyaların dünya dönüşümü + yüz ağırlıkları
 func _dok() -> void:
 	_dos.store_32(0x4B415245)
 	_dos.store_32(_f)
-	_dos.store_32(_ps.size())
+	_dos.store_32(_ps.size() + int(_isik != null))
 	for s: Node3D in _ps:
 		var g = s.get_node_or_null("GDeri")
 		if g == null or not g.giyili():
@@ -346,6 +509,8 @@ func _dok() -> void:
 				yz.append((m as MeshInstance3D).get_blend_shape_value(k))
 		_dos.store_32(yz.size())
 		_dos.store_buffer(yz.to_byte_array())
+	if _isik != null:
+		_isik_dok()
 
 
 static func _koy(a: PackedFloat32Array, o: int, t: Transform3D) -> void:
@@ -368,6 +533,8 @@ func _bitir() -> void:
 	if str(_arg["mod"]) == "sure":
 		_yaz("kare", _sureler)
 		_yaz("aktarim", _sonlar)
+		if not _temas_us.is_empty():
+			_yaz("temas", _temas_us)
 	await get_tree().create_timer(0.3).timeout
 	get_tree().quit()
 

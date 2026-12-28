@@ -65,6 +65,7 @@ namespace godot {
 	X(object_set_instance, ObjectSetInstance)                                  \
 	X(object_get_instance_id, ObjectGetInstanceId)                             \
 	X(object_get_instance_from_id, ObjectGetInstanceFromId)                    \
+	X(callable_custom_create2, CallableCustomCreate2)                          \
 	X(global_get_singleton, GlobalGetSingleton)                                \
 	X(classdb_construct_object2, ClassdbConstructObject2)                      \
 	X(classdb_get_method_bind, ClassdbGetMethodBind)                           \

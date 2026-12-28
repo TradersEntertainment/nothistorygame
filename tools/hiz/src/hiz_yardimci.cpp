@@ -80,6 +80,26 @@ Callable nesne_islev(N o, const StringName &ad) {
 	k(c._native_ptr(), a);
 	return c;
 }
+struct Sirala_ {
+	bool (*f)(void *, const Variant &, const Variant &);
+	void *v;
+};
+static void sirala_cag(void *u, const GDExtensionConstVariantPtr *a, GDExtensionInt n, GDExtensionVariantPtr r, GDExtensionCallError *h) {
+	const Sirala_ *s = static_cast<Sirala_ *>(u);
+	h->error = GDEXTENSION_CALL_OK;
+	bool b = n == 2 && s->f(s->v, *reinterpret_cast<const Variant *>(a[0]), *reinterpret_cast<const Variant *>(a[1]));
+	*reinterpret_cast<Variant *>(r) = Variant(b);
+}
+void dizi_sirala(const Array &a, bool (*f)(void *, const Variant &, const Variant &), void *v) {
+	Sirala_ s{ f, v };
+	GDExtensionCallableCustomInfo2 b = {};
+	b.callable_userdata = &s;
+	b.token = static_cast<void *>(gdi::library);
+	b.call_func = sirala_cag;
+	Callable c;
+	gdi::gdextension_interface_callable_custom_create2(c._native_ptr(), &b);
+	const_cast<Array &>(a).sort_custom(c);
+}
 static MB m_load("ResourceLoader", "load", 3358495409);
 static TK t_loader("ResourceLoader");
 N yukle_kaynak(const String &yol) {

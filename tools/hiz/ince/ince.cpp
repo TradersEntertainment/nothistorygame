@@ -204,6 +204,20 @@ GDExtensionPtrUtilityFunction genel(const char *ad, int64_t oz) {
 	return gdextension_interface_variant_get_ptr_utility_function(s._native_ptr(), oz);
 }
 } // namespace ic
+// Color'ın üs alan ve yazıya çeviren yöntemleri motorun kendi işlevinden (kendi C kitaplığının powf'u son bitte ayrışabilir)
+#define RENK(R, ad, oz, CAG)                                                             \
+	static const GDExtensionPtrBuiltInMethod f = ic::yontem(Variant::COLOR, #ad, oz); \
+	R r;                                                                                  \
+	CAG;                                                                                  \
+	return r;
+Color Color::srgb_to_linear() const { RENK(Color, srgb_to_linear, 3334027602, f(const_cast<Color *>(this), nullptr, &r, 0)) }
+Color Color::linear_to_srgb() const { RENK(Color, linear_to_srgb, 3334027602, f(const_cast<Color *>(this), nullptr, &r, 0)) }
+String Color::to_html(bool alfa) const {
+	GDExtensionBool b = alfa;
+	const GDExtensionConstTypePtr a[1] = { &b };
+	RENK(String, to_html, 3429816538, f(const_cast<Color *>(this), a, r._native_ptr(), 1))
+}
+#undef RENK
 
 // ---------------------------------------------------------------- giriş
 static GDExtensionBinding::Geri geri_ac = nullptr, geri_kapat = nullptr;

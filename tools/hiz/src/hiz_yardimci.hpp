@@ -71,6 +71,12 @@ N ic_betik(N dis, const char *ad); // betiğin iç sınıfı (`class Ad:`)
 N yeni_nesne(const char *sinif);
 Variant sakla(const Variant &v); // giriş bitene dek canlı tut
 Callable nesne_islev(N o, const StringName &ad);
+// Array.sort_custom(lambda): motorun kendi sıralaması, karşılaştırma C++'ta
+void dizi_sirala(const Array &a, bool (*f)(void *, const Variant &, const Variant &), void *v);
+template <class F>
+void dz_sirala(const Array &a, F f) {
+	dizi_sirala(a, [](void *v, const Variant &x, const Variant &y) -> bool { return (*static_cast<F *>(v))(x, y); }, &f);
+}
 N yukle_kaynak(const String &yol);
 _FORCE_INLINE_ bool deger_mi(const Variant &v) { return vt(v) < Variant::OBJECT; }
 

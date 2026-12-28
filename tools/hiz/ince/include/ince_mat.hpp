@@ -22,6 +22,7 @@
 namespace godot {
 typedef float real_t;
 class Variant;
+class String;
 
 namespace Math {
 _FORCE_INLINE_ float sqrt(float x) { return ::sqrtf(x); }
@@ -124,6 +125,7 @@ struct [[nodiscard]] Vector2 {
 	}
 	_FORCE_INLINE_ Vector2 orthogonal() const { return Vector2(y, -x); }
 	_FORCE_INLINE_ Vector2 abs() const { return Vector2(Math::abs(x), Math::abs(y)); }
+	_FORCE_INLINE_ Vector2 clamp(const Vector2 &az, const Vector2 &cok) const { return Vector2((x < az.x ? az.x : (x > cok.x ? cok.x : x)), (y < az.y ? az.y : (y > cok.y ? cok.y : y))); }
 	_FORCE_INLINE_ Vector2 limit_length(real_t len = 1.0f) const {
 		const real_t l = length();
 		Vector2 v = *this;
@@ -253,6 +255,7 @@ struct [[nodiscard]] Vector3 {
 	_FORCE_INLINE_ Vector3 reflect(const Vector3 &n) const { return n * 2.0f * dot(n) - *this; }
 	_FORCE_INLINE_ Vector3 bounce(const Vector3 &n) const { return -reflect(n); }
 	_FORCE_INLINE_ Vector3 abs() const { return Vector3(Math::abs(x), Math::abs(y), Math::abs(z)); }
+	_FORCE_INLINE_ Vector3 clamp(const Vector3 &az, const Vector3 &cok) const { return Vector3((x < az.x ? az.x : (x > cok.x ? cok.x : x)), (y < az.y ? az.y : (y > cok.y ? cok.y : y)), (z < az.z ? az.z : (z > cok.z ? cok.z : z))); }
 	_FORCE_INLINE_ Vector3 sign() const { return Vector3(Math::sign(x), Math::sign(y), Math::sign(z)); }
 	_FORCE_INLINE_ Vector3 floor() const { return Vector3(Math::floor(x), Math::floor(y), Math::floor(z)); }
 	_FORCE_INLINE_ Vector3 round() const { return Vector3(Math::round(x), Math::round(y), Math::round(z)); }
@@ -312,6 +315,8 @@ struct [[nodiscard]] Vector4 {
 	_FORCE_INLINE_ bool operator==(const Vector4 &v) const { return x == v.x && y == v.y && z == v.z && w == v.w; }
 	_FORCE_INLINE_ bool operator!=(const Vector4 &v) const { return !(*this == v); }
 	_FORCE_INLINE_ real_t dot(const Vector4 &v) const { return x * v.x + y * v.y + z * v.z + w * v.w; }
+	_FORCE_INLINE_ real_t distance_squared_to(const Vector4 &v) const { return (v - *this).length_squared(); }
+	_FORCE_INLINE_ real_t distance_to(const Vector4 &v) const { return (v - *this).length(); }
 	_FORCE_INLINE_ real_t length_squared() const { return dot(*this); }
 	_FORCE_INLINE_ real_t length() const { return Math::sqrt(length_squared()); }
 	_FORCE_INLINE_ Vector4 normalized() const {
@@ -382,6 +387,9 @@ struct [[nodiscard]] Color {
 	_FORCE_INLINE_ bool operator!=(const Color &c) const { return !(*this == c); }
 	_FORCE_INLINE_ float get_luminance() const { return 0.2126f * r + 0.7152f * g + 0.0722f * b; }
 	_FORCE_INLINE_ Color lerp(const Color &c, float t) const { return Color(Math::lerp(r, c.r, t), Math::lerp(g, c.g, t), Math::lerp(b, c.b, t), Math::lerp(a, c.a, t)); }
+	Color srgb_to_linear() const; // üs alma motorun C kitaplığıyla: motora sorulur (ince.cpp)
+	Color linear_to_srgb() const;
+	String to_html(bool alfa = true) const;
 	_FORCE_INLINE_ Color darkened(float t) const { return Color(r * (1.0f - t), g * (1.0f - t), b * (1.0f - t), a); }
 	_FORCE_INLINE_ Color lightened(float t) const { return Color(r + (1.0f - r) * t, g + (1.0f - g) * t, b + (1.0f - b) * t, a); }
 };

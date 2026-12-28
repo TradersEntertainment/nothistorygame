@@ -1,0 +1,165 @@
+extends Node
+## HIZ 44 BÖLÜM EŞDEĞERLİĞİ: gerçek bir bölüm açılır, seçilen betiklerin BÜTÜN üye değişkenleri ve altlarındaki düğümlerin dünya yeri her
+## karede özetlenip dosyaya yazılır (karşılaştıran: tests/_hiz44/bolum_kiyas.py). Üç koşu gerekir: GDScript, GDScript, yerel. İlk ikisinin
+## ayrıştığı değişken (gerçek saate bağlı) kıyasa girmez; kalanlar yerel yolda da bit bit aynı olmalı.
+## godot --headless --fixed-fps 60 --path . res://tests/_hiz44/bolum.tscn -- --chapter=26 --deneme betik=assault,wall_fight kare=600 dosya=x.bin
+##   isin=60: bölüm hazır olduktan sonra beklenen kare   ayrinti=f: f. karede değişkenlerin metni de yazılır (dosya.txt)
+var _arg := {"betik": "", "kare": "600", "isin": "60", "dosya": "", "ayrinti": "-1", "cizim": "1"}
+var _hedef: PackedStringArray = []
+var _d: FileAccess
+var _ayr: FileAccess
+var _f := -1
+var _dug: Array = []         # [düğüm, betik adı, değişken adları]
+var _bilinen := {}
+var _bas := false
+
+
+class Son extends Node:
+	var ust: Node
+	func _process(_dt: float) -> void:
+		ust._kare_sonu()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = -100001
+	for a in OS.get_cmdline_user_args():
+		var p := a.trim_prefix("--").split("=", true, 1)
+		if p.size() == 2:
+			_arg[p[0]] = p[1]
+	_hedef = str(_arg["betik"]).split(",")
+	seed(7)
+	_d = FileAccess.open(str(_arg["dosya"]), FileAccess.WRITE)
+	if int(_arg["ayrinti"]) >= 0:
+		_ayr = FileAccess.open(str(_arg["dosya"]) + ".txt", FileAccess.WRITE)
+	var son := Son.new()
+	son.ust = self
+	son.process_priority = 100001
+	son.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(son)
+	var ks = load("res://scripts/npc/kisi_sirasi.gd")
+	ks.BUTCE_AZ = 1e9
+	ks.BUTCE_COK = 1e9
+	var kok := get_tree().root
+	(func() -> void:
+		get_parent().remove_child(self)
+		kok.add_child(self)
+		get_tree().current_scene = null
+		var b := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+		kok.add_child(b)
+		get_tree().current_scene = b).call_deferred()
+
+
+func _process(_dt: float) -> void:
+	var s := get_tree().current_scene
+	if not _bas:
+		seed(7)      # bölüm kaçıncı karede kurulursa kurulsun aynı rastgelelikle
+		if s == null or not s.scene_file_path.contains("chapter") or not s.is_node_ready():
+			return
+		_bas = true
+		_f = -int(_arg["isin"])
+		print("BOLUM acildi %s kare=%d" % [s.scene_file_path, Engine.get_process_frames()])
+	_f += 1
+	seed(1000 + _f)      # sahne sırası oynasa da kare içi rastgelelik aynı yerden başlar
+	if _f <= 0 or _f % 30 == 0:
+		_tara()
+
+
+func _tara() -> void:
+	for n: Node in get_tree().root.find_children("*", "", true, false):
+		var b := n.get_script() as Script
+		if b == null or _bilinen.has(n.get_instance_id()):
+			continue
+		_bilinen[n.get_instance_id()] = true
+		var ad := b.resource_path.get_file().get_basename()
+		var yer := hash(str(get_tree().current_scene.get_path_to(n)).replace("@", "")) if _f > 0 else 0
+		var dg: Array = []
+		for p: Dictionary in n.get_property_list():
+			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p["name"]).begins_with("_yerel"):
+				dg.append(String(p["name"]))
+				var v: Variant = n.get(p["name"])
+				if v is RandomNumberGenerator and _f <= 0:
+					(v as RandomNumberGenerator).seed = hash("%s.%s.%d" % [ad, p["name"], yer])
+		if ad in _hedef:
+			_dug.append([n, ad, dg])
+			_d.store_32(0x54414e49)      # tanım: sıra no, betik adı, değişkenler
+			_d.store_32(_dug.size() - 1)
+			_d.store_pascal_string(ad)
+			_d.store_pascal_string(",".join(dg))
+
+
+func _kare_sonu() -> void:
+	if not _bas:
+		return
+	if str(_arg["cizim"]) == "1":      # aktarım pencereli oyundaki gibi kişilerin adımından sonra
+		var gd := preload("res://scripts/npc/g_deri.gd")
+		if get_tree().process_frame.is_connected(gd._tum):
+			get_tree().process_frame.disconnect(gd._tum)
+		gd._tum()
+	if _f <= 0:
+		return
+	_d.store_32(0x4B415245)
+	_d.store_32(_f)
+	for i in _dug.size():
+		var n = _dug[i][0]
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree():
+			continue
+		var h := PackedInt32Array()
+		for ad: String in _dug[i][2]:
+			h.append(_oz(n.get(ad), 0))
+			if _f == int(_arg["ayrinti"]):
+				_ayr.store_line("%d %s.%s = %s" % [i, _dug[i][1], ad, str(n.get(ad)).left(4000)])
+		h.append(_alt(n))
+		_d.store_32(i)
+		_d.store_32(h.size())
+		_d.store_buffer(h.to_byte_array())
+	_d.store_32(0xffffffff)
+	if _f >= int(_arg["kare"]):
+		_d.close()
+		print("BOLUM bitti dugum=%d" % _dug.size())
+		set_process(false)
+		_bas = false
+		get_tree().quit()
+
+
+## Altındaki düğümlerin dünya yeri ve görünürlüğü (iki düzey)
+func _alt(n: Node) -> int:
+	var h := 5381
+	for c: Node in n.get_children():
+		h = _kat(h, _nesne(c))
+		for e: Node in c.get_children():
+			h = _kat(h, _nesne(e))
+	return h
+
+
+func _kat(h: int, x: int) -> int:
+	return (h * 33 + x) & 0x7fffffff
+
+
+func _nesne(o: Object) -> int:
+	if o is Node3D:
+		return _kat(hash((o as Node3D).global_transform) if (o as Node3D).is_inside_tree() else 3, int((o as Node3D).visible))
+	return hash(o.get_class())
+
+
+func _oz(v: Variant, d: int) -> int:
+	match typeof(v):
+		TYPE_OBJECT:
+			return 1 if not is_instance_valid(v) else _nesne(v)
+		TYPE_ARRAY:
+			var h := 17
+			if d < 5:
+				for x in v:
+					h = _kat(h, _oz(x, d + 1))
+			return _kat(h, (v as Array).size())
+		TYPE_DICTIONARY:
+			var h := 19
+			if d < 5:
+				for k in v:      # anahtar nesne kimliği olabilir: yalnız değerler, sırayla
+					h = _kat(h, _oz(v[k], d + 1))
+			return _kat(h, (v as Dictionary).size())
+		TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID:
+			return 23
+		TYPE_INT:
+			return 29 if absi(v) > 1 << 31 else hash(v)      # nesne kimliği (koşudan koşuya değişir)
+	return hash(v) & 0x7fffffff
