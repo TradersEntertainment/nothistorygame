@@ -7,6 +7,7 @@ const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 ## oyun o karede derlenir ve pencere 10-30 sn donar: öyle betiklere yalnız load("res://…") ile, Hazirlik.hazir() iken dokunulur.
 const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
 const Isitma := preload("res://scripts/level/isitma.gd")
+const OndenDosya := preload("res://scripts/veri/onden_dosya.gd")
 const META_PATH := "user://meta.cfg"
 const AUTO_PATH := "user://save_auto.dat"
 const SLOT_PATH := "user://save_%d.dat"
@@ -1336,6 +1337,7 @@ func _change_with_loader(path: String) -> void:
 	LoadingScreen.olcum_bosalt(Time.get_ticks_msec() - t_bos)
 	await get_tree().process_frame
 	var ok := ResourceLoader.load_threaded_request(path) == OK
+	OndenDosya.iste(path)      # bölümün model, doku ve sesleri de aynı anda okunur
 	var t := 0.0
 	while ok and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
@@ -1523,6 +1525,7 @@ func _on_scene_changed(isit := false) -> void:
 				Isitma.kos(_loader)
 			get_tree().root.disable_3d = false
 		if not changing:      # bu arada yeni bir sahne değişimi başladıysa perde onundur
+			OndenDosya.birak()
 			_show_loader(false)
 	elif isit:
 		get_tree().root.disable_3d = false
