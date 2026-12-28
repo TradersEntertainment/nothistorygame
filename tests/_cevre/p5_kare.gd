@@ -156,7 +156,7 @@ func an_yarik20() -> void:
 	(ch.get("walls") as Node).call("set_repair", 10)
 	pl.frozen = true
 	var g: Vector3 = ch.get("sur").gedik_onu()
-	_yer(g + Vector3(1.2, 0, -4.2), g + Vector3(0, 1.6, 4.0))
+	_yer(g + Vector3(1.2, 0, -0.6), g + Vector3(0, 1.6, 4.0))
 	ch.set("phase", "duel")
 	(ch.get("fight") as Node).call("geri_cek", true)
 	await _sn(1.0)
@@ -199,10 +199,27 @@ func an_siper36b() -> void:
 
 ## 20o dönüşü ("tur": "yuru", "evre": "geri"): bölümün yürüyen botu yaralıyı alıp ovaya taşır; usta bacağını sarar, azap el kaldırır
 func an_yarali20o() -> void:
-	for i in 40:
-		Engine.time_scale = 1.0
-		await _cek("%02d_%s" % [i, "sirtta" if ch.get("_sirtta") != null else "bos"])
-		if ch.get("phase") != "geri" and i > 2:
-			break
-		await _sn(1.6)
-	print("P5KARE yarali not=", GameState.flags.get("dossier", {}))
+	await _bekle(func() -> bool: return ch.get("phase") == "evening" and not pl.frozen and not hud.is_faded(), 90.0)
+	var sur = ch.get("sur")
+	ch.set("phase", "deneme")
+	ch.call("_make_night")
+	var z: float = sur.hendek_z1() + 6.0
+	_yer(Vector3(1.0, sur.dis_zemin_y(1.0, z), z), Vector3(1.0, 1.0, 0.0))
+	ch.call("_yarali_dus")
+	var y := ch.get("_yarali") as Node3D
+	y.global_position = Vector3(1.6, sur.dis_zemin_y(1.6, z - 2.0), z - 2.0)
+	var u := ch.get("urban") as Node3D
+	u.global_position = Vector3(4.6, sur.dis_zemin_y(4.6, z + 6.0), z + 6.0)
+	pl.face(y.global_position + Vector3(0, 0.6, 0))
+	await _sn(0.8)
+	await _cek("yerde")
+	ch.call("_yarali_al")
+	await _sn(2.2)
+	await _cek("omuzda")
+	pl.face(u.global_position + Vector3(0, 1.4, 0))
+	Input.action_press("move_forward")
+	await _seri("yuruyor", 2, 0.9)
+	Input.action_release("move_forward")
+	ch.call("_yarali_indir")
+	ch.call("_yarali_sarilir")
+	await _seri("sarar", 8, 0.7)

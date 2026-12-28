@@ -371,6 +371,8 @@ func _o_wave_start(n: int) -> void:
 	var kume := get_tree().get_nodes_in_group("soldiers")
 	for a in attackers:
 		_bos_yere(a, kume)
+		if _gozde(a):      # oyuncu ovaya bakıyor: 30 m önünde belirmesinler, geriden gelsinler
+			a.position.z += 26.0
 	_hucum_kur(n)
 	for i in attackers.size():
 		_dalga_ileri(attackers[i], i)
@@ -523,8 +525,16 @@ func _geri_kos(a: Node3D, i: int) -> void:
 		if not is_instance_valid(a):
 			return
 		await Stage.walk_on_ground(a, p, _zemin_o, randf_range(3.4, 4.0))
+	if is_instance_valid(a) and _gozde(a):
+		await Stage.walk_on_ground(a, Vector3(serit * 1.4, 0, 104.0 + OO.z), _zemin_o, 3.6)
 	if is_instance_valid(a):
 		a.queue_free()
+
+
+## Oyuncunun gözü önünde, yakında mı
+func _gozde(a: Node3D) -> bool:
+	return not Stage.fast() and not hud.is_faded() and player.camera.is_position_in_frustum(a.global_position + Vector3(0, 1.0, 0)) \
+		and a.global_position.distance_to(player.global_position) < 42.0
 
 
 func _saldiran_yeri(s: Soldier) -> void:
