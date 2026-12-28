@@ -141,6 +141,7 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 		{"z": 11.5, "w": 2.4, "top": 8.4, "bottom": 1.2},
 	]
 	g.add_child(LowPoly.hull(ks, C_HULL, Color("6a2a20"), 4.2))
+	Gemi.su_kati(g, ks)
 	preload("res://scripts/level/donanma.gd").su_izi(g)
 	var wood := Color("a8845a")
 	# Ana güverte ve kasaralar (katı: 29'da Tolga güvertede yürür)
@@ -314,6 +315,7 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	# ASCI 44: üçgen gövde, kutu tente ve oturak, beş kenarlı direk → Gemi (çarpışma kutuları aynı)
 	var ks := GALLEY_KS
 	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.95))
+	Gemi.su_kati(g, ks)
 	preload("res://scripts/level/donanma.gd").su_izi(g)
 	_doseme(g, Vector3(3.4, 0.2, 18.0), Vector3(0, GALLEY_DECK - 0.1, -0.5))
 	Gemi.guverte(g, ks, GALLEY_DECK, -10.6, 9.6, Color("8a6a4a"), 0.1, 5)

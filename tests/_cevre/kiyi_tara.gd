@@ -11,6 +11,9 @@ extends Node
 const ADIM := 2.0
 const EN := 130.0      # oyuncunun başlangıcından her yana en çok (m)
 
+const Su := preload("res://scripts/player/su.gd")
+var _pl: Player
+var _engelli := 0
 var surucu := false
 var _isler: PackedStringArray = []
 var _bekle := 6.0
@@ -123,6 +126,8 @@ func _adlandir(o: Node) -> String:
 
 func _olc(b: String, ch: Node, ww: Node) -> void:
 	var pl := get_tree().get_first_node_in_group("player") as Player
+	_pl = pl
+	_engelli = 0
 	var kal: Array = []
 	for l in get_tree().get_nodes_in_group("ladder"):
 		if not (l as Ladder).inilir and (l as Ladder).top_exit().y - (l as Node3D).global_position.y > 1.5:      # yerde yatan merdiven sayılmaz
@@ -266,7 +271,7 @@ func _olc(b: String, ch: Node, ww: Node) -> void:
 	var a_top := _dok(b, "a", alt)
 	var b_top := _dok(b, "b", b_say)
 	var cx := "yok" if cikis.is_empty() else "%d yer, en uzağı %d m" % [cikis.size(), int(en * ADIM)]
-	print("KIYIOZET %s | a=%d | b=%d | c=%d | su=%d kare, çıkış %s | y=%s" % [b, a_top, b_top, kal.size(), alan_su, cx, "var" if yuzme_yok == 0 else "YOK (%d kare)" % yuzme_yok])
+	print("KIYIOZET %s | a=%d (altı açık ama su.gd sokmaz: %d) | b=%d | c=%d | su=%d kare, çıkış %s | y=%s" % [b, a_top, _engelli, b_top, kal.size(), alan_su, cx, "var" if yuzme_yok == 0 else "YOK (%d kare)" % yuzme_yok])
 
 
 ## İki kare arasında yüzen gövde geçer mi: yüzeyde (ayaktan göze) ya da dalarak (karanın altı: dalış 1,35 m, gövde 1,5 m)
@@ -274,6 +279,13 @@ func _gecer(a: Vector3, c: Vector3, dalarak: bool) -> bool:
 	for d: float in ([-1.35, -2.0, -2.6] if dalarak else [-1.05, -0.5, 0.1]):
 		if not _isin(a + Vector3(0, d, 0), c + Vector3(0, d, 0)).is_empty():
 			return false
+	if dalarak and _pl and Su.kara_alti(_pl, c + Vector3(0, -1.35, 0), _sy):      # su.gd karanın altına sokmaz
+		_engelli += 1
+		return false
+	if dalarak:      # sığ dipte (kumsalın sualtı rafı) dalınamaz: iki uçta da gövde boyunca su açık olmalı
+		for u: Vector3 in [a, c]:
+			if not _isin(u + Vector3(0, -1.25, 0), u + Vector3(0, -2.75, 0)).is_empty():
+				return false
 	return true
 
 

@@ -111,8 +111,8 @@ func _build_ground() -> void:
 	var rihtim := Props.solid(self, Vector3(90, 0.4, 30), Vector3(0, -0.2, -13.0), Color.WHITE)
 	Props.set_pattern(rihtim, Color("b8aa94"), "cobble")
 	load("res://scripts/level/zemin.gd").doseme_kir_dugum(rihtim)      # ZEMİN: kir/aşınma
-	# Rıhtım duvarı
-	Props.set_pattern(Props.solid(self, Vector3(90, 1.6, 1.2), Vector3(0, -0.82, 0.6), Color.WHITE), Color("a89880"), "ashlar")
+	# Rıhtım duvarı: döşemenin ucuyla bir hizada, dibe kadar (duvar 0,8 m içerideydi: döşeme suyun üstünde ince levha gibi duruyor, yüzen altına giriyordu)
+	Props.set_pattern(Props.solid(self, Vector3(90, 3.2, 1.2), Vector3(0, -1.62, 1.39), Color.WHITE), Color("a89880"), "ashlar")
 	var baba_yeni: bool = preload("res://scripts/level/mutfak.gd").acik()
 	var babalar: Array = []
 	for x in range(-40, 41, 8):
@@ -960,6 +960,7 @@ func _build_ship() -> void:
 		{"z": 9.5, "w": 0.9, "top": 3.9, "bottom": -0.6},
 	]
 	ship.add_child(LowPoly.hull(ks, Color("4a3020"), Color("9a7628"), 2.2))
+	Gemi.su_kati(ship, ks)
 	preload("res://scripts/level/suya_otur.gd").otur(ship, {"indir": false, "salinim": 0.0})      # kökü su çizgisinde; güvertesinde yürünür: yeri değişmez
 	Props.solid(ship, Vector3(3.4, 0.12, 16.0), Vector3(0, 2.35, -0.6), Color("b08a5c")).get_child(0).visible = false
 	Gemi.guverte(ship, ks, 2.41, -9.6, 9.2, Color("a08058"), 0.1, 10)

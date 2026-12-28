@@ -1504,11 +1504,12 @@ static func trigger(parent: Node3D, pos: Vector3, size: Vector3, callback: Calla
 	return a
 
 
-## Eğimli yürünebilir rampa: a'dan b'ye (dünya koordinatı, yüzey ortası), genişlik w.
+## Eğimli yürünebilir rampa: a'dan b'ye (parent'ın yereli, yüzey ortası), genişlik w. Dünya koordinatı sanılıyordu: yeri kaymış
+## bir düğümün rampası sahnenin ortasına kuruluyordu (38o'da kapının ardındaki sokağın basamakları denizin içindeydi)
 static func ramp(parent: Node3D, a: Vector3, b: Vector3, w: float, color: Color) -> StaticBody3D:
 	var mid := (a + b) * 0.5
 	var body := solid(parent, Vector3(w, 0.2, a.distance_to(b) + 0.1), mid - Vector3(0, 0.1, 0), color)
-	body.look_at_from_position(mid - Vector3(0, 0.1, 0), mid - Vector3(0, 0.1, 0) + (b - a), Vector3.UP)
+	body.transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), mid - Vector3(0, 0.1, 0))
 	# Dönüş fizik sunucusuna hemen işlensin: dönüşüm bildirimi kare sonunda gelir; o kareye kadar rampa düz bir
 	# kutu (üstü rampanın ortasının yüksekliğinde) sanılıyordu
 	if body.is_inside_tree():

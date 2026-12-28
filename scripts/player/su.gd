@@ -49,6 +49,7 @@ var _altinda := 0.0
 var _en_yakin := INF
 var _altta := false
 var _cikiyor := false
+var _acik := Vector3.INF      # üstü açık son yer: karanın altına dalan buradan ileri geçemez
 var _cubuk := false
 var _halka := 0.0
 var _seyrek := 0
@@ -144,6 +145,43 @@ func _isin(a: Vector3, b: Vector3) -> Dictionary:
 	return _p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, int(ayar["maske"]), [_p.get_rid()]))
 
 
+## Burası karanın altı mı: üstteki ilk yüzeyin altı suya değiyor (sur, rıhtım, gemi gövdesi; çarpışma kutuları su yüzünde bitiyordu) ya da tek
+## yüzlü bir kabuğun içindeyiz (arazi levhası). Kazıklı iskelenin, köprünün altı açıktır. bas: yüzenin başı
+static func kara_alti(p: CollisionObject3D, bas: Vector3, su_kotu: float, maske := 1) -> bool:
+	var u := PhysicsRayQueryParameters3D.create(Vector3(bas.x, minf(bas.y, su_kotu - 0.1), bas.z), Vector3(bas.x, su_kotu + 40.0, bas.z), maske, [p.get_rid()])
+	var uz := p.get_world_3d().direct_space_state
+	var h := uz.intersect_ray(u)
+	if h.is_empty():
+		return false
+	var y: float = (h["position"] as Vector3).y
+	if y < su_kotu + 0.9:
+		return true
+	u.hit_back_faces = false
+	var on := uz.intersect_ray(u)
+	return on.is_empty() or (on["position"] as Vector3).y > y + 0.05
+
+
+## Surun, rıhtımın, arazinin altına yüzülmez: kenarı boyunca kayar
+func _altina_girme(q: Vector3) -> Vector3:
+	var once := _acik
+	_acik = q
+	if once == Vector3.INF or _p.frozen or GameState.autotest:
+		return q
+	var v := (q - once) * Vector3(1, 0, 1)
+	if v.length() < 0.002 or v.length() > 2.0:
+		return q
+	var bas := Vector3(0, 1.5, 0)
+	var on := v.normalized() * 0.4
+	if not kara_alti(_p, q + on + bas, kot, int(ayar["maske"])) or kara_alti(_p, once + bas, kot, int(ayar["maske"])):
+		return q
+	for e: Vector3 in [Vector3(v.x, 0, 0), Vector3(0, 0, v.z)]:
+		if e.length() > 0.001 and not kara_alti(_p, once + e + e.normalized() * 0.4 + bas, kot, int(ayar["maske"])):
+			_acik = Vector3(once.x + e.x, q.y, once.z + e.z)
+			return _acik
+	_acik = Vector3(once.x, q.y, once.z)
+	return _acik
+
+
 ## Yüzmeyi başlatır (kendi: false iken dışarıdan çağrılır). Başladı mı
 func basla() -> bool:
 	if yuzuyor or _cikiyor or _oyuncu() == null or _p.floating or _p.pinned or _tavan(_p.global_position):
@@ -174,6 +212,7 @@ func _basla() -> void:
 	_iter = 0.0
 	_takili = 0.0
 	_en_yakin = INF
+	_acik = Vector3.INF
 	_cubuk = false
 	var yer := Vector3(_p.global_position.x, kot, _p.global_position.z)
 	var guc := clampf(carpma / 7.0, 0.15, 1.0)
@@ -243,6 +282,7 @@ func _yuz(d: float) -> void:
 		var tas := acik.length() - float(ayar["menzil"])
 		if float(ayar["menzil"]) > 0.0 and tas > 0.0:
 			q += acik.normalized() * minf(3.4, tas * 0.3) * d
+	q = _altina_girme(q)
 	_p.global_position = q
 	var goz := _p.camera.global_position.y
 	if _altta != (goz < kot - (0.02 if not _altta else -0.04)):

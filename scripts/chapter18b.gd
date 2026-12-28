@@ -17,6 +17,7 @@ const SEC_LEN := 3.0
 const SECTIONS := 11
 const DECK_Y := 0.7
 const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
+const KIYI := preload("res://scripts/level/kiyi.gd")
 const MU := preload("res://scripts/level/mutfak.gd")
 ## Ağızdan dolan top doldurulurken mazgaldan geride durur, dolunca mazgala sürülür (ağzı suyun üstündeyken dolduruluyordu)
 const TOP_ON := Vector3(-0.25, WALK_Y, WALL_Z - 1.4)
@@ -200,6 +201,8 @@ func _build() -> void:
 		var kb := Props.solid(self, Vector3(6.2, WALK_Y + 5.0, 6.2), Vector3(sx * 17.0, (WALK_Y + 5.0) * 0.5, WALL_Z), Color.WHITE)
 		Props.set_pattern(kb, Color("c8b898"), "ashlar")
 		kule_kutu.append(kb)
+		KIYI.temel(self, Rect2(sx * 17.0 - 3.1, WALL_Z - 3.1, 6.2, 6.2), -4.0, 0.0)
+	KIYI.temel(self, Rect2(-20.0, WALL_Z, 40.0, 3.0), -4.0, 0.0)      # surun taş ayağı suyun dibine iner: duvarın altından yüzülmez
 	if not eski:
 		_yeni_sur(govde, yol, kule_kutu)
 	# İç kenar açık: yürüyüş yolundan şehir tarafına atlanır (ötesi dünyanın şehri, yürünür)

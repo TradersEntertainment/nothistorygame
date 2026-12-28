@@ -263,6 +263,9 @@ func _build_wall() -> void:
 		Props.set_pattern(b, c, "ashlar")
 	var esik := Props.solid(self, Vector3(gr - gl, QUAY_Y - 0.02, 4.0), Vector3(GATE_X, (QUAY_Y - 0.02) * 0.5, WALL_Z), Color.WHITE)
 	Props.set_pattern(esik, Color("b8a888"), "cobble")   # rıhtımla aynı düzlemde titreşmesin
+	# Surun ve kulelerin taş ayağı suyun dibine iner: duvarın altından yüzülmez
+	for r: Rect2 in [Rect2(-24.0, WALL_Z - 2.0, 48.0, 4.0), Rect2(-24.1, WALL_Z - 3.1, 6.2, 6.2), Rect2(17.9, WALL_Z - 3.1, 6.2, 6.2)]:
+		(load("res://scripts/level/kiyi.gd") as GDScript).call("temel", self, r, -4.0, 0.0)
 	# Kapalı kapı: görünmez engel (şafakta kanatlar açılınca kalkar; EXITCHECK'te hiç konmaz)
 	if not GameState.exitcheck:
 		_gate_block = Props.solid(self, Vector3(gr - gl, GATE_H, 0.4), Vector3(GATE_X, QUAY_Y + GATE_H * 0.5, WALL_Z - 1.9), Color.WHITE)

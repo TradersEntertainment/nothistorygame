@@ -89,6 +89,7 @@ static func govde(g: Node3D) -> void:
 	var renk: Array = t["renk"]
 	var yk: Array = t["yeke"]
 	g.add_child(LowPoly.hull(t["kesit"], renk[0], renk[1], 1.35))
+	Gemi.su_kati(g, t["kesit"])
 	Gemi.guverte(g, t["kesit"], float(gv["y"]) + 0.01, gv["tahta"][0], gv["tahta"][1], renk[2], 0.1, 19)
 	Mutfak.kalaslar(g, t["dumen"])
 	Mutfak.direkler(g, [[yk[0], yk[1], yk[2]]], Color("6a4c30"), 12)

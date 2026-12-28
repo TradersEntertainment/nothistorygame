@@ -102,6 +102,31 @@ static func en(ks: Array, y: float, z: float) -> float:
 static var _bellek := {}
 
 
+## Teknenin suya giren katısı: kesitlerden kutular, üstü su çizgisinin biraz üstünde (güverte ve borda katısı ayrı kurulur). Güvertesi katı
+## gemide gövde boştu: yüzen oyuncu bordanın içinden geçip teknenin içinde geziyordu
+static func su_kati(parent: Node3D, ks: Array, ust := 0.7) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.name = "SuKati"
+	b.set_meta("no_climb", true)
+	var z0 := float(ks[0]["z"])
+	var z1 := float(ks[ks.size() - 1]["z"])
+	var n := maxi(3, int(ceilf((z1 - z0) / 2.6)))
+	for i in n:
+		var a := lerpf(z0, z1, float(i) / n)
+		var c := lerpf(z0, z1, float(i + 1) / n)
+		var o := kesit_al(ks, (a + c) * 0.5)
+		if o.z > ust - 0.25 or o.x < 0.15:
+			continue
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(en(ks, minf(0.2, ust), (a + c) * 0.5) * 1.9, ust - o.z, c - a)
+		cs.shape = bs
+		cs.position = Vector3(0, (ust + o.z) * 0.5, (a + c) * 0.5)
+		b.add_child(cs)
+	parent.add_child(b)
+	return b
+
+
 ## LowPoly.hull'ın yerine geçer. bant_y: gövde ortasında boya kuşağının başladığı yükseklik (kuşak güverte eğrisini izler)
 static func govde(ks: Array, renk: Color, bant: Color, bant_y: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
