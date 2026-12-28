@@ -89,6 +89,10 @@ var help_from := Vector3.INF      # yamağın malzemeyi uzattığı yer (dünya)
 const Sekme := preload("res://scripts/combat/sekme.gd")
 const HELP_T := {"powder": 1.6, "wad": 0.9, "ball": 1.2, "ram": 1.6}
 var _help_t := 0.0
+## (adım) -> bool: yamak yerine vardı mı. Verilirse adım, adam oraya varana dek başlamaz (tokmak sesi adam yoldayken gelmez);
+## on_help yine hemen çağrılır, adamı bölüm yürütür. Denemede beklenmez
+var yamak_hazir: Callable
+var _yamak_bekler := false
 ## Bölümün kendi hedefi ("… nişan al (atış 1/3)"): doluysa adım ipucunun üstünde ilk satırda durur, nişan alırken de kalır ve işaret
 ## hedefi gösterir. Boşsa eskisi gibi yalnız adım ipucu yazılır (bölümün drill.start'tan önceki yazısı aynı karede eziliyordu)
 var objective_head := ""
@@ -112,6 +116,9 @@ var ucan_yap: Callable            # (yarıçap) -> Node3D: havadaki gülle (yoks
 var tutus := {}                   # adım → [elde yeri (kameranın yereli), sol avuç, sağ avuç (eşyanın yereli)]: küçük eşya iki avuçta; ya da
                                   # [elde yeri, ayar sözlüğü]: iki kolla yatık yük (Player.iki_kolla), eller eşyanın kutusuna göre
 var hiz_carp := 1.0               # nişan tuşlarının hızı (1: derecede 14 yan, 7 dik)
+## İkinci, küçük barut yığını: oradan alan az barutla atar (hangi yığına uzandıysan o). Boş: yalnız `supplies["powder"]` vardır.
+## {"yer": Vector3 (dünya), "power": 0.7, "istem": "UI_…" (E'yi kendi söyler), "alindi": Callable, "bot": bool (deneme botu bunu alır)}
+var az_barut := {}
 
 var state := "idle"               # powder | wad | ball | ram | aim | fly | done | idle
 var carrying := ""
@@ -261,7 +268,9 @@ func _exit_tree() -> void:
 
 func begin(p_power := 1.0) -> void:
 	_stow_hands(true)
+	_devir_birak()
 	power = p_power
+	_tam_guc = p_power
 	state = "powder"
 	_adim_atla()
 	carrying = ""
@@ -356,13 +365,21 @@ func _yamakta() -> bool:
 func _yamak_basla(gecik := 0.0) -> void:
 	if not _yamakta():
 		return
+	_yamak_bekler = yamak_hazir.is_valid() and not GameState.autotest
+	if not _yamak_bekler:
+		_yamak_isle(gecik)
+	if on_help.is_valid():
+		on_help.call(state)
+
+
+## Yamağın elindeki iş başlar: süre ve tokmağın üç vuruşu
+func _yamak_isle(gecik := 0.0) -> void:
+	_yamak_bekler = false
 	_help_t = float(HELP_T.get(state, 0.0)) + gecik
 	if state == "ram":
 		ram_good = ram_needed
 		for i in 3:
 			get_tree().create_timer(gecik + 0.25 + 0.5 * i, false).timeout.connect(Audio.sfx.bind("land_thud", -8.0, 0.95 + i * 0.1))
-	if on_help.is_valid():
-		on_help.call(state)
 
 
 ## Bu topta olmayan doldurma adımlarını geç
@@ -389,7 +406,7 @@ func _spot() -> Vector3:
 func _update_marker() -> void:
 	if _marker == null:
 		return
-	var on := state in ["powder", "wad", "ball", "ram", "aim"] and not _aiming and not (state == "aim" and master_aims)
+	var on := state in ["powder", "wad", "ball", "ram", "aim"] and not _aiming and not (state == "aim" and master_aims) and not devredildi
 	_marker.visible = on
 	if on:
 		var sp := _spot()
@@ -406,6 +423,9 @@ func _update_marker() -> void:
 ## usta alırken yalnız görev kalır ("Topun arkasına geç" yazısı nişan boyunca duruyordu).
 func _yaz_hedef() -> void:
 	if hud == null or state in ["idle", "done"]:
+		return
+	if devredildi:      # iş ustalarda: "torbayı al", "topun arkasına geç" yazmaz
+		hud.set_objective(objective_head, null)
 		return
 	if _aiming or state == "fly" or (state == "aim" and master_aims):
 		hud.set_objective(objective_head, target.call() if _aiming and aim_mark and objective_head != "" else null)
@@ -457,6 +477,13 @@ func _process(delta: float) -> void:
 		_marker.rotate_y(delta * 1.5)
 	if _yamakta():
 		hud.set_prompt("")
+		if state == "ball" and hoist_prompt != "":      # makarayı da yamaklar çeker: gülle yoktan belirmez, askıda iner
+			_hoist(delta)
+			return
+		if _yamak_bekler:
+			if not bool(yamak_hazir.call(state)):
+				return
+			_yamak_isle()
 		_help_t -= delta
 		if _help_t <= 0.0:
 			_help_step()
@@ -474,7 +501,11 @@ func _process(delta: float) -> void:
 		return
 	match state:
 		"powder", "wad", "ball":
-			if carrying == "":
+			if _az_yakin():
+				hud.set_prompt(tr(String(az_barut.get("istem", "UI_CREW_TAKE_POWDER"))))
+				if pressed:
+					_az_al()
+			elif carrying == "":
 				var sp: Vector3 = supplies.get(state, muzzle.global_position)
 				var near := _near(sp, 2.0)
 				hud.set_prompt(("[E] " + tr("UI_CREW_TAKE_" + state.to_upper())) if near else "")
@@ -527,6 +558,99 @@ func _unhandled_input(event: InputEvent) -> void:
 			yaw = clampf(yaw - m.relative.x * 0.06 * hiz_carp, -yaw_limit, yaw_limit)
 		elev = clampf(elev - m.relative.y * 0.04 * hiz_carp, pitch_min, pitch_max)
 		get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- işi bırakmak ve geri almak
+
+## Oyuncu işi bıraktı mı: kalan doldurma yamakların, nişan ustanın
+var devredildi := false
+var _devir_once := []             # [yamak_adim, master_aims, objective_head]: geri alınca bölümün kendi ayarı döner
+var _devir_yazi := ""
+var _tam_guc := 1.0               # atışın kendi gücü: az barut elden bırakılınca buna döner
+
+
+## Oyuncu topu bıraktı. p_adimlar: `_help_step`in kendiliğinden yapacağı adımlar (ör. ["ball", "ram"]); listede olmayan adımı
+## bölüm YamakYukle ile yürüyerek getirtir. Nişanı ve ateşi usta alır (`usta_bekle`). Eldeki malzeme yerine döner.
+## yazi: hedef satırı (çevrilmiş). Nişana geçmiş ya da ateşlenmiş topta hiçbir şey yapmaz. Döner: devredildi mi
+func devret(p_adimlar: Array, yazi := "") -> bool:
+	if devredildi or _aiming or not state in ITEMS + ["ram", "aim"]:
+		return false
+	_devir_once = [yamak_adim, master_aims, objective_head]
+	_devir_yazi = yazi
+	_eldekini_birak()
+	devredildi = true
+	yamak_adim = p_adimlar
+	master_aims = true
+	objective_head = yazi
+	hud.set_prompt("")
+	_update_marker()
+	if state == "aim":
+		if not GameState.autotest:
+			_master_shot.call_deferred()
+	else:
+		_yamak_basla()
+	return true
+
+
+## Oyuncu topun başına döndü: iş hangi adımdaysa oradan yine onun (tokmak yarıdaysa baştan). Bölümün kendi yamak ve nişan ayarı
+## yerine gelir: nişanı baştan ustada olan topta (28o) nişan ustada kalır. Döner: geri alındı mı
+func geri_al() -> bool:
+	if not devredildi or not state in ITEMS + ["ram", "aim"]:
+		return false
+	_devir_birak()
+	_yamak_bekler = false
+	if state == "ram":
+		ram_good = 0
+	_update_marker()
+	return true
+
+
+## Devirden önceki ayar geri gelir (yeni atış da buradan geçer: eski atışın devri kalmaz)
+func _devir_birak() -> void:
+	if not devredildi:
+		return
+	devredildi = false
+	yamak_adim = _devir_once[0]
+	master_aims = _devir_once[1]
+	if objective_head == _devir_yazi:      # bölüm bu arada yeni görev yazdıysa o kalır
+		objective_head = _devir_once[2]
+
+
+func _eldekini_birak() -> void:
+	if _ram_tw and _ram_tw.is_valid():
+		_ram_tw.kill()
+	_ram_p0 = Vector3.INF
+	if _held and is_instance_valid(_held):
+		_held.queue_free()
+	_held = null
+	_release_two()
+	player.free_hold = Vector3.INF
+	player.hiz_al("top")
+	if carrying == "rammer" and _rammer_prop:
+		_rammer_prop.visible = true
+	if state == "powder":
+		power = _tam_guc
+	carrying = ""
+
+
+## İki barut yığını yan yanaysa yakın olan seçilir
+func _az_yakin() -> bool:
+	if az_barut.is_empty() or state != "powder" or carrying != "" or not _near(az_barut["yer"], 1.6):
+		return false
+	var p := player.global_position
+	return p.distance_to(az_barut["yer"]) < p.distance_to(supplies.get("powder", Vector3.INF))
+
+
+func _az_al() -> void:
+	power = float(az_barut.get("power", 0.7))
+	_take("powder")
+	if _held:      # küçük kese: eller yeni boyuna göre yeniden oturur
+		_held.scale *= 0.62
+		if _two_hands and not tutus.has("powder"):
+			player.iki_kolla(_held)
+	var alindi_is: Callable = az_barut.get("alindi", Callable())
+	if alindi_is.is_valid():
+		alindi_is.call()
 
 
 # ---------------------------------------------------------------- taşıma ve doldurma
@@ -771,7 +895,12 @@ func _hoist(delta: float) -> void:
 		_hoist_ball = null
 		_hoist_t = 0.0
 		Audio.sfx("agir_otur", -5.5, 0.90)
+		var yamak := _yamakta()
 		_advance()
+		if _yamakta():
+			_yamak_basla()
+		elif yamak and on_help.is_valid():
+			on_help.call(state)
 
 
 func _advance() -> void:
@@ -790,20 +919,46 @@ func _advance() -> void:
 
 
 ## Usta nişanı alır ve ateşler: namlu hedefe döner (oyuncu topun yanında kalır), kısa bir bekleyişten sonra ateş.
+var _usta_no := 0
+
+
 func _master_shot() -> void:
+	_usta_no += 1
+	var no := _usta_no      # iş geri alınıp yeniden devredildiyse eski bekleyiş ateşlemez
 	hud.set_prompt("")
 	if _marker:
 		_marker.visible = false
 	await get_tree().create_timer(0.05 if GameState.autotest else 0.9, false).timeout
 	if usta_bekle.is_valid() and not GameState.autotest:
 		await usta_bekle.call()
-	if state != "aim":
+	if state != "aim" or not master_aims or no != _usta_no:
 		return
+	var y0 := yaw
+	var e0 := elev
 	_solve_aim()
-	_apply_aim()
-	await get_tree().create_timer(0.05 if GameState.autotest else 1.1, false).timeout
-	if state == "aim":
+	if GameState.autotest:
+		_apply_aim()
+		await get_tree().create_timer(0.05, false).timeout
+	else:
+		await _namlu_cevir(y0, e0, 1.1)
+	if state == "aim" and master_aims and no == _usta_no:
 		_fire()
+
+
+## Usta namluyu göz önünde çevirir (tek karede hedefe atlıyordu); süre eski bekleyişle aynı
+func _namlu_cevir(y0: float, e0: float, sn: float) -> void:
+	var y1 := yaw
+	var e1 := elev
+	var t := 0.0
+	while t < sn and state == "aim" and master_aims:
+		await get_tree().process_frame
+		if get_tree().paused:      # duraklatmada sayaç akmaz
+			continue
+		t += get_process_delta_time()
+		var k := smoothstep(0.0, 1.0, t / (sn * 0.85))
+		yaw = lerpf(y0, y1, k)
+		elev = lerpf(e0, e1, k)
+		_apply_aim()
 
 
 # ---------------------------------------------------------------- nişan ve atış
@@ -1326,7 +1481,10 @@ func _auto() -> void:
 				_hoist(hoist_time / 40.0)
 				await get_tree().process_frame
 			continue
-		_take(item)
+		if item == "powder" and bool(az_barut.get("bot", false)):
+			_az_al()
+		else:
+			_take(item)
 		_load()
 	if state == "ram" and yamak_adim.has("ram"):
 		_help_step()
