@@ -813,6 +813,7 @@ static func birlik(n: Node, gece_ := false) -> void:
 ## kontur bozulmaz), her şablon parçası için bir MultiMeshInstance3D. xforms: ebeveyn yerelinde örnek dönüşümleri
 ## (model tabanı örneğin y'sine oturur). Dönen: kurulan düğümler (boş: bayrak kapalı/model yok).
 static var _mm_ag := {}
+const UzakObek := preload("res://scripts/world/uzak_obek.gd")
 
 static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, golge := false, dis_hat := true, kat := "", hucre := 64.0) -> Array:
 	var out: Array = []
@@ -829,6 +830,9 @@ static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, 
 	var ags := pismis_ag(ad, hedef, dis_hat)
 	for ck: Vector2i in gruplar:
 		out.append_array(_coklu_tek(parent, ad, hedef, gruplar[ck], ags, golge, kat))
+	if hucre > 0.0:
+		for mi: MultiMeshInstance3D in out:      # ayrı çağrıların aynı yerdeki kopyaları birlikte çizilir (uzak_obek.gd)
+			UzakObek.yaz(mi)
 	ornek_n += xforms.size()
 	return out
 

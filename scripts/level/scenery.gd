@@ -731,6 +731,7 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			continue
 		figs.append_array(kume if HALK0 else _halk_kumesi(hp, n, height, seed * 7919 + i))
 	var halk := Crowd.place(parent, figs, true, solid, havuz)
+	preload("res://scripts/world/uzak_obek.gd").yaz_halk(halk)      # uzaktaki siluetler birkaç büyük çizimde
 	if not HALK0:
 		# Oyuncunun gezdiği yere yakın kümeler arada bir döner, birbirine bakar (uzaktakinin dönüşü görünmez)
 		Crowd.idle_vary(halk.filter(func(m: MultiMeshInstance3D) -> bool:
