@@ -13,7 +13,7 @@ const TABLO := "res://scripts/veri/kod_imza_tablo.gd"
 const KOK := "res://scripts/"
 const HAZIR := "res://assets/onbellek/"      # paketle gelen veriler; user:// ile aynı klasör adları
 
-static var _tablo := {}            # {"DOSYA": [[yol, md5]], "IMZA": {ad: [imza, [dosya sırası]]}}
+static var _tablo := {}            # {"DOSYA": [[yol, md5]], "IMZA": {ad: [imza, [dosya sırası], [kapanışın okuduğu ortam değişkenleri]]}}
 static var _imza := {}             # ad → "imza:…"; boş: tam özet
 static var _md5 := {}
 static var _hazir := {}            # klasör → {dosya: true}
@@ -51,7 +51,11 @@ static func _bul(ad: String) -> String:
 			if _ozet(KOK + String(d[0])) != d[1]:
 				print("KODIMZA tablo eski (%s: %s), tam özet kullanılıyor" % [ad, d[0]])
 				return ""
-	return "imza:" + String(e[0])
+	var s := "imza:" + String(e[0])
+	for o: String in (e[2] if e.size() > 2 else []):      # açık deneme anahtarı veriyi değiştirebilir: adı ayrı olur, ortak havuzdaki doğru veriye karışmaz
+		if OS.has_environment(o):
+			s += "|%s=%s" % [o, OS.get_environment(o)]
+	return s
 
 
 static func _ozet(f: String) -> String:
