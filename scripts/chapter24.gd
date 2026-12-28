@@ -1369,7 +1369,8 @@ func _kid_step() -> void:
 		await get_tree().process_frame
 		if get_tree().paused:           # duraklatmada süre akmaz
 			continue
-		t -= get_process_delta_time()
+		if not _kid_follow:      # el tutulurken süre durur (elden kopup kaçıyor, Tolga "Koştu" diyordu); el kayarsa kaldığı yerden işler
+			t -= get_process_delta_time()
 		_kid_elapsed += get_process_delta_time()
 		el -= get_process_delta_time()
 		if el <= 0.0:      # saçaktakiler çağırır
@@ -1380,7 +1381,10 @@ func _kid_step() -> void:
 		# niko_slow: Niko'suz sürenin bitiminden sonra varılır (yalnız kapı kanadı sayesinde yetişilir)
 		if slow and not _kid_follow and _kid_elapsed > KID_TIME + 1.5:
 			_bot_getir()
-		hud.set_chase(tr("UI_CH24_TIME") % maxi(0, int(ceil(t))), 1.0 - t / total)
+		if _kid_follow:
+			hud.set_chase("", 0.0)
+		else:
+			hud.set_chase(tr("UI_CH24_TIME") % maxi(0, int(ceil(t))), 1.0 - t / total)
 		if _kid_follow:
 			hud.set_objective(tr("UI_OBJ24_SHELTER"), SHELTER + Vector3(0, 1.5, 0))
 	hud.set_chase("", 0.0)

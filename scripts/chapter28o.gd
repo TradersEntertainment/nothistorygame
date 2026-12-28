@@ -772,11 +772,15 @@ func _first_shot() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 30.0):
+	var toz_t := 15.0
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (30 sn dolunca iş sessizce kapanıyordu)
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
+		if t > toz_t:      # toz da kare çekilene dek tüter (ilk bulut 18 sn sürer): yaradan ufalanan kireç, hendekte savrulan toprak
+			toz_t = t + 9.0
+			GulleIzi.tozar(self, at + Vector3(0, 0.6, 0.6), 1.5, 9.5, Color(0.95, 0.92, 0.85) if hit else Color(0.72, 0.6, 0.44))
 	cam.stop()
 	hud.set_objective("")      # kare çekildi: Urban'ın sözü sürerken "Tespit" asılı kalmasın
 	if not GameState.autotest:

@@ -1244,8 +1244,8 @@ func _crossing() -> void:
 	else:
 		s = maxf(level.convoy_s, CROSS_S0)
 		_bak(Vector3(0, 1.4, -6.0), 0.9)
-	player.frozen = true
-	player.free_look = true
+	# Oyuncu karşı kıyıda serbest: konvoy 17 sn boyunca donuk izleniyordu. Yola ve köprünün ağzına giremez (_yol_ver)
+	player.frozen = GameState.autotest
 	_sirada("SPK_DROVER", "D35O_DR_01", 4.0)      # köprü bitince söylenen iki sözün ardında 8 sn bekleyip düşüyordu
 	var creaked := false
 	# En sondaki gevşek kalas: öndeki arabanın tekeri tam ona gelince döner (araba 6 m geride sağlam kalasın üstündeydi)
@@ -1262,6 +1262,8 @@ func _crossing() -> void:
 		s += dt * 3.2
 		level.update_convoy(s)
 		level.spin_wheels(dt * 3.2)
+		if not GameState.autotest and not _falling and not _check_fall():
+			_yol_ver(s, dt)
 		var teker := level.wagons[0].global_position.z + (level.wagons[0].get_meta("on_teker", Vector3(-1.2, 0, 1.6)) as Vector3).z
 		if not creaked and teker > kirilir:
 			creaked = true
@@ -1271,9 +1273,27 @@ func _crossing() -> void:
 				Audio.sfx("gicir", 2.5, 0.90)
 				hud.bark("SPK_DULGER", "D35O_D_CREAK", 3.5)
 	level.update_convoy(S_MUD)
-	player.free_look = false
+	while _falling:      # o sırada dereye inen oyuncu kıyıya çekilene dek çamur başlamaz
+		await get_tree().process_frame
 	for i in ThraceRoad.ARKADAN:      # karşıda bekleyen adamlar arabalarının iplerini alır
 		_adam_ipe(i)
+
+
+const YOL_YARI := 3.05           # konvoyun yolunun yarı eni (m): öküzler, arabalar ve ip adamları
+const KONVOY_ON := 24.0          # öndeki öküzlerin s'ye uzaklığı ve birkaç adım pay
+
+
+## Geçen konvoya yol: oyuncu yolun ortasındaysa kenara çekilir, içeri giremez; köprünün ağzından geri dönemez
+func _yol_ver(s: float, dt: float) -> void:
+	var p := player.global_position
+	if p.z < s + KONVOY_ON and p.z > s - 30.0 and absf(p.x) < YOL_YARI:
+		var yan := -1.0 if p.x < 0.0 else 1.0
+		p.x = move_toward(p.x, YOL_YARI * yan, dt * 4.5)
+	if p.z < 9.4 and absf(p.x) < YOL_YARI + 0.5:
+		p.z = move_toward(p.z, 9.4, dt * 4.5)
+	if p != player.global_position:
+		p.y = maxf(p.y, _gy(p).y + 0.02)
+		player.global_position = p
 
 
 ## Önden geçen adamın karşıdaki yeri (arabası gelince yanında olacağı yer)
@@ -3583,9 +3603,7 @@ func _photo_gun() -> void:
 		if GameState.autotest:
 			player.global_position = _gy(target.global_position + Vector3(3.0, 0, 6.0)) + Vector3(0, 0.05, 0)
 			player.face(target.global_position)
-		if t > 60.0:
-			break
-	cam.stop()
+	cam.stop()      # kare çekilene dek beklenir (60 sn dolunca sayfa sessizce fotoğrafsız kapanıyordu)
 	ac.queue_free()
 	hud.set_objective("")
 	player.frozen = true
