@@ -276,7 +276,25 @@ func _perdeyle_ac() -> void:
 			GameState.flags["siege_side"] = "O"
 	elif ch > 1:
 		GameState.ensure_defaults_for(mini(ch, GameState.LATEST_CHAPTER))
+	# Menüden gelen oyuncuda ortak betik kümesi çoktan derlenmiştir (Hazirlik): süre ondan sonra başlar
+	var hz: GDScript = load("res://scripts/veri/hazirlik.gd")
+	var h0 := Time.get_ticks_msec()
+	hz.basla()
+	while not hz.hepsi():
+		await get_tree().process_frame
+	print("YUK evre saati: menude ortak betikler %d ms" % (Time.get_ticks_msec() - h0))
 	_ac_t = Time.get_ticks_msec()
+	get_tree().root.child_entered_tree.connect(func(n: Node) -> void:
+		if n.scene_file_path == path:
+			print("YUK evre saati: +%d ms bolum dosyalari okundu, agaca girdi" % (Time.get_ticks_msec() - _ac_t))
+			n.ready.connect(func() -> void:
+				print("YUK evre saati: +%d ms kurulum (_ready) bitti" % (Time.get_ticks_msec() - _ac_t))
+				await get_tree().process_frame
+				await get_tree().process_frame
+				print("YUK evre saati: +%d ms ilk iki kare gecti (giydirme)" % (Time.get_ticks_msec() - _ac_t))
+				while GameState._loader != null:
+					await get_tree().process_frame
+				print("YUK evre saati: +%d ms perde kalkti" % (Time.get_ticks_msec() - _ac_t))))
 	GameState.change_scene(path, false)
 
 
@@ -294,6 +312,10 @@ func _sirala() -> void:
 	_fl.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 
 
+func _uyutur(b: VisibleOnScreenNotifier3D, n: Node) -> bool:
+	return b.screen_exited.get_connections().any(func(c: Dictionary) -> bool: return (c["callable"] as Callable).get_object() == n)
+
+
 func _kostur(l: Array, ad: StringName, dt: float) -> int:
 	var t0 := Time.get_ticks_usec()
 	for e: Array in l:
@@ -302,9 +324,32 @@ func _kostur(l: Array, ad: StringName, dt: float) -> int:
 		var n: Node = e[0]
 		if not n.is_inside_tree() or not n.can_process():
 			continue
+		# Kendini durduran (set_process(false)) ya da kadraj dışında uyutulan düğüm burada da çalışmaz: 28 Aralık'a dek hepsi çalıştırılıyor,
+		# 30o'nun süresi olduğundan yüksek çıkıyordu
+		var pr := ad == &"_process"
+		if n.is_processing() if pr else n.is_physics_processing():
+			e[3] = false
+		elif e[3]:
+			continue
+		if pr and e[4] != null and is_instance_valid(e[4]) and not (e[4] as VisibleOnScreenNotifier3D).is_on_screen() and _uyutur(e[4], n):
+			n.set_process(false)
+			continue
+		if pr:
+			n.set_process(true)
+		else:
+			n.set_physics_process(true)
 		var t := Time.get_ticks_usec()
 		n.call(ad, dt)
 		t = Time.get_ticks_usec() - t
+		if not is_instance_valid(n):
+			continue
+		if n.is_processing() if pr else n.is_physics_processing():
+			if pr:
+				n.set_process(false)
+			else:
+				n.set_physics_process(false)
+		else:
+			e[3] = true
 		var k: Array = _s.get_or_add(e[1], [0, 0, 0])
 		k[0] += t
 		k[1] += 1
@@ -681,7 +726,8 @@ func _dugum_al(n: Node) -> void:
 		ad = "(gömülü) " + str(n.name)
 	if p:
 		n.set_process(false)
-		_pl.append([n, "p " + ad, n.process_priority])
+		var bk: Array = n.get_children().filter(func(c: Node) -> bool: return c is VisibleOnScreenNotifier3D)
+		_pl.append([n, "p " + ad, n.process_priority, false, bk[0] if not bk.is_empty() else null])
 	if f:
 		n.set_physics_process(false)
-		_fl.append([n, "f " + ad, n.process_physics_priority])
+		_fl.append([n, "f " + ad, n.process_physics_priority, false, null])

@@ -162,13 +162,22 @@ func _stream(from: Vector3, to: Vector3, burn_count: int, origin: Vector3, delay
 				_dip.erase(e)
 				burn(ds.position, Color(0, 0, 0, 0), away, ds)
 				kalan -= 1
-		for k in kalan:
-			var at := _burn_spot(to, lat, away, true)
-			if at.is_finite():
-				burn(at, Color(0, 0, 0, 0), away)
+		_eksik_yan(kalan, to, lat, away)
 		if burn_count > 1:      # tek kişilik döküş merdivendeki oyuncuya (OilHazard): ayağının dibine adam çağrılmaz
 			for k in burn_count:
 				get_tree().create_timer(1.0 + k * 0.8, false).timeout.connect(_dip_cagir.bind(to, lat, away, burn_count)))
+
+
+## Dipte bekleyen yetmediyse eksiği oyuncunun görmediği yerde doğar: her karede en çok biri (iki asker tek karede kurulunca takılıyordu)
+func _eksik_yan(kalan: int, to: Vector3, lat: Vector3, away: Vector3) -> void:
+	for k in kalan:
+		if k > 0:
+			await KarePayi.new().nefes()
+			if not is_inside_tree():
+				return
+		var at := _burn_spot(to, lat, away, true)
+		if at.is_finite():
+			burn(at, Color(0, 0, 0, 0), away)
 
 
 ## Akışın ağı: d boyunca düşen kavis; ağızda yassı ve ince, aşağıda yayvan. UV.y yol (0 ağız, 1 dip)
@@ -268,6 +277,7 @@ func _burn_spot(to: Vector3, lat: Vector3, away: Vector3, gizli := false) -> Vec
 ## SUR DİBİNE KOŞANLAR: yanacak adam yağdan önce oradadır. Döküşten sonra oyuncunun görmediği bir yerden sur boyunca koşar,
 ## dipte bekler, sonraki döküşte tutuşur (_stream). Uzun süre dökülmezse geldiği yere döner, görülmediği an kalkar.
 const DEVIR := preload("res://scripts/combat/devir.gd")
+const KarePayi := preload("res://scripts/veri/kare_payi.gd")
 const DIP_BEKLE := 25.0
 const DIP_HIZ := 3.6
 var _dip: Array = []      # {s, bas, hedef, hal: gel | bekle | git, t, bak}
@@ -278,8 +288,13 @@ func _dip_cagir(to: Vector3, lat: Vector3, away: Vector3, en_cok: int) -> void:
 	var yer := _burn_spot(to, lat, away)
 	if not yer.is_finite():
 		return
-	var bas := _dip_bas(yer, lat, away)
-	if not bas.is_finite():
+	# Yer araması 300'den çok çarpışma sorgusu: karelere bölünür. O arada yer dolduysa ya da oyuncu bakıyorsa bu sefer gelmez
+	var pay := KarePayi.new()
+	var bas: Vector3 = await _dip_bas(yer, lat, away, pay)
+	if not bas.is_finite() or not is_inside_tree():
+		return
+	await pay.nefes()
+	if not is_inside_tree() or DEVIR.yer_goruluyor(self, bas) or _taken(bas):
 		return
 	var s := Soldier.new(Crowd.OTT_COATS[rng.randi() % Crowd.OTT_COATS.size()], "stand", "bork" if rng.randf() < 0.6 else "turban")
 	for m: String in ["no_talk", "no_audit", "no_rally"]:
@@ -291,8 +306,12 @@ func _dip_cagir(to: Vector3, lat: Vector3, away: Vector3, en_cok: int) -> void:
 
 
 ## Koşunun başı: sur boyunca 6-20 m yanda, görülmeyen, sur dibine düz ve engelsiz yolu olan yer
-func _dip_bas(yer: Vector3, lat: Vector3, away: Vector3) -> Vector3:
+func _dip_bas(yer: Vector3, lat: Vector3, away: Vector3, pay: KarePayi) -> Vector3:
 	for i in 14:
+		if pay.doldu():
+			await pay.nefes()
+			if not is_inside_tree():
+				return Vector3.INF
 		var p := yer + lat * rng.randf_range(6.0, 20.0) * (1.0 if i % 2 == 0 else -1.0) + away * rng.randf_range(0.0, 1.0)
 		var fy := Unclip.floor_y(self, p, 1.0, 1.6)
 		if is_nan(fy):
@@ -304,6 +323,10 @@ func _dip_bas(yer: Vector3, lat: Vector3, away: Vector3) -> Vector3:
 		var y := yer.y
 		var acik := true
 		for k in range(1, n + 1):
+			if pay.doldu():
+				await pay.nefes()
+				if not is_inside_tree():
+					return Vector3.INF
 			var q := yer.lerp(p, float(k) / n)
 			var qy := Unclip.floor_y(self, Vector3(q.x, y, q.z), 0.8, 0.8)
 			if is_nan(qy) or absf(qy - y) > 0.6 or Unclip.in_solid(self, Vector3(q.x, qy, q.z), 0.24):

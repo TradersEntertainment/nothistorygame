@@ -3253,15 +3253,25 @@ func _omuz_genislet() -> void:
 ## dosyanın md5'i (kod değişince eski ağ okunmaz).
 const AG_DIZIN := "user://gderi_ag"
 static var _ag_tuz := ""
+static var _prof_tuz := ""
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
+const ModelVeriIz := preload("res://scripts/npc/model_veri_iz.gd")
 
+## 28 Aralık: ağın adında artık dosyanın tamamı değil, ağı ÜRETEN kodun imzası var (kod_imza.gd): bu dosyada alakasız bir satır değişince
+## her model baştan pişiyordu (model başına 0,5-0,9 sn; güncellemeden sonraki ilk açılış 56 sn, oyun içinde donma). 7 kayıt çiftinde imzası
+## aynı olan ağlar bayt bayt aynı çıktı. Modelin tablolardaki kendi satırı ayrıca girer. "sark|" (omuz profili): sınaması bitene dek eski kural
 static func _ag_yol(key: String) -> String:
+	if key.begins_with("sark|"):
+		if _prof_tuz == "":
+			var kod := FileAccess.get_md5("res://scripts/npc/g_deri.gd")
+			# W19 adım 18: dışa aktarılmış oyunda betik ikili (.gdc): .gd özeti boştu, kod değişikliği önbelleği geçersiz kılmıyordu
+			if kod == "" and not OS.has_environment("GDERI_AGIMZA0"):
+				kod = FileAccess.get_md5("res://scripts/npc/g_deri.gdc")
+			_prof_tuz = str(SURUM) + kod + str(Engine.get_version_info()["string"])
+		return AG_DIZIN.path_join((key + _prof_tuz).md5_text() + ".res")
 	if _ag_tuz == "":
-		var kod := FileAccess.get_md5("res://scripts/npc/g_deri.gd")
-		# W19 adım 18: dışa aktarılmış oyunda betik ikili (.gdc): .gd özeti boştu, kod değişikliği önbelleği geçersiz kılmıyordu
-		if kod == "" and not OS.has_environment("GDERI_AGIMZA0"):
-			kod = FileAccess.get_md5("res://scripts/npc/g_deri.gdc")
-		_ag_tuz = str(SURUM) + kod + str(Engine.get_version_info()["string"])
-	return AG_DIZIN.path_join((key + _ag_tuz).md5_text() + ".res")
+		_ag_tuz = str(SURUM) + KodImza.al("gderi_ag", ["res://scripts/npc/g_deri.gd"]) + str(Engine.get_version_info()["string"])
+	return AG_DIZIN.path_join((key + _ag_tuz + ModelVeriIz.iz(key.get_slice("|", 0))).md5_text() + ".res")
 
 
 func _ag_diskten(key: String, mi: MeshInstance3D) -> Mesh:
