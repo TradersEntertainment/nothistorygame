@@ -59,10 +59,12 @@ class Acc:
 
 	func add(o: Acc, xf: Transform3D) -> void:
 		var nb := xf.basis.inverse().transposed()
-		for i in o.v.size():
-			v.append(xf * o.v[i])
-			n.append((nb * o.n[i]).normalized())
-			c.append(o.c[i])
+		var i0 := n.size()
+		v.append_array(xf * o.v)
+		n.append_array(o.n)
+		c.append_array(o.c)
+		for i in range(i0, n.size()):
+			n[i] = (nb * n[i]).normalized()
 
 	func mesh() -> ArrayMesh:
 		var m := ArrayMesh.new()
@@ -1118,4 +1120,6 @@ static func bld_ekle(b: Object, tur: String, pos: Vector3, yaw_deg: float, opt :
 			body.add_child(mi)
 		var a: Acc = mi.get_meta("canli_acc")
 		a.add(opt["hazir"] if opt.has("hazir") else birikim_ob(tur, L, opt), xf)
-		mi.mesh = a.mesh()
+		# ağ bir kez, Bld.done()'da: her hayvanda o ana dek eklenenlerin hepsi yeniden ağa dönüyordu (batarya başına 6 öküz)
+		if body.get_parent() != null:
+			mi.mesh = a.mesh()

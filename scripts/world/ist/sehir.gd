@@ -830,6 +830,7 @@ func _process(delta: float) -> void:
 		_last_cam = cp
 		_plan(cp)
 	var t0 := Time.get_ticks_usec()
+	var bekleyen: Array = []      # ağı iş parçacığında birleşen hücreler: sıradaki yerleri korunur
 	while not _queue.is_empty() and Time.get_ticks_usec() - t0 < BUDGET_US:
 		var job: Array = _queue.front()
 		# Ağır iş (önceki ölçümü bütçenin kalanını aşan) karenin başına ertelenir: aynı karede ikinci iş olmaz
@@ -840,6 +841,9 @@ func _process(delta: float) -> void:
 			if float(_cost.get(key, 0.0)) * 1000.0 > BUDGET_US - (Time.get_ticks_usec() - t0) and Time.get_ticks_usec() - t0 > 300:
 				break
 		_queue.pop_front()
+		if v2 and (job[0] == "cell" or job[0] == "ara") and not _on_hazir(job[1], 0 if job[0] == "cell" else 1):
+			bekleyen.append(job)
+			continue
 		if job[0] == "item":
 			var it: Dictionary = job[1]
 			if int(it["want"]) <= int(job[2]):
@@ -858,6 +862,38 @@ func _process(delta: float) -> void:
 			_cell_col(job[1])
 		elif job[0] == "ara":
 			_ara_kur(job[1])
+	if not bekleyen.is_empty():
+		_queue = bekleyen + _queue
+	elif _queue.is_empty() and _on_acik.is_empty():
+		BIRLES.birak()
+
+
+## Hücrenin birleşik ağı (yakın: 0, ara: 1) iş parçacığında hazırlanır; hazırsa true. Eskiden ağ, hücre kurulurken ana iş parçacığında
+## toplanıyordu: bölüm açıldıktan sonraki ilk saniyelerde her kareye 30-60 ms biniyordu
+const BIRLES := preload("res://scripts/world/ist/ag_birlestir.gd")
+const ON_EN := 8                  # aynı anda en çok bu kadar hücre hazırlanır
+var _on_acik: Array = []
+
+func _on_hazir(c: Dictionary, lod: int) -> bool:
+	if (c["up"] and lod == 0) or (lod == 1 and (c.has("ara") or not c.has("orta") or (_orta[c["orta"]]["mi"] as Array).is_empty())):
+		return true
+	_on_acik = _on_acik.filter(func(b: BIRLES) -> bool: return not b.bitti())
+	var on: Dictionary = c.get_or_add("on", {})
+	if not on.has(lod):
+		if _on_acik.size() >= ON_EN:
+			return false
+		var b := _birles(c["groups"], lod, c["c"])
+		on[lod] = b
+		b.basla()
+		_on_acik.append(b)
+	return (on[lod] as BIRLES).bitti()
+
+
+func _on_al(c: Dictionary, lod: int) -> BIRLES:
+	var on: Dictionary = c.get("on", {})
+	var b: BIRLES = on.get(lod)
+	on.erase(lod)
+	return b
 
 
 func _plan(cp: Vector3) -> void:
@@ -907,6 +943,8 @@ func _plan(cp: Vector3) -> void:
 			jobs.append([d - 1000.0, ["cellcol", c]])
 		elif d > 210.0 and c["up"]:
 			_cell_down(c)
+		if d > 360.0:
+			c.erase("on")              # hazırlanıp kullanılmamış ağ
 	for o: Dictionary in _orta.values():
 		var oc: Vector3 = o["c"]
 		var d := Vector2(oc.x - cp.x, oc.z - cp.z).length() + maxf(0.0, cp.y - oc.y - 20.0) * 1.5
@@ -1018,11 +1056,15 @@ func _houses(list: Array, surf: Callable, free: Callable, nd: Dressing) -> void:
 		sf = sf.get_parent()
 	if sf is SiegeField:
 		rp = (sf as Node3D).transform.affine_inverse().origin
-	for c: Dictionary in _cells0:
-		var cc: Vector3 = c["c"]
-		if Vector2(cc.x - rp.x, cc.z - rp.z).length() < 110.0:
-			LoadingScreen.nabiz("sehir1_hucre")
-			_cell_up(c)
+	var ilk: Array = _cells0.filter(func(c: Dictionary) -> bool: return Vector2(c["c"].x - rp.x, c["c"].z - rp.z).length() < 110.0)
+	if v2:
+		for c: Dictionary in ilk:
+			var b := _birles(c["groups"], 0, c["c"])
+			c["on"] = {0: b}
+			b.basla()
+	for c: Dictionary in ilk:
+		LoadingScreen.nabiz("sehir1_hucre")
+		_cell_up(c)
 	LoadingScreen.nabiz("sehir1_hucre_son")
 
 
@@ -1123,7 +1165,7 @@ func _cell_up(c: Dictionary, bol := false) -> void:
 	var t0 := Time.get_ticks_usec()
 	if v2:
 		# v2: evler, kaideler ve sokak taşları hücre başına tek ağ (malzeme başına bir yüzey); ağaçlar MultiMesh
-		var mi := _merge_groups(c["groups"], 0, c["c"])
+		var mi := _merge_groups(c["groups"], 0, c["c"], false, _on_al(c, 0))
 		if mi:
 			mi.visibility_range_end = NEAR
 			c["mm"].append(mi)
@@ -4427,7 +4469,7 @@ func _ara_kur(c: Dictionary) -> void:
 	var l: Array = []
 	c["ara"] = l
 	if not (o["mi"] as Array).is_empty():
-		var mi := _merge_groups(c["groups"], 1, c["c"])
+		var mi := _merge_groups(c["groups"], 1, c["c"], false, _on_al(c, 1))
 		if mi:
 			l.append(mi)
 		for key: String in c["groups"]:
@@ -4477,38 +4519,44 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 	IstEvler.hazirla(evler.keys(), [1, 2])   # açık dünya P7: eksik ev ağları toplu (iş parçacıkları)
 	IstEvModel.hazirla(g1, _isik)            # G29: ev3 model eşlemesi (ya hep ya hiç) + gece pencere levhaları modele
 	var uzak := {}
+	# Hücrelerin birleşik ağları iş parçacıklarında birlikte hazırlanır, aşağıda sırası gelince takılır
+	var on := {}
+	for ck: Vector2i in g2:
+		var oc := Vector3((ck.x + 0.5) * CELL2, 0, (ck.y + 0.5) * CELL2)
+		on[[2, ck]] = _birles(g2[ck], 2, oc, true)
+		var ev := BIRLES.new()                   # uzak evler ve kaideler: tek malzeme, tek yüzey
+		on[[0, ck]] = ev
+		for key: String in g2[ck]:
+			LoadingScreen.nabiz("sehir_3488")
+			var m2 := _mesh_for(key, 2) if key.begins_with("ev|") or key == "kaide" else null
+			for si in (m2.get_surface_count() if m2 else 0):
+				ev.ekle("", null, m2, si, _otele(g2[ck][key], oc))
+	for ck: Vector2i in g1:
+		var oc := Vector3((ck.x + 0.5) * CELL1, 0, (ck.y + 0.5) * CELL1)
+		on[[1, ck]] = _birles(g1[ck], 1, oc)
+		on[[12, ck]] = _birles(g1[ck], 2, oc, true)
+	for b: BIRLES in on.values():
+		b.basla()
 	for ck: Vector2i in g2:
 		LoadingScreen.nabiz("sehir_3481")
 		var uc := Vector3((ck.x + 0.5) * CELL2, 0, (ck.y + 0.5) * CELL2)
-		var ua := _merge_groups(g2[ck], 2, uc, true)
+		var ua := _merge_groups(g2[ck], 2, uc, true, on[[2, ck]])
 		if ua:
 			_cizgisiz(ua)
 			_kutu(ua, Vector3(uc.x, _hh(uc.x, uc.z), uc.z), CELL2)
 			ua.visibility_range_begin = MID
 			uzak[ck] = ua
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var mat: Material = null
-		var any := false
-		var cen := Vector3((ck.x + 0.5) * CELL2, 0, (ck.y + 0.5) * CELL2)
-		for key: String in g2[ck]:
-			LoadingScreen.nabiz("sehir_3488")
-			if not key.begins_with("ev|") and key != "kaide":
-				continue
-			var m2 := _mesh_for(key, 2)
-			if m2 == null:
-				continue
-			if mat == null:
-				mat = m2.surface_get_material(0)
-			for xf: Transform3D in g2[ck][key]:
-				var lx := Transform3D(xf.basis, xf.origin - cen)
-				for si in m2.get_surface_count():
-					st.append_from(m2, si, lx)
-				any = true
-		if not any:
+		var ev: BIRLES = on[[0, ck]]
+		if ev.bos():
 			continue
+		var mat: Material = null
+		for key: String in g2[ck]:
+			if mat == null and (key.begins_with("ev|") or key == "kaide"):
+				var m2 := _mesh_for(key, 2)
+				mat = m2.surface_get_material(0) if m2 else null
+		var cen := uc
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		mi.mesh = ev.ag()
 		if mat:
 			mi.material_override = _cizgisiz_of(mat)
 		mi.position = cen
@@ -4537,13 +4585,13 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 			mm.visibility_range_end = AGAC_ORTA
 			_cizgisiz(mm)
 			orta.append(mm)
-		var mi := _merge_groups(g1[ck], 1, cen)
+		var mi := _merge_groups(g1[ck], 1, cen, false, on[[1, ck]])
 		if mi:
 			_cizgisiz(mi)
 			orta.append(mi)
 		for n: GeometryInstance3D in orta:
 			n.visibility_range_begin = 0.01
-		var ua := _merge_groups(g1[ck], 2, cen, true)
+		var ua := _merge_groups(g1[ck], 2, cen, true, on[[12, ck]])
 		if ua:
 			_cizgisiz(ua)
 			ua.visibility_range_begin = AGAC_ORTA
@@ -4569,8 +4617,27 @@ static func _mergeable(key: String) -> bool:
 
 
 ## Grupların (ev, kaide, taş; agac: yalnız ağaçlar) örneklerini tek ağa toplar: malzeme başına bir yüzey. cen: ağın dünya konumu.
-func _merge_groups(groups: Dictionary, lod: int, cen: Vector3, agac := false) -> MeshInstance3D:
-	var by_mat := {}
+## b: önceden (iş parçacığında) hazırlanmışı
+func _merge_groups(groups: Dictionary, lod: int, cen: Vector3, agac := false, b: BIRLES = null) -> MeshInstance3D:
+	if b == null:
+		b = _birles(groups, lod, cen, agac)
+	if b.bos():
+		return null
+	var mi := MeshInstance3D.new()
+	mi.mesh = b.ag()
+	mi.position = cen
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if lod > 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.set_meta("no_walk", true)
+	add_child(mi)
+	return mi
+
+
+static func _otele(l: Array, cen: Vector3) -> Array:
+	return l.map(func(xf: Transform3D) -> Transform3D: return Transform3D(xf.basis, xf.origin - cen))
+
+
+func _birles(groups: Dictionary, lod: int, cen: Vector3, agac := false) -> BIRLES:
+	var b := BIRLES.new()
 	for key: String in groups:
 		LoadingScreen.nabiz("sehir_3547")
 		if not (key.begins_with("ag|") if agac else _mergeable(key)):
@@ -4578,31 +4645,14 @@ func _merge_groups(groups: Dictionary, lod: int, cen: Vector3, agac := false) ->
 		var m := _mesh_for(key, lod)
 		if m == null:
 			continue
+		var yer := _otele(groups[key], cen)
 		for si in m.get_surface_count():
 			var sm: Material = m.surface_get_material(si)
 			if sm == null and m is PrimitiveMesh:
 				sm = (m as PrimitiveMesh).material
 			# Aynı doku ve ölçekteki malzemeler (her ev örneğinin pişiricisi kendi kopyasını üretir) tek yüzeyde
-			var mk := _mat_key(sm)
-			if not by_mat.has(mk):
-				var nst := SurfaceTool.new()
-				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-				by_mat[mk] = [nst, sm]
-			for xf: Transform3D in groups[key]:
-				(by_mat[mk][0] as SurfaceTool).append_from(m, si, Transform3D(xf.basis, xf.origin - cen))
-	if by_mat.is_empty():
-		return null
-	var am := ArrayMesh.new()
-	for mk in by_mat:
-		(by_mat[mk][0] as SurfaceTool).commit(am)
-		am.surface_set_material(am.get_surface_count() - 1, by_mat[mk][1])
-	var mi := MeshInstance3D.new()
-	mi.mesh = am
-	mi.position = cen
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if lod > 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	mi.set_meta("no_walk", true)
-	add_child(mi)
-	return mi
+			b.ekle(_mat_key(sm), sm, m, si, yer)
+	return b
 
 
 static var _mkeys := {}

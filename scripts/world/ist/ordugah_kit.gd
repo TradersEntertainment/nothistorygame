@@ -344,6 +344,9 @@ class Bld:
 		if body != null:
 			if nm != "":
 				body.name = nm + "_katı"
+			for ch in body.get_children():
+				if ch.has_meta("canli_acc"):          # canli_kit.bld_ekle'nin biriktirdiği hayvanlar
+					(ch as MeshInstance3D).mesh = ch.get_meta("canli_acc").mesh()
 			host.add_child(body)
 		if not hayvan_noktalari.is_empty() and (mi != null or body != null):
 			var dn: Node3D = mi if mi != null else body

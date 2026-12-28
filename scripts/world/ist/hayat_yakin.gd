@@ -12,6 +12,8 @@ extends Node3D
 ##   · Akış: oyuncuya 38-85 m'de görüş dışında doğar, 105 m ötesinde havuza döner. Çarpışmasız (yalnız tezgâh katı).
 ## Kullanım: IstHayatYakin.attach(dunya, oyuncu, gece); oyuncu null ise etkin kamera izlenir.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const NEAR := 90.0
 const FAR := 105.0
 const SPAWN_MIN := 18.0           # görüş dışındaysa en az bu uzaklıkta doğar
@@ -568,8 +570,10 @@ func _satis_saati() -> bool:
 	return not gece or _saat_payi > 0.35 or _saat_payi < 0.0
 
 
+## Gün akışı kuruluysa betiği de yüklüdür (kur() onu yolundan yükler); kurulu değilse yüklenmez: açık dünya betiklerini derlemek
+## bölüm açıldıktan sonraki ilk saniyede 0,2 sn takılmaydı
 func _saat_oku() -> void:
-	if _gun == null and ResourceLoader.exists("res://scripts/acikdunya/gun_akisi.gd"):
+	if _gun == null and ResourceLoader.has_cached("res://scripts/acikdunya/gun_akisi.gd"):
 		_gun = load("res://scripts/acikdunya/gun_akisi.gd")
 	var ak = _gun.ornek if _gun != null else null
 	_saat_payi = -1.0 if ak == null or not is_instance_valid(ak) else float(load("res://scripts/acikdunya/gun_cevre.gd").pay(ak.saat))
@@ -582,7 +586,7 @@ var _adim_n := 0
 
 func _adim_birak(ag: Agent) -> void:
 	if not ag.adim_is.is_empty():
-		WorkerThreadPool.wait_for_task_completion(int(ag.adim_is[0]))
+		Bekle.gorev(int(ag.adim_is[0]))
 		ag.adim_is = []
 	if not ag.adim.is_empty():
 		ag.adim = []
@@ -625,7 +629,7 @@ func _adim_tik() -> void:
 func _exit_tree() -> void:
 	for ag in agents:
 		if not ag.adim_is.is_empty():
-			WorkerThreadPool.wait_for_task_completion(int(ag.adim_is[0]))
+			Bekle.gorev(int(ag.adim_is[0]))
 			ag.adim_is = []
 
 

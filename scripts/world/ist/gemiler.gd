@@ -723,10 +723,39 @@ static func plan_nisan20(tohum := 1453) -> Array:
 	return out
 
 
+## Yerleşimler diskte saklanır: aynı kod ve arazi hep aynı sonucu verir, hesabı (çoğu "burası su mu" sorusu) bölüm açıldıktan sonra
+## tek karede 0,3-0,9 sn tutuyordu
+const PLAN_BETIK := ["res://scripts/world/ist/gemiler.gd", "res://scripts/world/ist/gemiler_mesh.gd", "res://scripts/world/ist/geo.gd",
+	"res://scripts/world/ist/sehir.gd", "res://assets/ist2/arazi_h.res"]
+static var _plan_imza := ""            # _plan_onbellek'in diskten okunduğu imza
+static var _plan_yeni := false         # diskte olmayan yerleşim hesaplandı: plan_yaz() yazar
+
+static func _plan_oku() -> void:
+	var im := IstSokak.onbellek_imza(PLAN_BETIK + [IstGeo.OX, IstGeo.OZ, IstGeo.S, IstGeo.kiyi_yumusat])
+	if im == _plan_imza:
+		return
+	_plan_imza = im
+	var v: Variant = IstSokak.onbellek_oku("gemi", im)
+	if v is Dictionary:
+		_plan_onbellek.merge(v)
+
+
+static func plan_yaz() -> void:
+	if _plan_yeni:
+		_plan_yeni = false
+		IstSokak.onbellek_yaz("gemi", _plan_imza, _plan_onbellek, true)
+
+
 static func plan(ad: String, tohum := 1453) -> Array:
 	var key := "%s#%d" % [ad, tohum]
 	if _plan_onbellek.has(key):
 		return _plan_onbellek[key]
+	if _plan_onbellek.is_empty():
+		_plan_imza = ""
+	_plan_oku()
+	if _plan_onbellek.has(key):
+		return _plan_onbellek[key]
+	_plan_yeni = true
 	var r: Array = []
 	match ad:
 		"zincir": r = plan_zincir(tohum)
@@ -839,6 +868,9 @@ static func attach(dunya: Node3D, gece := false, nisan20 := false, lod := 0) -> 
 	kok.name = "IstGemiler"
 	dunya.add_child(kok)
 	var t0 := Time.get_ticks_usec()
+	if _plan_onbellek.is_empty():
+		_plan_imza = ""
+	_plan_oku()                                      # perde altında: ertelenen filolar yerleşimi hazır bulur
 	var tree := Engine.get_main_loop() as SceneTree
 	if ertele and tree != null and IstBaglama.aktif():
 		# DOKU-4 (yükleme): bölümde filolar ilk karelerden sonra, karede bir filo kurulur (bölüm kartı/kararma sırasında)
@@ -859,6 +891,7 @@ static func attach(dunya: Node3D, gece := false, nisan20 := false, lod := 0) -> 
 				for c in kok.get_children():
 					top += int(c.get_meta("gemi_sayisi", 0))
 				kok.set_meta("gemi_sayisi", top)
+				plan_yaz()
 				print("ISTGEMILER gemi=%d ertelendi" % top)
 				return
 			(isler.pop_front() as Callable).call(kok, lod))

@@ -31,9 +31,97 @@ func _kos() -> void:
 		_ozetle(IstSehir.active)
 	if OS.get_environment("HUCRE") != "":
 		_hucreler(IstMahalleDoku.aktif, int(OS.get_environment("HUCRE")))
+	if OS.get_environment("SIGMAYAN") != "":
+		_tanimsiz(IstSehir.active)
+	if OS.get_environment("EVOZET") != "":
+		_ev_ozeti(IstSehir.active)
+	if OS.get_environment("BIRLES") != "":
+		_birlesikler(IstSehir.active, int(OS.get_environment("BIRLES")))
 	await _gurultu_ayni()
 	IstSokak.onbellek_bekle()
 	get_tree().quit()
+
+
+## SIGMAYAN=1: kayda sığmayan (hazır modelli olmayan) katmanlarda tanınmayan bütün malzemeler
+func _tanimsiz(s: IstSehir) -> void:
+	const Kayit := preload("res://scripts/level/kurulu_kayit.gd")
+	var gor := {}
+	for it: Dictionary in s.items:
+		for lod in 3:
+			var n = it["have"][lod] if it.has("have") else null
+			if n == null or not is_instance_valid(n) or not IstSehir.OGE.neden.has("%s/%d" % [it["id"], lod]):
+				continue
+			for g in (n as Node).find_children("*", "GeometryInstance3D", true, false):
+				var ag: Mesh = g.mesh if g is MeshInstance3D else (g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null)
+				var l: Array = [g.material_override]
+				for i in (ag.get_surface_count() if ag else 0):
+					l.append(ag.surface_get_material(i))
+				for m: Material in l:
+					if m == null or gor.has(m):
+						continue
+					gor[m] = true
+					if Kayit.malzeme_al(m, {"?": IstSehir.OGE.ad_bul}).is_empty():
+						print("TANIMSIZ %s/%d %s · %s · renk=%s doku=%s · golge=%s" % [it["id"], lod, g.name, Kayit.neden, (m as BaseMaterial3D).albedo_color if m is BaseMaterial3D else "", (m as BaseMaterial3D).albedo_texture.get_size() if m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture else "",
+							(m as ShaderMaterial).shader.resource_path if m is ShaderMaterial and (m as ShaderMaterial).shader else ""])
+	print("TANIMSIZ bitti bakilan=%d" % gor.size())
+
+
+## EVOZET=1: ev, kaide ve ağaç katmanlarının (şehrin doğrudan çocuğu olan ağlar) özeti; BIRLES_ESKI=1 koşusuyla aynı olmalı
+func _ev_ozeti(s: IstSehir) -> void:
+	var l: Array = []
+	var ucgen := 0
+	for c in s.get_children():
+		if not (c is MeshInstance3D) or (c as MeshInstance3D).mesh == null:
+			continue
+		var mi := c as MeshInstance3D
+		var yz: Array = []
+		for y: Dictionary in (mi.mesh.get("_surfaces") if mi.mesh is ArrayMesh else []):
+			var mt: Material = y.get("material")
+			y.erase("material")
+			ucgen += int(y.get("index_count", y.get("vertex_count", 0))) / 3
+			yz.append([IstSehir.OGE._ozet([y]), mt.albedo_color if mt is BaseMaterial3D else null, mt == null])
+		l.append([mi.transform, mi.visibility_range_begin, mi.visibility_range_end, mi.cast_shadow, mi.custom_aabb, mi.visible, mi.material_override != null, String(mi.visibility_parent).is_empty(), yz])
+	print("EVOZET ag=%d ucgen=%d ozet=%s ilk=%s" % [l.size(), ucgen, IstSehir.OGE._ozet(l), l.slice(0, 400, 40).map(func(a: Array) -> String: return str(a[8].size()) + ":" + IstSehir.OGE._ozet([a]).left(6))])
+
+
+## BIRLES=n: her n'inci ev hücresinin birleşik ağı SurfaceTool'la ve iş parçacığında aynı mı, süreleri
+func _birlesikler(s: IstSehir, her: int) -> void:
+	var sure := [0, 0]
+	var say := 0
+	var hata := 0
+	var eskiye := 0
+	for i in range(0, s._cells0.size(), her):
+		var c: Dictionary = s._cells0[i]
+		for k: Array in [[0, false], [1, false], [2, true]]:
+			var iz: Array = []
+			for yol in 2:
+				var t := Time.get_ticks_usec()
+				var b := s._birles(c["groups"], k[0], c["c"], k[1])
+				if b.bos():
+					break
+				if yol == 1:
+					eskiye += int(b.eski)
+					b.basla()
+					sure[1] += Time.get_ticks_usec() - t
+					while not b.bitti():
+						OS.delay_usec(100)
+					t = Time.get_ticks_usec()
+				var m := b.ag()
+				sure[yol] += Time.get_ticks_usec() - t
+				var l: Array = []
+				for y: Dictionary in m.get("_surfaces"):
+					var mt: Material = y.get("material")
+					y.erase("material")
+					l.append([IstSehir.OGE._ozet([y]), mt.get_instance_id() if mt else 0])
+				iz.append(l)
+			if iz.is_empty():
+				continue
+			say += 1
+			if iz[0] != iz[1]:
+				hata += 1
+				if hata < 6:
+					print("BIRLES FARK hucre=%d lod=%d %s | %s" % [i, k[0], iz[0], iz[1]])
+	print("BIRLES bitti sinanan=%d hata=%d eski yola dusen=%d · ms: SurfaceTool %d, is parcaciginda (ana payi) %d" % [say, hata, eskiye, sure[0] / 1000, sure[1] / 1000])
 
 
 ## İş parçacığında çizilen gürültü dokusu ile _avg'nin hemen çizdiği aynı mı
