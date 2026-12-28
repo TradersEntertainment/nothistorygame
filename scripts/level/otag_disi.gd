@@ -68,7 +68,8 @@ func _process(delta: float) -> void:
 	if _saat_t > 0.0:
 		return
 	_saat_t = 1.0
-	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek
+	# kurulu değilse yüklenmez: açık dünya betiklerini oyun sürerken derlemek 0,2 sn takılmaydı (hayat_yakin.gd _saat_oku ile aynı kural)
+	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek if ResourceLoader.has_cached("res://scripts/acikdunya/gun_akisi.gd") else null
 	if not is_instance_valid(ak) or not (ak as Node).is_node_ready():
 		return
 	var y := float(ak.y)

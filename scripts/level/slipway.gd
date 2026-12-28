@@ -1188,7 +1188,8 @@ func _gece_bagla(delta: float) -> void:
 	if _akis_t > 0.0:
 		return
 	_akis_t = 0.5
-	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek
+	# kurulu değilse yüklenmez: açık dünya betiklerini oyun sürerken derlemek 0,2 sn takılmaydı (hayat_yakin.gd _saat_oku ile aynı kural)
+	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek if ResourceLoader.has_cached("res://scripts/acikdunya/gun_akisi.gd") else null
 	if not is_instance_valid(ak) or not (ak as Node).is_node_ready():
 		return
 	if _akis != ak:

@@ -918,7 +918,8 @@ func _konak_bak(delta: float) -> void:
 	if _konak_t > 0.0 or not camp_oxen.is_empty() or convoy_s < SLOPE_Z1:
 		return
 	_konak_t = 1.0
-	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek
+	# kurulu değilse yüklenmez: açık dünya betiklerini oyun sürerken derlemek 0,2 sn takılmaydı (hayat_yakin.gd _saat_oku ile aynı kural)
+	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek if ResourceLoader.has_cached("res://scripts/acikdunya/gun_akisi.gd") else null
 	if is_instance_valid(ak) and (ak as Node).is_node_ready() and float(ak.y) < -4.0:
 		light_camp()
 
