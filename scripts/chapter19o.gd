@@ -576,9 +576,11 @@ func _photo_step() -> void:
 	cam.max_dist = 120.0
 	cam.cone_deg = 12.0
 	cam.taken.connect(func(path: String): _photo = path)
+	if not GameState.autotest:
+		cam.sure = 30.0      # gemi açılıp gidiyor: kalan süre hedefin yanında sayılır
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 30.0):
+	while not cam.done and not cam.doldu and (t < 3.0 or not GameState.autotest):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
