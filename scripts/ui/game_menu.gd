@@ -50,6 +50,7 @@ void fragment() {
 }
 """
 var _kapatti_3b := false      # duraklatmada arkadaki oyun çizilmiyor (_arkayi_dondur)
+var _durdurulan := {}               # SubViewport -> menüden önceki [çizim kipi, işleme kipi]
 
 
 func _init(p_mode := "main") -> void:
@@ -181,6 +182,14 @@ func _arkayi_dondur() -> bool:
 	add_child(dim)
 	kok.disable_3d = true
 	_kapatti_3b = true
+	# Donmuş karenin altında kalan canlı portre, telefon ve gözetleme görünümleri de her karede 3B çizmesin, içindekiler kıpırdamasın
+	# (Hud duraklatmada da işler: konuşma kartındaki kişi menü açıkken görünmeden canlanıyordu, karenin işlemci süresinin çoğu oydu)
+	for v: SubViewport in kok.find_children("*", "SubViewport", true, false):
+		var k := v.render_target_update_mode
+		if v != sv and k != SubViewport.UPDATE_DISABLED and k != SubViewport.UPDATE_ONCE:
+			_durdurulan[v] = [k, v.process_mode]
+			v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			v.process_mode = Node.PROCESS_MODE_DISABLED
 	return true
 
 
@@ -188,6 +197,12 @@ func _exit_tree() -> void:
 	if _kapatti_3b:
 		_kapatti_3b = false
 		get_tree().root.disable_3d = false
+		for v: Variant in _durdurulan:
+			if is_instance_valid(v):
+				(v as SubViewport).process_mode = _durdurulan[v][1]
+				if (v as SubViewport).render_target_update_mode == SubViewport.UPDATE_DISABLED:
+					(v as SubViewport).render_target_update_mode = _durdurulan[v][0]
+		_durdurulan.clear()
 
 
 func _layout() -> void:
@@ -319,6 +334,7 @@ var _yana := false
 
 
 func _clear(root: bool) -> void:
+	_panel.modulate.a = 1.0      # kurulurken bırakılan bölümler sayfası (show_chapters)
 	_on_root = root
 	_yana = false
 	_waiting_action = ""          # sayfa değişince bekleyen tuş atama iptal olur (sonraki tuş yanlış eyleme gitmesin)
@@ -743,6 +759,9 @@ func show_sonuc() -> void:
 	geri.grab_focus.call_deferred()
 
 
+const KARE_KART := 14      # bölümler sayfasında karede en çok bu kadar kart
+
+
 ## Bölümler: bu oyunda ulaşılan bölümler, kapaklarıyla. Seçilen bölümün başına dönülür.
 func show_chapters(data: Dictionary) -> void:
 	_clear(false)
@@ -778,6 +797,12 @@ func show_chapters(data: Dictionary) -> void:
 				if m in reached:
 					list.append(m)
 	for n in list:
+		# Kuşatmada 40 kart: tek karede kurulunca sayfa takılıyordu, birkaç kareye yayılır (bu sırada pano görünmez, sıçramaz)
+		if grid.get_child_count() > 0 and grid.get_child_count() % KARE_KART == 0:
+			_panel.modulate.a = 0.0
+			await get_tree().process_frame
+			if not is_instance_valid(grid) or not grid.is_inside_tree() or grid.is_queued_for_deletion():
+				return
 		var open := n in reached
 		var card := VBoxContainer.new()
 		card.add_theme_constant_override("separation", 4)
@@ -825,6 +850,9 @@ func show_chapters(data: Dictionary) -> void:
 		await get_tree().process_frame
 		if not is_instance_valid(sc) or not sc.is_inside_tree():
 			return
+		if i == 1 and _panel.modulate.a < 1.0:
+			_layout()      # kartlar ayrı karelerde yerleşince üstteki not ikinci satıra inip panoyu uzatıyordu
+			_panel.modulate.a = 1.0
 	sc.ensure_control_visible(son.get_parent() as Control)
 
 

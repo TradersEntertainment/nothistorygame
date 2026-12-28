@@ -64,6 +64,10 @@ var _heads := {}           # bölüm kimliği -> başlık düğümü (sekme oray
 var _tabs := {}            # bölüm kimliği -> sekme (kaydırdıkça bulunulan bölümünki dolu)
 var _buttons: Array[Button] = []
 var _fit_w := -1.0
+var _kart_en := 0.0        # şu anki kart eni: sonraki karelerde kurulan kartlar baştan doğru boyda
+var _son_nefes := 0
+var bitti := false         # bütün kartlar kuruldu
+const KARE_KART := 10      # karede en çok bu kadar kart
 var _first: Button
 
 
@@ -114,13 +118,51 @@ func _ready() -> void:
 	_scroll.add_child(_col)
 	_col.resized.connect(_fit)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	# Sekmeler: her bölümün başlığına kayar
+	for t: Array in [["act1", "UI_DEV_TAB_ACT1", C_ACT1], ["act2", "UI_DEV_TAB_ACT2", C_ACT2], ["siege_B", "UI_DEV_TAB_B", C_BYZ],
+			["siege_O", "UI_DEV_TAB_O", C_OTT], ["finale", "UI_DEV_TAB_FINALE", C_FIN], ["arena", "UI_MENU_ARENA", C_ARENA],
+			["kum", "UI_KUM_SECTION", C_KUM]]:
+		var tb := _tab(tr(t[1]), t[0], t[2])
+		tabs.add_child(tb)
+		_tabs[t[0]] = tb
+	# Alt satır: geri ve ipucu
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 16)
+	root.add_child(foot)
+	var back := Button.new()
+	back.text = "  " + tr("UI_MENU_BACK") + "  "
+	back.add_theme_font_size_override("font_size", 19)
+	_pill(back, Color(1, 1, 1, 0.5))
+	back.pressed.connect(func(): picked.emit("", {}))
+	foot.add_child(back)
+	var hint := _label(tr("UI_DEV_CLICK"), 15, DIM)
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(hint)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Kartlar birkaç kareye yayılır (önce ekrana sığanlar): 70 kart tek karede kurulunca sayfa 0,15 sn donuyordu
+	await _kartlar(count)
+
+
+## Kart kuruldukça sırayı kareye bırakır; sayfa bu arada kapandıysa false
+func _nefes() -> bool:
+	if _buttons.size() - _son_nefes >= KARE_KART and is_inside_tree():
+		_son_nefes = _buttons.size()
+		await get_tree().process_frame
+	return is_inside_tree() and not is_queued_for_deletion()
+
+
+func _kartlar(count: Label) -> void:
 	# Bölümler oynanış sırasıyla
 	var g := _section("act1", tr("UI_DEV_ACT1"), tr("UI_DEV_RANGE") % ["0", "4"], C_ACT1)
 	for e: Array in ACT1:
 		_story_card(g, e, C_ACT1, "act1")
+	if _first:
+		_first.grab_focus.call_deferred()
 	g = _section("act2", tr("UI_DEV_ACT2"), tr("UI_DEV_RANGE") % ["5", "12"] + "  ·  " + tr("UI_DEV_BRANCHES"), C_ACT2)
 	for e: Array in ACT2:
 		_story_card(g, e, C_ACT2, "act2")
+		if not await _nefes():
+			return
 	for sd: String in ["B", "O"]:
 		var list := BolumSirasi.chapters(sd)
 		var c := C_BYZ if sd == "B" else C_OTT
@@ -138,6 +180,8 @@ func _ready() -> void:
 				"cover": "res://assets/art/covers/ch17e.jpg", "color": c, "section": "siege_B"})
 		for ch: int in list:
 			_siege_card(g, ch, sd, c)
+			if not await _nefes():
+				return
 	var nb := BolumSirasi.chapters("B").size()
 	var no := BolumSirasi.chapters("O").size()
 	g = _section("finale", tr("UI_DEV_FINALE"), tr("UI_DEV_FINALE_SUB") % [BolumSirasi.NUMBER_BASE + nb + 1, BolumSirasi.NUMBER_BASE + nb + 3,
@@ -146,6 +190,8 @@ func _ready() -> void:
 		var n: int = e[1]
 		var badge := "G" if n == 16 else "%d·%d" % [BolumSirasi.number_of(n, "B"), BolumSirasi.number_of(n, "O")]
 		_story_card(g, [e[0], n, badge], C_FIN, "finale")
+		if not await _nefes():
+			return
 	g = _section("arena", tr("UI_MENU_ARENA"), tr("UI_DEV_ARENA_SUB"), C_ARENA)
 	for sd: String in ["B", "O"]:
 		_card(g, {"scene": "res://scenes/arena.tscn", "setup": {"arena": sd}, "no": "∞",
@@ -158,34 +204,12 @@ func _ready() -> void:
 		"sub": tr("UI_KUM_OLCUM_SUB"), "date": "", "cover": "res://assets/art/covers/kum_olcum.jpg", "color": C_KUM, "section": "kum"})
 	_card(g, {"scene": "res://scenes/kum/editor.tscn", "setup": {}, "no": "K", "title": tr("UI_KUM_ED_KART"),
 		"sub": tr("UI_KUM_ED_KART_SUB"), "date": "", "cover": "res://assets/art/covers/kum_editor.jpg", "color": C_KUM, "section": "kum"})
-	# Sekmeler: her bölümün başlığına kayar
-	for t: Array in [["act1", "UI_DEV_TAB_ACT1", C_ACT1], ["act2", "UI_DEV_TAB_ACT2", C_ACT2], ["siege_B", "UI_DEV_TAB_B", C_BYZ],
-			["siege_O", "UI_DEV_TAB_O", C_OTT], ["finale", "UI_DEV_TAB_FINALE", C_FIN], ["arena", "UI_MENU_ARENA", C_ARENA],
-			["kum", "UI_KUM_SECTION", C_KUM]]:
-		var tb := _tab(tr(t[1]), t[0], t[2])
-		tabs.add_child(tb)
-		_tabs[t[0]] = tb
 	var news := 0
 	for cd: Dictionary in cards:
 		if String(cd["scene"]).get_file().get_basename() in NEW:
 			news += 1
 	count.text = tr("UI_DEV_COUNT") % [cards.size(), news]
-	# Alt satır: geri ve ipucu
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	root.add_child(foot)
-	var back := Button.new()
-	back.text = "  " + tr("UI_MENU_BACK") + "  "
-	back.add_theme_font_size_override("font_size", 19)
-	_pill(back, Color(1, 1, 1, 0.5))
-	back.pressed.connect(func(): picked.emit("", {}))
-	foot.add_child(back)
-	var hint := _label(tr("UI_DEV_CLICK"), 15, DIM)
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(hint)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if _first:
-		_first.grab_focus.call_deferred()
+	bitti = true
 
 
 ## Kartları satırı tam dolduracak genişliğe getirir: sığan sütun sayısı CARD_MIN'den, kapak oranı sabit. Sütun
@@ -199,6 +223,7 @@ func _fit() -> void:
 	_fit_w = w
 	var cols := maxi(1, int((w + GAP) / (CARD_MIN + GAP)))
 	var cw := floorf(minf((w - (cols - 1) * GAP) / cols, CARD_MAX))
+	_kart_en = cw
 	for b in _buttons:
 		_layout_card(b, cw)
 
@@ -477,7 +502,7 @@ func _card(grid: HFlowContainer, d: Dictionary) -> void:
 	parts["sub"] = sl
 	b.set_meta("parts", parts)
 	_buttons.append(b)
-	_layout_card(b, CARD_MIN + 10.0)
+	_layout_card(b, _kart_en if _kart_en > 0.0 else CARD_MIN + 10.0)
 	b.mouse_entered.connect(_lift.bind(b, true))
 	b.mouse_exited.connect(_lift.bind(b, false))
 	b.focus_entered.connect(_lift.bind(b, true))

@@ -18,6 +18,7 @@ var _bolum := "5"
 var _kare := ""
 var _hemen := false
 var _cik := false
+var _durgun := false
 var _takilma: Array[String] = []
 
 
@@ -45,6 +46,8 @@ func _ready() -> void:
 			_hemen = true
 		elif a == "--olc-cik":
 			_cik = true
+		elif a == "--olc-durgun":      # yalnız profil: ana menüde ve bölümde duraklatılmışken 6 sn boş bekler (arac/menu_profil.sh)
+			_durgun = true
 	_son = Time.get_ticks_usec()
 	_kos()
 
@@ -213,6 +216,15 @@ func _kos() -> void:
 	if _hemen:
 		await _bolume(m, "")
 		return
+	if _durgun:
+		while int(_hz.get("durum")) != 2:
+			await get_tree().process_frame
+		await _bekle(4.0)
+		print("MENUOLC PROFIL ana_menu")
+		await _bekle(6.0)
+		print("MENUOLC PROFIL yukleme")
+		await _bolume(m, _bolum)
+		return
 	_basla("ana/acilis")
 	await _bekle(2.5)
 	await _foto("ana_kok")
@@ -274,6 +286,13 @@ func _bolume(m: Node, b: String) -> void:
 	await _bekle(0.6)
 	m = _bul(MENU)
 	_basla("durgun")
+	if _durgun:
+		await _bekle(2.0)
+		print("MENUOLC PROFIL duraklatildi")
+		await _bekle(8.0)
+		print("MENUOLC PROFIL bitti")
+		_son_yaz()
+		return
 	await _bekle(3.0)
 	print("MENUOLC durgun islem_ms=%.1f fizik_ms=%.1f cizim=%d" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])

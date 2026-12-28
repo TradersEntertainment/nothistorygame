@@ -11,6 +11,8 @@ func _ready() -> void:
 	var errs: Array[String] = []
 	var menu := CreatorMenu.new()
 	add_child(menu)
+	while not menu.bitti:      # kartlar birkaç kareye yayılır
+		await get_tree().process_frame
 	for i in 4:
 		await get_tree().process_frame
 	var cards: Array[Dictionary] = menu.cards

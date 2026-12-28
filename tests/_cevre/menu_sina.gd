@@ -74,7 +74,7 @@ func _bolumler(taraf: String, ad: String) -> void:
 	var veri := _veri(taraf)
 	var m: GameMenu = await _menu("main", veri)
 	m.show_chapters(veri)
-	await _kare(8)
+	await _kare(40)      # kartlar birkaç kareye yayılır, kapaklar iş parçacığından gelir
 	var vs := get_viewport().get_visible_rect().size
 	var sc: ScrollContainer = m._box.find_children("*", "ScrollContainer", false, false)[0]
 	var grid: GridContainer = sc.get_child(0)

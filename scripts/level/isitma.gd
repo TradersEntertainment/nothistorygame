@@ -12,7 +12,7 @@ const YAVAS_MS := 110       # bundan uzunsa yarısı
 
 
 static func acik() -> bool:
-	return DisplayServer.get_name() != "headless" and OS.get_environment("ISIT") == "1"
+	return DisplayServer.get_name() != "headless" and OS.get_environment("ISIT0") != "1"
 
 
 static func kos(perde: Node) -> void:
