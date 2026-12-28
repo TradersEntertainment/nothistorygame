@@ -43,6 +43,7 @@ const TUTUS := {
 	"mesale": [Vector3(0.5, -0.1, 0.85), Vector3(0.1, 0.88, 0.45), Vector3(0.14, 0.96, 0.22)],
 }
 const COMUK2 := [0.2, -1.36, 0.4, 1.26, 1.5, -0.78, -0.72, -1.2, -1.32, 0.05, -0.47]      # diz üstünde bekleyen siner, etrafa bakar
+const DIK := 0.3                       # rad: "kos"ta gövdenin en çok eğimi. Bazı modellerin kendi koşu kaydı iki büklüm (biz_muhafiz2 0,6): geri doğrultulur
 const SATIR := 32                      # koşu klibinin satırı (iki tam adım çifti, 1,27 sn: satır arası 40 ms)
 const AILE := ["kos", "hucum", "kac", "bak", "sendele"]
 # Hâller ve klipler sayıyla tutulur (300 koşanda söz karşılaştırması pahalı): KLIP'teki sıra
@@ -358,6 +359,7 @@ static func _kosu(s: Dictionary, parca, u: Dictionary, ad: String, satir: Array[
 		var en := -INF
 		var ort := {"L_Thigh": 0.0, "R_Thigh": 0.0, "l": 0.0, "r": 0.0}
 		var kalca := Vector3.ZERO
+		var egik_ := 0.0
 		for i in 40:
 			var t := an.length * i / 40.0
 			_ornekle(sk, u, an, t)
@@ -370,7 +372,11 @@ static func _kosu(s: Dictionary, parca, u: Dictionary, ad: String, satir: Array[
 			for q: String in ["l", "r"]:
 				ort[q] += _aci(sk, sx, u["kol"][q][0], u["kol"][q][1]) / 40.0
 			kalca += (sx * sk.get_bone_global_pose(b["Hip"])).origin / 40.0
-		u["tur"] = [t0, ort, kalca]
+			var bel := (sx * sk.get_bone_global_pose(b["NeckTwist01"])).origin - (sx * sk.get_bone_global_pose(b["Waist"])).origin
+			egik_ += atan2(bel.z, bel.y) / 40.0
+		u["tur"] = [t0, ort, kalca, minf(DIK - egik_, 0.0)]
+		if OS.has_environment("KOSU_OLC"):
+			print("KOSU %s gövde eğimi %.2f" % [g.ad, egik_])
 	var t0: float = u["tur"][0]
 	var ort: Dictionary = u["tur"][1]
 	var kalca: Vector3 = u["tur"][2]
@@ -393,7 +399,7 @@ static func _kosu(s: Dictionary, parca, u: Dictionary, ad: String, satir: Array[
 			_dondur(sk, sx, b[q + "Thigh"], _rx(-(ac - 1.0) * (a - float(ort[q + "Thigh"])) - 0.22 * sen))
 			_dondur(sk, sx, b[q + "Calf"], _rx(0.35 * sen))
 		# Gövde: belden öne eğim; baş ileri bakar
-		var yat := float(tr["yat"]) + 0.62 * sen
+		var yat := float(tr["yat"]) + 0.62 * sen + float(u["tur"][3])
 		_dondur(sk, sx, b["Waist"], _rx(yat * 0.55))
 		_dondur(sk, sx, b["Spine01"], _rx(yat * 0.45) * Basis(Vector3.BACK, 0.16 * sen * sin(f * TAU)))
 		_dondur(sk, sx, b["NeckTwist01"], _rx(-yat * 0.4))

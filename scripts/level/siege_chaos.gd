@@ -181,7 +181,7 @@ func _make_runners() -> void:
 	# Türler: savunan altı kaftan rengi, halk iki tür
 	var kinds: Array = []
 	for c: Color in Crowd.BYZ_COATS:
-		kinds.append({"side": "B", "coat": c, "arm": ["spear", "spear_shield", ""][kinds.size() % 3]})
+		kinds.append({"side": "B", "coat": c, "arm": ["spear", "spear_shield", "sword"][kinds.size() % 3]})
 	kinds.append({"side": "C", "coat": CIV_COATS[0], "hat": "", "tip": "biz_erkek"})
 	kinds.append({"side": "C", "coat": CIV_COATS[3], "hat": "", "tip": "biz_kadin"})
 	agi = KosuAgi.new()
