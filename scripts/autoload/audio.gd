@@ -4,14 +4,15 @@ extends Node
 ## sahneler istediğinde music()/sfx() ile değiştirir. Dosya yoksa sessizce geçer.
 
 const MUSIC_DIR := "res://assets/audio/music/"
+const KUSATMA_DIR := "res://assets/muzik/"      # kuşatmanın yükselen parçaları (kaynak dosyası; içe aktarma istemez)
 const SFX_DIR := "res://assets/audio/sfx/"
 const CHAPTER_MUSIC := {"main": "theme", "chapter1": "garage", "chapter2": "chase", "chapter3": "bureau",
 	"chapter4": "stealth", "chapter5": "garage", "chapter6": "camp_day", "chapter7": "bureau",
-	"chapter8": "tension", "chapter9": "camp_day", "chapter10": "camp_day", "chapter10b": "foundry", "chapter10h": "byzantium", "chapter10z": "kitchen", "chapter10g": "galata", "chapter10a": "byzantium", "chapter16": "chicken", "chapter17": "sea_byzantine", "chapter18": "camp_day", "chapter19": "sea_byzantine", "chapter21": "tunnel", "chapter20": "battle_byzantine", "chapter22": "battle_byzantine", "chapter23": "byzantium", "chapter24": "byzantium_evening", "chapter25": "camp_night", "chapter26": "battle_byzantine", "chapter27": "galata", "chapter0": "tension", "chapter10l": "tunnel", "chapter12b": "byzantium_evening", "chapter11": "confrontation",
-	"chapter17o": "camp_night", "chapter32o": "camp_day", "chapter19o": "sea_ottoman", "chapter20o": "battle_ottoman", "chapter21o": "tunnel", "chapter22o": "battle_ottoman", "chapter24o": "camp_night", "chapter26o": "battle_ottoman", "chapter18b": "byzantium", "chapter36b": "battle_byzantine",
+	"chapter8": "tension", "chapter9": "camp_day", "chapter10": "camp_day", "chapter10b": "foundry", "chapter10h": "byzantium", "chapter10z": "kitchen", "chapter10g": "galata", "chapter10a": "byzantium", "chapter16": "chicken", "chapter17": "sea_byzantine", "chapter18": "camp_day", "chapter19": "sea_byzantine", "chapter21": "tunnel", "chapter20": "siege_dread", "chapter22": "siege_dread_rise", "chapter23": "byzantium", "chapter24": "byzantium_evening", "chapter25": "camp_night", "chapter26": "siege_dread", "chapter27": "galata", "chapter0": "tension", "chapter10l": "tunnel", "chapter12b": "byzantium_evening", "chapter11": "confrontation",
+	"chapter17o": "camp_night", "chapter32o": "camp_day", "chapter19o": "sea_ottoman", "chapter20o": "siege_muster", "chapter21o": "tunnel", "chapter22o": "siege_muster", "chapter24o": "camp_night", "chapter26o": "siege_muster", "chapter18b": "byzantium", "chapter36b": "siege_dread",
 	# Kuşatmanın geri kalanı: tanımsızken önceki bölümün parçası sürüyordu (38O'da 26O'nun gece parçası öğlene dek çaldı)
-	"chapter28o": "march_ottoman", "chapter29": "sea_byzantine", "chapter29o": "sea_ottoman", "chapter30": "battle_byzantine", "chapter30o": "battle_ottoman",
-	"chapter31o": "conquest_aftermath", "chapter33o": "march_ottoman", "chapter34o": "foundry", "chapter35o": "march_ottoman", "chapter37o": "battle_ottoman",
+	"chapter28o": "march_ottoman", "chapter29": "sea_byzantine", "chapter29o": "sea_ottoman", "chapter30": "siege_dread_rise", "chapter30o": "siege_muster",
+	"chapter31o": "conquest_aftermath", "chapter33o": "march_ottoman", "chapter34o": "foundry", "chapter35o": "march_ottoman", "chapter37o": "siege_muster",
 	"chapter38o": "sea_ottoman", "chapter39o": "conquest_aftermath", "chapter41o": "drill", "chapter42b": "drill_byzantine", "chapter43o": "audience",
 	"chapter12": "audience", "chapter13": "garage", "chapter14": "bureau", "chapter15": "theme"}
 ## ElevenLabs ile üretilen yeni parçalar henüz yoksa eskisine düşülür (tools/music_gen.py)
@@ -21,6 +22,7 @@ const MUSIC_FALLBACK := {"stealth": "camp_night", "tension": "garage", "confront
 	# Kuşatmanın taraf parçaları (tools/music_gen.py) üretilene dek en yakın eski parçaya düşülür
 	"march_ottoman": "camp_day", "battle_ottoman": "chase", "battle_byzantine": "walls_night", "sea_ottoman": "chase",
 	"sea_byzantine": "walls_night", "walls_night_ottoman": "camp_night", "conquest_aftermath": "byzantium_evening",
+	"siege_dread": "walls_night", "siege_dread_rise": "battle_byzantine", "siege_muster": "walls_night_ottoman", "siege_march": "battle_ottoman", "siege_assault": "battle_ottoman",
 	"drill": "camp_day", "drill_byzantine": "byzantium"}
 const CHAPTER_AMBIENCE := {"chapter32o": "crowd_camp", "chapter34o": "crowd_camp", "chapter1": "amb_rain", "chapter2": "amb_shore_day", "chapter3": "fluorescent", "chapter4": "night_camp",
 	"chapter5": "city_2026", "chapter6": "crowd_camp", "chapter7": "fluorescent", "chapter8": "fluorescent",
@@ -93,6 +95,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_akis_bak()
 	for u in _sfx3:      # konumlu ses kaynağıyla birlikte gider
 		if u.playing:
 			var n: Variant = (_bilgi[u] as Array)[2]
@@ -105,6 +108,9 @@ func _process(_delta: float) -> void:
 	_scene_id = scene.get_instance_id()
 	_scene_path = scene.scene_file_path
 	var key := _scene_path.get_file().get_basename()
+	# Gerilim düzeyi bölümündür: önceki bölümün düzeyi kalınca yeni bölümde ilk dövüşten sonra müzik en üst düzeyde takılı kalıyordu
+	_int_base = ""
+	_int_level = 0
 	# Önceki sahnenin uzun efektleri (kalabalık uğultusu, patlama kuyruğu) yeni sahneye taşmasın
 	for p in _sfx:
 		if p.playing and p.stream and p.stream.get_length() > 4.0:
@@ -171,9 +177,11 @@ func music(track: String, fade := 1.5) -> void:
 	tw.tween_property(old, "volume_db", -80.0, fade)
 	var s := _music_stream(track) if track != "" else null
 	if s != null:
+		var ak := _bolumler(track)
+		_akis_i = 0
 		nu.stream = s
 		nu.volume_db = -80.0
-		nu.play()
+		nu.play(float(ak[0][1]) if not ak.is_empty() else 0.0)
 		tw.tween_property(nu, "volume_db", MUSIC_DB, fade)
 	elif nu.playing:
 		# Öldürülen geçişin yarıda kalan parçası da sussun
@@ -182,19 +190,106 @@ func music(track: String, fade := 1.5) -> void:
 	tw.chain().tween_callback(old.stop)
 
 
+## Yükselen parçalar düz döngüye girmez, bölümlerden kurulur: [dosya, başlangıç, bitiş]. Sırayla çalar, son bölüm yinelenir; her geçiş
+## vuruşları üst üste gelen iki yer arasında, eşit güçlü. Böylece parça sondaki sönüşe hiç varmaz, sakin giriş yalnız bir kez duyulur.
+const AKIS := {
+	"siege_dread": [["siege_dread", 0.0, 110.94], ["siege_dread", 40.66, 110.94]],
+	"siege_dread_rise": [["siege_dread_rise", 0.0, 110.67], ["siege_dread_rise", 26.66, 110.67]],
+	# Hücumdan önceki bekleyiş: tek başına yanık ezgi, ardından yürüyüşün uzaktan gelen davulu
+	"siege_muster": [["siege_muster", 0.0, 25.6], ["siege_assault", 0.0, 34.32], ["siege_assault", 0.57, 34.32]],
+	"siege_march": [["siege_march", 0.0, 105.85], ["siege_march", 25.86, 105.85]],
+	# Göğüs göğüse: davulun tek başına çaldığı giriş atlanır, gür yerinden başlar
+	"siege_assault": [["siege_assault", 62.5, 106.92], ["siege_assault", 42.55, 106.92]],
+}
+const GECIS_SN := 2.5
+var _akis_i := 0
+
+
+## Parçanın bölümleri; dosyası yoksa boş (yedek parça düz döngüde çalar)
+func _bolumler(track: String) -> Array:
+	var l: Array = AKIS.get(_parca(track), [])
+	return l if not l.is_empty() and ResourceLoader.exists(KUSATMA_DIR + String(l[0][0]) + ".res") else []
+
+
+func _akis_bak() -> void:
+	var l := _bolumler(_music_name) if AKIS.has(_parca(_music_name)) else []
+	if l.is_empty():
+		return
+	var p := _music[_cur]
+	var son := float(l[_akis_i][2])
+	if not p.playing or p.get_playback_position() < son:
+		return
+	var gec := p.get_playback_position() - son
+	_akis_i = mini(_akis_i + 1, l.size() - 1)
+	if _music_tw and _music_tw.is_valid():
+		_music_tw.kill()
+	_cur = 1 - _cur
+	var nu := _music[_cur]
+	nu.stream = _load(KUSATMA_DIR + String(l[_akis_i][0]) + ".res", false)
+	nu.volume_db = -80.0
+	nu.play(float(l[_akis_i][1]) + gec)
+	var tw := create_tween().set_parallel(true)
+	_music_tw = tw
+	tw.tween_method(func(x: float) -> void:
+		nu.volume_db = MUSIC_DB + linear_to_db(maxf(sin(x * PI * 0.5), 0.0001))
+		p.volume_db = MUSIC_DB + linear_to_db(maxf(cos(x * PI * 0.5), 0.0001)), 0.0, 1.0, GECIS_SN)
+	tw.chain().tween_callback(p.stop)
+
+
+## Kuşatma parçalarının büyük vuruşları (sn, dosyanın kendi saatinde): hücum, çarpma, top atışı gibi anlar sabit süreye değil müziğe kilitlensin
+const VURUS := {
+	"siege_muster": [4.98, 10.62, 14.53, 18.31, 22.95],
+	"siege_march": [4.99, 9.99, 15.0, 21.68, 43.77, 58.4, 68.35, 75.01, 88.35],      # 4,99: bütün davullar birden girer (−34 → −18 dB)
+	"siege_assault": [21.24, 24.99, 32.49, 39.99, 44.99, 51.27, 56.26, 67.5, 71.27, 92.49],
+}
+
+
+## Şu an çalan: [dosya adı, yeri (sn)]; susuyorsa ["", 0]
+func muzik_yeri() -> Array:
+	var p := _music[_cur]
+	if not p.playing or p.stream == null:
+		return ["", 0.0]
+	var l := _bolumler(_music_name)
+	return [String(l[_akis_i][0]) if not l.is_empty() else _parca(_music_name), p.get_playback_position()]
+
+
+## Çalan parçanın sıradaki büyük vuruşuna kaç saniye var (en_az saniyeden yakınını atlar); vuruşu bilinmiyorsa ya da kalmadıysa -1
+func vurusa(en_az := 0.0) -> float:
+	var y := muzik_yeri()
+	for v: float in VURUS.get(y[0], []):
+		if v - float(y[1]) >= en_az:
+			return v - float(y[1])
+	return -1.0
+
+
+## "tension" 2026'nın garajı için yapıldı (saat tıkırtısı, synth). 1453'te aynı adla istenince kuşatmanın gerilimi çalar.
+const GARAJ_GERILIMI := ["chapter5", "chapter8"]
+
+func _parca(track: String) -> String:
+	if track == "tension" and not (_scene_path.get_file().get_basename() in GARAJ_GERILIMI):
+		return "siege_dread"
+	return track
+
+
 ## Savaş yoğunluğu: aynı bölümde gerilim arttıkça bir üst parçaya geçilir (0 sakin .. 3 göğüs göğüse). Bölüm
-## kendi taban parçasıyla çağırmazsa çalan parça taban sayılır. Yeni dosya gerekmez: mevcut parçalar sıralanır.
+## kendi taban parçasıyla çağırmazsa çalan parça taban sayılır. Surun içi bekler ve boğulur, dışı cesaretlenir ve yürür.
 const INTENSITY_TRACKS := {
-	"walls_night": ["walls_night", "tension", "confrontation", "chase"],
-	"camp_day": ["camp_day", "tension", "confrontation", "chase"],
-	"camp_night": ["camp_night", "tension", "confrontation", "chase"],
-	"byzantium": ["byzantium", "tension", "confrontation", "chase"],
+	"walls_night": ["walls_night", "siege_dread", "siege_dread_rise", "siege_dread_rise"],
+	"siege_dread": ["siege_dread", "siege_dread", "siege_dread_rise", "siege_dread_rise"],
+	"walls_night_ottoman": ["walls_night_ottoman", "siege_muster", "siege_march", "siege_assault"],
+	"siege_muster": ["siege_muster", "siege_muster", "siege_march", "siege_assault"],
+	"siege_march": ["siege_march", "siege_march", "siege_march", "siege_assault"],
+	"camp_day": ["camp_day", "confrontation", "confrontation", "chase"],
+	"camp_night": ["camp_night", "confrontation", "confrontation", "chase"],
+	"byzantium": ["byzantium", "siege_dread", "siege_dread_rise", "chase"],
 }
 var _int_base := ""
 var _int_level := 0
 
 
 func intensity(level: int, base := "") -> void:
+	if base == "walls_night" and _scene_path.get_file().get_basename().ends_with("o"):
+		base = "walls_night_ottoman"      # Osmanlı bölümü: surun dışındayız
 	if base != "":
 		_int_base = base
 	elif _int_base == "" or not (_music_name in INTENSITY_TRACKS.get(_int_base, [])):
@@ -254,6 +349,12 @@ func duck(db := -7.0, sec := 0.45) -> void:
 
 ## Önce ElevenLabs .mp3'ü, yoksa eski .ogg'u, o da yoksa yedek parçayı çalar.
 func _music_stream(track: String) -> AudioStream:
+	track = _parca(track)
+	var ak := _bolumler(track)
+	if not ak.is_empty():
+		for b: Array in ak:      # sonraki bölümlerin dosyası da şimdiden okunur
+			_load(KUSATMA_DIR + String(b[0]) + ".res", false)
+		return _load(KUSATMA_DIR + String(ak[0][0]) + ".res", false)
 	for ext in [".mp3", ".ogg"]:
 		if ResourceLoader.exists(MUSIC_DIR + track + ext):
 			return _load(MUSIC_DIR + track + ext, track not in ["credits", "explosion_slowmo", "wedding_1977"])

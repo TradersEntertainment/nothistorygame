@@ -191,6 +191,40 @@ TRACKS = {
 }
 
 
+# Kuşatmanın yükselen parçaları (28 Aralık 2026, sahibi dinleyip seçti). TRACKS'in ortak çerçevesi ("Playful rather than grim")
+# bunlarda kullanılmaz. Model eleven_music_v2_5, 120 sn, sözsüz. Kısa ve yalnız SESİ anlatan tarif işe yaradı; uzun, hikâye anlatan
+# tarifler ezgisiz uğultu verdi. Dosyalar assets/muzik/<ad>.res (AudioStreamMP3 kaynağı), döngü yerleri audio.gd DONGU.
+KUSATMA = {
+    "siege_dread": "Dark cinematic orchestral score with Ottoman and Byzantine instruments, D Hicaz (Phrygian dominant), slow 70 BPM, "
+        "menacing and suffocating. A haunting, memorable melody played by a solo ney flute over a deep male choir drone repeats throughout, "
+        "first alone, then doubled by Byzantine lyra, then by low brass and full choir, while giant kettledrums pound a slow two-beat "
+        "heartbeat that grows louder and closer. Energy climbs steadily from quiet dread to a crushing full-orchestra climax with huge "
+        "drums, tremolo strings and choir in the last thirty seconds.",
+    "siege_dread_rise": "Tense cinematic suspense score, 100 BPM, 7/8 meter, D minor with Hicaz colour: a ticking wooden block and muted "
+        "frame drum ostinato that never stops, pulsing low strings, and a wailing female voice singing a wordless, ornamented Eastern "
+        "melody. A short five-note string motif keeps returning, higher and louder each time, joined by low brass swells, Byzantine male "
+        "choir and thunderous Ottoman kettledrums. The tension rises continuously without release until a massive final minute of drums, "
+        "choir and brass, then stops abruptly.",
+    # Osmanlı 7'nin girişi (sahibinin seçimi): hücumdan önceki gerilim. İlk 30 saniyesi, döngülü kesilir
+    "siege_muster": "Epic Turkish cinematic battle theme, makam Nikriz in G, 104 BPM, stirring, noble and unstoppable. A soulful solo ney "
+        "and kemençe state a memorable, singable theme over a soft drone, then massive kös and davul drums enter and zurnas take over the "
+        "same theme with full Janissary mehter band, boru trumpets, driving low strings, tanbur and a powerful wordless men's choir. The "
+        "theme rises in pitch and power every sixteen bars, with goosebump choir harmonies and huge drum fills, ending on a triumphant "
+        "full-force statement.",
+    # Osmanlı 6 (sahibinin seçimi): ana parça
+    "siege_march": "Ferocious Ottoman cavalry charge music, makam Hicaz in D, 144 BPM galloping 6/8, blood-pumping, wild and heroic. Lead "
+        "zurna plays a fiery, catchy, ornamented Turkish melody in call and response with a full zurna section, driven by thundering davul "
+        "and kös drums, darbuka-like nakkare rolls, hammered bağlama saz riffs and stabbing low brass. Starts with a lone zurna call and "
+        "answering kös hits, explodes into the full gallop at fifteen seconds, breaks down to drums and men's rhythmic shouts in the middle, "
+        "then finishes with the melody in full orchestra, zurnas and men's choir at maximum power.",
+    # Hücum 4 (sahibinin seçimi)
+    "siege_assault": "Gigantic cinematic war music in a heavy Turkish 9/8 aksak groove, 96 BPM, D Hicaz (Phrygian dominant), courageous and "
+        "unstoppable. Dozens of davul and kettledrums, stamping feet and men's rhythmic chants drive the beat, while wild zurnas and a "
+        "distorted bowed yayli tanbur play a catchy, proud melody over enormous low brass and sub-bass. Builds from a single davul to full "
+        "force in forty seconds, then keeps growing with choir and brass counter-melody to a thunderous finale.",
+}
+
+
 def key() -> str:
     k = os.environ.get("ELEVENLABS_API_KEY", "")
     if not k:

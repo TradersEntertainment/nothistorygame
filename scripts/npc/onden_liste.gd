@@ -50,7 +50,7 @@ static func yukle(sahne: Node) -> void:
 	GDERI.on_yukle(KISI.get(ad, []), [], false)
 	if ad in DUELLO:
 		Vfx.puf(0.1)      # kan ve toz bulutunun dokusu ilk isabette değil burada çizilir (süreçte bir kez)
-		for t: String in ["tension", "confrontation", "chase"]:      # dövüş kızıştıkça geçilen parçalar (Audio.intensity)
+		for t: String in Audio.INTENSITY_TRACKS.get(Audio.CHAPTER_MUSIC.get(ad, ""), ["tension", "confrontation", "chase"]):      # dövüş kızıştıkça geçilen parçalar (Audio.intensity)
 			Audio._music_stream(t)
 		var p: Variant = sahne.get("player")
 		if p is Player:
