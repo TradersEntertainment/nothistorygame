@@ -1399,11 +1399,15 @@ func _kid_step() -> void:
 	if _kid_saved:
 		# Eşik taşının üstüne, suyun dışına çıkar (tek karede geçiyordu)
 		var cik := create_tween()
-		var ust := SHELTER + Vector3(0.2, 0.5, 0.0)
+		# Taşın caddeye bakan kenarında, oyuncunun geldiği uçta durur (ortada, eşikteki adamın pelerini arkasında kalıyor, konuşan
+		# çocuk görünmüyordu). Oyuncu tam orada duruyorsa taşın öbür ucuna çıkar
+		var ust := SHELTER + Vector3(-0.4, 0.5, clampf(player.global_position.z - SHELTER.z, -0.5, 0.5))      # direğe yapışmaz (portreyi kapatıyordu)
+		if Vector2(ust.x - player.global_position.x, ust.z - player.global_position.z).length() < 0.8:
+			ust.z = SHELTER.z - 0.5 * signf(player.global_position.z - SHELTER.z + 0.001)
 		kid.face_toward(ust)
 		for s in _sigin:      # saçaktaki iki adam eğilip çocuğu yukarı alır
 			s.look_target = kid
-			s.reach_to(ust + Vector3(-0.25, 0.75, 0.25 * signf(s.global_position.z - SHELTER.z)), 0.7, s == _sigin[0])
+			s.reach_to(ust + Vector3(0.15, 0.75, 0.2 * signf(s.global_position.z - ust.z)), 0.7, s == _sigin[0])
 		cik.tween_property(kid, "global_position", Vector3(lerpf(kid.global_position.x, ust.x, 0.55), 0.5, lerpf(kid.global_position.z, ust.z, 0.55)), 0.35)
 		cik.tween_property(kid, "global_position", ust, 0.25)
 		await cik.finished
