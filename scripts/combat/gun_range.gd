@@ -87,6 +87,10 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	var hz: Dictionary = spec["hazir"] if spec.has("hazir") else _kur(scene, player, spec)
 	var men: Array = hz["men"]
 	var crowd: WallCrowd = hz["crowd"]
+	for s: Soldier in men:      # yakmaya koşanın meşalesi yanar (Soldier.equip alevi eklemez: 20'de sönük meşaleyle koşuyorlardı)
+		var uc := s.find_child("TorchTip", true, false) as Node3D
+		if uc and uc.get_child_count() == 0:
+			Flame.add(uc, Vector3.ZERO, 0.2, 0.38, 0.9)
 	var ext: Array = (spec.get("targets", []) as Array).filter(func(n): return is_instance_valid(n) and n.visible)
 	if crowd:
 		ext.append_array(crowd.men)
