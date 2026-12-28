@@ -2,6 +2,7 @@ class_name ThraceRoad
 extends Node3D
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
+const NamluCember := preload("res://scripts/level/namlu_cember.gd")
 ## Bölüm 35o (Mart 1453): Trakya'da sırtlar arasından inen 300 m'lik yol. docs/OTTOMAN_NEW_A.md §3.2
 ##   Taşkın dere (14 m, kahverengi, köpüklü) ve yarım ahşap köprü: dört sehpa, iki yürünür kiriş, altı kalas yuvası.
 ##   Karşı kıyıda çamurlu düzlük (teker izleri, birikintiler), sonra 70 m'lik yokuş (iki fren kazığı, yan hendekler),
@@ -1126,18 +1127,14 @@ func _top_model() -> bool:
 	return true
 
 
-## 34O.2'nin izi: namlunun ortasında üç demir çember ve aralarında sıkı ip sargısı (35o çağırır)
+## Topun yarası: namlunun ortasında üç demir çember ve aralarında sıkı ip sargısı (35o çağırır). Yarıçaplar modelden
+## ölçüldü (tests/_cevre/cember_olc.gd): kulplarla ağız bileziğini de sayan kutu ölçüsü 6-10 cm havada duruyordu
 func cember_sar() -> void:
-	var r := 0.62
-	if GModel.acik() and GModel.var_mi("esya_bombard_namlu"):
-		var nk := GModel.kutu("esya_bombard_namlu")
-		r = nk.size.y * (7.2 / nk.size.z) * 0.5
-	for k in 3:
-		var z := TOP_Z + 0.15 + k * 0.62
-		Props.ring(gun, r * 0.97, r * 1.07, Vector3(0, 0.8, z), Color("3c3a3c"), Vector3(90, 0, 0))
-	for k in 9:
-		if k % 5 != 4:
-			Props.ring(gun, r * 0.97, r * 1.035, Vector3(0, 0.8, TOP_Z + 0.27 + k * 0.115), Color("b89a6a"), Vector3(90, 0, 0))
+	var model := GModel.acik() and GModel.var_mi("esya_bombard_namlu")
+	for c: Vector2 in [Vector2(-0.33, 0.742), Vector2(0.0, 0.748), Vector2(0.32, 0.753)]:      # kulplar z 0,4'te başlar
+		NamluCember.halka(gun, c.x, c.y if model else 0.62, 0.8)
+	NamluCember.sargi(gun, -0.26, -0.07, 0.734 if model else 0.62, 0.738 if model else 0.62, 0.8)
+	NamluCember.sargi(gun, 0.06, 0.13, 0.738 if model else 0.62, 0.74 if model else 0.62, 0.8)      # sonrası dökme bilezik
 
 
 ## Eski Şahi (GMODEL=0): kutu kızak, düz silindir namlu

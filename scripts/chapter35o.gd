@@ -80,8 +80,10 @@ func _ready() -> void:
 	add_child(level)
 	level.mola(true)          # köprü kurulurken konvoy bekler: ip adamları mola verir
 	_build_people()
-	if Siege.outcome(34) == "34O.2":
-		level.cember_sar()      # Edirne'deki kısa deneme atışı tuncu yordu: Urban namluyu yolda demir çemberle sarmış
+	# Edirne'deki kısa deneme atışı tuncu yordu: Urban namluyu demir çemberle sarmış (az barutla atıldıysa yormadı). Kolonyayla
+	# bulunan çatlağa çember zaten Edirne'de geçti
+	if GameState.flags.get("cember34", false) or (Siege.outcome(34) == "34O.2" and String(GameState.flags.get("tunc34", "")) != "az_barut"):
+		level.cember_sar()
 	set_meta("at_isit", HayvanModel.isit("at", Horse.H))      # Karaca Bey atıyla gelir: model oyun ortasında kurulurken takılmasın
 	if GameState.autotest:
 		Engine.time_scale = 3.0
