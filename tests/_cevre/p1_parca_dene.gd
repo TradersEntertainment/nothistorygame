@@ -147,14 +147,26 @@ func _yakala() -> void:
 	# Kısa yol: kararmadan yürüyerek
 	player.global_position = Vector3(0, 0.05, -8)
 	var karardi := [false]
+	var goz := [0, 0, 0.0, 0]      # yürürken geçen kare, tutanın kadrajda olduğu kare, en yakın uzaklık, tutuş karesi
+	goz[2] = INF
 	var izle := func() -> void:
 		while karardi.size() == 1:
 			karardi[0] = karardi[0] or hud.is_faded()
+			if is_instance_valid(asker) and (asker.has_meta("grip_tw") or asker.rig.lock > 0):      # bilekten tutar; el görünmüyorsa koluna uzanır
+				goz[3] += 1
+			if is_instance_valid(asker) and Vector2(player.velocity.x, player.velocity.z).length() > 0.5:
+				var k := player.camera.global_transform.affine_inverse() * (asker.global_position + Vector3(0, 1.4, 0))
+				goz[0] += 1
+				if k.z < 0.0 and absf(rad_to_deg(atan2(k.x, -k.z))) < 48.0:
+					goz[1] += 1
+				goz[2] = minf(goz[2], Vector2(k.x, k.z).length())
 			await get_tree().process_frame
 	izle.call()
 	var s: String = await Yakalanma.geri(self, Vector3(0, 0, 0), {"tutan": asker, "bak": Vector3(0, 0, -8)})
 	_yaz("yakalanma, kısa yol", s == "yurudu" and not karardi[0] and player.global_position.distance_to(Vector3.ZERO) < 1.0 and not player.frozen,
 		"%s, kararma %s, yer %s" % [s, karardi[0], player.global_position.snapped(Vector3.ONE * 0.1)])
+	_yaz("yakalanma, tutan görünür", goz[3] > 5 and goz[0] > 20 and goz[1] > goz[0] * 0.7 and goz[2] > 0.55,
+		"tutuş %d kare, yürürken %d karenin %d'inde kadrajda, en yakın %.2f m" % [goz[3], goz[0], goz[1], goz[2]])
 	# Uzun yol: geçilen son durak
 	player.global_position = Vector3(0, 0.05, -60)
 	asker.global_position = Vector3(2, 0, -60)
@@ -192,12 +204,16 @@ func _varis() -> void:
 	var gordu := {"kalkan": false, "comeldi": false, "dogruldu": false, "nisan": false, "cikti": 0.0, "atildi": false, "yatti": false, "kalkti": false}
 	isler[3].atildi.connect(func(_k: Node3D) -> void: gordu["atildi"] = true)
 	var t := 0.0
+	var el := INF      # eli boş çömelenin elleri başına ne kadar yaklaştı (uzaktaki el)
 	while t < 32.0 and not (gordu["kalkti"] and gordu["nisan"] and gordu["dogruldu"] and isler[2].sayi > 0 and isler[2]._nisanci.atis > 0):
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		gordu["kalkan"] = gordu["kalkan"] or hepsi[0].rig.shield_up > 0
 		if hepsi[1].rig.activity == "crouch":
 			gordu["comeldi"] = true
+			var bas: Vector3 = hepsi[1].rig.head.global_position + Vector3(0, 0.12, 0)
+			el = minf(el, maxf(bas.distance_to(hepsi[1].rig.elbow_l.to_global(Vector3(0, -0.27, 0))),
+				bas.distance_to(hepsi[1].rig.elbow_r.to_global(Vector3(0, -0.27, 0)))))
 		elif gordu["comeldi"] and hepsi[1].rig.activity == "":
 			gordu["dogruldu"] = true
 		gordu["nisan"] = gordu["nisan"] or hepsi[2].rig.activity == "aim"
@@ -209,6 +225,7 @@ func _varis() -> void:
 			gordu["kalkti"] = true
 	_yaz("varış işi", gordu["atis"] > 0 and gordu["kalkan"] and gordu["comeldi"] and gordu["dogruldu"] and gordu["nisan"] and gordu["cikti"] > 1.8 and gordu["atildi"] and gordu["yatti"] and gordu["kalkti"],
 		"%s %.1f sn" % [gordu, t])
+	_yaz("varış işi, eli boş olan başını örter", el < 0.28, "eller başa %.2f m" % el)
 	var yon: float = hepsi[1].global_basis.z.dot((bak - hepsi[1].global_position).normalized())
 	for v in isler:
 		if is_instance_valid(v):
@@ -216,5 +233,5 @@ func _varis() -> void:
 	await _sn(3.0)
 	var ayakta := true
 	for a: Node3D in hepsi:
-		ayakta = ayakta and a.rig.activity == "" and a.rig.shield_up == 0 and absf(a.rotation.x) < 0.05 and a.global_position.y < 0.2 and a.get_node_or_null("VarisIsi") == null
+		ayakta = ayakta and a.rig.activity == "" and a.rig.poz_ek.is_empty() and a.rig.shield_up == 0 and absf(a.rotation.x) < 0.05 and a.global_position.y < 0.2 and a.get_node_or_null("VarisIsi") == null
 	_yaz("varış işi, bırakınca hepsi ayakta", ayakta and yon > 0.8, "yön %.2f, %s" % [yon, hepsi.map(func(a: Node3D) -> String: return "%s/%d/%.1f" % [a.rig.activity, a.rig.shield_up, a.global_position.y])])

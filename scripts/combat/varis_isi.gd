@@ -27,6 +27,9 @@ const ISLER := ["kalkan", "siper", "ok", "tas", "tirman", "bekle"]
 signal atildi(kisi: Node3D)      # merdivenden geri atıldı
 
 var kisi: Node3D
+## Rig.STATIC_POSES sırası: gövde, bacaklar, dizler, kollar, dirsekler, kol açıklığı, gövdenin inişi ("crouch" + eller tepede)
+const BAS_ORT := [0.42, -1.5, -1.35, 2.3, 2.1, -2.9, -2.9, -0.9, -0.9, -0.6, -0.46]
+
 var is_adi := "siper"
 var ayar := {}
 var sayi := 0                    # yapılan iş turu (ölçüm)
@@ -211,6 +214,9 @@ func _sin() -> void:
 	if r == null or not r.activity in ["", "sohbet_dinle", "sohbet_el", "goge_bak"]:
 		return
 	_isle("crouch")
+	# Eli boş olan başını kollarıyla örter: çömelme duruşu siperde silah ya da kalkan tutana göre, boş avuçlar öne açık kalıyordu
+	if r.poz_ek.is_empty() and not r._el_dolu(0) and not r._el_dolu(1) and r.arm_shield == null:
+		r.poz_ek = BAS_ORT.duplicate()
 	# Kalkanı ön kolunda taşıyan Person başının üstüne kaldırır; Soldier'ınki kolunda, önünde kalır (tek duruşu o)
 	if is_adi == "kalkan" and kisi is Person and is_instance_valid(r.shield_node) and r.arm_shield == r.shield_node:
 		BattleExtras.kalkan_kaldir(kisi as Person)
@@ -223,6 +229,8 @@ func _dogrul() -> void:
 	var r := _rig()
 	if r == null:
 		return
+	if r.poz_ek == BAS_ORT:
+		r.poz_ek = []
 	if r.activity == "crouch":
 		_isle("")
 	if is_adi == "kalkan" and kisi is Person and is_instance_valid(r.shield_node) and r.shield_up > 0 and kisi.has_meta("armed"):
