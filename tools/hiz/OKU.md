@@ -30,9 +30,11 @@ Kurallar:
 - Betik üyelerine örneğin üye dizisinden erişilir; dizinin yeri başta `scripts/npc/hiz_sonda.gd` ile bulunup doğrulanır.
 - Kapı: `tests/_hiz44/hiz.tscn ... mod=dok` ile iki yolun dökümü + `tests/_hiz44/kiyas.py`; matematik: `tests/_hiz44/sinama.gd`.
 - Yeni bir betiği yerele geçirmek: işlevleri `liste.txt`'e, giriş işlevi `giris betik._process` satırıyla; betikte `var _yerel: Object = preload("res://scripts/npc/hiz.gd").al()`
-  ve işlevin başında `if _yerel != null: _yerel.call(&"betik__process", self, delta); return`. Kanca yoksa çeviri hiç çağrılmaz. Türü belli olmayan yerele `ipucu betik.işlev:değişken betik`.
+  ve işlevin başında `if _yerel != null: _yerel.call(&"betik__process", self, delta); return`. Kanca yoksa çeviri hiç çağrılmaz. Kancanın üstünde kalan satırları GDScript koşar, C++ gövdesine girmez. Türü belli olmayan yerele `ipucu betik.işlev:değişken betik`.
 - Savaş, oyuncu ve ışık betiklerinin kancaları kaynakta yok: `kanca.py AĞAÇ` koyar (`--dene` yalnız bakar), o ağacın çevirisi `liste_kancali.txt` ile yapılır (liste.txt'in yerine konur).
 - `sort_custom(func…)` motorun kendi sıralamasıyla koşar (karşılaştırma C++'ta), eşit öğelerin sırası da aynı kalır.
 - Bölüm kapısı: `tests/_hiz44/bolum.tscn` gerçek bölümü açar, seçilen betiklerin bütün üye değişkenlerini her karede özetler. Üç koşu (GDScript, GDScript, yerel; üçü de AYNI
   önbellekten; ısınma koşusu da tam uzunlukta olmalı, yoksa kalabalığın pişirdiği kişiler ortak rastgele diziyi her koşuda başka karede kaydırır) + `bolum_kiyas.py`: iki GDScript koşusunun aynı olduğu her değişken yerelde de bit bit aynı olmalı. Işık ve temas gölgesi tek başına: `hiz.tscn … isik=1`.
+  Oyun kendi iki koşusunda aynı kalmıyor (gerçek saat, ses, ortak rastgele dizi); kıyas `belirlenimci.py` uygulanmış bir kopyada yapılır, kitaplık da o kopyadan üretilir.
+  26 ve 30o'da 600 kare üç koşuda bit bit aynı (kişi sırası kapalı: `KISI_SIRA0=1`).
 - İki koşu kıyaslanırken `user://gderi_ag` aynı durumda olmalı (ikisi de boş ya da ikisi de aynı dolu kopya).

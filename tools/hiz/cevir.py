@@ -1950,7 +1950,13 @@ class Islev:
         if f["await"]:
             raise Olmaz("await")
         im = self.imza()
-        g = self.blok(f["govde"], 1)
+        gv = f["govde"]
+        if (self.b.ad, f["ad"]) in self.a.girisler:      # kancadan önceki satırları GDScript zaten koştu: C++ bir daha koşarsa süre iki kat akar
+            k = next((i for i, s in enumerate(gv) if s["k"] == "if" and "'_yerel'" in repr(s["dal"][0][0])), 0)
+            if any(s["k"] == "var" for s in gv[:k]):
+                raise Olmaz("kancadan önce yerel değişken var; kanca işlevin başına alınmalı")
+            gv = gv[k:]
+        g = self.blok(gv, 1)
         son = "" if self.don == "void" else "\n\treturn %s();" % self.a.ct(self.don) if "*" not in self.a.ct(self.don) and self.a.ct(self.don) != "N" else "\n\treturn nullptr;"
         return im, "%s {\n%s%s%s\n}\n" % (im, self.bol_kodu(), g, son)
 

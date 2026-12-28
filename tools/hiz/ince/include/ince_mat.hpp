@@ -36,17 +36,25 @@ _FORCE_INLINE_ double atan2(double y, double x) { return ::atan2(y, x); }
 // Motor acos/asin'i sınıra kırpar
 _FORCE_INLINE_ float acos(float x) { return x < -1 ? (float)Math_PI : (x > 1 ? 0.0f : ::acosf(x)); }
 _FORCE_INLINE_ float asin(float x) { return x < -1 ? (float)(-Math_PI / 2) : (x > 1 ? (float)(Math_PI / 2) : ::asinf(x)); }
+_FORCE_INLINE_ double acos(double x) { return x < -1 ? Math_PI : (x > 1 ? 0.0 : ::acos(x)); }
+_FORCE_INLINE_ double asin(double x) { return x < -1 ? -Math_PI / 2 : (x > 1 ? Math_PI / 2 : ::asin(x)); }
 _FORCE_INLINE_ float abs(float x) { return ::fabsf(x); }
 _FORCE_INLINE_ double abs(double x) { return ::fabs(x); }
 _FORCE_INLINE_ float floor(float x) { return ::floorf(x); }
 _FORCE_INLINE_ double floor(double x) { return ::floor(x); }
 _FORCE_INLINE_ float ceil(float x) { return ::ceilf(x); }
+_FORCE_INLINE_ double ceil(double x) { return ::ceil(x); }
+// Çift duyarlıklı hâli eksik olan işlev GDScript sayısını önce float'a indiriyordu: roundi(-14.15 * 10) -141 yerine -142 (duruş tohumu değişti)
 _FORCE_INLINE_ float round(float x) { return ::roundf(x); }
+_FORCE_INLINE_ double round(double x) { return ::round(x); }
 _FORCE_INLINE_ float lerp(float a, float b, float t) { return a + (b - a) * t; }
 _FORCE_INLINE_ double lerp(double a, double b, double t) { return a + (b - a) * t; }
 _FORCE_INLINE_ bool is_finite(float x) { return std::isfinite(x); }
+_FORCE_INLINE_ bool is_finite(double x) { return std::isfinite(x); }
 _FORCE_INLINE_ float snapped(float x, float adim) { return adim != 0 ? (float)(::floor((double)x / (double)adim + 0.5) * (double)adim) : x; }
+_FORCE_INLINE_ double snapped(double x, double adim) { return adim != 0 ? ::floor(x / adim + 0.5) * adim : x; }
 _FORCE_INLINE_ bool is_equal_approx(float a, float b, float tol) { return a == b || Math::abs(a - b) < tol; }
+_FORCE_INLINE_ bool is_equal_approx(double a, double b, double tol) { return a == b || Math::abs(a - b) < tol; }
 _FORCE_INLINE_ bool is_equal_approx(float a, float b) {
 	if (a == b) return true;
 	float tol = (float)CMP_EPSILON * Math::abs(a);
@@ -62,6 +70,7 @@ _FORCE_INLINE_ bool is_equal_approx(double a, double b) {
 _FORCE_INLINE_ bool is_zero_approx(float x) { return Math::abs(x) < (float)CMP_EPSILON; }
 _FORCE_INLINE_ bool is_zero_approx(double x) { return Math::abs(x) < CMP_EPSILON; }
 _FORCE_INLINE_ float sign(float x) { return x > 0 ? 1.0f : (x < 0 ? -1.0f : 0.0f); }
+_FORCE_INLINE_ double sign(double x) { return x > 0 ? 1.0 : (x < 0 ? -1.0 : 0.0); }
 } // namespace Math
 
 // ---------------------------------------------------------------- Vector2
