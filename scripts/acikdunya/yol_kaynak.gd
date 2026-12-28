@@ -196,8 +196,10 @@ static func birak() -> void:
 
 
 ## Ordugâh meydanında veri pişirildikten sonra yeri değişen katılar (ağın x, z'si; ordugâhta x' = 30 − x, z' = 418 − z).
-## Tavuk avlusunun çiti (CampDay._build_chicken_yard) kaydı: çadıra giden iz çitin içinden geçiyordu. Veri yeniden pişince boşaltılır.
-const YENI_KATI := [Rect2(44.2, 413.0, 6.0, 7.0)]
+## Tavuk avlusunun çiti (CampDay._build_chicken_yard) kaydı: çadıra giden iz çitin içinden geçiyordu. İkincisi meydanın kuzeyindeki
+## kırmızı şeritli çadır (ordugâhta 9,5 / 34,7): sipere giden iz ortasından geçiyor, yol gösteren çadıra dayanıyordu.
+## Bulan: tests/_cevre/yol_engel.gd. Veri yeniden pişince boşaltılır.
+const YENI_KATI := [Rect2(44.2, 413.0, 6.0, 7.0), Rect2(17.4, 380.2, 6.2, 6.2)]
 
 
 ## Katılar doluluk ızgarasına işlenir; içlerinden geçen yol çevrelerinden dolanır, içlerinde kalan ucun yolu kalkar

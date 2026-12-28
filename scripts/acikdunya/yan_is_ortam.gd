@@ -338,7 +338,7 @@ static func _pazarlik(yi: Node3D, o: Node3D) -> Array[Callable]:
 			var k := _grup(o, "Tezgah")
 			k.position = yer(o, -0.75, -0.55)
 			if yi.satici == "urban":
-				GModel.koy(k, "ordugah_tezgah", Vector3.ZERO, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.0}))
+				GModel.koy(k, "ordugah_tezgah", Vector3.ZERO, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.0, "gomme": 0.0}))      # ayağı yerde: üstü 0,74 (6 cm gömülünce gülleler havada kalıyordu)
 				for i in 7:
 					var r := 0.15 + 0.035 * ((i * 2) % 3)
 					Mutfak.esya(k, "esya_gulle", Vector3(-0.6 + (i % 4) * 0.27 + 0.13 * float(i / 4), 0.735, 0.12 - 0.26 * float(i / 4)), Vector3.ONE * r, i * 70.0)
