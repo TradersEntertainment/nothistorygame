@@ -545,6 +545,7 @@ func _hide_objective() -> void:
 ## Yalnız işi anlatan söz, iş çoktan bittiyse atlanır (sökülmüş makinenin başında "sökmem lazım" denmesin).
 var _sozler: Array = []
 var _soz_akiyor := false
+var _kapida := false
 
 
 ## one: o anda yapılan işin sözü. Sıranın sonuna değil başına girer, o anki satır bitince söylenir (söküm yönergesi yine önde kalır)
@@ -560,6 +561,10 @@ func _soz(satirlar: Array, one := false) -> void:
 		return
 	_soz_akiyor = true
 	while not _sozler.is_empty():
+		while _kapida:      # kapı çalınıyor: sıradaki söz kapı sustuktan sonra
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 		var l: Array = _sozler.pop_front()
 		if l.size() > 2 and not GameState.autotest and not (l[2] as Callable).call():
 			continue
@@ -609,7 +614,10 @@ func _check_beam() -> void:
 	_suspicion += 1
 	player.shake(0.3)
 	# 1: tespit · 2: ışıkta durma yasağı · 3: "kapıyı çalacağız" ve gerçekten çalınır · sonra: pijama
-	hud.bark("SPK_VAN", "D5_V_%d" % ([1, 3, 4, 2][mini(_suspicion, 4) - 1]), 3.5, true)      # süren sözü beklemez: neden yakalandığı o an duyulur
+	if _suspicion <= 4:      # "Pijamalı bir hareket" her yakalanışta yeniden söyleniyordu (altı kez): sonrakilerde yalnız megafon cızırdar
+		hud.bark("SPK_VAN", "D5_V_%d" % ([1, 3, 4, 2][_suspicion - 1]), 3.5, true)      # süren sözü beklemez: neden yakalandığı o an duyulur
+	else:
+		Audio.sfx("radio_static", -9.0, 0.8)
 	if _sokuyor:      # telaşla anahtar kayar, elini çeker: o cıvataya baştan
 		if _is:
 			_is.elini_cek()
@@ -679,24 +687,30 @@ func _knock() -> void:
 		await get_tree().process_frame
 	if phase in ["confession", "phone", "son", "done"]:
 		return      # itiraf başladıysa kapı çalınmaz (repliği itirafın üstüne biniyordu)
+	_kapida = true
+	while _busy or hud.chain_busy():      # süren cümle oyuncu serbestken biter (kapıda ayrıca 9 sn donuk bekleniyordu)
+		await get_tree().process_frame
+	if phase in ["confession", "phone", "son", "done"]:
+		_kapida = false
+		return
 	_busy = true
 	player.frozen = true
 	player.shake(1.0)
 	Audio.sfx("door_metal", -2.0, 0.9)
-	# Kepenge koşup sırtını dayar ("Sırtını kapıya dayar": eskiden neredeyse orada donuyordu)
-	await hud.fade_to(1.0, 0.18)
-	player.velocity = Vector3.ZERO
-	player.global_position = Vector3(0.0, 0.05, Garage.D / 2.0 - 0.42)
-	player.face(Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
-	await hud.fade_to(0.0, 0.25)
-	await hud.say("SPK_VAN", "D5_V_KNOCK_REAL")
-	await hud.say("SPK_HIKMET", "D5_H_KNOCK")
-	await get_tree().create_timer(2.0, false).timeout
-	Audio.sfx("door_metal", -8.0, 1.05)      # ikinci vuruş
-	player.shake(0.5)
-	hud.bark("SPK_VAN", "D5_V_KNOCK", 4.0)
+	# Kepenge kendi ayağıyla koşup sırtını dayar; kapıdaki ses o koşarken duyulur (kararıp 3-4 m ışınlanıyor, kuyruktaki
+	# sözler bitene dek kapıda 24 sn donuk duruyordu)
+	hud.soz_akisi([["SPK_VAN", "D5_V_KNOCK_REAL"], ["SPK_HIKMET", "D5_H_KNOCK"]])
+	await Stage.walk_player(player, Vector3(0.0, 0.05, Garage.D / 2.0 - 0.42), 0.0, Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
+	player.frozen = true
+	await hud.soz_bitsin()
 	player.frozen = false
 	_busy = false
+	await get_tree().create_timer(1.0, false).timeout
+	Audio.sfx("door_metal", -8.0, 1.05)      # ikinci vuruş
+	player.shake(0.5)
+	# Kapıdaki "Yanlış garaj" hemen ardından gelir; söküm yönergesi araya girip onu 6 sn geciktiriyordu
+	await hud.soz_akisi([["SPK_VAN", "D5_V_KNOCK"]], {"is": true})
+	_kapida = false
 
 
 # ---------------------------------------------------------------- makineyi sakla
