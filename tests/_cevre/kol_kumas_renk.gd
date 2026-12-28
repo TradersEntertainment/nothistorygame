@@ -1,6 +1,7 @@
 extends Node
 ## KOL KUMAŞI RENGİ: oyuncunun kendi gözünden görünen kolun kumaşını, dışarıdan görünen giysinin ölçülmüş rengine uydurur.
 ## Kur: bassiz.sh res://tests/_cevre/kol_kumas_renk.tscn --res=res://scripts/player/x.res --oran=0.9,0.8,0.7 --out=D:/…/x.res
+## --kaynak=D:/…/x.png: renk çarpmak yerine hazır resmi aynı biçimle .res yapar (oran=1,1,1 ile)
 ## Ayar: oran = kanal başına doğrusal ışık çarpanı (giysi ÷ kol); --tur=koyu (ten dışındaki her şey) ya da kirmizi (kızıl kumaş, sırma kalır)
 
 
@@ -11,8 +12,10 @@ func _ready() -> void:
 		a[k[0]] = k[1] if k.size() > 1 else "1"
 	var t: Texture2D = load(a["res"])
 	var im := t.get_image()
-	var f := im.get_format()
-	var mip := im.has_mipmaps()
+	if a.has("kaynak"):      # hazır boyanmış resim: biçim ve küçük boylar --res dokusununki
+		im = Image.load_from_file(a["kaynak"])
+	var f := t.get_image().get_format()
+	var mip := t.get_image().has_mipmaps()
 	if im.is_compressed():
 		im.decompress()
 	im.clear_mipmaps()
