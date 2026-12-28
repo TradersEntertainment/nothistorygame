@@ -8,7 +8,7 @@ extends RefCounted
 ## Bütçe dışı (her karede): konuşma kartındaki, elden ele veren/alan, stüdyo görüntüsündeki kişi (K.zor).
 ## KISI_SIRA0=1: eski kural (GDeri._seyrek).
 
-static var acik := OS.has_environment("KISI_SIRA") and not OS.has_environment("KISI_SIRA0")      # DENEMEDE: kare ve bot denetimi bitince varsayilan acik
+static var acik := not OS.has_environment("KISI_SIRA0")
 const AraPoz := preload("res://scripts/npc/ara_poz.gd")
 const ESIK := 0.6                # piksel (1080 satırlık görüntüde): bundan azı görünmez
 const ESIK_ARA := 1.0            # piksel: ara poz çizilirken uçların düz geçişten sapması (iv t^2 / 8)
@@ -20,9 +20,12 @@ const SURE_KOS := Vector3(0.05, 0.1, 0.15)   # ara poz çizilirken yürüyen, vu
 const SURE_DIS := 0.6            # kadraj dışı
 const SURE_GIZLI := 0.3          # görünmeyen: yalnız betiğin adımı
 const DIS_PAY := 0.1             # kadraj dışında hatanın ağırlığı (gölgesi görülebilir)
-const BUTCE_PAY := 0.3           # karenin en çok bu kadarı
+static var BUTCE_PAY := 0.3      # karenin en çok bu kadarı
 static var BUTCE_AZ := 5.0       # ms
 static var BUTCE_COK := 12.0
+## Yerel (C++) yol açıkken kişi başına süre 1,0 -> 0,43 ms: bütçenin yarısında yine daha çok kişi hesaplanır, artan süre kareye kalır
+const BUTCE_YEREL := Vector3(0.16, 2.8, 6.0)
+static var _butce_ok := false
 const EN_AZ := 3                 # bütçe ne olursa olsun karede bu kadar kişi
 const PAY := 1.25                # ölçülen (GDeri) süreye Rig adımının payı
 const DON_KOL := 0.45            # m: dönen gövdede ucun eksene uzaklığı
@@ -151,6 +154,12 @@ static func plan(dt: float) -> void:
 		ex = ey * en
 		od = 540.0 / ey
 		ters = kam.global_transform.affine_inverse()
+	if not _butce_ok:
+		_butce_ok = true
+		if load("res://scripts/npc/hiz.gd").al() != null and not OS.has_environment("KISI_BUTCE0"):
+			BUTCE_PAY = BUTCE_YEREL.x
+			BUTCE_AZ = BUTCE_YEREL.y
+			BUTCE_COK = BUTCE_YEREL.z
 	var ara_acik: bool = AraPoz.acik
 	var aday := PackedFloat64Array()
 	var butce := clampf(kare_ms * BUTCE_PAY, BUTCE_AZ, BUTCE_COK) * 1000.0
