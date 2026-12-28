@@ -54,6 +54,8 @@ func _ready() -> void:
 		var ks = load("res://scripts/npc/kisi_sirasi.gd")
 		ks.BUTCE_AZ = float(_arg["butce"])
 		ks.BUTCE_COK = float(_arg["butce"])
+		if "_butce_ok" in ks:      # yerel yol açıkken sıra bütçeyi kendisi yarılıyor: sınama bütçesinin üstüne yazmasın
+			ks._butce_ok = true
 	process_priority = -100000
 	seed(int(_arg["tohum"]))
 	get_tree().process_frame.connect(_kare_basi)      # GDeri._tum'dan önce bağlanır: aktarım da ölçünün içinde

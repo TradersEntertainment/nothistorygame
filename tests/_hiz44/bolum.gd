@@ -4,12 +4,14 @@ extends Node
 ## ayrıştığı değişken (gerçek saate bağlı) kıyasa girmez; kalanlar yerel yolda da bit bit aynı olmalı.
 ## godot --headless --fixed-fps 60 --path . res://tests/_hiz44/bolum.tscn -- --chapter=26 --deneme betik=assault,wall_fight kare=600 dosya=x.bin
 ##   iz=1: ortak rastgele diziden iki düğüm arasında kaç sayı çekildiği yazılır (dosya.iz); iki yol nerede ayrılıyor diye bakmak için
-##   isin=60: bölüm hazır olduktan sonra beklenen kare   ayrinti=f: f. karede değişkenlerin metni de yazılır (dosya.txt)
-var _arg := {"betik": "", "kare": "600", "isin": "60", "dosya": "", "ayrinti": "-1", "cizim": "1", "iz": "0"}
+##   isin=60: bölüm hazır olduktan sonra beklenen kare   ayrinti=f ya da a-b: o karelerde değişkenlerin metni de yazılır (dosya.txt)
+##   dugum=n: metin yalnız n. düğümün; iskelet (rig) ve GDeri üyeleri de yazılır
+var _arg := {"betik": "", "kare": "600", "isin": "60", "dosya": "", "ayrinti": "-1", "cizim": "1", "iz": "0", "dugum": "-1"}
 var _hedef: PackedStringArray = []
 var _d: FileAccess
 var _ayr: FileAccess
 var _f := -1
+var _ay := [-1, -1]
 var _dug: Array = []         # [düğüm, betik adı, değişken adları]
 var _bilinen := {}
 var _bas := false
@@ -31,7 +33,8 @@ func _ready() -> void:
 	_hedef = str(_arg["betik"]).split(",")
 	seed(7)
 	_d = FileAccess.open(str(_arg["dosya"]), FileAccess.WRITE)
-	if int(_arg["ayrinti"]) >= 0:
+	_ay = [str(_arg["ayrinti"]).get_slice("-", 0).to_int(), str(_arg["ayrinti"]).split("-")[-1].to_int()] if str(_arg["ayrinti"]) != "-1" else [-1, -1]
+	if _ay[0] >= 0:
 		_ayr = FileAccess.open(str(_arg["dosya"]) + ".txt", FileAccess.WRITE)
 	var son := Son.new()
 	son.ust = self
@@ -151,8 +154,14 @@ func _kare_sonu() -> void:
 		var h := PackedInt32Array()
 		for ad: String in _dug[i][2]:
 			h.append(_oz(n.get(ad), 0))
-			if _f == int(_arg["ayrinti"]):
-				_ayr.store_line("%d %s.%s = %s" % [i, _dug[i][1], ad, str(n.get(ad)).left(4000)])
+			if _f >= _ay[0] and _f <= _ay[1] and int(_arg["dugum"]) in [-1, i]:
+				_ayr.store_line("%d %d %s.%s = %s" % [_f, i, _dug[i][1], ad, _metin(n.get(ad))])
+		if _f >= _ay[0] and _f <= _ay[1] and int(_arg["dugum"]) == i:
+			for e: Array in [["rig", n.get("rig")], ["gderi", (n as Node).get_node_or_null("GDeri")]]:
+				if e[1] is Object:
+					for p: Dictionary in (e[1] as Object).get_property_list():
+						if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+							_ayr.store_line("%d %d %s.%s = %s" % [_f, i, e[0], p["name"], _metin((e[1] as Object).get(p["name"]))])
 		h.append(_alt(n))
 		_d.store_32(i)
 		_d.store_32(h.size())
@@ -164,6 +173,12 @@ func _kare_sonu() -> void:
 		set_process(false)
 		_bas = false
 		get_tree().quit()
+
+
+func _metin(v: Variant) -> String:
+	if v is Node3D and is_instance_valid(v) and (v as Node3D).is_inside_tree():
+		return "%s %s" % [(v as Node3D).name, var_to_str((v as Node3D).transform)]
+	return var_to_str(v).left(4000) if typeof(v) in [TYPE_FLOAT, TYPE_VECTOR2, TYPE_VECTOR3, TYPE_BASIS, TYPE_TRANSFORM3D, TYPE_QUATERNION] else str(v).left(4000)
 
 
 ## Altındaki düğümlerin dünya yeri ve görünürlüğü (iki düzey)
