@@ -3,8 +3,9 @@ extends Node
 ## karede özetlenip dosyaya yazılır (karşılaştıran: tests/_hiz44/bolum_kiyas.py). Üç koşu gerekir: GDScript, GDScript, yerel. İlk ikisinin
 ## ayrıştığı değişken (gerçek saate bağlı) kıyasa girmez; kalanlar yerel yolda da bit bit aynı olmalı.
 ## godot --headless --fixed-fps 60 --path . res://tests/_hiz44/bolum.tscn -- --chapter=26 --deneme betik=assault,wall_fight kare=600 dosya=x.bin
+##   iz=1: ortak rastgele diziden iki düğüm arasında kaç sayı çekildiği yazılır (dosya.iz); iki yol nerede ayrılıyor diye bakmak için
 ##   isin=60: bölüm hazır olduktan sonra beklenen kare   ayrinti=f: f. karede değişkenlerin metni de yazılır (dosya.txt)
-var _arg := {"betik": "", "kare": "600", "isin": "60", "dosya": "", "ayrinti": "-1", "cizim": "1"}
+var _arg := {"betik": "", "kare": "600", "isin": "60", "dosya": "", "ayrinti": "-1", "cizim": "1", "iz": "0"}
 var _hedef: PackedStringArray = []
 var _d: FileAccess
 var _ayr: FileAccess
@@ -40,6 +41,11 @@ func _ready() -> void:
 	var ks = load("res://scripts/npc/kisi_sirasi.gd")
 	ks.BUTCE_AZ = 1e9
 	ks.BUTCE_COK = 1e9
+	load("res://scripts/npc/kumas.gd")._rng.seed = 7
+	if str(_arg["iz"]) == "1":
+		_iz = FileAccess.open(str(_arg["dosya"]) + ".iz", FileAccess.WRITE)
+		_iz_r.seed = 7
+	get_tree().node_added.connect(_tohumla)
 	var kok := get_tree().root
 	(func() -> void:
 		get_parent().remove_child(self)
@@ -51,6 +57,10 @@ func _ready() -> void:
 
 
 func _process(_dt: float) -> void:
+	# Ağız açıklığı ses yolunun o anki şiddetinden ölçülür (gerçek saat): yol susturulunca ritmik yedek yürür
+	var ses := AudioServer.get_bus_index("Voice")
+	if ses >= 0:
+		AudioServer.set_bus_mute(ses, true)
 	var s := get_tree().current_scene
 	if not _bas:
 		seed(7)      # bölüm kaçıncı karede kurulursa kurulsun aynı rastgelelikle
@@ -65,6 +75,42 @@ func _process(_dt: float) -> void:
 		_tara()
 
 
+## Tohumsuz üye üreteçleri (RandomNumberGenerator.new() her açılışta başka tohum alır) düğüm ağaca girerken, _ready'den önce tohumlanır
+var _uretec := {}      # betik → üreteç üyelerinin adları
+var _sayac := 0
+func _tohumla(n: Node) -> void:
+	if _iz != null:
+		_iz_yaz(n)
+	var b := n.get_script() as Script
+	if b == null:
+		return
+	if not _uretec.has(b):
+		var l: Array = []
+		for p: Dictionary in n.get_property_list():
+			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and n.get(p["name"]) is RandomNumberGenerator:
+				l.append(p["name"])
+		_uretec[b] = l
+	for ad in _uretec[b]:
+		_sayac += 1
+		(n.get(ad) as RandomNumberGenerator).seed = hash("%s.%s.%d" % [b.resource_path, ad, _sayac])
+
+
+var _iz: FileAccess
+var _iz_r := RandomNumberGenerator.new()
+var _iz_n := 0
+func _iz_yaz(n: Node) -> void:
+	var v := randi()
+	var k := 0
+	while k < 100000 and _iz_r.randi() != v:
+		k += 1
+	if k > 0:
+		var b := n.get_script() as Script
+		_iz.store_line("%d %d %s %s" % [_iz_n, k, n.get_class(), b.resource_path if b != null else str(n.name)])
+	_iz_n += 1
+	_iz_r.seed = _iz_n
+	seed(_iz_n)
+
+
 func _tara() -> void:
 	for n: Node in get_tree().root.find_children("*", "", true, false):
 		var b := n.get_script() as Script
@@ -72,16 +118,14 @@ func _tara() -> void:
 			continue
 		_bilinen[n.get_instance_id()] = true
 		var ad := b.resource_path.get_file().get_basename()
-		var yer := hash(str(get_tree().current_scene.get_path_to(n)).replace("@", "")) if _f > 0 else 0
 		var dg: Array = []
 		for p: Dictionary in n.get_property_list():
 			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p["name"]).begins_with("_yerel"):
 				dg.append(String(p["name"]))
-				var v: Variant = n.get(p["name"])
-				if v is RandomNumberGenerator and _f <= 0:
-					(v as RandomNumberGenerator).seed = hash("%s.%s.%d" % [ad, p["name"], yer])
 		if ad in _hedef:
 			_dug.append([n, ad, dg])
+			if _f > 0:
+				print("BOLUM yeni #%d kare=%d %s %s" % [_dug.size() - 1, _f, ad, get_tree().current_scene.get_path_to(n)])
 			_d.store_32(0x54414e49)      # tanım: sıra no, betik adı, değişkenler
 			_d.store_32(_dug.size() - 1)
 			_d.store_pascal_string(ad)

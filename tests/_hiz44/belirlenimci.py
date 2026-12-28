@@ -9,6 +9,8 @@ kok = os.path.abspath(sys.argv[1])
 subprocess.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kimliksiz.py"), kok])
 ACILIS = 6000      # bölümün açıldığı kare (yükleme sürerken kare başına en az 10 ms)
 OZEL = {      # dosya: (eski, yeni); bulunmazsa hata
+    # havuzda boş yer olup olmadığı sesin gerçek saatte bitmesine bağlı; yer varsa ortak rastgele diziden bir sayı daha çekiliyor
+    "autoload/audio.gd": [("		if not p.playing:\n			return p\n", "		if true:\n			return p\n")],
     "ui/hud.gd": [('var path := "res://assets/audio/voice/%s/%s.mp3"', 'var path := "res://yok/%s/%s.mp3"')],
     "autoload/game_state.gd": [
         ("	while ok and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:\n",
