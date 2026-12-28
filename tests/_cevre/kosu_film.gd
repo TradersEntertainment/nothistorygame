@@ -41,6 +41,8 @@ func _ready() -> void:
 	await _bekle(4)
 	if str(ar.get("kip", "serit")) == "serit":
 		await _serit(kam)
+	elif str(ar["kip"]) == "yatan":
+		await _yatan(kam)
 	else:
 		await _sira(kam)
 	print("KOSU bitti")
@@ -96,7 +98,7 @@ func _serit(kam: Camera3D) -> void:
 					var q: Array = f.klip[klipler[s]]
 					kam.global_position = a[1] + Vector3(0, 0, 0.9 if klipler[s] == "dus" else 0.0)
 					for i in N:
-						var faz := float(i) / (N if q[2] else N - 1) * (0.5 if s < 4 and N <= 12 and klipler[s] != "sendele" else 1.0)
+						var faz := float(i) / (N if q[2] else N - 1) * (0.5 if s < 4 and N <= 12 and klipler[s] != "sendele" and not str(klipler[s]).begins_with("dus") else 1.0)
 						mm.buffer = Figur.satir(Vector3.ZERO, 0.0, f.klip_no[klipler[s]], faz)
 						uc.position = h["uc"][int(q[0]) + int(faz * (int(q[1]) - 1))]
 						await _bekle(1)
@@ -110,6 +112,41 @@ func _serit(kam: Camera3D) -> void:
 				tuval.save_jpg("%s_%s_%s_%s.jpg" % [ar.get("kayit", "C:/oyun/kare/savas30/K1/serit"), model, silah, a[0]], 0.9)
 			mmi.queue_free()
 			uc.queue_free()
+
+
+## Düşüşün SON karesi iri: yere oturuyor mu (yandan, göz yerden 0,5 m)
+func _yatan(kam: Camera3D) -> void:
+	var m := str(ar.get("model", "azap3a")).split(",")
+	kam.fov = 24.0
+	var tuval := Image.create(2 * 800, m.size() * 320, false, Image.FORMAT_RGB8)
+	for i in m.size():
+		var t := {"model": m[i], "silah": str(ar.get("silah", "mizrak"))}
+		KosuAgi.hazirla([t])
+		var f = KosuAgi._figur[KosuAgi._anahtar(t)]["f"]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = f.aglar[0]
+		mm.instance_count = 1
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = KosuAgi._malz(f.malz)
+		add_child(mmi)
+		for j in 2:
+			mm.buffer = Figur.satir(Vector3.ZERO, PI * 0.5 * j, f.klip_no[["dus", "dus2"][j]], 1.0)
+			var z := 1.4 if j == 0 else 0.0
+			kam.position = Vector3(5.6, 0.5, z)
+			kam.look_at(Vector3(0, 0.3, z))
+			await _bekle(2)
+			var im := get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			var by := im.get_width() * 320 / 800
+			im = im.get_region(Rect2i(0, (im.get_height() - by) / 2, im.get_width(), by))
+			im.resize(800, 320, Image.INTERPOLATE_LANCZOS)
+			tuval.blit_rect(im, Rect2i(0, 0, 800, 320), Vector2i(j * 800, i * 320))
+		mmi.queue_free()
+	tuval.save_jpg("%s.jpg" % ar["kayit"], 0.92)
 
 
 ## Gerçek kullanım: karışık bir sıra koşar, kaçar, düşer; 0,1 sn arayla kare

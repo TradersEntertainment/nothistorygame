@@ -1,7 +1,7 @@
 extends Node
 ## KOŞANLARI İZLER (npc/kosu_agi.gd): bölümün içinden, oyuncunun gözünden aynı askeri 0,1 sn arayla çeker.
 ##   bash C:/oyun/arac/kapak.sh 30o --bekle=1 --kodbekle=9999 '--kod=load("res://tests/_cevre/kosu_izle.gd").new().basla(ch, pl, "C:/oyun/kare/savas30/K1/30o", {"kac": "ch.walls.geri_cekil()"})'
-## motor --fixed-fps 30 ile açılır. seçenekler: bekle (sn), kare (12), yakin/uzak (m), kac (kaçışı başlatan söz), yer (Vector3: göz oraya gider) ya da yer_soz (ch, pl'li ifade), kimin ("Assault", "SiegeChaos"), yalniz_kac, acik (görüş açısı), genis (tam kare de çeker)
+## motor --fixed-fps 30 ile açılır. seçenekler: bekle (sn), kare (12), yakin/uzak (m), kac (kaçışı başlatan söz), yer (Vector3: göz oraya gider) ya da yer_soz (ch, pl'li ifade), kimin ("Assault", "SiegeChaos"), yalniz_kac, acik (görüş açısı), genis (tam kare de çeker), vur (true/false: seçilen vurulur, düşüşü çekilir; true olduğu yere yığılır, false hamlesiyle öne kapaklanır)
 const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
 var _k: Camera3D
 var _pl: Node3D
@@ -21,6 +21,7 @@ func basla(ch: Node, pl: Node3D, onek: String, o := {}) -> void:
 	_k.cull_mask = pl.camera.cull_mask
 	_k.attributes = pl.camera.attributes
 	add_child(_k)
+	_k.global_transform = pl.camera.global_transform
 	_k.current = true
 	if o.has("once"):
 		_soyle(ch, str(o["once"]))
@@ -82,9 +83,21 @@ func _film(onek: String, yon: String) -> void:
 					en = [a, i]
 		if en[0] != null:
 			break
+		_k.global_position = _goz()
+		_k.rotate_y(1.0)      # ekranda olmayan ordu uyur (EkranUykusu): bakış dolaşır ki uyansın
 		await get_tree().create_timer(0.3).timeout
 	print("IZLE %s koşan %d, seçilen %s" % [yon, say, en[1]])
 	if en[0] == null:
+		for a in _agilar():
+			var hl := {}
+			var hizli := 0
+			var yakin := INF
+			for k in a._kisi:
+				hl[KosuAgi.KLIP[k.hal]] = int(hl.get(KosuAgi.KLIP[k.hal], 0)) + 1
+				hizli += int(k.hiz >= 2.0)
+				yakin = minf(yakin, _goz().distance_to(k.y1))
+			print("IZLE bulunamadı: göz %s, %s sayi %d hâller %s hızlı %d en yakın %.1f isle %d/%d" % [_goz(), a.get_parent().name, a.sayi(), hl, hizli, yakin, a._isle, Engine.get_process_frames()])
+		get_viewport().get_texture().get_image().save_jpg(onek + "_yok.jpg", 0.88)
 		return
 	var a: Node3D = en[0]
 	var no: int = en[1]
@@ -104,6 +117,8 @@ func _film(onek: String, yon: String) -> void:
 		print("IZLE %s %02d yer %s hız %.2f klip %s/%s %.2f model %s" % [yon, i, a.yer(no), (a.yer(no) as Vector3).distance_to(oy) / 0.1, KosuAgi.KLIP[k.a], KosuAgi.KLIP[k.b], k.w1, a._tanim[k.tur]["model"]])
 		oy = a.yer(no)
 		i += 1
+		if i == 2 and _o.has("vur"):
+			a.vur(no, bool(_o["vur"]))
 		for q in 3:      # --fixed-fps 30: kareler arası tam 0,1 sn (28 Aralık akşamına dek 2 idi: kareler 0,067 sn arayla, hız olduğundan düşük yazılıyordu)
 			await get_tree().process_frame
 	_k.global_transform = _pl.camera.global_transform if not _o.has("yer") else _k.global_transform

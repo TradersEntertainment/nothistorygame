@@ -570,6 +570,32 @@ static func _alt(parca, mats: Array[Transform3D], kose: PackedInt32Array) -> flo
 	return lo
 
 
+## Yatan gövdeyi yere oturtan dönüş: boyunca (yon: başın yönü) alttan bakınca kalçanın iki yanında yere değecek iki köşe aynı yüksekliğe gelir
+static func _yaslan(parca, mats: Array[Transform3D], kalca: Vector3, yon: float) -> Basis:
+	var ek := Vector2(sin(yon), cos(yon))
+	var n: Array[Vector2] = []
+	for k: int in parca.taban:
+		var p := -kalca
+		for j in 4:
+			var w: float = parca.w[k * 4 + j]
+			if w > 0.0:
+				p += (mats[int(parca.b[k * 4 + j])] * (parca.v[k] as Vector3)) * w
+		n.append(Vector2(ek.dot(Vector2(p.x, p.z)), p.y))
+	n.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var alt: Array[Vector2] = []      # alt dış çizgi
+	for q in n:
+		while alt.size() >= 2 and (alt[-1] - alt[-2]).cross(q - alt[-2]) <= 0.0:
+			alt.pop_back()
+		alt.append(q)
+	for i in alt.size() - 1:
+		if alt[i].x <= 0.0 and alt[i + 1].x > 0.0:
+			var e := alt[i + 1] - alt[i]
+			if OS.has_environment("KOSU_OLC"):
+				print("KOSU yatan eğim %.2f, değen iki yer %.2f ve %.2f m" % [atan2(e.y, e.x), alt[i].x, alt[i + 1].x])
+			return Basis(Vector3(ek.y, 0.0, -ek.x), clampf(atan2(e.y, e.x), -0.6, 0.6))
+	return Basis.IDENTITY
+
+
 static func _yaz_satir(mats: Array, o: Vector3, lo: float) -> PackedFloat32Array:
 	var k: Array[Transform3D] = []
 	for m: Transform3D in mats:
@@ -618,6 +644,10 @@ static func _dusler(s: Dictionary, parca, u: Dictionary, satir: Array[PackedFloa
 	var hs := (sx * sk.get_bone_global_pose(hip)).basis.orthonormalized()
 	var bas := (sx * sk.get_bone_global_pose(u["b"]["Head"])).origin - (sx * sk.get_bone_global_pose(hip)).origin
 	hs = Basis(Vector3.UP, 0.25 - atan2(bas.x, bas.z)) * hs
+	# Kaydın son karesinde gövde eğik kalıyor, bacaklar havada duruyordu: gövde yere değdiği iki yere yaslanana dek yatırılır
+	var yasla2 := _yaslan(parca, _matlar(parca, sk, sx, y, {"kay": 0.0}), (sx * sk.get_bone_global_pose(hip)).origin, atan2(bas.x, bas.z))
+	_yonelt(sk, sx, hip, hs)
+	hs = _yaslan(parca, _matlar(parca, sk, sx, y, {"kay": 0.0}), (sx * sk.get_bone_global_pose(hip)).origin, 0.25) * hs
 	for ad: String in ["dus", "dus2"]:
 		var one := ad == "dus"
 		var n := 28 if one else 34
@@ -646,6 +676,7 @@ static func _dusler(s: Dictionary, parca, u: Dictionary, satir: Array[PackedFloa
 					_dondur(sk, sx, u["b"][q + "Calf"], _rx(0.55 * bk))
 			else:
 				_ornekle(sk, u, an, an.length * lerpf(0.12, 0.95, f))
+				_dondur(sk, sx, hip, Basis(Quaternion.IDENTITY.slerp(yasla2.get_rotation_quaternion(), smoothstep(0.5, 0.9, f))))
 			_parmaklar(sk, u, y)
 			if i == 0 or one:
 				kalca = (sx * sk.get_bone_global_pose(hip)).origin
@@ -916,6 +947,10 @@ func koy(no: int, yer_: Vector3, yon: float, hal := "kos", egim := 0.0) -> void:
 		k.taze = false
 		if h == DUS or h == DUS2:
 			k.tek1 = 1.0
+	elif (k.hal == DUS or k.hal == DUS2) and h != DUS and h != DUS2:
+		yer_ = k.y1      # dışarıdan vuruldu, sahibi daha bilmiyor ve koşturuyor: yatan yerde kaymaz
+		yon = k.d1
+		egim = k.e1
 	k.y0 = k.y1
 	k.d0 = k.d1
 	k.e0 = k.e1
@@ -943,7 +978,7 @@ func isinla(no: int, yer_: Vector3, yon: float) -> void:
 	k.u_taze = true
 
 
-## Vuruldu: düşer, yerde kalır. geri: olduğu yere yığılır (göğsünden); yoksa hızıyla öne savrulur
+## Vuruldu: düşer, yerde kalır (isinla ile yeniden koşar). geri: olduğu yere yığılır (göğsünden); yoksa hızıyla öne savrulur
 func vur(no: int, geri := false) -> void:
 	var k: K = _kisi[no]
 	if k.hal == DUS or k.hal == DUS2:

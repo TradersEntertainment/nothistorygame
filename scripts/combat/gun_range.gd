@@ -151,7 +151,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 			if ground.is_valid():
 				p.y = ground.call(p.x, p.z)
 			s.global_position = p
-			s.face_toward(path[-1])
+			_one_bak(s, path, st * speed)
 			if s.rig and not s.has_meta("shoulder_load"):      # omzunda merdiven olan taşıma duruşunda yürür
 				s.rig.activity = "run_a" if fmod(st * 2.6, 1.0) < 0.5 else "run_b"
 		if spec.has("objective") and not men.is_empty():
@@ -256,10 +256,16 @@ static func _kos_bitir(s: Soldier, hiz: float, zemin: Callable) -> void:
 		if zemin.is_valid():
 			p.y = zemin.call(p.x, p.z)
 		s.global_position = p
-		s.face_toward(yol[-1])
+		_one_bak(s, yol, m)
 		if s.rig:
 			s.rig.activity = "run_a" if fmod(m, 1.0) < 0.5 else "run_b", d0, boy - 0.05, (boy - d0) / (hiz * 1.4))
 	tw.tween_callback(s.queue_free)
+
+
+## Koşan, yolunun gittiği yere bakar (yolun sonuna bakınca köşeli yolda yan yan koşuyordu)
+static func _one_bak(s: Soldier, yol: Array, m: float) -> void:
+	var on := along(yol, m + 0.8)
+	s.face_toward(yol[-1] if on == Vector3.INF else on)
 
 
 static func _man(scene: Node3D, r: Dictionary) -> Soldier:
