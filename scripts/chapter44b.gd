@@ -3829,17 +3829,18 @@ func _hit() -> void:
 	hud.bark("SPK_TOLGA", "D44B_T_HIT_%d" % mini(hits, 3), 2.5)
 	if _dark_left > 0.0:
 		return
-	var was_on := light_on
-	if was_on and light_kind == "phone":
+	if yakovos and is_instance_valid(yakovos):
+		_glance(yakovos.global_position + Vector3(0, 1.2, 0), 0.6)
+	if not light_on:      # elinde yanan ışık yoktu: düşecek, sönecek bir şey de yok ("Elimden kaydı! Işık gitti" deniyordu)
+		return
+	if light_kind == "phone":
 		_tel_dus()
 	_light_off()
 	_dark_left = HIT_DARK_SECS
 	hud.bark("SPK_TOLGA", "D44B_T_DROP", 2.5)
-	if yakovos and is_instance_valid(yakovos):
-		_glance(yakovos.global_position + Vector3(0, 1.2, 0), 0.6)
 	await get_tree().create_timer(HIT_DARK_SECS, false).timeout
 	_dark_left = 0.0
-	if phase == "quake" and was_on and not light_on:
+	if phase == "quake" and not light_on:
 		_toggle_light()
 		events.append("found")
 		hud.bark("SPK_TOLGA", "D44B_T_FOUND", 2.5)
