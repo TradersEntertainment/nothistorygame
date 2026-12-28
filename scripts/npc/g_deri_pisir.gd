@@ -18,6 +18,8 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const Kucak := preload("res://scripts/npc/g_deri_kucak.gd")
 const IceIz := preload("res://scripts/npc/ice_iz.gd")
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
+const ModelVeriIz := preload("res://scripts/npc/model_veri_iz.gd")
 const HazirResim := preload("res://scripts/veri/hazir_resim.gd")
 const DOKU := 1024
 const PAD := 16
@@ -66,24 +68,24 @@ static func tuz() -> String:
 	return _tuz
 
 
-static var _tuz_kod := ""
+static var _tuz_kod := {}            # imza adı → tuz
 static var _model_iz := {}
 
 ## HIZ (28 Aralık): tuzun kişi modellerinden bağımsız bölümü. Tek model yenilenince bütün kalabalık (bölüm başına 200+ ağ, ~30 sn)
 ## baştan pişiyordu. Pişen ağ hangi modelden çıktığını ("gderi") ve o modelin izini ("gderi_iz", model_izi) üst veride taşır;
 ## diskten okuyan (Crowd._from_disk) izi karşılaştırır: yalnız yenilenen modelin kişileri yeniden pişer
-static func tuz_kod() -> String:
+## imza: dosyaların tam özetleri yerine o verinin kod imzası (veri/kod_imza.gd); "" ya da imza yoksa tam özetler
+static func tuz_kod(imza := "") -> String:
 	if not GDeri.acik():
 		return ""
-	if _tuz_kod == "":
+	if not _tuz_kod.has(imza):
 		var s := "G%d" % GDeri.SURUM
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
-		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_kadro_1453.gd", "res://scripts/npc/g_deri_pisir.gd",
+		s += KodImza.al(imza, ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_kadro_1453.gd", "res://scripts/npc/g_deri_pisir.gd",
 				"res://scripts/npc/konus_govde.gd", "res://scripts/npc/klip_duzelt.gd",
 				"res://scripts/npc/kavrama.gd", "res://scripts/npc/kol_kalkan.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_kumas.gd",
 				"res://scripts/npc/g_deri_durus.gd", "res://scripts/npc/g_deri_durus_veri.gd", "res://scripts/npc/g_deri_kucak.gd",
-				"res://scripts/npc/kat_esitle.gd"]:
-			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
+				"res://scripts/npc/kat_esitle.gd"])
 		s += GDeri.g37_anahtar()
 		var ek: Dictionary = {}
 		if FileAccess.file_exists("res://assets/models/g/esya/esya_katalog.json"):
@@ -101,8 +103,8 @@ static func tuz_kod() -> String:
 		for kl in ["esya", "silah"]:
 			s += IceIz.klasor(kl)
 		s += Kumas43.hepsi_imza()           # KUMAŞ 43: giysi verisi değişince kalabalık yeniden pişer
-		_tuz_kod = s.md5_text()
-	return _tuz_kod
+		_tuz_kod[imza] = s.md5_text()
+	return _tuz_kod[imza]
 
 
 ## Kişi modelinin izi: katalogdaki baytı + içe aktarılmış dosyasının yazılış zamanı (pakette 0). Oturuşu ayrı modelden alanlarda
@@ -114,7 +116,7 @@ static func model_izi(ad: String) -> String:
 			if Esleme.katalog().has(a):
 				var h := IceIz.hedef("res://assets/models/g/kadro/%s.glb" % a)
 				s += "%d_%d," % [int((Esleme.katalog()[a] as Dictionary).get("bayt", 0)), FileAccess.get_modified_time(h) if h != "" else 0]
-		_model_iz[ad] = s
+		_model_iz[ad] = s + ModelVeriIz.iz(ad)      # yüz, göz, duruş tablolarında bu modelin satırı
 	return _model_iz[ad]
 
 

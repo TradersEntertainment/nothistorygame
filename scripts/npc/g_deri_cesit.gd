@@ -4,6 +4,7 @@ extends RefCounted
 ## aynı, dolama, kuşak, şalvar ve sarık başka kök boyada. Konuşan kişi (spk) hep kendi modeli, dokusu ve boyuyla durur.
 ## Seçim doğuş sırasına bağlı, rastgele sayı çekmez: aynı sahne her açılışta aynı. GDERI_CESIT=0: eskisi.
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const DIZIN := "res://assets/models/g/kadro/"
 ## Komşu yarıçapı (m): bu uzaklıkta aynı görünen iki kişi ceza yazar, yakın olan daha çok
 const YARICAP := 16.0
@@ -124,12 +125,13 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 	_sahne(kisi)
 	_gelen()
 	var p := kisi.global_position
-	var yukleniyor := (LoadingScreen.current != null and not LoadingScreen.yerlesiyor) or Engine.get_process_frames() < 4 or OS.has_environment("GDERI_CESIT_HEP")
+	var pisen := Evre.pisiyor()      # diske pişen figür: o an doğuş noktasında kimin durduğu, hangi dokunun yüklü olduğu ağı değiştirmesin
+	var yukleniyor := pisen or (LoadingScreen.current != null and not LoadingScreen.yerlesiyor) or Engine.get_process_frames() < 4 or OS.has_environment("GDERI_CESIT_HEP")
 	if not figuran:
 		_kayit.append([weakref(kisi), p, ad, 0, 0])
 		return [ad, 0, 1.0]
 	var komsu: Array = []
-	var i := _kayit.size() - 1
+	var i := -1 if pisen else _kayit.size() - 1
 	while i >= 0:
 		var o = (_kayit[i][0] as WeakRef).get_ref()
 		if o == null or (o as Node).is_queued_for_deletion():
@@ -181,5 +183,6 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 		if c < b_c:
 			b_c = c
 			b_en = r
-	_kayit.append([weakref(kisi), p, en[0], en[1], b_en])
+	if not pisen:
+		_kayit.append([weakref(kisi), p, en[0], en[1], b_en])
 	return [en[0], en[1], BOYLAR[b_en]]

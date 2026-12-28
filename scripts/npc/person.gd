@@ -6,6 +6,7 @@ extends Node3D
 
 signal kick_hit
 
+const Evre := preload("res://scripts/veri/evre.gd")
 var _yerel: Object = preload("res://scripts/npc/hiz.gd").al()      # HIZ 44: yerel (C++) yol; null: GDScript aynen
 var coat := Color("3d4a5c")
 var pants := Color("2b2f38")
@@ -89,7 +90,10 @@ func _init(p := {}) -> void:
 		_look_sahne = agac.current_scene.get_instance_id()
 		_look_count.clear()
 	var n: int = _look_count.get(seed, 0)
-	_look_count[seed] = n + 1
+	if Evre.pisiyor():      # diske pişen figür sayaca girmez: yüzü ve boyu kaçıncı piştiğine bağlıydı, önbellek boşken sahnedeki kişilerinki de kayıyordu
+		n = Evre.no(self) % 89
+	else:
+		_look_count[seed] = n + 1
 	child = p.get("child", false)
 	var fk = p.get("face", null)
 	if child and fk == null:

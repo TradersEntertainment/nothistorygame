@@ -16,6 +16,7 @@ extends RefCounted
 ## basamağın içinde, topuk havada kalmaz). Leğen (model) alçak ayağın zeminine iner, bacak yetişmiyorsa yetişecek kadar
 ## (diz kırılır). Işın yalnız yakın (ISIN_LOD) ve görünen kişide; ötekinde zemin modelin taban düzlemi sayılır.
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const Sira := preload("res://scripts/npc/kisi_sirasi.gd")
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 
@@ -440,7 +441,7 @@ func _taban_zemin(p: Vector3, duz_y: float, s := -1) -> Array:
 	var t0 := Time.get_ticks_usec() if prof else 0
 	var r: Array
 	if isin:
-		var t := Time.get_ticks_msec() * 0.001
+		var t := Evre.saat()
 		if t - _tzc_t > 0.5:
 			_tzc_t = t
 			_tzc.clear()

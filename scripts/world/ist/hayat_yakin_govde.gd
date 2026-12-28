@@ -3,6 +3,7 @@ extends RefCounted
 ## İstanbul v2 yakın hayat: kişi gövdeleri (Person), roller, tezgâh ve küçük sahne eşyaları (docs/_ajan/gorev/istanbul_parcalar.md
 ## "hayat-yakin"). Yalnız kurar; davranış IstHayatYakin'de. Görünüş CityLife._civ_body ile aynı dil (Person parametreleri).
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const Bekle := preload("res://scripts/veri/bekle.gd")
 
 ## Havuz: [rol, adet]. Gövde bir kez kurulur (6-17 ms), rol havuzda sabit kalır; davranışı doğuşta seçilir.
@@ -357,7 +358,9 @@ static func _key(kind: String) -> String:
 
 static func _cached(key: String, build: Callable) -> ArrayMesh:
 	if not Crowd._meshes.has(key) and not Crowd._from_disk(key):
+		var ev := Evre.basla(key.left(key.rfind("|")))      # son parça betiklerin özeti: ikiz kod değişince başka durmasın
 		Crowd._meshes[key] = build.call()
+		Evre.bitir(ev)
 		Crowd._to_disk(key)
 	return Crowd._meshes[key]
 

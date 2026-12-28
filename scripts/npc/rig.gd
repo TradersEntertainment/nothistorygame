@@ -5,6 +5,7 @@ extends RefCounted
 ## de kendiliğinden yürür. Boşta nefes, bakınma, göz kırpma; konuşurken baş sallama ve kol jestleri.
 ## emote() tepki animasyonlarını oynatır; o sırada ve lock > 0 iken uzuvlara dokunulmaz.
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const Bekle := preload("res://scripts/veri/bekle.gd")
 
 var owner: Node3D
@@ -3198,7 +3199,7 @@ func _shield_arms(k: float) -> void:
 ## ayrı ayrı tepinir, gövde geriye kaykılır, baş geride. Kişiden kişiye evre ve genlik farklı (aynı kalıp tahta duruş
 ## değil). Zaman durunca (donma karesi) o anki duruşta kalır. Eski: tek sabit duruş (STATIC_POSES "fall").
 func _savrulma(k: float) -> void:
-	var sd := float(owner.get_instance_id() % 997) if owner else 0.0
+	var sd := float(Evre.no(owner) % 997) if owner else 0.0
 	var ph := sd * 0.37
 	var a := 0.7 + fmod(sd * 0.13, 0.5)
 	var t := _t * (7.5 + fmod(sd, 3.0))
@@ -6203,7 +6204,7 @@ func _konus_esya(delta: float, talking: bool) -> void:
 	if not serbest or (w0 <= 0.0 and _ke_w <= 0.0):
 		return
 	_ke_t += delta
-	var ph := float(owner.get_instance_id() % 997) * 0.37 if owner != null else 0.0
+	var ph := float(Evre.no(owner) % 997) * 0.37 if owner != null else 0.0
 	var t := _ke_t
 	var o := Vector3(sin(t * 1.9 + ph), sin(t * 2.7 + ph * 1.3) * 0.6 + sin(t * 1.15 + ph * 0.7) * 0.4,
 		sin(t * 1.5 + ph * 0.5)) * KE_GENLIK * smoothstep(0.0, 1.0, _ke_w)

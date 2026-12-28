@@ -19,6 +19,7 @@ extends RefCounted
 ## Kalabalığın pişmiş kopyaları (Crowd) ve uniform'u hiç yazılmamış örnekler dinlenme duruşunda çizilir.
 ## Kapatma: --kumas=0 (ÖNCE ölçümü: parçalar eskisi gibi tek halkalı ve kumaşsız pişer).
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const SHADER := preload("res://assets/shaders/giysi_kumas.gdshader")
 const SHADER_HAT := preload("res://assets/shaders/giysi_kumas_hat.gdshader")
 const Ayak_ := preload("res://scripts/npc/ayak.gd")
@@ -186,7 +187,7 @@ const PARAMS := ["kk_ek", "kk_sw", "kk_dg", "kk_hp", "kk_ul", "kk_al", "kk_ur", 
 
 func _init(r: Rig) -> void:
 	rig = r
-	_faz = _rng.randf() * 20.0
+	_faz = Evre.pay(_rng) * 20.0
 	var o := r.owner
 	if o == null:
 		return

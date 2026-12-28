@@ -19,6 +19,7 @@ extends RefCounted
 ## Boyalı ifade (dokuda sırıtma, model_iste.md): gulumse 0, uzgun/kas_cat sınırlı.
 ## Başarım: yalnız ≤ 15 m (kameraya) ve ekranda görünen kişide hesaplanır; ötekinde kemikler bir kez dinlenmeye döner.
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const Veri := preload("res://scripts/npc/g_deri_yuz_veri.gd")
 const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
@@ -258,7 +259,7 @@ func kur(gd) -> bool:
 		_yama_ar = Yama.Veri.ARALIK.get(ad, Yama.Veri.ARALIK["hikmet"])
 		_yama_cene = Yama.cene_tablo(ad)
 		_yama.set_meta("ic_m", Yama.Veri.IC_M.get(ad, {}))
-	_rng.seed = hash(kisi.get_instance_id())
+	_rng.seed = hash(Evre.no(kisi))
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
 	if Kirpma.var_mi(ad) and gd.get("model") is Node:
 		kirp = Kirpma.new()
@@ -497,7 +498,7 @@ func _hedefler(dt: float) -> Dictionary:
 			_sahne = YuzDuygu.sahne_kipi(kisi)
 		d = YuzDuygu.KIP.get(_sahne, {})
 		# rahat sahnede ara ara gülümseme
-		if _sahne == "rahat" and fmod(_t + float(kisi.get_instance_id() % 97), 9.0) < 2.5:
+		if _sahne == "rahat" and fmod(_t + float(Evre.no(kisi) % 97), 9.0) < 2.5:
 			d = {"gulumse": 0.35}
 	for k in d:
 		h[k] = maxf(float(h.get(k, 0.0)), float(d[k]))

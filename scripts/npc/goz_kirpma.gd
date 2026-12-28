@@ -6,6 +6,7 @@ extends RefCounted
 ## Kapak, bakışın kestiği yüz noktasının yüz uzayındaki yerine göre boyanır: ayrı ağ, ayrı çizim yok; kırpmayan yüzde tek bir
 ## "kapak_g > 0" sorusu kalır. Göz önündeki gözlük çerçevesi, saç ve miğfer derinlikle ayrılır (kapak_z), boyanmaz.
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const Veri := preload("res://scripts/npc/goz_kapak_veri.gd")
 const GozBak := preload("res://scripts/npc/goz_bak.gd")      # bakan göz bebeği: kapağın ölçülerini ve kare döngüsünü kullanır
 static var ACIK := not OS.has_environment("KIRPMA0")
@@ -161,7 +162,7 @@ func kur(y) -> void:
 	var b := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))       # sütunlar: X → z, Y → y, Z → -x
 	var bk := olc / float(v[0])
 	_yer = Transform3D(b.scaled(Vector3.ONE / olc), Vector3.ZERO) * Transform3D(Basis(), -(_bas + orta * bk))
-	_rng.seed = hash(y.kisi.get_instance_id())
+	_rng.seed = hash(Evre.no(y.kisi))
 	if GozBak.var_mi(y.ad):
 		goz = GozBak.new()
 		goz.kur(y.ad, _rng.seed)

@@ -7,6 +7,7 @@ extends RefCounted
 ##
 ## Kullanım: Crowd.place(parent, [[Transform3D, {"side": "O", "coat": Color, "hat": "bork", "arm": "spear"}], ...])
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const Bekle := preload("res://scripts/veri/bekle.gd")
 
 const NEAR := 150.0
@@ -19,6 +20,7 @@ static var _mat_cache: StandardMaterial3D
 ## G25b: kadro modeli açıkken (GDeri) donmuş kopya modelden pişer (scripts/npc/g_deri_pisir.gd)
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
 const KodImza := preload("res://scripts/veri/kod_imza.gd")
+const Buda := preload("res://scripts/veri/onbellek_buda.gd")
 
 
 ## Osmanlı askeri. hat: "bork" ya da "turban"; arm: "spear", "bow", "sword_shield", "" (boş el).
@@ -29,8 +31,9 @@ const KodImza := preload("res://scripts/veri/kod_imza.gd")
 static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", model := "") -> ArrayMesh:
 	var key := "O|%s|%s|%s|%s" % [coat.to_html(), hat, arm, pose] + ("|" + model if model != "" else "")
 	if arm.begins_with("tool:"):
-		key += "|" + _ozet("res://scripts/level/items.gd")      # alet modeli değişince yeniden pişer
+		key += "|" + KodImza.al("kalabalik", ["res://scripts/level/items.gd"])      # alet modeli değişince yeniden pişer
 	if not _meshes.has(key) and not _from_disk(key):
+		var ev := Evre.basla(key)
 		var s := Soldier.new(coat, "stand", hat)
 		var zm := model if model != "" else _model_sec("O", hat, arm, absi(hash(coat.to_html() + pose)), coat)
 		if zm == "-":
@@ -45,6 +48,7 @@ static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", mode
 				var t := s.give_tool(arm.substr(5), {"activity": pose, "phase": 0.3, "frozen": true})
 				if t:
 					Items._tool_pose(s, t))
+		Evre.bitir(ev)
 		_to_disk(key)
 	return _meshes[key]
 
@@ -68,6 +72,7 @@ static func _pose(n: Node3D, pose: String, tohum := 0) -> void:
 static func byzantine(coat: Color, arm := "spear", pose := "") -> ArrayMesh:
 	var key := "B|%s|%s|%s" % [coat.to_html(), arm, pose]
 	if not _meshes.has(key) and not _from_disk(key):
+		var ev := Evre.basla(key)
 		var i := BYZ_COATS.find(coat)
 		var p := Person.new({"coat": coat, "pants": [Color("3a2a22"), Color("2a2a30"), Color("4a3a2a")][maxi(i, 0) % 3], "hat": "helm",
 			"beard": i % 3 != 1, "mustache": i % 2 == 0, "n": 900 + i})
@@ -84,6 +89,7 @@ static func byzantine(coat: Color, arm := "spear", pose := "") -> ArrayMesh:
 				var bw := p.find_child("Bow", true, false) as Node3D
 				if bw:
 					bw.rotation.x = 1.45)
+		Evre.bitir(ev)
 		_to_disk(key)
 	return _meshes[key]
 
@@ -97,6 +103,7 @@ static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> Arr
 		tip = _sivil_tip({"coat": coat, "hat": hat, "pose": pose})
 	var key := "C|%s|%s|%s" % [coat.to_html(), hat, pose] + ("|" + tip if tip != "" else "")
 	if not _meshes.has(key) and not _from_disk(key):
+		var ev := Evre.basla(key)
 		var p := Person.new({"coat": coat, "pants": Color("3a3028"), "hat": hat, "mustache": true, "beard": hat == "turban",
 			"skin": Color("d9a07a"), "n": 700})
 		p.set_meta("no_talk", true)
@@ -106,6 +113,7 @@ static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> Arr
 		else:
 			p.set_meta("gderi_yok", true)
 		_meshes[key] = _bake(p, func(): _pose(p, pose, hash(key)))
+		Evre.bitir(ev)
 		_to_disk(key)
 	return _meshes[key]
 
@@ -115,10 +123,8 @@ static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> Arr
 ## BAKE_VERSION artırılır (ya da karakter betikleri değişir: anahtara dosya özetleri katılır).
 const BAKE_VERSION := 2      # 2: ağ el noktalarını taşır ("eller")
 const CACHE_DIR := "user://crowd_cache"
-static var _salt := ""
+static var _salt := {}            # imza adı → tuz
 static var SOGUK := OS.has_environment("CROWD_SOGUK")      # ölçüm: disk önbelleği okunmaz
-## Bölümün geçen sefer okuduğu kalabalık, bölüm açılırken iş parçacıklarında önden okunur (GameState._change_with_loader)
-static var onden := preload("res://scripts/veri/onden_ogren.gd").new(CACHE_DIR, _cache_path)
 
 
 ## G25b: kalabalık kopyasının modeli spec'ten (taraf, başlık, silah); Bizans'ta aynı silahlı sıranın üçte biri muhafız
@@ -147,29 +153,37 @@ static func _ozet(f: String) -> String:
 	return FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")
 
 
+## Asker ve halk (O|, B|, C|): tuz yalnız pişirmeyi belirleyen kodun imzası (veri/kod_imza.gd), alakasız satır bütün kalabalığı yeniden
+## pişirmez. Hayvan ve sokak ikizi (HV|, HY|…) kendi dosyalarından pişer: onlarda dosyaların tam özetleri
 static func _cache_path(key: String) -> String:
-	if _salt == "":
+	var imza := "kalabalik" if key.substr(0, 2) in ["O|", "B|", "C|"] else ""
+	if not _salt.has(imza):
 		var parts: String = str(BAKE_VERSION) + str(Engine.get_version_info()["string"])
-		for f in ["res://scripts/npc/soldier.gd", "res://scripts/npc/person.gd", "res://scripts/npc/char_kit.gd", "res://scripts/npc/rig.gd"]:
-			parts += _ozet(f)
-		parts += GDeriPisir.tuz_kod()      # modelin kendi izi ağın üst verisinde (_from_disk)
-		if not FileAccess.file_exists("res://scripts/npc/g_deri.gd"):      # GDeriPisir.tuz yalnız .gd'ye bakar: dağıtılan sürümde ikilileri
+		parts += KodImza.al(imza, ["res://scripts/npc/soldier.gd", "res://scripts/npc/person.gd", "res://scripts/npc/char_kit.gd", "res://scripts/npc/rig.gd"])
+		parts += GDeriPisir.tuz_kod(imza)      # modelin kendi izi ağın üst verisinde (_from_disk)
+		if imza == "" and not FileAccess.file_exists("res://scripts/npc/g_deri.gd"):      # GDeriPisir.tuz yalnız .gd'ye bakar: dağıtılan sürümde ikilileri
 			for f in ["g_deri", "g_deri_esleme", "g_deri_kadro_1453", "g_deri_pisir", "kavrama", "g_ayak", "konus_govde"]:
 				parts += _ozet("res://scripts/npc/%s.gd" % f)
-		_salt = parts.md5_text()
-	return CACHE_DIR.path_join((key + _salt).md5_text() + ".res")
+		_salt[imza] = parts.md5_text()
+	return CACHE_DIR.path_join("%s_%s.res" % [_salt[imza].left(8), (key + _salt[imza]).md5_text()])
+
+
+## Bu dosyanın yazdığı adlar: "imza_özet.res"; 28 Aralık'a kadar imzasız "özet.res"
+const AD_BICIMI := "^([0-9a-f]{8}_)?[0-9a-f]{32}\\.res$"
+
+## Geçerli adların başları (onbellek_buda.gd): öbürleri eski koddan kalmıştır
+static func _onekler() -> Array:
+	return ["O|", "HV|"].map(func(k: String) -> String: return _cache_path(k).get_file().left(9))
 
 
 static func _from_disk(key: String) -> bool:
 	if SOGUK:
 		return false
-	onden.okundu(key)
+	Buda.iste(CACHE_DIR, AD_BICIMI, _onekler)
 	var path := KodImza.oku_yolu(_cache_path(key))      # paketle gelen hazırı varsa o
-	var m := onden.al(path) as ArrayMesh
-	if m == null:
-		if path.begins_with("user://") and not FileAccess.file_exists(path):
-			return false
-		m = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+	if path.begins_with("user://") and not FileAccess.file_exists(path):
+		return false
+	var m := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
 	if m == null or (m.has_meta("gderi") and str(m.get_meta("gderi_iz", "")) != GDeriPisir.model_izi(str(m.get_meta("gderi")))):
 		return false
 	_meshes[key] = m
@@ -248,6 +262,8 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 static func _topla(n: Node3D, after: Callable) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
 	n.visible = false
+	if Evre.pisiyor():      # kişinin huyu (konus_govde.huy, durus) adından seçilir: motorun verdiği ad her açılışta başka
+		n.name = "Pisen%d" % Evre.no(n)
 	# Sahne kurulurken kök düğüm meşguldür: model, her zaman ağaçta olan GameState'in altında kurulur
 	var holder: Node = tree.root.get_node_or_null("GameState")
 	if holder == null:

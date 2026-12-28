@@ -4,6 +4,7 @@ extends Node3D
 ## pose: "stand", "pull" (halat çeker, geriye yaslanır), "point" (kameraya/oyuncuya döner, bağırır, işaret eder),
 ## "push" (ırgat kolunu iterek yürür), "grease" (kovadan kızağa iç yağı atar), "haul" (halatı iki eliyle tutar: rope).
 
+const Evre := preload("res://scripts/veri/evre.gd")
 var coat := Color("b3262d")
 var pose := "stand"
 var hat := "bork"          # "bork" (uzun beyaz başlık), "turban", "azap" (kızıl börk), "helmet" (sipahi), "helm" (Bizans), "fez"
@@ -98,8 +99,9 @@ func _ready() -> void:
 	var brows := Node3D.new()
 	head.add_child(brows)
 	# Her asker farklı yüz ve bıyık (sıra sayacıyla tutarlı)
-	_count += 1
-	var spec := CharKit.random_face(hash(coat.to_html()) + _count * 7919)
+	if not Evre.pisiyor():
+		_count += 1
+	var spec := CharKit.random_face(hash(coat.to_html()) + (Evre.no(self) % 997 if Evre.pisiyor() else _count) * 7919)
 	_mouth = CharKit.face(head, _eyes, brows, skin, Color("2b1d14"), 0.21, 1.15, spec)
 	var ms := str(spec.get("mustache", "curl"))
 	CharKit.mustache(head, Color("2b1d14"), 0.21, 1.45 if ms == "curl" else 1.2, ms)

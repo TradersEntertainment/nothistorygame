@@ -17,6 +17,7 @@ extends Node3D
 ## açar; GDERI=0 / --gderi=0 kapatır (önce/sonra kareleri).
 ## Modeli olmayan kişi bugünkü bebekle kalır (uyarı satırı "GDERI yok ...").
 
+const Evre := preload("res://scripts/veri/evre.gd")
 const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const KisiAo := preload("res://scripts/npc/kisi_ao.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
@@ -9923,7 +9924,7 @@ var _fxd_sark_k1 := true  # W20 FX-D: son tam sarkıtma güncellemesi katman 1'd
 
 ## W19 FX-A: kişi ve kol başına salınım evresi (sn; örnek kimliğinden, belirlenimci)
 func _fxa_sal_evre(y: String) -> float:
-	return float((get_instance_id() / 7) % 1009) / 1009.0 * KOL_SAL_DONEM * 3.0 + (1.3 if y == "R" else 0.0)
+	return float((Evre.no(self) / 7) % 1009) / 1009.0 * KOL_SAL_DONEM * 3.0 + (1.3 if y == "R" else 0.0)
 ## Kol başına taban: [taban (rad, -INF yok), kare, taban, iç örnekler (el yerelinde, ön kol yerelinde), seçim saati, boşluk,
 ## kaldıraç tersi, merkez (el yerelinde), yarıçap, yükseklik aralığı, en iç yan, en büyük kaldıraç tersi, son bağlayan grup,
 ## bütün örnekler (el yerelinde, kuşak; ön kol yerelinde, kuşak), yenileme saati, seçimdeki el dönüşü, yenilemedeki el dönüşü,
@@ -10078,7 +10079,7 @@ func _fxd_parmak() -> void:
 				z["jbic"] = bs.move_toward(bh, dt / 0.2)
 		if not _sohbetel0 and SOHBET_EL.has(rig.activity) and (SOHBET_EL[rig.activity][0] as String).contains(
 				z["yan"] if not rig.halk_ayna else ("l" if z["yan"] == "r" else "r")):
-			h = 0.2 + 0.18 * (0.5 + 0.5 * sin(_t_sohbet + float(get_instance_id() % 63) * 0.1))      # söze göre biraz açılıp gevşer
+			h = 0.2 + 0.18 * (0.5 + 0.5 * sin(_t_sohbet + float(Evre.no(self) % 63) * 0.1))      # söze göre biraz açılıp gevşer
 			z["jbic"] = (z.get("jbic", Vector3.ZERO) as Vector3).move_toward(SOHBET_EL[rig.activity][1], dt / 0.2)
 		if _el_din and not irk and not _fx3a0 and _seyrek <= 1:
 			# Dinlenen elin parmakları yerine göre kıvrılır ve ara sıra gevşer
@@ -12867,7 +12868,7 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 	if OKU_SALLA and rig._ke_w > 0.0:
 		# Sıra: yaprağın kendi yeri çevresinde küçük dönüş, sonra kayma (eller kenarları IK ile izler)
 		var t: float = rig._ke_t
-		var ph := float(kisi.get_instance_id() % 997) * 0.37
+		var ph := float(Evre.no(kisi) % 997) * 0.37
 		var w := smoothstep(0.0, 1.0, rig._ke_w)
 		var vur := sin(t * 2.3 + ph * 1.7) * 0.6 + sin(t * 1.05 + ph) * 0.4
 		bq = (Basis(yuk, sin(t * 1.3 + ph) * OKU_SALLA_ACI.y * w) * Basis(gb.x.normalized(), vur * OKU_SALLA_ACI.x * w)) * bq
@@ -20074,7 +20075,7 @@ func _kyuru_uygun() -> bool:
 	# Zemini betiğin bildiği (imli) kişi: gerçekten yerde mi (tırmanırken, gemi küpeştesinde, ipte değil)
 	if absf(_kyuru_vy) > 0.8 * _v34:
 		return false
-	var t := Time.get_ticks_msec() * 0.001
+	var t := Evre.saat()
 	if _kyuru_zt < 0.0 or t - _kyuru_zt > KYURU_ISIN:
 		_kyuru_zt = t
 		var kp := kisi.global_position
@@ -21078,7 +21079,7 @@ func _bbk_sifirla() -> void:
 
 
 func _bbk_zemin(s: int, w: Vector3) -> float:
-	var t := Time.get_ticks_msec() * 0.001
+	var t := Evre.saat()
 	var zp: Vector3 = _bbk_zp[s]
 	if zp == Vector3.INF or Vector2(zp.x - w.x, zp.z - w.z).length() > 0.06 or absf(zp.y - w.y) > 0.25 or t - float(_bbk_zt[s]) > 0.3:
 		_bbk_zp[s] = w
