@@ -362,6 +362,8 @@ func _oyuncu_olur() -> bool:
 	var h := oyuncu.get_tree().get_first_node_in_group("hud")
 	if h != null and h.has_method("is_faded") and bool(h.call("is_faded")):
 		return false
+	if Time.get_ticks_msec() < int(oyuncu.get_meta("ok_izni", 0)):      # surda dövüş kazandı, kısa nefes (SurNobeti)
+		return false
 	return oyuncu.get_tree().get_first_node_in_group("active_duel") == null
 
 

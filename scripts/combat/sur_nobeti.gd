@@ -46,6 +46,7 @@ var enabled := true
 var _t := 0.0
 var _merdiven: Ladder          # oyuncunun çıktığı merdiven
 var _tirmandi := false
+var _acildi := false           # tepedekiler bir adım geri açıldı
 var _onculer: Array = []       # [["f", sıra] | ["c", WallGuard]] üstüne yürüyenler
 var _donenler: Array = []      # işini bırakıp dönen figürler
 var _cagri: Array = []         # [sn, figür]: uzaktakilerin sırası
@@ -102,9 +103,11 @@ func _process(dt: float) -> void:
 		_merdiven = player.ladder
 		if not ic and hal == "dis":
 			_tirman()
+			_tepe_ac()
 		return
 	if not ic:
 		_tirmandi = false
+		_acildi = false
 		if hal != "dis":
 			_t += dt
 			if _t > 1.2 or hal == "fark":
@@ -129,6 +132,8 @@ func _process(dt: float) -> void:
 					_t = minf(_t, 1.0)
 			_yaklas()
 			var b := Input.is_action_just_pressed("sword_attack") and _yakin_var(8.0)
+			if hud.line_open and not b and _t < float(a["sabir"]) + 5.0:      # bölümün sözü yarıda kesilmesin: çevresini alırlar, söz bitince saldırırlar
+				return
 			if b or (_t > 0.9 and _yakin_var(2.7 if _t < float(a["sabir"]) else 4.5)) or _t > (float(a["sabir"]) + 6.0 if not _onculer.is_empty() else 1.2):
 				_dovus()
 		"nefes":
@@ -157,6 +162,41 @@ func _tirman() -> void:
 	get_tree().create_timer(0.9, false).timeout.connect(func() -> void:
 		if is_instance_valid(player) and player.ladder != null:      # sura tek başına çıkanı gören dostlar aşağıdan coşar
 			Audio.sfx_at("nara", player.ladder.point_at(0.0) + Vector3(0, 1.5, 2.5), -2.0, 1.0))
+
+
+## Tepeye üç dört basamak kala: başında dikilenler bir adım geri açılır. Çıkan oyuncu burun buruna kalıyor, dövüşün bakışı yere
+## dönüyordu; savunan da kılıç boyu bırakır
+func _tepe_ac() -> void:
+	if _acildi or player._ladder_t < player.ladder.height - 1.9:
+		return
+	_acildi = true
+	var c := player.ladder.top_exit()
+	var ic := -player.ladder.front_dir()
+	# Mazgal önü dar: açılan yana gider (yolun boyunca), dışarı değil
+	var yan := ic.cross(Vector3.UP).normalized()
+	var ac := func(y: Vector3) -> Vector3:
+		var d := Vector3(y.x - c.x, 0, y.z - c.z)
+		var h := c + yan * (2.35 if d.dot(yan) >= 0.0 else -2.35) + ic * clampf(d.dot(ic), 0.0, 0.8)
+		h.y = y.y
+		return h
+	var g := _gorev()
+	if g:
+		for i: int in g.yakin(c, 1.9, a["taraf"], 2.0):
+			g.bak(i, c)
+			g.git(i, ac.call(g.yer(i)), 2.4)
+			if not _donenler.has(i):
+				_donenler.append(i)
+	for n: WallGuard in _canlilar():
+		var y := n.global_position
+		if absf(y.y - c.y) > 2.0 or Vector2(y.x - c.x, y.z - c.z).length() > 1.9:
+			continue
+		var h: Vector3 = ac.call(y)
+		n.soldier.set_meta("geri_yuru", true)      # yüzü bizde, geri geri
+		var tw := n.create_tween()
+		tw.tween_property(n, "global_position", h, maxf(0.35, y.distance_to(h) / 2.2))
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(n.soldier):
+				n.soldier.remove_meta("geri_yuru"))
 
 
 ## Oyuncu içeride göründü: yakındakiler işini bırakır, öne çıkanlar üstüne yürür; uzaktakiler sırayla haber verir
@@ -336,12 +376,13 @@ func _dovus() -> void:
 	if specs.is_empty():
 		var c := _cikis(p)
 		for k in n:
-			specs.append({"pos": c + Vector3((k - (n - 1) * 0.5) * 0.9, 0, 0), "blade": a["dusman_kilic"], "shield": k % 2 == 0, "name": a["ad"], "look": gorunus(k, a["taraf"])})
+			specs.append({"pos": _yanina(c, p, k), "blade": a["dusman_kilic"], "shield": k % 2 == 0, "name": _adi(gorunus(k, a["taraf"])), "look": gorunus(k, a["taraf"])})
 	if int(a["dost"]) > 0 and not GameState.autotest_variant.ends_with("lose"):
 		_dost_cik.call_deferred(sahne)
 	var inmez := player.merdiven_yok
 	player.merdiven_yok = true      # dövüşürken E merdivene bindirmez, "merdivenden in" yazısı vuruş yönünü örtmez
-	_goze_bak(specs)
+	_goze_bak()
+	_izleyenler(p)
 	var r: Dictionary = await StoryDuel.fight(sahne, hud, player, specs, a["kilic"], float(a["zorluk"]), 90.0,
 		{"max_active": 2, "allies": 0, "rally": 9.0, "yenik": _yenik})
 	if not is_inside_tree() or not is_instance_valid(player):
@@ -393,10 +434,29 @@ func _cikis(p: Vector3) -> Vector3:
 	return p + Vector3(sin(ark), 0, cos(ark)) * -2.4
 
 
+## Koşup gelenlerin k'ıncısı: ilkinin yanında ya da ardında, içeride ve boş bir yerde (ikincisi surun öbür yüzüne, hendeğe düşüyordu)
+func _yanina(c: Vector3, p: Vector3, k: int) -> Vector3:
+	if k == 0:
+		return c
+	var geri := Vector3(c.x - p.x, 0, c.z - p.z).normalized()
+	var yan := geri.cross(Vector3.UP)
+	for d: Vector3 in [yan, -yan, geri, geri + yan, geri - yan]:
+		var h := c + d * 1.0 * k
+		var fy := Unclip.floor_y(player, h, 1.2, 1.6)
+		if not is_nan(fy) and bool((a["icerde"] as Callable).call(Vector3(h.x, fy, h.z))) and not Unclip.in_solid(player, Vector3(h.x, fy + 0.9, h.z), 0.35):
+			return Vector3(h.x, fy, h.z)
+	return c
+
+
 static func gorunus(k: int, taraf := "B") -> Dictionary:
 	if taraf == "O":
 		return {"coat": [Color("b3262d"), Color("2f5fa8"), Color("6a4a3a"), Color("4a6a3a")][k % 4], "pants": Color("e8e0d0"), "hat": ["azap", "turban", "bork"][k % 3], "mustache": true, "beard": k % 2 == 1}
 	return {"coat": [Color("7a2a24"), Color("5a6a7a"), Color("6a5a3a"), Color("2e4a6a")][k % 4], "pants": Color("3a2a22"), "hat": "helm", "mustache": true, "beard": k % 2 == 0}
+
+
+## Can çubuğundaki ad kılığa uyar: börklü yeniçerinin üstünde "Azap" yazıyordu
+func _adi(look: Dictionary) -> String:
+	return "SPK_JANISSARY" if str(look.get("hat", "")) == "bork" else str(a["ad"])
 
 
 ## Üstüne yürüyenin kendisi düellocu olur: figürse aynı yüz, aynı giysi, aynı yer; gerçek askerse kendi gövdesi (Devir)
@@ -415,6 +475,7 @@ func _duellocu(q: Array, sahne: Node3D) -> Duelist:
 		d = Duelist.new(lk, a["dusman_kilic"], sk, kalkan)
 		d.body.set_meta("gderi_model", o["model"])
 		_ayarla(d)
+		d.name_key = _adi(lk)
 		d.position = sahne.to_local(o["yer"])
 		sahne.add_child(d)
 		d.global_position = o["yer"]
@@ -548,20 +609,52 @@ func _dost_ac() -> void:
 		k += 1
 
 
-## Dövüş başlarken bakış yerdeyse (merdivenden yeni çıktı) en yakın rakibin göğsüne kalkar; oyuncu kendi çeviriyorsa üstüne yazmaz
-func _goze_bak(specs: Array) -> void:
-	var c := player.camera
-	if absf(c.rotation.x) < 0.3 or specs.is_empty() or not specs[0].has("duelist"):
+## Dövüşe girmeyen yakındakiler donup izlemez: sırayla haykırır, el eder; kimi açılıp yer verir
+func _izleyenler(p: Vector3) -> void:
+	while is_inside_tree() and hal == "dovus":
+		await get_tree().create_timer(randf_range(1.1, 2.4), false).timeout
+		var g := _gorev()
+		if g == null or not is_inside_tree() or hal != "dovus":
+			return
+		var l: Array[int] = g.yakin(p, 11.0, a["taraf"], 1.6)
+		if l.is_empty():
+			continue
+		var i: int = l[randi() % l.size()]
+		var y: Vector3 = g.yer(i)
+		var d := Vector3(y.x - p.x, 0, 0)
+		if y.distance_to(p) < 3.2 and absf(d.x) > 0.3:
+			g.bak(i, p)
+			g.git(i, y + d.normalized() * 1.6, 1.8)
+		else:
+			g.haykir(i, player.global_position)
+			if randf() < 0.5:
+				Audio.sfx_at("bagir" if randf() < 0.7 else "zorlan", y + Vector3(0, 1.6, 0), -5.0, randf_range(0.92, 1.08))
+		if not _donenler.has(i):
+			_donenler.append(i)
+
+
+## Dövüş başladığında bakış yerdeyse (merdivenden yeni çıktı, rakip burnunun dibinde) göz hizasına kalkar
+func _goze_bak() -> void:
+	var t := 0.0
+	while t < 1.0 and is_instance_valid(player) and _melee(get_parent() as Node3D) == null:      # Duel başta en yakın rakibe döner: ondan sonra
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	await get_tree().process_frame
+	if not is_instance_valid(player) or hal != "dovus" or absf(player.camera.rotation.x) < 0.3:
 		return
-	var h: Vector3 = (specs[0]["duelist"] as Node3D).global_position + Vector3(0, 1.3, 0) - c.global_position
-	create_tween().tween_property(c, "rotation:x", clampf(atan2(h.y, Vector2(h.x, h.z).length()), -0.45, 0.45), 0.35).set_trans(Tween.TRANS_SINE)
+	create_tween().tween_property(player.camera, "rotation:x", -0.12, 0.3).set_trans(Tween.TRANS_SINE)
 
 
 ## Kazandı: çevredeki savunanlar kaçışır, aşağıdan nara yükselir; bölüm karşılığını verir
 func _kazandi() -> void:
 	hal = "nefes"
+	player.set_meta("ok_izni", Time.get_ticks_msec() + int(float(a["nefes"]) * 700.0))      # kısa nefes: o arada okçular ona atmaz (Nisanci)
 	var p := player.global_position
 	var g := _gorev()
+	if g:
+		for i: int in _donenler:      # uzakta kalan işine döner; yakındakiler aşağıda kaçışır
+			if g.yer(i).distance_to(p) >= 12.0:
+				g.ise_don(i)
 	_donenler.clear()
 	_onculer.clear()
 	if g:

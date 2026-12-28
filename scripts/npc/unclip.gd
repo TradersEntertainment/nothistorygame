@@ -338,6 +338,8 @@ static func standable(col: Object, shape := 0) -> bool:
 		if q.is_queued_for_deletion() or _is_char(q):
 			return false
 		q = q.get_parent()
+	if n.has_meta("adim"):      # adım sesi işaretli zemin (surların ağsız toprağı ve ahşabı): dövüşen iki sur arasında yer bulamayıp uzakta duruyordu
+		return true
 	var par := n.get_parent()
 	if par is GeometryInstance3D and (par as GeometryInstance3D).is_visible_in_tree():
 		return true

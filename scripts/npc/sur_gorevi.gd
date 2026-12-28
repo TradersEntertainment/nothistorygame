@@ -31,7 +31,7 @@ const AYAR := {
 	"ses": 42.0,               # yay sesinin duyulduğu uzaklık
 }
 
-const ADIM := 0.1
+const ADIM := 0.15              # kişi adımı; aradaki kareleri gölgelendirici doldurur (evre doğrusal akar, hareket aynı görünür)
 const BASAMAK := [9.0, 26.0, 62.0]
 const GECIS := 0.28
 const G := 9.8
@@ -189,6 +189,7 @@ var _ok_mm: MultiMesh
 var _sapli_mm: MultiMesh
 var _alev_mm: MultiMesh
 var _tas_mm: MultiMesh
+var _tasiyan := {}                 # elinde taş/kova olabilen kişiler (_klip ekler)
 var _taslar: Array = []            # [yer, hız, dönüş, taban y]
 var _kova_mm: MultiMesh
 var _ses_t := {}
@@ -230,6 +231,7 @@ func _ready() -> void:
 	_mesh_kur()
 	_ekle()
 	_hazirla.call_deferred()      # aynı karede eklenen vekiller de girsin
+	_ses_isit.call_deferred()
 
 
 func _ekle() -> void:
@@ -323,6 +325,35 @@ func _hazirla() -> void:
 		g.t = fposmod(_gruplar.size() * 0.37, 1.0) * ADIM
 		await get_tree().process_frame
 	hazir = true
+
+
+## Savaşın sesleri arka planda okunur: her çeşidin ilk çalınışı diskten okunuyor, dövüşün ortasında kare 5-10 ms uzuyordu
+const SESLER := ["yay", "ok_yer", "ok_tahta", "savur", "tas", "bagir", "zorlan", "nara", "kilic_cek", "kalkan_darbe", "iska"]
+var _sesler: Array = []
+
+func _ses_isit() -> void:
+	var tablo := preload("res://scripts/ses/efekt_tablo.gd")
+	var yol := {}
+	for ad: String in SESLER:
+		var aile := str(tablo.coz(ad)[0])
+		for q: String in [aile] + (tablo.UZAK.get(aile, []) as Array).map(func(u: Array) -> String: return str(u[1])):
+			var tek := Audio.SFX_DIR + q + ".ogg"
+			if ResourceLoader.exists(tek):
+				yol[tek] = true
+				continue
+			var n := 1
+			while ResourceLoader.exists(Audio.SFX_DIR + "%s_%d.ogg" % [q, n]):
+				yol[Audio.SFX_DIR + "%s_%d.ogg" % [q, n]] = true
+				n += 1
+		await get_tree().process_frame
+	for y: String in yol:
+		ResourceLoader.load_threaded_request(y)
+	for y: String in yol:
+		while is_inside_tree() and ResourceLoader.load_threaded_get_status(y) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		_sesler.append(ResourceLoader.load_threaded_get(y))
 
 
 func _grup(f: Figur.F) -> Grup:
@@ -438,6 +469,8 @@ func _klip(k: Kisi, ad: String, h := 1.0, gecis := GECIS) -> void:
 		k.hb = k.ha
 		k.db = k.da
 	k.ka = ad
+	if ad in ELDE:
+		_tasiyan[k] = true
 	k.fa = 0.0
 	k.da = bool(q[2])
 	k.ha = h / maxf(float(q[3]), 0.05)
@@ -472,6 +505,8 @@ func _kisi_adim(k: Kisi) -> void:
 		"dikkat":
 			if k.bak != Vector3.INF:
 				ist = atan2(k.bak.x - k.yer.x, k.bak.z - k.yer.z)
+			if not k.da and k.fa >= 1.0:      # haykırdı, irkildi: son karede donmaz
+				_klip(k, "dur")
 		"yuru", "kac":
 			ist = _yuru_adim(k, dt)
 		"yerde":
@@ -921,8 +956,11 @@ func _elde_ciz() -> void:
 			continue
 		_tas_mm.set_instance_transform(n, Transform3D(Basis.from_euler(Vector3(q[2], float(q[2]) * 0.7, 0)).scaled(Vector3(0.36, 0.25, 0.3)), q[0]))
 		n += 1
-	for k in kisiler:
-		if k.g == null or k.hal != "is" or not k.ka in ELDE:
+	for k: Kisi in _tasiyan.keys():
+		if not k.ka in ELDE:
+			_tasiyan.erase(k)
+			continue
+		if k.g == null or k.hal != "is":
 			continue
 		var a := k.g.a
 		var f := lerpf(k.satir[9], k.satir[10], a)
