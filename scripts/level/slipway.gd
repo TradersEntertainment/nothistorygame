@@ -4019,7 +4019,7 @@ static func _kutuk_malzeme() -> StandardMaterial3D:
 ## kabuk halkası; tahta: açık kahve, boyuna ince damar. Renkler C_LOG ailesi (köşe rengi tonu çarpar).
 static func _kutuk_doku_uret() -> ImageTexture:
 	if _kutuk_doku == null:
-		_kutuk_doku = ImageTexture.create_from_image(OndenDoku.al("kutuk", _kutuk_resmi))
+		_kutuk_doku = ImageTexture.create_from_image(OndenDoku.al("kutuk", _kutuk_resmi, ["res://scripts/level/slipway.gd"]))
 	return _kutuk_doku
 
 
@@ -4027,7 +4027,7 @@ const OndenDoku := preload("res://scripts/level/onden_doku.gd")
 
 static func onden() -> void:
 	if _kutuk_doku == null:
-		OndenDoku.iste("kutuk", _kutuk_resmi)
+		OndenDoku.iste("kutuk", _kutuk_resmi, ["res://scripts/level/slipway.gd"])
 
 
 static func _kutuk_resmi() -> Image:

@@ -48,15 +48,15 @@ static var KAYA0 := OS.has_environment("GDERI_KAYA0")
 
 
 static func _kaya_doku() -> Texture2D:
-	return ImageTexture.create_from_image(OndenDoku.al("kaya", _kaya_resmi))
+	return ImageTexture.create_from_image(OndenDoku.al("kaya", _kaya_resmi, ["res://scripts/level/nature.gd"]))
 
 
 const OndenDoku := preload("res://scripts/level/onden_doku.gd")
 
 static func onden() -> void:
 	if _rock_mat == null:
-		OndenDoku.iste("kaya", _kaya_resmi)
-		OndenDoku.iste("kaya_puruz", _kaya_puruz_resmi)
+		OndenDoku.iste("kaya", _kaya_resmi, ["res://scripts/level/nature.gd"])
+		OndenDoku.iste("kaya_puruz", _kaya_puruz_resmi, ["res://scripts/level/nature.gd"])
 
 
 static func _kaya_resmi() -> Image:
@@ -85,7 +85,7 @@ static func _kaya_resmi() -> Image:
 
 ## Kayanın pürüzü (normal haritası): iri girinti, ince tane, yarık
 static func _kaya_puruz() -> Texture2D:
-	return ImageTexture.create_from_image(OndenDoku.al("kaya_puruz", _kaya_puruz_resmi))
+	return ImageTexture.create_from_image(OndenDoku.al("kaya_puruz", _kaya_puruz_resmi, ["res://scripts/level/nature.gd"]))
 
 
 static func _kaya_puruz_resmi() -> Image:

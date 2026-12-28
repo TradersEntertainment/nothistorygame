@@ -1090,7 +1090,7 @@ static func detay_doku(tur: String) -> Texture2D:
 		WorkerThreadPool.wait_for_task_completion(e[0])
 		img = e[1][0]
 	else:
-		img = _detay_resmi(tur)
+		img = HazirResim.al(HazirResim.yol("detay_" + tur, ["res://scripts/world/ist/gorsel_dil.gd"], "", "detay"), _detay_resmi.bind(tur))
 	var t := ImageTexture.create_from_image(img)
 	_detay[tur] = t
 	return t
@@ -1098,13 +1098,15 @@ static func detay_doku(tur: String) -> Texture2D:
 
 ## Resimler (tür başına 128 × 128 nokta, üç kat gürültü: ~0,25 sn) dünya kurulurken iş parçacığında çizilir: ilk soran hazır bulur
 static var _detay_is := {}      # tür → [görev, [Image]]
+const HazirResim := preload("res://scripts/veri/hazir_resim.gd")
 
 static func detay_onden() -> void:
 	for tur: String in ["tas", "siva", "dokuma", "toprak", "ahsap", "ot"]:
 		if _detay.has(tur) or _detay_is.has(tur):
 			continue
 		var kutu: Array = []
-		_detay_is[tur] = [WorkerThreadPool.add_task(func() -> void: kutu.append(_detay_resmi(tur)), false, "detay_doku"), kutu]
+		var y := HazirResim.yol("detay_" + tur, ["res://scripts/world/ist/gorsel_dil.gd"], "", "detay")
+		_detay_is[tur] = [WorkerThreadPool.add_task(func() -> void: kutu.append(HazirResim.al(y, _detay_resmi.bind(tur))), false, "detay_doku"), kutu]
 
 
 static func _detay_resmi(tur: String) -> Image:

@@ -8,11 +8,14 @@ extends RefCounted
 ## ARKADA KALAN (28 Aralık): yalnız ilk bakılan yön hazırlanıyordu; kamera birkaç saniye sonra ovaya dönünce binlerce parça tek karede ilk kez
 ## çiziliyordu (26'da 4800 parça, 1,8 sn donma; 30o'da 0,7 sn). Şimdi sahnenin kalanı da, yakından uzağa, her şeyi gören geçici bir
 ## kamerayla bir kez çizilir (en çok GERI_MS). ISITGERI0=1: eskisi
+## ISITDOK=1 (ölçüm): parçalar tek tek çizilir, en uzun sürenler günlüğe yazılır (hangi ağ, doku, gölgelendirici)
 
 const ILK := 12             # ilk adımda çizilen parça
 const HIZLI_MS := 40        # adım bundan kısaysa sıradaki iki kat
 const YAVAS_MS := 110       # bundan uzunsa yarısı
 const GERI_MS := 4000       # görüş dışında kalanlara ayrılan en uzun süre
+static var DOK := OS.has_environment("ISITDOK")
+static var _dok: Array = []      # [us, parça]
 
 
 static func acik() -> bool:
@@ -57,7 +60,7 @@ static func kos(perde: Node) -> void:
 	kok.disable_3d = false
 	var en := _ciz(perde)      # gök, ışık, gölge: boş kare
 	var i := 0
-	var n := ILK
+	var n := 1 if DOK else ILK
 	var adim := 1
 	while i < gor.size():
 		var son := mini(i + n, gor.size())
@@ -69,6 +72,9 @@ static func kos(perde: Node) -> void:
 		i = son
 		en = maxi(en, ms)
 		adim += 1
+		if DOK:
+			_dok.append([_us, gor[i - 1]])
+			continue
 		n = n * 2 if ms < HIZLI_MS else (maxi(1, n / 2) if ms > YAVAS_MS else n)
 	var gn := _gerisi(kok, kam, geri, perde) if not geri.is_empty() else [0, 0, 0]
 	en = maxi(en, gn[1])
@@ -98,9 +104,9 @@ static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D],
 		RenderingServer.camera_set_environment(c, cevre.get_rid())
 	RenderingServer.viewport_attach_camera(kok.get_viewport_rid(), c)
 	var i := 0
-	var n := ILK
+	var n := 1 if DOK else ILK
 	var en := 0
-	while i < geri.size() and Time.get_ticks_msec() - t0 < GERI_MS:
+	while i < geri.size() and (DOK or Time.get_ticks_msec() - t0 < GERI_MS):
 		var son := mini(i + n, geri.size())
 		for k in range(i, son):
 			var g := geri[k]
@@ -116,15 +122,75 @@ static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D],
 			RenderingServer.instance_set_layer_mask(g.get_instance(), 0)
 		i = son
 		en = maxi(en, ms)
+		if DOK:
+			_dok.append([_us, geri[i - 1]])
+			continue
 		n = n * 2 if ms < HIZLI_MS else (maxi(1, n / 2) if ms > YAVAS_MS else n)
 	RenderingServer.viewport_attach_camera(kok.get_viewport_rid(), kam.get_camera_rid())
 	RenderingServer.free_rid(c)
+	if DOK:
+		_dok_yaz()
 	return [i, en, Time.get_ticks_msec() - t0]
 
 
+## Ölçüm: ilk görülen gölgelendirici / doku / ağ başına toplam ve en uzun 60 parça (boş karenin süresi düşülmüş)
+static func _dok_yaz() -> void:
+	var us: Array = _dok.map(func(x: Array) -> int: return x[0])
+	us.sort()
+	var bos: int = us[us.size() / 2]
+	var top := {}      # neden -> [sayı, us]
+	var gordu := {}
+	var sat: Array = []
+	for x: Array in _dok:
+		var g: GeometryInstance3D = x[1]
+		var ek := maxi(0, int(x[0]) - bos)
+		var me: Mesh = g.mesh if g is MeshInstance3D else (g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null)
+		var yeni := PackedStringArray()
+		if me != null and not gordu.has(me):
+			gordu[me] = true
+			yeni.append("ag")
+		var mlz: Array = [g.material_override, g.material_overlay]
+		for si in (me.get_surface_count() if me else 0):
+			mlz.append(g.get_active_material(si) if g is MeshInstance3D else me.surface_get_material(si))
+		var dokular := PackedStringArray()
+		for m0 in mlz:
+			var m: Material = m0
+			while m != null:
+				if not gordu.has(m):
+					gordu[m] = true
+					yeni.append("malzeme")
+					var anah: Variant = m.shader if m is ShaderMaterial else load("res://scripts/level/isik.gd").anahtar(m)
+					if not gordu.has(anah):
+						gordu[anah] = true
+						yeni.append("golgelendirici")
+					for pr in m.get_property_list():
+						if pr["type"] == TYPE_OBJECT:
+							var t := m.get(pr["name"]) as Texture2D
+							if t != null and not gordu.has(t):
+								gordu[t] = true
+								yeni.append("doku")
+								dokular.append("%dx%d %s %s" % [t.get_width(), t.get_height(), t.get_class(), t.resource_path.get_file()])
+				m = m.next_pass
+		var ad := "+".join(yeni) if not yeni.is_empty() else "yeni bir sey yok"
+		var tk := "golgelendirici" if "golgelendirici" in yeni else ("doku" if "doku" in yeni else ("ag" if "ag" in yeni else ("malzeme" if "malzeme" in yeni else "hicbiri")))
+		if not top.has(tk):
+			top[tk] = [0, 0]
+		top[tk][0] += 1
+		top[tk][1] += ek
+		sat.append([ek, "%s | %s | %s" % [ad, String(g.get_path()).right(90), ", ".join(dokular)]])
+	sat.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("ISITDOK parca=%d bos_kare_ms=%.2f %s" % [_dok.size(), bos / 1000.0, str(top)])
+	for i in mini(60, sat.size()):
+		print("ISITDOK %.1f ms  %s" % [sat[i][0] / 1000.0, sat[i][1]])
+
+
+static var _us := 0
+
 static func _ciz(perde: Node) -> int:
 	var t := Time.get_ticks_msec()
+	var tu := Time.get_ticks_usec()
 	RenderingServer.force_draw(true, 0.0)
+	_us = Time.get_ticks_usec() - tu
 	var ms := Time.get_ticks_msec() - t
 	var kok := (Engine.get_main_loop() as SceneTree).root
 	var was := kok.gui_disable_input

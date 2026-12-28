@@ -16,6 +16,7 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const Kucak := preload("res://scripts/npc/g_deri_kucak.gd")
 const IceIz := preload("res://scripts/npc/ice_iz.gd")
+const HazirResim := preload("res://scripts/veri/hazir_resim.gd")
 const DOKU := 1024
 const PAD := 16
 const V_OLCEK := float(DOKU) / float(DOKU + PAD)
@@ -274,7 +275,25 @@ static func malzeme(ad: String) -> Material:
 static func _doku_al(ad: String) -> Texture2D:
 	if _doku.has(ad):
 		return _doku[ad]
-	var tex: Texture2D = null
+	_doku[ad] = ImageTexture.create_from_image(_doku_oku(ad))
+	return _doku[ad]
+
+
+## Doku diskte saklanır: her bölümde model başına 180 ms (modelin tamamı yüklenir, dokusu ekran kartından geri okunur, küçültülür) ana iş
+## parçacığını tutuyordu (26'da 17 model, 3,0 sn; diskten 3-5 ms). Girdisi: modelin izi + kucak örtüsünün dosyası
+static func _doku_oku(ad: String) -> Image:
+	var iz := model_izi(ad)
+	if iz == "":
+		return _doku_resmi(ad)
+	for a: String in [ad, ad + "_isk"]:
+		if Esleme.katalog().has(a) and IceIz.yeni("res://assets/models/g/kadro/%s.glb" % a):      # oyun açıldıktan sonra yenilenmiş
+			return _doku_resmi(ad)
+		var kj := Kumas43.DIZIN + a + "_kucak.json"
+		iz += FileAccess.get_md5(kj) if FileAccess.file_exists(kj) else "-"
+	return HazirResim.al(HazirResim.yol("kisi_" + ad, ["res://scripts/npc/g_deri_pisir.gd", "res://scripts/npc/g_deri_kucak.gd"], iz + str(Kucak.ACIK), "kisi"), _doku_resmi.bind(ad))
+
+
+static func _doku_resmi(ad: String) -> Image:
 	var ps := load("res://assets/models/g/kadro/%s.glb" % ad) as PackedScene
 	var im: Image = null
 	if ps:
@@ -315,9 +334,7 @@ static func _doku_al(ad: String) -> Texture2D:
 			for r in 8:
 				yeni.blit_rect(yeni, Rect2i(KUC_EN - 1, 0, 1, KUC_UST), Vector2i(KUC_EN + r, 0))
 	yeni.generate_mipmaps()
-	tex = ImageTexture.create_from_image(yeni)
-	_doku[ad] = tex
-	return tex
+	return yeni
 
 
 ## LOD'lu ağ: Godot'nun LOD üretimi (meshoptimizer) UV dikişlerinde köşeleri kilitliyor; dokulu model ağında yalnız bir basamak

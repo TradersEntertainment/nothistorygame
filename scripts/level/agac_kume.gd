@@ -17,7 +17,7 @@ static func acik() -> bool:
 ## Yaprak demeti: ortadan dışa yaslanan ~70 yaprak; alt sıradakiler koyu, üsttekiler açık (derinlik)
 static func doku(igne := false) -> ImageTexture:
 	if not _doku.has(igne):
-		_doku[igne] = ImageTexture.create_from_image(OndenDoku.al("yaprak%d" % int(igne), _doku_resmi.bind(igne)))
+		_doku[igne] = ImageTexture.create_from_image(OndenDoku.al("yaprak%d" % int(igne), _doku_resmi.bind(igne), ["res://scripts/level/agac_kume.gd"]))
 	return _doku[igne]
 
 
@@ -26,7 +26,7 @@ const OndenDoku := preload("res://scripts/level/onden_doku.gd")
 static func onden() -> void:
 	for igne: bool in [false, true]:
 		if not _doku.has(igne):
-			OndenDoku.iste("yaprak%d" % int(igne), _doku_resmi.bind(igne))
+			OndenDoku.iste("yaprak%d" % int(igne), _doku_resmi.bind(igne), ["res://scripts/level/agac_kume.gd"])
 
 
 static func _doku_resmi(igne: bool) -> Image:

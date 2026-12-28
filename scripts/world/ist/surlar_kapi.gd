@@ -405,7 +405,7 @@ static var _kanat_mat: StandardMaterial3D
 
 static func damar_doku() -> ImageTexture:
 	if _damar == null:
-		_damar = ImageTexture.create_from_image(OndenDoku.al("kanat", _damar_resmi))
+		_damar = ImageTexture.create_from_image(OndenDoku.al("kanat", _damar_resmi, ["res://scripts/world/ist/surlar_kapi.gd"]))
 	return _damar
 
 
@@ -413,7 +413,7 @@ const OndenDoku := preload("res://scripts/level/onden_doku.gd")
 
 static func onden() -> void:
 	if _damar == null:
-		OndenDoku.iste("kanat", _damar_resmi)
+		OndenDoku.iste("kanat", _damar_resmi, ["res://scripts/world/ist/surlar_kapi.gd"])
 
 
 static func _damar_resmi() -> Image:

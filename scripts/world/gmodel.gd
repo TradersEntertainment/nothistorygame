@@ -461,14 +461,35 @@ static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si:
 ## Doygunluğu düşürülmüş doku (önbellekli; mip'li ImageTexture). Doku dosyası değişmez.
 static var _soluk := {}
 
+const HazirResim := preload("res://scripts/veri/hazir_resim.gd")
+
+## Dokudan türetilen resim (soldurma, boyama): diskte saklanır (ekran kartından geri okumak + piksel döngüsü doku başına 30-120 ms idi)
+static func _turet(t: Texture2D, ad: String, cizen: Callable) -> Image:
+	var iz := HazirResim.kaynak_izi(t.resource_path) if t.resource_path != "" else ""
+	if iz == "":
+		return cizen.call()
+	return HazirResim.al(HazirResim.yol("%s_%s" % [ad.get_slice("|", 0), (t.resource_path + ad).md5_text().left(10)], ["res://scripts/world/gmodel.gd"], iz + "|" + ad, ad.get_slice("|", 0)), cizen)
+
+
 static func _soluk_doku(t: Texture2D, dy: float) -> Texture2D:
 	var key := "%d|%.2f" % [t.get_instance_id(), dy]
 	if _soluk.has(key):
 		return _soluk[key]
-	var img := t.get_image()
+	var img := _turet(t, "soluk|%.4f" % dy, _soluk_resmi.bind(t, dy))
 	if img == null:
 		_soluk[key] = t
 		return t
+	var it := ImageTexture.create_from_image(img)
+	if t.resource_path != "" and not t.resource_path.contains("::"):      # diske yazılan kurulu ağaç dokuyu buradan yeniden bulur (level/kurulu_kayit.gd)
+		it.set_meta("kur_tarif", ["res://scripts/world/gmodel.gd", "_soluk_yol", [t.resource_path, dy]])
+	_soluk[key] = it
+	return it
+
+
+static func _soluk_resmi(t: Texture2D, dy: float) -> Image:
+	var img := t.get_image()
+	if img == null:
+		return null
 	img = img.duplicate() as Image
 	if img.is_compressed():
 		img.decompress()
@@ -476,11 +497,7 @@ static func _soluk_doku(t: Texture2D, dy: float) -> Texture2D:
 	img.convert(Image.FORMAT_RGBA8)
 	img.adjust_bcs(1.0, 1.0, dy)          # motorun kendi doygunluk ayarı (C++; piksel döngüsü yok)
 	img.generate_mipmaps()
-	var it := ImageTexture.create_from_image(img)
-	if t.resource_path != "" and not t.resource_path.contains("::"):      # diske yazılan kurulu ağaç dokuyu buradan yeniden bulur (level/kurulu_kayit.gd)
-		it.set_meta("kur_tarif", ["res://scripts/world/gmodel.gd", "_soluk_yol", [t.resource_path, dy]])
-	_soluk[key] = it
-	return it
+	return img
 
 
 static func _soluk_yol(yol: String, dy: float) -> Texture2D:
@@ -494,10 +511,15 @@ static func _boya_doku(t: Texture2D, hedef_renk: Color) -> Texture2D:
 	var key := "boya|%d|%s" % [t.get_instance_id(), hedef_renk.to_html()]
 	if _soluk.has(key):
 		return _soluk[key]
+	var img := _turet(t, "boya|" + str(hedef_renk), _boya_resmi.bind(t, hedef_renk))
+	_soluk[key] = ImageTexture.create_from_image(img) if img != null else t
+	return _soluk[key]
+
+
+static func _boya_resmi(t: Texture2D, hedef_renk: Color) -> Image:
 	var img := t.get_image()
 	if img == null:
-		_soluk[key] = t
-		return t
+		return null
 	img = img.duplicate() as Image
 	if img.is_compressed():
 		img.decompress()
@@ -516,9 +538,7 @@ static func _boya_doku(t: Texture2D, hedef_renk: Color) -> Texture2D:
 			d[i + 2] = clampi(int(hedef_renk.b * k * 255.0), 0, 255)
 	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
 	img.generate_mipmaps()
-	var it := ImageTexture.create_from_image(img)
-	_soluk[key] = it
-	return it
+	return img
 
 
 ## Ağzı açık çuvalın içi: "esya_barut_torbasi" modelinin içi kara barut; aynı model yiyecek ve kum çuvalı olarak da duruyor
@@ -531,10 +551,15 @@ static func _tahil_doku(t: Texture2D, renk: Color) -> Texture2D:
 	var key := "tahil|%d|%s" % [t.get_instance_id(), renk.to_html()]
 	if _soluk.has(key):
 		return _soluk[key]
+	var img := _turet(t, "tahil|" + str(renk), _tahil_resmi.bind(t, renk))
+	_soluk[key] = ImageTexture.create_from_image(img) if img != null else t
+	return _soluk[key]
+
+
+static func _tahil_resmi(t: Texture2D, renk: Color) -> Image:
 	var img := t.get_image()
 	if img == null:
-		_soluk[key] = t
-		return t
+		return null
 	img = img.duplicate() as Image
 	if img.is_compressed():
 		img.decompress()
@@ -561,9 +586,7 @@ static func _tahil_doku(t: Texture2D, renk: Color) -> Texture2D:
 					d[i + 2] = int(lerpf(d[i + 2], minf(b * k, 255.0), w))
 	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
 	img.generate_mipmaps()
-	var it := ImageTexture.create_from_image(img)
-	_soluk[key] = it
-	return it
+	return img
 
 
 ## Ak üstüne mavi çizgili tabağın kabı toprak rengine boyanır (emaye kantin tabağı gibi duruyordu); yemeğin kendisi değişmez
@@ -571,10 +594,15 @@ static func _kap_doku(t: Texture2D, renk: Color) -> Texture2D:
 	var key := "kap|%d|%s" % [t.get_instance_id(), renk.to_html()]
 	if _soluk.has(key):
 		return _soluk[key]
+	var img := _turet(t, "kap|" + str(renk), _kap_resmi.bind(t, renk))
+	_soluk[key] = ImageTexture.create_from_image(img) if img != null else t
+	return _soluk[key]
+
+
+static func _kap_resmi(t: Texture2D, renk: Color) -> Image:
 	var img := t.get_image()
 	if img == null:
-		_soluk[key] = t
-		return t
+		return null
 	img = img.duplicate() as Image
 	if img.is_compressed():
 		img.decompress()
@@ -599,9 +627,7 @@ static func _kap_doku(t: Texture2D, renk: Color) -> Texture2D:
 			d[i + 2] = mini(int(renk.b * 255.0 * k), 255)
 	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
 	img.generate_mipmaps()
-	var it := ImageTexture.create_from_image(img)
-	_soluk[key] = it
-	return it
+	return img
 
 
 ## Çarpışma: model noktaları (dönüşüm gömülü) yatayda 2×2 bölünür, her çeyreğin dışbükey kabuğu (iç avlu/geçit

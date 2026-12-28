@@ -181,24 +181,23 @@ static var _ao_es := {}                     # eşlenmiş örtme anahtarları
 ## köşeli kenarı seçiliyordu (Şehzade). İkisi de hazır olunca yamanın halka köşeleri gövdenin değerini alır, fark içeriye yumuşakça söner.
 ## Kişi ışığı eski dudak kemiklerini ten saymaz: kesimin hemen dışındaki gövde köşelerinde ten izni 0, bitişiğinde 255 idi (yanakta
 ## köşeli basamak). Bu kemikler yüzdedir: gövdenin ten izni burada düzeltilir.
-## Dönüş: iş bitti (gölge bekleniyorsa false: çağıran sonraki karede yine sorar)
+## HIZ: ağların köşeleri karede bir yüzeyden okunur, bütün hesap iş parçacığında (kişinin ilk göründüğü karede 55-70 ms sürüyordu).
+## Dönüş: iş bitti (gölge ya da köşeler bekleniyorsa false: çağıran sonraki karede yine sorar)
+static var _ao_hz := {}                     # hazırlığı süren yamanın kimliği → {yuz: [[köşe, kemik, ağırlık, dosya, doku, dudak, ten, ad]…], …}
+
 static func ao_esle(mi: MeshInstance3D) -> bool:
 	var m := mi.get_surface_override_material(0)
 	if m == null:
 		return true
 	var k: String = m.get_meta("kisi_ao", "")
+	var hk := mi.get_instance_id()
 	if k == "" or _ao_es.has(k):
+		_ao_hz.erase(hk)
 		return true
 	var d := KisiAo.doku(m) as ImageTexture
 	if d == null or mi.get_parent() == null:
 		return false
-	var dz := mi.mesh.surface_get_arrays(0)
-	var yv: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
-	var kutu := AABB(yv[0], Vector3.ZERO)
-	for p in yv:
-		kutu = kutu.expand(p)
-	kutu = kutu.grow(0.002)
-	var gov := {}                           # yuvarlanmış yer → [örtme toplamı, ten izni toplamı, sayı]
+	var l: Array = []                       # [düğüm, yüzey, malzeme]
 	for q in mi.get_parent().get_children():
 		var g := q as MeshInstance3D
 		if g == null or g == mi or not (g.mesh is ArrayMesh) or g.skin == null:
@@ -209,45 +208,100 @@ static func ao_esle(mi: MeshInstance3D) -> bool:
 				continue
 			if KisiAo.doku(bm) == null:
 				return false                # gövde daha pişmedi: sonraki karede
-			var gv: PackedVector3Array = g.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
-			var gb := FileAccess.get_file_as_bytes(KisiAo.DIZIN.path_join(str(bm.get_meta("kisi_ao")) + ".bin"))
-			if gb.size() != gv.size() * 2:
-				continue
-			_ten_duzelt(g, i, gb, KisiAo.doku(bm) as ImageTexture)
-			for j in gv.size():
-				if kutu.has_point(gv[j]):
-					var y := Vector3i((gv[j] * 5000.0).round())
-					var o: Vector3 = gov.get(y, Vector3.ZERO)
-					gov[y] = o + Vector3(gb[j * 2], gb[j * 2 + 1], 1.0)
+			l.append([g, i, bm])
+	# Hazırlık yarımken kişinin giysisi ya da yaması değişirse baştan
+	var iz := [mi.mesh.get_rid()]
+	for e: Array in l:
+		iz.append_array([(e[0] as MeshInstance3D).mesh.get_rid(), e[1], str((e[2] as Material).get_meta("kisi_ao"))])
+	var v: Dictionary = _ao_hz.get(hk, {})
+	if v.is_empty() or v["iz"] != iz:
+		v = {"k": k, "d": d, "iz": iz, "yuz": [], "dosya": KisiAo.DIZIN.path_join(k + ".bin")}
+		if _ao_hz.size() > 24:              # yarıda silinen kişilerden kalanlar
+			_ao_hz.clear()
+		_ao_hz[hk] = v
+		var dz := mi.mesh.surface_get_arrays(0)
+		v["yv"] = dz[Mesh.ARRAY_VERTEX]
+		v["uv2"] = dz[Mesh.ARRAY_TEX_UV2]
+		return false
+	var n := (v["yuz"] as Array).size()
+	if n < l.size():
+		(v["yuz"] as Array).append(_ao_yuzey(l[n][0], l[n][1], l[n][2]))
+		return false
+	_ao_hz.erase(hk)
 	_ao_es[k] = true
-	var b := FileAccess.get_file_as_bytes(KisiAo.DIZIN.path_join(k + ".bin"))
-	if b.size() != yv.size() * 2 or gov.is_empty():
-		return true
-	var hp := PackedVector3Array()
-	var hf := PackedVector2Array()
-	for j in yv.size():
-		var y := Vector3i((yv[j] * 5000.0).round())
-		if gov.has(y):
-			var o: Vector3 = gov[y]
-			hp.append(yv[j])
-			hf.append(Vector2(o.x / o.z - b[j * 2], o.y / o.z - b[j * 2 + 1]))
-	var en_f := 0.0
-	for x in hf:
-		en_f = maxf(en_f, maxf(absf(x.x), absf(x.y)))
-	if en_f < 4.0:
-		return true
-	var v := {"b": b, "yv": yv, "uv2": dz[Mesh.ARRAY_TEX_UV2], "hp": hp, "hf": hf, "d": d, "k": k}
-	v["is"] = WorkerThreadPool.add_task(_ao_yay.bind(v), false, "agiz_ao")
+	v["is"] = WorkerThreadPool.add_task(_ao_hesap.bind(v), false, "agiz_ao")
 	return true
 
 
-## (iş parçacığında) halkadaki farkı yamanın içine yay
-static func _ao_yay(v: Dictionary) -> void:
-	var b: PackedByteArray = v["b"]
+## Gövde yüzeyinin köşeleri; dudak kemiği varsa ten izni düzeltmesi için kemikleri de
+static func _ao_yuzey(g: MeshInstance3D, si: int, bm: Material) -> Array:
+	var dz := g.mesh.surface_get_arrays(si)
+	var bo := PackedInt32Array()
+	var we := PackedFloat32Array()
+	var dudak := {}
+	var ten := {}
+	if dz[Mesh.ARRAY_BONES] is PackedInt32Array:
+		var sk := g.get_node_or_null(g.skeleton) as Skeleton3D
+		for b in g.skin.get_bind_count():
+			var ba := str(g.skin.get_bind_name(b))
+			if ba == "" and sk != null and g.skin.get_bind_bone(b) >= 0:
+				ba = sk.get_bone_name(g.skin.get_bind_bone(b))
+			ba = ba.to_lower()
+			if ba.begins_with("dudak") or ba.begins_with("agiz"):
+				dudak[b] = true
+				ten[b] = true
+			for p in KisiAo.TEN_KEMIK:
+				if ba.contains(p):
+					ten[b] = true
+		if not dudak.is_empty():
+			bo = dz[Mesh.ARRAY_BONES]
+			we = dz[Mesh.ARRAY_WEIGHTS]
+	return [dz[Mesh.ARRAY_VERTEX], bo, we, KisiAo.DIZIN.path_join(str(bm.get_meta("kisi_ao")) + ".bin"), KisiAo.doku(bm), dudak, ten, g.name]
+
+
+## (iş parçacığında) gövdenin halkadaki örtmesini bul, yamanınkiyle farkını yamanın içine yay
+static func _ao_hesap(v: Dictionary) -> void:
 	var yv: PackedVector3Array = v["yv"]
-	var uv2: PackedVector2Array = v["uv2"]
-	var hp: PackedVector3Array = v["hp"]
-	var hf: PackedVector2Array = v["hf"]
+	var kutu := AABB(yv[0], Vector3.ZERO)
+	for p in yv:
+		kutu = kutu.expand(p)
+	kutu = kutu.grow(0.002)
+	var gov := {}                           # yuvarlanmış yer → [örtme toplamı, ten izni toplamı, sayı]
+	var koy: Array = []                     # [doku, baytlar]: ana iş parçacığında yazılır
+	for e: Array in v["yuz"]:
+		var gv: PackedVector3Array = e[0]
+		var gb := FileAccess.get_file_as_bytes(e[3])
+		if gb.size() != gv.size() * 2:
+			continue
+		if not (e[1] as PackedInt32Array).is_empty() and _ten_duzelt(e, gb):
+			koy.append([e[4], gb])
+		for j in gv.size():
+			if kutu.has_point(gv[j]):
+				var y := Vector3i((gv[j] * 5000.0).round())
+				var o: Vector3 = gov.get(y, Vector3.ZERO)
+				gov[y] = o + Vector3(gb[j * 2], gb[j * 2 + 1], 1.0)
+	v["koy"] = koy
+	var b := FileAccess.get_file_as_bytes(v["dosya"])
+	if b.size() == yv.size() * 2 and not gov.is_empty():
+		var hp := PackedVector3Array()
+		var hf := PackedVector2Array()
+		for j in yv.size():
+			var y := Vector3i((yv[j] * 5000.0).round())
+			if gov.has(y):
+				var o: Vector3 = gov[y]
+				hp.append(yv[j])
+				hf.append(Vector2(o.x / o.z - b[j * 2], o.y / o.z - b[j * 2 + 1]))
+		var en_f := 0.0
+		for x in hf:
+			en_f = maxf(en_f, maxf(absf(x.x), absf(x.y)))
+		if en_f >= 4.0:
+			koy.append([v["d"], _ao_yay(b, yv, v["uv2"], hp, hf)])
+			if OS.has_environment("AGIZ_AO_YAZ"):
+				print("AO43 ", v["k"], " halka=", hp.size())
+	_ao_koy.bind(v).call_deferred()
+
+
+static func _ao_yay(b: PackedByteArray, yv: PackedVector3Array, uv2: PackedVector2Array, hp: PackedVector3Array, hf: PackedVector2Array) -> PackedByteArray:
 	for j in yv.size():
 		if uv2[j].x < 0.5:                  # ağız içi: halkadan uzakta, kendi değeri
 			continue
@@ -265,43 +319,26 @@ static func _ao_yay(v: Dictionary) -> void:
 			t *= f / w
 			b[j * 2] = clampi(roundi(b[j * 2] + t.x), 0, 255)
 			b[j * 2 + 1] = clampi(roundi(b[j * 2 + 1] + t.y), 0, 255)
-	v["b"] = b
-	_ao_koy.bind(v).call_deferred()
+	return b
 
 
 static func _ao_koy(v: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(v["is"])
-	var d: ImageTexture = v["d"]
-	var b: PackedByteArray = v["b"]
-	b.resize(KisiAo.EN * d.get_height() * 2)
-	d.update(Image.create_from_data(KisiAo.EN, d.get_height(), false, Image.FORMAT_RG8, b))
-	if OS.has_environment("AGIZ_AO_YAZ"):
-		print("AO43 ", v["k"], " halka=", (v["hp"] as PackedVector3Array).size())
+	for e: Array in v["koy"]:
+		var d: ImageTexture = e[0]
+		var b: PackedByteArray = e[1]
+		b.resize(KisiAo.EN * d.get_height() * 2)
+		d.update(Image.create_from_data(KisiAo.EN, d.get_height(), false, Image.FORMAT_RG8, b))
+		if OS.has_environment("AGIZ_AO_YAZ"):
+			print("AO43D ", v["k"], " ", hash(b))
 
 
-## Gövdenin ağız çevresinde dudak kemiği payı baş sayılır; gb yerinde düzeltilir, doku yenilenir
-static func _ten_duzelt(g: MeshInstance3D, si: int, gb: PackedByteArray, d: ImageTexture) -> void:
-	var dz := g.mesh.surface_get_arrays(si)
-	if not (dz[Mesh.ARRAY_BONES] is PackedInt32Array):
-		return
-	var sk := g.get_node_or_null(g.skeleton) as Skeleton3D
-	var dudak := {}
-	var ten := {}
-	for b in g.skin.get_bind_count():
-		var ba := str(g.skin.get_bind_name(b))
-		if ba == "" and sk != null and g.skin.get_bind_bone(b) >= 0:
-			ba = sk.get_bone_name(g.skin.get_bind_bone(b))
-		ba = ba.to_lower()
-		if ba.begins_with("dudak") or ba.begins_with("agiz"):
-			dudak[b] = true
-			ten[b] = true
-		for p in KisiAo.TEN_KEMIK:
-			if ba.contains(p):
-				ten[b] = true
-	if dudak.is_empty():
-		return
-	var bo: PackedInt32Array = dz[Mesh.ARRAY_BONES]
-	var we: PackedFloat32Array = dz[Mesh.ARRAY_WEIGHTS]
+## (iş parçacığında) gövdenin ağız çevresinde dudak kemiği payı baş sayılır; gb yerinde düzeltilir. Dönüş: değişen var
+static func _ten_duzelt(e: Array, gb: PackedByteArray) -> bool:
+	var bo: PackedInt32Array = e[1]
+	var we: PackedFloat32Array = e[2]
+	var dudak: Dictionary = e[5]
+	var ten: Dictionary = e[6]
 	var n := gb.size() / 2
 	var adim := bo.size() / n
 	var say := 0
@@ -320,12 +357,9 @@ static func _ten_duzelt(g: MeshInstance3D, si: int, gb: PackedByteArray, d: Imag
 			if y > gb[i * 2 + 1]:
 				gb[i * 2 + 1] = y
 				say += 1
-	if say > 0 and d != null:
-		var t := gb.duplicate()
-		t.resize(KisiAo.EN * d.get_height() * 2)
-		d.update(Image.create_from_data(KisiAo.EN, d.get_height(), false, Image.FORMAT_RG8, t))
 	if OS.has_environment("AGIZ_AO_YAZ"):
-		print("AO43T ", g.name, " duzelen=", say)
+		print("AO43T ", e[7], " duzelen=", say)
+	return say > 0
 
 
 ## kucult: Callable(v, bo, we, bone_of, m) → v'yi yerinde küçültür (GDeri._kucuk_ag; katsayılar 1 ise çağrılmaz: null)
