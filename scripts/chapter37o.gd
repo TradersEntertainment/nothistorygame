@@ -20,6 +20,7 @@ const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
+const HendekMerdiveni := preload("res://scripts/level/hendek_merdiveni.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const Kopru := preload("res://scripts/level/kalas_koprusu.gd")
@@ -438,18 +439,10 @@ func _build_field() -> void:
 		# Kalastan düşen hendeğin dibinden çıkar (sahibin 6. kararı: hendek 20 × 6 kalır, düşmenin cezası 2× olmaz): eskide
 		# 2,9 m'lik duvara tutunup çıkılıyordu; 6 m'lik taş yüze tırmanış nefesi ve süreyi iki katına çıkarırdı. Kalasın iki
 		# yanında hendeğin iç (sur) yüzüne dayalı birer hücum merdiveni (azapların getirdiği; W ile tırmanılır).
-		var dip := sur.hendek_dip_y()
-		var boy := (sur.teras_y() + 0.12 - dip) / cos(deg_to_rad(15.0)) + 0.7
-		for sx: float in [-2.3, 2.3]:
-			var lad := Ladder.new(boy, 15.0, Color("6a4a2c"))
-			lad.position = Vector3(PLANK_X + sx, dip, sur.hendek_z0() + (boy - 0.7) * sin(deg_to_rad(15.0)) + 0.1)
-			add_child(lad)
-			_hendek_merdiven[signf(sx)] = lad.position
-			var boy2 := (sur.ova_y() + 0.12 - dip) / cos(deg_to_rad(15.0)) + 0.7
-			var lad2 := Ladder.new(boy2, 15.0, Color("6a4a2c"))
-			lad2.position = Vector3(PLANK_X + sx, dip, sur.hendek_z1() - (boy2 - 0.7) * sin(deg_to_rad(15.0)) - 0.1)
-			lad2.rotation.y = PI
-			add_child(lad2)
+		var mx: Array = [PLANK_X - 2.3, PLANK_X + 2.3]
+		var dipler := HendekMerdiveni.kur(self, sur, mx, "sur")
+		_hendek_merdiven = {-1.0: dipler[0], 1.0: dipler[1]}
+		HendekMerdiveni.kur(self, sur, mx, "ova")
 	Scenery.ground_detail(self, Rect2(-30.0, 37.5 + O.z, 60.0, 70.0), 380, func(_x: float, _z: float) -> float: return O.y, Color("2e3a24"), 3701)
 	# Kalas yığını (ekip buradan alır)
 	_kalaslar = Kopru.yigin_yap(self, PLANK_PILE)
