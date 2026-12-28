@@ -8,6 +8,7 @@ const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
 const Isitma := preload("res://scripts/level/isitma.gd")
 const OndenDosya := preload("res://scripts/veri/onden_dosya.gd")
+const KALABALIK := "res://scripts/npc/crowd.gd"      # yüklenmiş değilse preload oyunu açılışta bekletir
 const META_PATH := "user://meta.cfg"
 const AUTO_PATH := "user://save_auto.dat"
 const SLOT_PATH := "user://save_%d.dat"
@@ -1338,6 +1339,9 @@ func _change_with_loader(path: String) -> void:
 	await get_tree().process_frame
 	var ok := ResourceLoader.load_threaded_request(path) == OK
 	OndenDosya.iste(path)      # bölümün model, doku ve sesleri de aynı anda okunur
+	var kalabalik := ResourceLoader.has_cached(KALABALIK)      # ilk bölümde betik daha yok: burada derlenmesi perdeyi dondurur, dosyalar gelince istenir
+	if kalabalik:
+		load(KALABALIK).onden.iste(path)      # bölümün pişmiş kalabalığı da
 	var t := 0.0
 	while ok and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
@@ -1346,6 +1350,8 @@ func _change_with_loader(path: String) -> void:
 		ResourceLoader.load_threaded_get_status(path, prog)
 		if _loader != null and not prog.is_empty():
 			_loader.set_progress(float(prog[0]) * 0.4)      # G19: dosya yüklemesi çubuğun ilk %40'ı; kalanı kurulum
+	if not kalabalik:
+		load(KALABALIK).onden.iste(path)
 	var ps: PackedScene = null
 	if ok and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
 		ps = ResourceLoader.load_threaded_get(path) as PackedScene
@@ -1526,6 +1532,7 @@ func _on_scene_changed(isit := false) -> void:
 			get_tree().root.disable_3d = false
 		if not changing:      # bu arada yeni bir sahne değişimi başladıysa perde onundur
 			OndenDosya.birak()
+			load(KALABALIK).onden.kuruldu()
 			_show_loader(false)
 	elif isit:
 		get_tree().root.disable_3d = false

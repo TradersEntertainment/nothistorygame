@@ -16,6 +16,7 @@ static var _meshes := {}
 static var _mat_cache: StandardMaterial3D
 ## G25b: kadro modeli açıkken (GDeri) donmuş kopya modelden pişer (scripts/npc/g_deri_pisir.gd)
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
 
 
 ## Osmanlı askeri. hat: "bork" ya da "turban"; arm: "spear", "bow", "sword_shield", "" (boş el).
@@ -114,6 +115,8 @@ const BAKE_VERSION := 2      # 2: ağ el noktalarını taşır ("eller")
 const CACHE_DIR := "user://crowd_cache"
 static var _salt := ""
 static var SOGUK := OS.has_environment("CROWD_SOGUK")      # ölçüm: disk önbelleği okunmaz
+## Bölümün geçen sefer okuduğu kalabalık, bölüm açılırken iş parçacıklarında önden okunur (GameState._change_with_loader)
+static var onden := preload("res://scripts/veri/onden_ogren.gd").new(CACHE_DIR, _cache_path)
 
 
 ## G25b: kalabalık kopyasının modeli spec'ten (taraf, başlık, silah); Bizans'ta aynı silahlı sıranın üçte biri muhafız
@@ -158,10 +161,13 @@ static func _cache_path(key: String) -> String:
 static func _from_disk(key: String) -> bool:
 	if SOGUK:
 		return false
-	var path := _cache_path(key)
-	if not FileAccess.file_exists(path):
-		return false
-	var m := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+	onden.okundu(key)
+	var path := KodImza.oku_yolu(_cache_path(key))      # paketle gelen hazırı varsa o
+	var m := onden.al(path) as ArrayMesh
+	if m == null:
+		if path.begins_with("user://") and not FileAccess.file_exists(path):
+			return false
+		m = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
 	if m == null or (m.has_meta("gderi") and str(m.get_meta("gderi_iz", "")) != GDeriPisir.model_izi(str(m.get_meta("gderi")))):
 		return false
 	_meshes[key] = m
