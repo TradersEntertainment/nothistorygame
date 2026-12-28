@@ -262,7 +262,8 @@ var _sacak_n: Node3D
 ## Kapının önündeki yüksek eşik: baştan beri oradadır (sel başlayınca yerden bitiyordu). Üstünde üç kişiye yer var;
 ## caddeye bakan yüzü (x) eskisi gibi, yalnız kapı boyunca (z) uzun.
 func _esik_tasi() -> void:
-	Mutfak.kati(_sacak_n, Vector3(1.8, 0.5, 2.7), Vector3(0.2, 0.25, 0.0))
+	# Üstünde durulan taş: çarpışması görünmez kutuydu, taşların 2 cm'lik aralığına çıkan çocuk 0,9 sn sonra taşın içine iniyordu
+	Mutfak.kati(_sacak_n, Vector3(1.8, 0.5, 2.7), Vector3(0.2, 0.25, 0.0)).set_meta("ground", true)
 	var bl: Array = []
 	var e := Vector3(0.2, 0, 0)
 	for i in 3:

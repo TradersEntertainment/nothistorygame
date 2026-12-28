@@ -1886,7 +1886,7 @@ func _cool_step() -> void:
 		duman -= dt
 		if duman <= 0.0 and isi > 0.35:
 			duman = 1.1
-			Vfx.smoke_wisp(self, gun.global_position + Vector3(randf_range(-0.5, 0.5), 2.7, randf_range(-3.4, 0.0)), 1.8)
+			TuncCatlak.tuter(self, gun.global_position + Vector3(randf_range(-0.5, 0.5), 2.7, randf_range(-3.4, 0.0)), 1.8, 2.5)
 	ibre.queue_free()
 	hud.set_prompt("")
 	hud.set_objective("")

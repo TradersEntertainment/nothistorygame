@@ -1246,6 +1246,7 @@ func _crossing() -> void:
 		_bak(Vector3(0, 1.4, -6.0), 0.9)
 	# Oyuncu karşı kıyıda serbest: konvoy 17 sn boyunca donuk izleniyordu. Yola ve köprünün ağzına giremez (_yol_ver)
 	player.frozen = GameState.autotest
+	hud.set_objective(tr("UI_OBJ35O_KONVOY"))
 	_sirada("SPK_DROVER", "D35O_DR_01", 4.0)      # köprü bitince söylenen iki sözün ardında 8 sn bekleyip düşüyordu
 	var creaked := false
 	# En sondaki gevşek kalas: öndeki arabanın tekeri tam ona gelince döner (araba 6 m geride sağlam kalasın üstündeydi)
@@ -1275,6 +1276,7 @@ func _crossing() -> void:
 	level.update_convoy(S_MUD)
 	while _falling:      # o sırada dereye inen oyuncu kıyıya çekilene dek çamur başlamaz
 		await get_tree().process_frame
+	hud.set_objective("")
 	for i in ThraceRoad.ARKADAN:      # karşıda bekleyen adamlar arabalarının iplerini alır
 		_adam_ipe(i)
 

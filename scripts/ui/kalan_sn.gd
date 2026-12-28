@@ -8,4 +8,10 @@ extends RefCounted
 static func yaz(sn: float, esik := 20.0) -> String:
 	if sn > esik:
 		return ""
-	return "  ·  " + TranslationServer.translate("UI_GUNC_SN") % ceili(maxf(0.0, sn))
+	# Bölünmez boşluk: dar hedef kutusunda "· 12 sn" bir bütün olarak alt satıra iner ("0" ile "sn" ayrı satırlara düşüyordu)
+	return "  ·\u00a0" + (TranslationServer.translate("UI_GUNC_SN") % ceili(maxf(0.0, sn))).replace(" ", "\u00a0")
+
+
+## Altında madde madde liste olan hedefte: süre baştaki noktası olmadan, kendi satırında (listenin bir maddesi gibi duruyordu)
+static func satir(sn: float) -> String:
+	return "\n" + (TranslationServer.translate("UI_GUNC_SN") % ceili(maxf(0.0, sn))).replace(" ", "\u00a0")

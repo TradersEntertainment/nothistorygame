@@ -455,7 +455,7 @@ func _flag_objective(tt: float) -> void:
 		hints += "\n" + mark + tr("UI_HINT39O_%d" % (h + 1))
 	if yakin:
 		hints += "\n" + tr("UI_OBJ39O_LOOTER")
-	hud.set_objective(tr("UI_OBJ39O_FLAG") % [flags_done, 6] + KalanSn.yaz(FLAG_TIME - tt, INF) + hints, yakin, 2.1)
+	hud.set_objective(tr("UI_OBJ39O_FLAG") % [flags_done, 6] + KalanSn.satir(FLAG_TIME - tt) + hints, yakin, 2.1)
 	_istem_yenile()
 
 

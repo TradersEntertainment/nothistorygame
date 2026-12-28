@@ -375,7 +375,7 @@ func komsu_bakar(idx: int, kisi: Person, bakilan: Node3D) -> bool:
 		kisi.rig.mood = "worried"
 	kisi.visible = true
 	var isik := OmniLight3D.new()      # içerideki kandil: kapı açılınca yüzü aydınlatır
-	isik.light_color = Color("ffbe78")
+	isik.light_color = Color("ff9c52")
 	isik.omni_range = 2.6
 	isik.light_energy = 0.0
 	isik.shadow_enabled = false
@@ -386,7 +386,7 @@ func komsu_bakar(idx: int, kisi: Person, bakilan: Node3D) -> bool:
 	t.tween_interval(0.35)
 	t.tween_callback(func() -> void: Audio.sfx_at("kapi_ahsap", men, -8.0, 1.06))
 	t.tween_property(men, "rotation:y", kap + deg_to_rad(KANAT_ACI), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(isik, "light_energy", 0.9, 0.45)
+	t.parallel().tween_property(isik, "light_energy", 0.36, 0.45)      # tek kandil: 0,9'da sıvalı giriş gündüz gibi parlıyordu
 	t.parallel().tween_property(kisi, "global_position", bakar, 0.6).set_trans(Tween.TRANS_SINE).set_delay(0.15)
 	t.tween_interval(0.75)
 	t.tween_callback(func() -> void:      # sancağı, emri görür: irkilir
