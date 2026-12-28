@@ -18,7 +18,7 @@ func _ready() -> void:
 			yalniz = a.get_slice("=", 1).split(",")
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	await get_tree().process_frame      # kök düğüm _ready sırasında meşgul: ilk bölüm eklenemiyordu
-	var isler := {"10": _on_tepsi, "11": _on_bir, "16": _on_alti, "9": _dokuz, "8y": _sekiz_y, "10a": _on_a, "10z": _on_z}
+	var isler := {"10": _on_tepsi, "11": _on_bir, "16": _on_alti, "12": _on_iki, "9": _dokuz, "8y": _sekiz_y, "10a": _on_a, "10z": _on_z}
 	for k: String in isler:
 		if not yalniz.is_empty() and not k in yalniz:
 			continue
@@ -273,3 +273,23 @@ func _on_alti() -> void:
 		ch._gidakla()
 		await _bekle(0.5)
 	await _cek("c_kovaladi_%s" % str(ch._kedi_hal))
+
+
+# ---------------------------------------------------------------- 12: "Ama yaklaş": işaretin bir adım gerisinde duran da varır
+
+func _on_iki() -> void:
+	await _ac("12", func() -> void: GameState.chapter_outcomes[10] = "10O.2")
+	while pl.frozen:
+		await get_tree().process_frame
+	await _bekle(3.0)
+	await _cek("0_giris")
+	await Stage.walk_player(pl, OtagHall.TOLGA_SPOT, 0.0, Vector3.INF, 3.0)
+	await _bekle(1.0)
+	ch._yaklas()
+	await _bekle(0.4)
+	await _cek("a_yaklas")
+	await Stage.walk_player(pl, ch.YAKIN + Vector3(0, 0, 1.3), 0.0, Vector3.INF, 3.0)
+	await _bekle(1.6)
+	await _cek("b_vardi")
+	await _bekle(4.0)
+	await _cek("c_soz")

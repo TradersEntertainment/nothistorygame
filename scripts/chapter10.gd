@@ -1031,8 +1031,9 @@ func _aranir() -> void:
 	tw.tween_property(tp, "global_position", on, 0.3)
 	await tw.finished
 	tp.rotation.y = hasan.rotation.y
-	Stage.grip_hold(hasan, tp, [Vector3(-0.21, 0.0, -0.03), Vector3(0.21, 0.0, -0.03)])
+	Stage.grip_hold(hasan, tp, [Vector3(-0.21, 0.0, -0.03), Vector3(0.21, 0.0, -0.03)], -1.0, 0.0, {"bak": player})      # aradığı adama bakar (boşluğa bakıyordu)
 	Stage.oyuncu_don(player, tp.global_position + Vector3(0.1, 0.2, 0), 0.5)
+	huseyin.look_target = player
 	await _bekle(0.3)
 	await hud.soz_bitsin()      # Ağa'nın sözü sürerken bakış ona dönüyor, verilen eşya görünmüyordu
 	var esya: Array[Node3D] = []
@@ -1140,7 +1141,7 @@ func _tepsi_tutsun(k: Person) -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_tepsi, "transform", Transform3D(Basis(), Vector3(0, 1.02, 0.6)), 0.45)      # göbeğine dayalı (0,42'de içine giriyordu)
 	await tw.finished
-	Stage.grip_hold(k, _tepsi, [Vector3(-0.2, -0.01, -0.16), Vector3(0.2, -0.01, -0.16)])
+	Stage.grip_hold(k, _tepsi, [Vector3(-0.2, -0.01, -0.16), Vector3(0.2, -0.01, -0.16)], -1.0, 0.0, {"bak": player})
 	k.set_meta("geri_yuru", true)
 	await _yuru(k, [Vector3(1.75, 0, GATE_Z + 2.2)], 1.3)
 	k.remove_meta("geri_yuru")
