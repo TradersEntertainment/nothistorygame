@@ -11,6 +11,7 @@ static var _derin := 0
 static var _arka := 0
 static var _bek: Array = []          # [görev, kutu, koy]: kapsam kapanınca beklenir
 static var _sonra: Array = []        # aynısı: arkada bitecekler
+static var _gec := false             # şu an konan, oyun sürerken gelen bir ağ
 
 
 static func _ana() -> bool:
@@ -26,12 +27,13 @@ static func ac() -> void:
 		_derin += 1
 
 
-static func kapat() -> void:
+## oyunda: bölüm kurulmuyor, oyun sürüyorsa bekleme (yaklaşınca kurulan parça: ağları iş parçacığında örülür, birkaç karede yerine konur)
+static func kapat(oyunda := false) -> void:
 	if not _ana():
 		return
 	_derin = maxi(_derin - 1, 0)
 	if _derin == 0:
-		if _arka > 0:
+		if _arka > 0 or (oyunda and not LoadingScreen.nabiz_acik()):
 			_arkaya()
 		else:
 			bitir()
@@ -81,6 +83,17 @@ static func bitir() -> void:
 			(e[2] as Callable).call(e[1][0])
 
 
+## Oyun sürerken arkaya bırakılanlar da dahil hepsi (sınama ve kare araçları)
+static func hepsini_bitir() -> void:
+	while not _sonra.is_empty():
+		var e: Array = _sonra.pop_front()
+		WorkerThreadPool.wait_for_task_completion(e[0])
+		_gec = true
+		(e[2] as Callable).call(e[1][0])
+		_gec = false
+	bitir()
+
+
 static func arkada(is_: Callable) -> void:
 	if not _ana():
 		is_.call()
@@ -108,16 +121,30 @@ static func _kare() -> void:
 	if not _sonra.is_empty() and WorkerThreadPool.is_task_completed(_sonra[0][0]):
 		var e: Array = _sonra.pop_front()
 		WorkerThreadPool.wait_for_task_completion(e[0])
+		_gec = true
 		(e[2] as Callable).call(e[1][0])
+		_gec = false
 	if _sonra.is_empty():
 		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_kare)
 
 
 ## Ağı sonra dolacak düğüm: dizi gelince ağı takar (düğüm o arada silindiyse atlar). dizi boşsa boş ağ
 static func aga(mi: MeshInstance3D, hesap: Callable) -> void:
-	ver(hesap, func(d: Array) -> void:
-		if is_instance_valid(mi):
-			mi.mesh = ag(d))
+	ver(hesap, func(d: Array) -> void: tak(mi, ag(d)))
+
+
+## Oyun sürerken gelen ağ: ışık, dış hat ve gölge ayarı ağaca giren düğüme bir kez, ağına bakarak verilir (Isik, IstGorselDil). Düğüm o an
+## ağsızdı: ağı gelince ağaca yeniden girer
+static func tak(mi: MeshInstance3D, m: Mesh) -> void:
+	if not is_instance_valid(mi):
+		return
+	mi.mesh = m
+	var p := mi.get_parent()
+	if _gec and p != null:
+		var i := mi.get_index()
+		p.remove_child(mi)
+		p.add_child(mi)
+		p.move_child(mi, i)
 
 
 static func ag(d: Array) -> ArrayMesh:

@@ -8,7 +8,8 @@ extends Node3D
 ## Kopyalar mesh kaynağını paylaşır (bellek yok).
 ## Kullanım: ShaderWarmup.run(kök)  — dünya ve kalabalık kurulduktan sonra; birkaç kare sürer.
 
-const PER_FRAME := 48          # bir karede çizilen kopya (çok olursa o kare uzar; yükleme sırasında sorun değil)
+const PER_FRAME := 48          # bir karede çizilen en çok kopya; öbek 8'le başlar, kareyi uzatmıyorsa büyür, uzatıyorsa küçülür
+const DILIM_US := 3000         # sahne taranırken bir kareden alınan süre (40 bin düğümü tek karede taramak oyunu takıyordu)
 const HOLD_FRAMES := 2         # her parti kaç kare görünür kalsın (derleme + çizim)
 
 static var _seen := {}         # oturum boyunca derlenmiş birleşimler (bölümler arası tekrar etmesin)
@@ -62,11 +63,29 @@ func _after() -> void:
 		t += 1
 	if not is_inside_tree():
 		return
-	_collect(get_tree().current_scene if get_tree().current_scene else world)
-	_work()
+	await _collect(get_tree().current_scene if get_tree().current_scene else world, true)
+	if is_inside_tree():
+		_work()
 
 
-func _collect(n: Node) -> void:
+func _collect(kok: Node, dilimli := false) -> void:
+	var yigin: Array = [kok]
+	var t0 := Time.get_ticks_usec()
+	while not yigin.is_empty():
+		var v: Variant = yigin.pop_back()
+		if is_instance_valid(v):
+			_bak(v as Node)
+			var c := (v as Node).get_children()
+			c.reverse()
+			yigin.append_array(c)
+		if dilimli and Time.get_ticks_usec() - t0 > DILIM_US:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+			t0 = Time.get_ticks_usec()
+
+
+func _bak(n: Node) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		if mi.mesh:
@@ -80,8 +99,6 @@ func _collect(n: Node) -> void:
 				if m == null:
 					m = mm.mesh.surface_get_material(s)
 				_add(mm.mesh, s, m, true, mm.use_colors)
-	for c in n.get_children():
-		_collect(c)
 
 
 func _add(mesh: Mesh, s: int, mat: Material, multi: bool, colors: bool) -> void:
@@ -146,11 +163,15 @@ func _work() -> void:
 	var vp: SubViewport = st[0]
 	var cam: Camera3D = st[1]
 	var i := 0
+	var obek := 8
+	var en := 0.0
+	await get_tree().process_frame
 	while i < _items.size():
 		if not is_inside_tree():
 			return
 		var batch: Array[Node3D] = []
-		for k in mini(PER_FRAME, _items.size() - i):
+		var kare := get_process_delta_time()
+		for k in mini(obek, _items.size() - i):
 			var it: Array = _items[i + k]
 			var n: GeometryInstance3D
 			if it[3]:
@@ -184,10 +205,16 @@ func _work() -> void:
 			batch.append(n)
 		for f in HOLD_FRAMES:
 			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+			if f == 0:
+				kare = get_process_delta_time() - kare      # bu öbeğin çizildiği kare, öncekinden ne kadar uzun
+				en = maxf(en, kare)
 		for n in batch:
 			n.queue_free()
-		i += PER_FRAME
+		i += obek
+		obek = maxi(obek / 2, 2) if kare > 0.012 else mini(obek * 2, PER_FRAME)
 	if OS.has_environment("FORCE_WARMUP"):
-		print("WARMUP done items=%d" % _items.size())
+		print("WARMUP done items=%d en_uzun_ek_ms=%.0f" % [_items.size(), en * 1000.0])
 	done = true
 	queue_free()

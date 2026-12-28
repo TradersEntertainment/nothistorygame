@@ -326,7 +326,7 @@ func build(parent: Node3D) -> Node3D:
 		AgIs.ver(_cati_hucre.bind(_cati[hk]), func(d: Array) -> void:
 			var cm := AgIs.ag(d[0])
 			cm.set_meta("yuru_yuz", d[1])
-			ci.mesh = cm)
+			AgIs.tak(ci, cm))
 	for y: Transform3D in _yalaklar:
 		LoadingScreen.nabiz("giydir_yalak")
 		Mutfak.yalak(root, y, not kagni)

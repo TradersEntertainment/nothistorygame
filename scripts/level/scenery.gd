@@ -111,15 +111,28 @@ static func solidify(mi: MultiMeshInstance3D, ab: AABB, xforms: Array, shrink :=
 	body.name = "Solid"
 	body.set_meta("proxy", true)      # yaklaşık biçim: üstü zemin sayılmaz (Dressing üstüne eşya koymasın)
 	mi.add_child(body)
-	var pts := PackedVector3Array()
 	LoadingScreen.nabiz("solidify")
+	if _sekil_sonra:
+		for i in xforms.size():
+			body.add_child(CollisionShape3D.new())
+	else:
+		_sekiller(body, mi, ab, xforms, shrink, hull)
+	return body
+
+
+## Açıkken solidify şekilleri kurmaz, yalnız yerlerini açar: çadırın çarpışması az sonra modelin kabuğundan gelecek (_model_katisi);
+## iki kez kabuk kurulmasın. Model gelmezse çağıran _sekiller'i kendi çağırır
+static var _sekil_sonra := false
+
+static func _sekiller(body: StaticBody3D, mi: MultiMeshInstance3D, ab: AABB, xforms: Array, shrink: float, hull: bool) -> void:
+	var pts := PackedVector3Array()
 	if hull and mi.multimesh and mi.multimesh.mesh:
 		pts = _kabuk(mi.multimesh.mesh)
-	for xf in xforms:
+	for i in xforms.size():
 		LoadingScreen.nabiz("solidify")
-		var t: Transform3D = xf
+		var t: Transform3D = xforms[i]
 		var sc := t.basis.get_scale()
-		var cs := CollisionShape3D.new()
+		var cs := body.get_child(i) as CollisionShape3D if i < body.get_child_count() else CollisionShape3D.new()
 		if not pts.is_empty():
 			# Örneğin ölçeği noktalara işlenir (çarpışma şekli ölçeklenmez)
 			var cps := ConvexPolygonShape3D.new()
@@ -131,8 +144,8 @@ static func solidify(mi: MultiMeshInstance3D, ab: AABB, xforms: Array, shrink :=
 			bs.size = Vector3(ab.size.x * shrink * sc.x, ab.size.y * sc.y, ab.size.z * shrink * sc.z)
 			cs.shape = bs
 			cs.transform = Transform3D(t.basis.orthonormalized(), t * ab.get_center())
-		body.add_child(cs)
-	return body
+		if cs.get_parent() == null:
+			body.add_child(cs)
 
 
 ## Ağın dışbükey kabuğu (sadeleştirilmiş). Hesap ağ başına ~55 ms ve yalnız üçgenlerine bağlı; aynı çadır her alayda,
@@ -651,8 +664,13 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var meshes := [tent_mesh(bands[g]), tall_tent_mesh(bands[g]), ridge_tent_mesh(bands[g])]
 		for k in 3:
 			if not by_kind[k][0].is_empty():
+				_sekil_sonra = solid and GModel.acik() and GModel.var_mi(String(CAMP_MODEL[k][0]))
 				var smi := scatter(parent, meshes[k], by_kind[k][0], by_kind[k][1], null, 0.97 if solid else 0.0, solid)
+				_sekil_sonra = false
 				_camp_model(parent, smi, CAMP_MODEL[k], by_kind[k][0], by_kind[k][1], avoid, meshes[k])
+				var govde := smi.get_node_or_null("Solid") as StaticBody3D
+				if govde != null and govde.get_child_count() > 0 and (govde.get_child(0) as CollisionShape3D).shape == null:
+					_sekiller(govde, smi, (meshes[k] as Mesh).get_aabb(), by_kind[k][0], 0.97, solid)      # model gelmedi
 	# Paşa köşkleri
 	var pav: Array = []
 	for kk: Array in kosk:

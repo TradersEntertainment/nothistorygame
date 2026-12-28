@@ -76,8 +76,9 @@ var _tara: Array = []
 var _tara_i := 0
 const TARA_US := 500
 var _tara_us := TARA_US
-var _turda := false         # sürekli tarama mı (yeni düğüm değil)
+var _turda := false         # malzemeye turda (ya da yeni gelen öbekte) bir kez mi bakılıyor
 var _bakilan := {}          # bu turda bakılan malzemeler
+static var _yaprak := {}    # ağ kimliği → kıvrık yaprak mı (yüzleri ekran kartından okunur: ortak ağa bir kez)
 var sayac := {"malzeme": 0, "golgelendirici": 0, "yama": 0, "atlanan": 0, "ms": 0.0}
 
 
@@ -176,11 +177,17 @@ func _process(dt: float) -> void:
 	if _kam != null:
 		_kam_p = _kam.global_position
 	if not _bekleyen.is_empty():
+		# Bölüm açılınca on binlerce düğüm aynı karede gelir ve çoğu aynı malzemeleri paylaşır: malzemeye bu öbekte bir kez bakılır
 		var l := _bekleyen
 		_bekleyen = []
+		var tur := _bakilan
+		_bakilan = {}
+		_turda = true
 		for n in l:
 			if is_instance_valid(n):
 				_dugum(n)
+		_turda = false
+		_bakilan = tur
 	_alev_isigi(dt)
 	Ao.isle()
 	for i in range(_ao_ac.size() - 1, -1, -1):
@@ -272,8 +279,12 @@ func _ince(mi: MeshInstance3D) -> void:
 	var m := mi.get_active_material(0) as BaseMaterial3D
 	if m == null or m.metallic > 0.1 or m.albedo_color.get_luminance() < 0.55 or m.albedo_color.s > 0.4 or (m.albedo_texture != null and not _duz_mu(b)):
 		return
-	if _duz_mu(b) or _egri_yaprak(mi.mesh):
+	var id := mi.mesh.get_instance_id()
+	if not _duz_mu(b) and not _yaprak.has(id):
+		_yaprak[id] = _egri_yaprak(mi.mesh)
+	if _duz_mu(b) or _yaprak[id]:
 		m.set_meta("is_yaprak", true)
+		_bakilan.erase(m)
 
 
 static func _duz_mu(b: Vector3) -> bool:

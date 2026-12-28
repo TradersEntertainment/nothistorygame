@@ -26,7 +26,9 @@ func _ready() -> void:
 		get_tree().current_scene = null
 		var b := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 		kok.add_child(b)
-		get_tree().current_scene = b).call_deferred()
+		get_tree().current_scene = b
+		if OS.has_environment("KAREBOL"):
+			_sonda_kur()).call_deferred()
 
 
 func _process(_d: float) -> void:
@@ -57,3 +59,41 @@ func _process(_d: float) -> void:
 		if g and OS.has_environment("YUKLE_KARE"):
 			g.save_jpg(OS.get_environment("YUKLE_KARE"), 0.88)
 		get_tree().quit()
+
+
+## KAREBOL=1: perde kalkınca ilk 6 kare, düğümlerin işlem önceliğine göre nereye gidiyor (0: olağan düğümler, 100000: Isik)
+class Sonda extends Node:
+	static var satir := PackedStringArray()
+	static var son := 0
+
+	static func yaz(ad: String) -> void:
+		var t := Time.get_ticks_usec()
+		if t - son > 20000:
+			satir.append("%s=%d" % [ad, (t - son) / 1000])
+		son = t
+
+	func _process(_d: float) -> void:
+		yaz(name)
+
+	func _physics_process(_d: float) -> void:
+		yaz("fizik_" + name)
+
+
+func _sonda_kur() -> void:
+	Sonda.son = Time.get_ticks_usec()
+	for o in [-99999, -11, -1, 1, 11, 999, 99999, 100001]:
+		var n := Sonda.new()
+		n.name = "oncelik%d" % o
+		n.process_priority = o
+		n.process_physics_priority = o
+		n.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().root.add_child(n)
+	var kare := [0]
+	RenderingServer.frame_pre_draw.connect(func() -> void: Sonda.yaz("ertelenen"))
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		Sonda.yaz("cizim")
+		if _hazir > 0:
+			kare[0] += 1
+		if kare[0] in range(1, 7):
+			print("YUKLEOLC kare %d ms: %s" % [kare[0], " ".join(Sonda.satir)])
+		Sonda.satir.clear())

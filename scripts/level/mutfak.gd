@@ -957,11 +957,10 @@ class Boya:
 		mi.material_override = erzak_mat()
 		mi.set_meta("no_bake", true)
 		var koy := func(d: Array) -> void:
-			if is_instance_valid(mi):
-				var m := AgIs.ag(d)
-				if not d.is_empty():
-					m.set_meta("yuru_yuz", sade)
-				mi.mesh = m
+			var m := AgIs.ag(d)
+			if not d.is_empty():
+				m.set_meta("yuru_yuz", sade)
+			AgIs.tak(mi, m)
 		if ertele:
 			AgIs.ver(_diziler, koy)
 		else:
@@ -1390,7 +1389,7 @@ static func tezgah_kur(k: Node3D, renk: Color, tur: String, tohum := 1) -> void:
 	mal(b, k, Vector3(0, 0.86 if y == -INF else y - GModel.GOMME + 0.004, 0), tur, 1.0, tohum)
 	dip(b, k, Vector3(1.4 if tohum % 2 else -1.4, 0, 0.3), tur, tohum + 3)
 	b.kur(k, "TezgahMali")
-	AgIs.kapat()
+	AgIs.kapat(true)
 
 
 static var _orgu_mat: StandardMaterial3D
