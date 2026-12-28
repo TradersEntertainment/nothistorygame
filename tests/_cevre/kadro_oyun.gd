@@ -13,6 +13,8 @@ func kos(ch: Node, pl: Node) -> void:
 			a[s.substr(2, i - 2)] = s.substr(i + 1)
 	var kim := String(a.get("kisi", "")).split(",", false)
 	var y := String(a.get("ky", "C:/oyun/kare/kapak"))
+	if FileAccess.file_exists(y.path_join("kisi.txt")):      # bilet kuyruktayken listeye ad eklemek için (virgüllü)
+		kim.append_array(FileAccess.get_file_as_string(y.path_join("kisi.txt")).strip_edges().split(",", false))
 	DirAccess.make_dir_recursive_absolute(y)
 	var b := ch.scene_file_path.get_file().get_basename().trim_prefix("chapter")
 	var c := Camera3D.new()
