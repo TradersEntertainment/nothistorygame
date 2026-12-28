@@ -284,7 +284,18 @@ func _on_iki() -> void:
 	await _bekle(3.0)
 	await _cek("0_giris")
 	await Stage.walk_player(pl, OtagHall.TOLGA_SPOT, 0.0, Vector3.INF, 3.0)
-	await _bekle(1.0)
+	var n := 0
+	while (ch._tepsi != null or ch._tepsi_yolda) and n < 34:      # iç oğlanı tepsiyi elden alıyor
+		await _cek("0_tepsi_%02d" % n)
+		n += 1
+		if ch._tepsi != null:
+			await _bekle(0.3)
+		else:      # el değiştirirken sık sık: ne kameranın dibinde?
+			print("EL12 %d sol=%s gor=%s sag=%s gor=%s ik=%s" % [n, pl.free_hand.position, pl.free_hand.visible, pl.hand.position, pl.hand.visible, pl._both_r])
+			for v: VisualInstance3D in get_tree().root.find_children("*", "VisualInstance3D", true, false):
+				if v.is_visible_in_tree() and v.global_position.distance_to(pl.camera.global_position) < 0.75 and v is GeometryInstance3D:
+					print("  YAKIN12 %s %s" % [str(v.get_path()).right(110), pl.camera.to_local(v.global_position)])
+			await _bekle(0.08)
 	ch._yaklas()
 	await _bekle(0.4)
 	await _cek("a_yaklas")

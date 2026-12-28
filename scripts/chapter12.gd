@@ -242,27 +242,48 @@ func _tepsi_eline() -> void:
 	load("res://scripts/player/tepsi_tasi.gd").kur(player, _tepsi, {"gelis": 0.01})      # 10'daki gibi: yere paralel, iki avuç altında, çorba çalkalanır
 
 
-## İç oğlanı tepsiyi Tolga'nın elinden alır; sandığın üstüne koyması beklenmez
+## İç oğlanı tepsiyi Tolga'nın elinden iki eliyle alır (tek elle, yanından tutuyordu; tepsi oyuncunun yüzüne dönerek
+## uçuyordu); sandığın üstüne koyması beklenmez
 func _tepsiyi_al() -> void:
 	_tepsi_yolda = true
-	await hall.page_walk(_page_yeri())
+	await hall.page_walk(OtagHall.TOLGA_SPOT + Vector3(0.35, 0, -1.15))
 	await hall.page_don(player.global_position)
 	var t := _tepsi
 	_tepsi = null
 	if not is_instance_valid(t):
 		_tepsi_yolda = false
 		return
+	var p: Person = hall.page
+	Stage.oyuncu_don(player, p.global_position + Vector3(0, 1.2, 0), 0.5)
+	if not GameState.autotest:
+		await get_tree().create_timer(0.5, false).timeout
 	var xf := t.global_transform
-	t.get_parent().remove_child(t)
+	t.get_parent().remove_child(t)      # TepsiTasi eldeki tepsinin gittiğini görür, avuçları bırakır
+	player._prop_item = null      # sol el tepsiyi hâlâ tutuyor sanıp başının arkasına gidiyor, kol ekranı kapatıyordu
+	p.add_child(t)
+	t.global_transform = xf
 	Audio.sfx("cloth", -14.0, 1.3)
-	await hall.page.receive_item(t, xf.origin, false, false)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(t, "transform", Transform3D(Basis(), Vector3(0, 1.02, 0.48)), 0.45)
+	Stage.grip_hold(p, t, TEPSI_TUT, -1.0, 0.0, {"bak": player})
+	await tw.finished
 	_tepsiyi_koy(t)
 
 
+const TEPSI_TUT := [Vector3(-0.2, -0.01, -0.16), Vector3(0.2, -0.01, -0.16)]      # taşıyanın iki eli (tepsinin yereli)
+
 func _tepsiyi_koy(t: Node3D) -> void:
+	Stage.grip_hold(hall.page, t, TEPSI_TUT)      # yürürken önüne bakar
 	await hall.page_git(SANDIK_ONU, SANDIK)
-	var ust := GModel.yuzey_y("otag_ici_hazine_sandigi", {"on": "-z", "uyum": "boy", "boy": 0.75}, 0.0, 0.0, 3.0)
-	await _elden_koy(hall.page, SANDIK + Vector3(0, 0.75 if ust == -INF else ust, 0), t)
+	if is_instance_valid(t):
+		var ust := GModel.yuzey_y("otag_ici_hazine_sandigi", {"on": "-z", "uyum": "boy", "boy": 0.75}, 0.0, 0.0, 3.0)
+		t.reparent(self)
+		# Eller tepsiyle birlikte iner, sandığın üstünde bırakır
+		var tw := create_tween().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(t, "global_position", hall.to_global(SANDIK + Vector3(0, 0.76 if ust == -INF else ust + 0.01, 0)), 0.7)
+		await tw.finished
+		Audio.sfx_at("cloth", t, -14.0, 1.2)
+	Stage.grip_release(hall.page)
 	hall.page_evine()
 	_tepsi_yolda = false
 

@@ -1135,6 +1135,7 @@ func _tepsi_tutsun(k: Person) -> void:
 	await _bekle(0.5)
 	var xf := _tepsi.global_transform
 	_tepsi.get_parent().remove_child(_tepsi)      # TepsiTasi eldeki tepsinin gittiğini görür, avuçları bırakır
+	player._prop_item = null      # sol el tepsiyi hâlâ tutuyor sanıp Kadri'nin elindeki yerine uzanıyordu
 	k.add_child(_tepsi)
 	_tepsi.global_transform = xf
 	Audio.sfx("cloth", -14.0, 1.2)
