@@ -38,8 +38,11 @@ const KOSU := {
 const TUTUS := {
 	"mizrak": [Vector3(0.3, -0.92, -0.15), Vector3(0.12, -0.78, 0.6), Vector3(0.05, 0.24, 0.96)],            # yanında, dengeden kavranmış
 	"mizrak_ileri": [Vector3(0.35, -0.75, -0.55), Vector3(0.05, -0.66, 0.75), Vector3(0.02, 0.06, 1.0)],     # koltuk altından ileri
+	"kilic": [Vector3(0.3, -0.92, -0.1), Vector3(0.15, -0.62, 0.75), Vector3(0.1, 0.5, 0.86)],                # belinin yanında, ucu ileri yukarı
+	"kilic_ileri": [Vector3(0.6, 0.3, 0.6), Vector3(0.12, 0.95, 0.05), Vector3(0.12, 0.72, -0.68)],           # başının üstünde, indirmeye hazır
 	"mesale": [Vector3(0.5, -0.1, 0.85), Vector3(0.1, 0.88, 0.45), Vector3(0.14, 0.96, 0.22)],
 }
+const COMUK2 := [0.2, -1.36, 0.4, 1.26, 1.5, -0.78, -0.72, -1.2, -1.32, 0.05, -0.47]      # diz üstünde bekleyen siner, etrafa bakar
 const SATIR := 32                      # koşu klibinin satırı (iki tam adım çifti, 1,27 sn: satır arası 40 ms)
 const AILE := ["kos", "hucum", "kac", "bak", "sendele"]
 
@@ -154,21 +157,22 @@ static func _pisir(t: Dictionary, _son: Dictionary) -> Dictionary:
 	var s := {"p": p, "g": g, "talim": null, "la": null, "silah": silah, "mizrak": p._elbow_r.get_node_or_null("Spear"), "gonder": [], "kumas": null, "bol": false,
 		"kol": Figur.KOL_YAKIN if silah in ["kilic", ""] else []}
 	var parca = Figur._parcalar.call(s)
-	var u := _hazirlik(s, parca)
 	var satir: Array[PackedFloat32Array] = []
 	var klip := {}
 	var uc := PackedVector3Array()
-	for ad: String in KOSU:
-		_kosu(s, parca, u, ad, satir, klip, uc)
-	_dusler(s, parca, u, satir, klip, uc)
-	Figur._sifirla(s)
-	for a: Array in [["comel", {"tur": "is", "k": "crouch", "sn": 2.4, "n": 13, "d": true, "isin": 2.5}],
-			["dur", {"tur": "rig", "n": 31, "sn": 5.0, "d": true, "isin": 2.0, "ek": Figur.EK_C}]]:
+	var ucd := p.find_child("TorchTip", true, false) as Node3D
+	# Bebekten pişenler önce: sonra iskeletin kemikleri klipten yazılıyor, GDeri değişmedi sandığını yeniden yazmıyor
+	for a: Array in [["dur", {"tur": "rig", "n": 31, "sn": 5.0, "d": true, "isin": 2.0, "ek": Figur.EK_C}],
+			["comel", {"tur": "poz", "sn": 3.2, "n": 17, "d": true, "p": [[0.0, Figur.COMUK], [0.45, COMUK2], [0.6, COMUK2], [1.0, Figur.COMUK]]}]]:
 		var r: Array = Figur._klip.call(s, parca, a[1])
 		klip[a[0]] = [satir.size(), (r[0] as Array).size(), true, r[1], 0.0, 0.45]
 		for st: PackedFloat32Array in r[0]:
 			satir.append(st)
-			uc.append(_uc_satirdan(u, parca, st))
+			uc.append(_uc_satirdan(ucd, parca, st))
+	var u := _hazirlik(s, parca)
+	for ad: String in KOSU:
+		_kosu(s, parca, u, ad, satir, klip, uc)
+	_dusler(s, parca, u, satir, klip, uc)
 	tasiyan.remove_child(p)
 	p.queue_free()
 	return {"parca": parca, "satir": satir, "klip": klip, "uc": uc, "govde": parca.bag.size(), "bayrak": [], "agiz": Vector3(0, 1.4, 0.9)}
@@ -278,7 +282,10 @@ static func _yakala(s: Dictionary, parca, u: Dictionary, is_: String) -> Diction
 		elif not p.rig.body.is_ancestor_of(mi):
 			kem = u["b"]["Hip"]
 		(y["esya"] as Array).append([kem, (sx * sk.get_bone_global_pose(kem)).affine_inverse() * inv * mi.global_transform, p._elbow_r.is_ancestor_of(mi)])
-	var sp: Node3D = p._elbow_r.get_node_or_null("Spear" if s["mizrak"] != null else "Torch")
+	var sp: Node3D = null
+	for c in p._elbow_r.get_children():
+		if str(c.get_meta("esya_tur", "")) in ["spear", "torch", "sword"]:
+			sp = c
 	if sp != null:
 		y["sap"] = (inv * sp.global_transform).basis.y.normalized()
 	if u["uc_dugum"] != null:
@@ -500,7 +507,7 @@ static func _kollar(s: Dictionary, u: Dictionary, y: Dictionary, sx: Transform3D
 		var sal := (_aci(sk, sx, kem[0], kem[1]) - float(ort[yan])) * 0.22 * float(tr.get("salla", 1.0))
 		var sw := _rx(-sal + 0.25 * sen)
 		var kb: Array = [d * sw * (y["kure"][kem[0]] as Basis), d * sw * (y["kure"][kem[1]] as Basis), d * sw * (y["kure"][kem[2]] as Basis)]
-		var tut: Array = [] if iki_el or yan == "l" else TUTUS.get("mizrak_ileri" if silah.begins_with("mizrak") and tr["tasi"] == "ileri" else silah.trim_suffix("_kalkan"), [])
+		var tut: Array = [] if iki_el or yan == "l" else TUTUS.get(silah.trim_suffix("_kalkan") + ("_ileri" if tr["tasi"] == "ileri" and silah != "mesale" else ""), [])
 		if not tut.is_empty() and y.has("sap"):
 			# Doğrultular kişinin uzayında: gövde ne kadar yatarsa yatsın sap ileri, meşale yukarı bakar
 			var yon := signf((y["yer"][kem[0]] as Vector3).x)
@@ -565,12 +572,12 @@ static func _uc_yeri(sk: Skeleton3D, sx: Transform3D, y: Dictionary, _ek: Dictio
 
 
 ## Rig'den pişen satırda meşalenin ucu: meşalenin ağı kendi satırından
-static func _uc_satirdan(u: Dictionary, parca, st: PackedFloat32Array) -> Vector3:
-	if u["uc_dugum"] == null or parca.esya.is_empty():
+static func _uc_satirdan(ucd: Node3D, parca, st: PackedFloat32Array) -> Vector3:
+	if ucd == null or parca.esya.is_empty():
 		return Vector3.ZERO
 	var o: int = (parca.bag.size()) * 12
 	var mi: MeshInstance3D = parca.esya[0]
-	var yr := mi.global_transform.affine_inverse() * (u["uc_dugum"] as Node3D).global_position
+	var yr := mi.global_transform.affine_inverse() * ucd.global_position
 	return Vector3(st[o] * yr.x + st[o + 1] * yr.y + st[o + 2] * yr.z + st[o + 3], st[o + 4] * yr.x + st[o + 5] * yr.y + st[o + 6] * yr.z + st[o + 7],
 		st[o + 8] * yr.x + st[o + 9] * yr.y + st[o + 10] * yr.z + st[o + 11])
 
@@ -670,11 +677,16 @@ class Tur:                             # aynı figürü giyenler (model + silah)
 	var mm: Array[MultiMesh] = []
 	var dugum: Array[MultiMeshInstance3D] = []
 	var uye := PackedInt32Array()
+	var mesale := false
 	var t := 0.0
 	var ilk := true
 
 var adimla: Callable                   # func(no: int, dt: float): kişinin yeni yerini `koy` ile verir
+var sahibi: Node                      # verilirse onun _process'i uyurken (EkranUykusu: ekranda değil) koşu da durur
 var golge := false                     # koşanların gölgesi (eski kopyalarda yoktu)
+var alev := 0.0                        # > 0: meşalelilerin (silahı "torch") ucunda bu parlaklıkta alev ve hale; düşenin meşalesi yerde söner
+var alev_mi: Array[Node3D] = []        # alevin ve halenin düğümü (gündüz kapatmak için)
+var _alevli := PackedInt32Array()
 var _tur: Array = []
 var _tanim: Array = []                 # ekle sırasıyla: {model, silah}
 var _kisi: Array = []                  # her kişi bir K
@@ -710,6 +722,10 @@ class K:
 	var sus := 0.0                     # sıradaki oyun (arkaya bakış, tökezleme) kaç sn sonra
 	var oyun := ""
 	var oyun_sn := 0.0
+	var u0 := Vector3.ZERO             # meşalenin ucu: önceki adımda ve bu adımda
+	var u1 := Vector3.ZERO
+	var u_taze := true
+	var sonen := 0.0                   # yere düşen meşale: 0 yanıyor, 1 söndü
 
 
 ## Bir kişi ekler, numarasını döndürür. tarif: Crowd'unki (side O/B/C, hat, coat, arm, tip) ya da "model"; "silah" doğrudan da verilir
@@ -800,6 +816,13 @@ func kur() -> void:
 		tr.uye.clear()
 	for no in _kisi.size():
 		(_tur[(_kisi[no] as K).tur] as Tur).uye.append(no)
+	for i in _tur.size():
+		(_tur[i] as Tur).mesale = _tanim[i]["silah"] == "mesale"
+	if alev > 0.0:
+		_alev_kur()
+
+
+const GIZLI := Transform3D(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(0, 0, 0.001), Vector3(0, -200, 0))
 
 
 static var _golge_k := {}
@@ -875,6 +898,7 @@ func isinla(no: int, yer_: Vector3, yon: float) -> void:
 	k.w0 = 1.0
 	k.w1 = 1.0
 	k.taze = false
+	k.u_taze = true
 
 
 ## Vuruldu: düşer, yerde kalır. geri: olduğu yere yığılır (göğsünden); yoksa hızıyla öne savrulur
@@ -906,19 +930,62 @@ func _ara(k: K) -> float:
 	return clampf((_tur[k.tur] as Tur).t / ADIM, 0.0, 1.0)
 
 
-## Meşalenin ucu (dünya)
+## Meşalenin ucu (dünya), ekranda şu an çizildiği yerde
 func uc(no: int) -> Vector3:
 	var k: K = _kisi[no]
-	var tr: Tur = _tur[k.tur]
-	if tr.f == null or tr.uc.is_empty():
-		return k.y1 + Vector3(0, 2.0, 0)
-	var ar := _ara(k)
-	var p := _uc_klip(tr, k.a, _faz(k, tr, k.a, ar))
-	var w := lerpf(k.w0, k.w1, ar)
-	if w < 0.99:
-		p = _uc_klip(tr, k.b, _faz(k, tr, k.b, ar)).lerp(p, w)
-	p = Basis(Vector3.RIGHT, lerpf(k.e0, k.e1, ar)) * p * (0.95 + k.boy * 0.1)
-	return k.y0.lerp(k.y1, ar) + Basis(Vector3.UP, lerpf(k.d0, k.d1, ar)) * p
+	return k.u0.lerp(k.u1, _ara(k))
+
+
+## Bu adımın sonunda ucun yeri (alev arada düz gider: kişi başına saniyede on hesap)
+func _uc_hesap(k: K, tr: Tur) -> Vector3:
+	var p := _uc_klip(tr, k.a, _faz(k, tr, k.a, 1.0))
+	if k.w1 < 0.99:
+		p = _uc_klip(tr, k.b, _faz(k, tr, k.b, 1.0)).lerp(p, k.w1)
+	p = Basis(Vector3.RIGHT, k.e1 + (k.egik if k.a in AILE else 0.0)) * p * (0.95 + k.boy * 0.1)
+	return k.y1 + Basis(Vector3.UP, k.d1) * p
+
+
+func _alev_kur() -> void:
+	_alevli.clear()
+	for no in _kisi.size():
+		if _tanim[(_kisi[no] as K).tur]["silah"] == "mesale":
+			_alevli.append(no)
+	for n in alev_mi:
+		n.queue_free()
+	alev_mi.clear()
+	if _alevli.is_empty():
+		return
+	var bos: Array = []
+	for no in _alevli:
+		bos.append(GIZLI)
+	alev_mi = [Flame.scatter_flames(self, bos, alev), Flame.scatter_glows(self, bos, 0.5, Color("ffd890"), Color("ff7a20"))]
+
+
+## Alevler sapın ucunda: koşanlarla aynı karede, onlardan sonra
+func _alevler(delta: float) -> void:
+	if alev_mi.is_empty() or not alev_mi[0].visible:
+		return
+	var f: MultiMesh = (alev_mi[0] as MultiMeshInstance3D).multimesh
+	var h: MultiMesh = (alev_mi[1] as MultiMeshInstance3D).multimesh
+	var alt := Vector3.INF
+	var ust := -Vector3.INF
+	for i in _alevli.size():
+		var k: K = _kisi[_alevli[i]]
+		k.sonen = move_toward(k.sonen, 1.0 if k.hal.begins_with("dus") else 0.0, delta / (4.5 if k.hal.begins_with("dus") else 0.2))
+		var b := 1.0 - k.sonen
+		if k.gizli or k.taze or b < 0.03:
+			f.set_instance_transform(i, GIZLI)
+			h.set_instance_transform(i, GIZLI)
+			continue
+		var p := k.u0.lerp(k.u1, _ara(k))
+		alt = alt.min(p)
+		ust = ust.max(p)
+		var t := (0.85 + 0.25 * k.huy) * b
+		f.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(0.3, 0.55, 0.3) * t), p))
+		h.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 1.12 * b), p + Vector3(0, 0.18 * b, 0)))
+	if alt.x < INF:
+		for m: MultiMesh in [f, h]:
+			m.custom_aabb = AABB(alt - Vector3.ONE * 1.5, ust - alt + Vector3.ONE * 3.0)
 
 
 func _uc_klip(tr: Tur, ad: String, faz: float) -> Vector3:
@@ -938,7 +1005,7 @@ func _faz(k: K, tr: Tur, ad: String, a: float) -> float:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or (sahibi != null and not sahibi.is_processing()):
 		return
 	var kam := get_viewport().get_camera_3d()
 	var kp := kam.global_position if kam != null else Vector3.ZERO
@@ -954,12 +1021,17 @@ func _process(delta: float) -> void:
 		for r in tr.rid:
 			RenderingServer.material_set_param(r, "b_ara", tr.t / ADIM)
 	_saat += delta
+	_alevler(delta)
 
 
 func _adim_at(tr: Tur, dt: float, kp: Vector3) -> void:
 	var var_ := adimla.is_valid()
 	for no in tr.uye:
-		if var_ and not (_kisi[no] as K).gizli:
+		var k: K = _kisi[no]
+		k.y0 = k.y1      # bu adımda yeri verilmeyen durur
+		k.d0 = k.d1
+		k.e0 = k.e1
+		if var_:      # gizli olan da sorulur: ne zaman yeniden çıkacağına sahibi karar verir
 			adimla.call(no, dt)
 	_yaz_tur(tr, dt, kp)
 
@@ -1052,7 +1124,14 @@ func _yaz_tur(tr: Tur, dt: float, kp: Vector3) -> void:
 			continue
 		_yurut_kisi(k, tr, dt)
 		if k.gizli:
+			k.u_taze = true
 			continue
+		if tr.mesale:
+			k.u0 = k.u1
+			k.u1 = _uc_hesap(k, tr)
+			if k.u_taze:
+				k.u0 = k.u1
+				k.u_taze = false
 		var u := kp.distance_to(k.y1)
 		var l := 0 if u < UZAK[0] else 1 if u < UZAK[1] else 2 if u < UZAK[2] else 3
 		var kosar := k.a in AILE

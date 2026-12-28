@@ -3,10 +3,10 @@ extends Node3D
 ## Gece hücumunun ovası (Bölüm 30/30o, Blakherna; başka sur önlerine de konabilir): sahnenin "büyük gece hücumu"
 ## olarak okunması için oynanış alanının ötesini dolduran ordu.
 ##   · bölükler: sancaklı, mızraklı ve kalkanlı asker blokları (8–12 × 4–6), her birinde meşaleler
-##   · dalgalar: sura koşan askerler (dört karelik koşu: adım, geçiş, adım, geçiş; hafif sekme). Beşte birinin sağ
-##     elinde başının üstünde meşale (sap ve alev; eskiden sapsız, başın yanında süzülen sarı bir küreydi). Sur
+##   · dalgalar: sura koşan askerler (npc/kosu_agi.gd: herkes kendi adımında, gerçek koşu hareketiyle; eskiden dört donuk poz arasında
+##     zıplıyorlardı ve pozun modeli başka seçildiğinden koşarken giysileri değişiyordu). Beşte birinin elinde meşale. Sur
 ##     dibine varan çömelip bir süre bekler, sonra geri çekilip yeniden koşar. İki uç da görünmüyorsa ovanın gerisinde
-##     belirir; görünüyorsa kendi yolundan geri koşar (eskiden oyuncunun gözü önünde bir karede yok oluyordu)
+##     belirir; görünüyorsa kendi yolundan geri koşar, arkasına bakar, tökezler. Surdan atılan okla kimi yolda düşer
 ##   · arkada büyük ateşler ve mehter (davul, zurna) halkası
 ## Koşanların yolu bekleyen bölüklerin ve engel dikdörtgenlerinin (siper, okçu, merdiven ayağı) dışından seçilir.
 ## Koordinatlar ebeveynin yereli: sur x boyunca, dış yüzü z = wall_z, ova +z. field: kalabalığın kurulacağı alan
@@ -33,18 +33,14 @@ const GORUS := 40.0          # bundan uzakta karanlık: orada belirip kaybolmak 
 
 const COATS := [Color("d8cfb8"), Color("8a3a2e"), Color("6a5a48"), Color("3e4c68"), Color("b3262d"), Color("2e6a3a")]
 const HATS := ["bork", "bork", "turban", "helmet", "bork", "turban"]
+const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
+const OK_ALANI := 34.0       # m: surdan bu kadar uzağa ok düşer (koşanlar burada vurulabilir)
+const YATAN := 12            # yerde aynı anda en çok bu kadar ölü kalır
 
 var ates_bos: Array = []      # Rect2: arkadaki büyük ateşlerin düşmeyeceği yer (lağım kuyusunun ağzı)
-var _run: Array = []          # [from, to, speed, phase(0..1), bekleme(sn; >0 sur dibinde çömelmiş), yön (1 sura, −1 geri), dönüş açısı]
-## [[ağ: a, m, b, çömelik], [indeks], meşaleli, [düğüm…]]. Sıkı yerleşim (PoseCrew gibi): kişi yalnız kendi pozunun ağında,
-## ilk visible_instance_count yuvada; boş ağ çizilmez. Eskiden herkes dört ağda birden çiziliyordu (üçü 1 mm'ye küçük, y −200'de).
-var _sets: Array = []
-var _flames: MultiMeshInstance3D
-var _glows: MultiMeshInstance3D
-var _flame_of := {}           # koşan → meşale örneği
-var _tip := Vector3(0.3, 2.2, 0.35)     # meşalenin ucu (koşanın yerelinde; ilk kurulumda modelden okunur)
-var _tip_crouch := Vector3(0.3, 1.0, 0.5)
-var _hidden := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -200, 0))
+var _run: Array = []          # [from, to, speed, phase(0..1), bekleme(sn; >0 sur dibinde çömelmiş), yön (1 sura, −1 geri), dönüş açısı, yatış(sn; >0 vurulmuş)]
+var agi: Node3D               # koşanlar (kosu_agi.gd); numarası _run'daki sırası
+var _yatan := 0
 var _lights: Array = []
 var _t := 0.0
 
@@ -186,62 +182,17 @@ func _runners() -> void:
 				from.z = field.position.y + rng.randf_range(6.0, 12.0)
 				if _yol_acik(from, to):
 					break
-		_run.append([from, to, rng.randf_range(3.0, 4.6), rng.randf(), 0.0, 1.0, atan2(to.x - from.x, to.z - from.z)])
-		var torch := i % 5 == 0
-		var k := (i % COATS.size()) * 2 + (1 if torch else 0)
-		if not groups.has(k):
-			groups[k] = []
-		(groups[k] as Array).append(i)
-	_tip = _torch_tip("run_ta", _tip)
-	_tip_crouch = _torch_tip("crouch", _tip_crouch)
-	var pisecek: Array = []      # HIZ: koşu pozları topluca pişer (Crowd.toplu)
-	for k: int in groups:
-		for pose: String in (["run_ta", "run_tm", "run_tb", "crouch"] if k % 2 == 1 else ["run_a", "run_m", "run_b", "crouch"]):
-			pisecek.append(Crowd.ottoman.bind(COATS[k / 2], HATS[k / 2], "torch" if k % 2 == 1 else "spear", pose))
-	Crowd.toplu(pisecek)
-	for k: int in groups:
-		var ids: Array = groups[k]
-		var torch: bool = k % 2 == 1
-		var c: Color = COATS[k / 2]
-		var h: String = HATS[k / 2]
-		var xs: Array = []
-		for i in ids:
-			xs.append(_hidden)
-		var meshes: Array = []
-		var dugum: Array = []
-		var poses: Array = ["run_ta", "run_tm", "run_tb", "crouch"] if torch else ["run_a", "run_m", "run_b", "crouch"]
-		for pose in poses:
-			var om := Crowd.ottoman(c, h, "torch" if torch else "spear", pose)
-			var mi := Scenery.scatter(self, om, xs, [], Crowd.mat_for(om))
-			mi.multimesh.visible_instance_count = 0
-			mi.multimesh.custom_aabb = _alan_kutusu()
-			mi.visible = false
-			meshes.append(mi.multimesh)
-			dugum.append(mi)
-		_sets.append([meshes, ids, torch, dugum])
-	var fx: Array = []
+		_run.append([from, to, rng.randf_range(3.0, 4.9), rng.randf(), 0.0, 1.0, atan2(to.x - from.x, to.z - from.z), 0.0])
+	agi = KosuAgi.new()
+	agi.name = "Kosanlar"
+	agi.sahibi = self
+	agi.alev = 1.4
+	add_child(agi)
 	for i in runners:
-		if i % 5 == 0:
-			_flame_of[i] = fx.size()
-			fx.append(_hidden)
-	_flames = Flame.scatter_flames(self, fx, 1.4)
-	_glows = Flame.scatter_glows(self, fx, 0.5)
-	# Görünürlük kutusu bütün koşu alanı (ilk dönüşümler gizli noktada: kutu oradan hesaplanınca alevler hep kırpılıyordu)
-	var box := _alan_kutusu()
-	_flames.multimesh.custom_aabb = box
-	_glows.multimesh.custom_aabb = box
-
-
-## Meşalenin ucu koşanın yerelinde: aynı pozdaki bir askerden okunur (kol pozu üç karede de aynı)
-func _torch_tip(pose: String, fallback: Vector3) -> Vector3:
-	var s := Soldier.new(COATS[0], "stand", HATS[0])
-	add_child(s)
-	s.equip("torch")
-	Crowd._pose(s, pose)
-	var tip := s.find_child("TorchTip", true, false) as Node3D
-	var at := s.to_local(tip.global_position) if tip else fallback
-	s.free()
-	return at
+		var k := i % COATS.size()
+		agi.ekle({"side": "O", "coat": COATS[k], "hat": HATS[k], "arm": "torch" if i % 5 == 0 else ["spear", "sword_shield", "spear", "spear", "spear", "spear"][k]})
+	agi.kur()
+	agi.adimla = _kosan_adim
 
 
 func _fires() -> void:
@@ -282,63 +233,78 @@ func geri_cekil() -> void:
 			r[4] = minf(float(r[4]), rng.randf_range(0.1, 2.5))
 
 
+## Koşanın bir adımı (kosu_agi.gd saniyede on kez sorar)
+func _kosan_adim(i: int, delta: float) -> void:
+	var r: Array = _run[i]
+	var from: Vector3 = r[0]
+	var to: Vector3 = r[1]
+	var length := from.distance_to(to)
+	var hal := "kos" if float(r[5]) > 0.0 else "kac"
+	var p: Vector3
+	if float(r[7]) > 0.0:
+		# Vurulmuş: yerde kalır; bakan yokken yerine arkadan bir başkası koşar
+		r[7] = float(r[7]) - delta
+		p = from.lerp(to, r[3])
+		p.y = ground.call(p.x, p.z)
+		if float(r[7]) <= 0.0:
+			if _cekiliyor or not _gorulmez(get_viewport().get_camera_3d(), to_global(p)):
+				r[7] = 1.0
+			else:
+				_yatan -= 1
+				r[7] = 0.0
+				r[3] = 0.0
+				r[5] = 1.0
+				var b := from
+				b.y = ground.call(b.x, b.z)
+				agi.isinla(i, to_global(b), _dunya_yonu(r[6]))
+				return
+		agi.koy(i, to_global(p), _dunya_yonu(r[6]), "dus", _egim(p, r[6]))
+		return
+	if float(r[4]) > 0.0:
+		# Sur dibinde çömelmiş bekler; süre dolunca ya ovanın gerisinden yeniden koşar ya da (bakan varsa) geri çekilir
+		r[4] = float(r[4]) - delta
+		p = to
+		hal = "comel"
+		if float(r[4]) <= 0.0:
+			var kam := get_viewport().get_camera_3d()
+			var bas := from + Vector3(0, float(ground.call(from.x, from.z)), 0)
+			if not _cekiliyor and _gorulmez(kam, to_global(to)) and _gorulmez(kam, to_global(bas)):
+				r[3] = 0.0
+				agi.isinla(i, to_global(bas), _dunya_yonu(r[6]))
+				return
+			r[5] = -1.0
+	else:
+		var ph := float(r[3]) + float(r[5]) * delta * float(r[2]) / maxf(length, 1.0)
+		if ph >= 1.0:
+			ph = 1.0
+			r[4] = rng.randf_range(3.0, 9.0)
+		elif ph <= 0.0 and float(r[5]) < 0.0:
+			ph = 0.0
+			if not _cekiliyor:
+				r[5] = 1.0
+		r[3] = ph
+		p = from.lerp(to, ph)
+		if _cekiliyor and ph <= 0.0:
+			hal = "comel" if i % 3 != 0 else "dur"
+		elif p.z < wall_z + OK_ALANI and ph > 0.1 and _yatan < YATAN and rng.randf() < delta * 0.022:
+			_yatan += 1
+			r[7] = rng.randf_range(9.0, 20.0)
+			agi.vur(i, float(r[5]) > 0.0 and rng.randf() < 0.45)
+	p.y += ground.call(p.x, p.z)
+	var yuz := atan2(to.x - from.x, to.z - from.z) + (PI if float(r[5]) < 0.0 and float(r[3]) > 0.0 else 0.0)
+	r[6] = rotate_toward(float(r[6]), yuz, 6.0 * delta)
+	agi.koy(i, to_global(p), _dunya_yonu(r[6]), hal)
+
+
+func _dunya_yonu(a: float) -> float:
+	return a + global_rotation.y
+
+
+## Yamaçta yatan toprağa uyar
+func _egim(p: Vector3, a: float) -> float:
+	var y := Vector3(sin(a), 0, cos(a)) * 0.8
+	return -atan2(float(ground.call(p.x + y.x, p.z + y.z)) - float(ground.call(p.x - y.x, p.z - y.z)), 1.6)
+
+
 func _process(delta: float) -> void:
 	_t += delta
-	var kam := get_viewport().get_camera_3d()
-	for grp: Array in _sets:
-		var mms: Array = grp[0]
-		var ids: Array = grp[1]
-		var say := [0, 0, 0, 0]
-		for j in ids.size():
-			var i: int = ids[j]
-			var r: Array = _run[i]
-			var from: Vector3 = r[0]
-			var to: Vector3 = r[1]
-			var length := from.distance_to(to)
-			var hold: float = r[4]
-			var frame := 0
-			var p: Vector3
-			var ph: float = r[3]
-			if hold > 0.0:
-				# Sur dibinde çömelmiş bekler; süre dolunca ya ovanın gerisinden yeniden koşar ya da (bakan varsa) geri çekilir
-				hold -= delta
-				r[4] = hold
-				p = to
-				frame = 3
-				if hold <= 0.0:
-					if not _cekiliyor and _gorulmez(kam, to_global(to)) and _gorulmez(kam, to_global(from + Vector3(0, float(ground.call(from.x, from.z)), 0))):
-						r[3] = 0.0
-					else:
-						r[5] = -1.0
-			else:
-				ph += float(r[5]) * delta * float(r[2]) / maxf(length, 1.0)
-				if ph >= 1.0:
-					ph = 1.0
-					r[4] = rng.randf_range(3.0, 9.0)
-				elif ph <= 0.0 and float(r[5]) < 0.0:
-					ph = 0.0
-					if not _cekiliyor:
-						r[5] = 1.0
-				r[3] = ph
-				p = from.lerp(to, ph)
-				var cyc := fmod(ph * length * 0.9 + float(i) * 0.37, 1.0)
-				frame = [0, 1, 2, 1][int(cyc * 4.0) % 4]
-				p.y += 0.05 * absf(sin(cyc * TAU))
-				if _cekiliyor and ph <= 0.0:
-					frame = 3
-			p.y += ground.call(p.x, p.z)
-			var yuz := atan2(to.x - from.x, to.z - from.z) + (PI if float(r[5]) < 0.0 and float(r[3]) > 0.0 else 0.0)
-			r[6] = rotate_toward(float(r[6]), yuz, 7.0 * delta)
-			var xf := Transform3D(Basis(Vector3.UP, float(r[6])), p)
-			(mms[frame] as MultiMesh).set_instance_transform(int(say[frame]), xf)
-			say[frame] += 1
-			if _flame_of.has(i):
-				var tp := xf * (_tip if frame != 3 else _tip_crouch)
-				var fl: int = _flame_of[i]
-				_flames.multimesh.set_instance_transform(fl, Transform3D(Basis.from_scale(Vector3(0.3, 0.52, 0.3)), tp))
-				_glows.multimesh.set_instance_transform(fl, Transform3D(Basis.from_scale(Vector3.ONE * 1.1), tp + Vector3(0, 0.16, 0)))
-		for m in mms.size():
-			var mm := mms[m] as MultiMesh
-			if mm.visible_instance_count != int(say[m]):
-				mm.visible_instance_count = int(say[m])
-				((grp[3] as Array)[m] as Node3D).visible = int(say[m]) > 0
