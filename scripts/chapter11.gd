@@ -437,7 +437,8 @@ func _run() -> void:
 	await _end_chapter()
 
 
-## Oyuncu yürürken sırayla söylenen sözler. Hiçbiri düşmez: Tolga'ya erken varan, sözler sürerken onu tarayıcıyla doğrular
+## Oyuncu yürürken sırayla söylenen sözler. Tolga'ya erken varan, sözler sürerken onu tarayıcıyla doğrular; yüzleşmeye basınca
+## açık cümle biter, başlamamış yol sözleri düşer (30-40 sn hedefsiz bekliyordu; hud.kisiyle_konus'un kuralı)
 var _anlat := false
 var _mirilti := false
 
@@ -446,6 +447,8 @@ func _yolda_anlat(lines: Array, evre: String) -> void:
 	for l: Array in lines:
 		while _mirilti and phase == evre:      # Tolga'nın mırıltısı duyulurken bekler
 			await get_tree().process_frame
+		if phase != evre and not GameState.autotest:
+			break
 		if str(l[1]).begins_with("D11_RUMOR"):
 			_fisilda(0 if str(l[1]).ends_with("1") else 1)
 		await hud.say_chain([l])
@@ -534,20 +537,21 @@ func _confront() -> void:
 	_busy = true
 	phase = "talk"
 	hud.set_chase("", 0.0)
-	hud.set_objective("")
+	hud.set_objective(tr("UI_PROMPT11_TOLGA").trim_prefix("[E] "), tolga_npc, 1.9)
 	hud.set_prompt("")
-	# Yolda başlayan sözler biter; Tolga bu sırada hâlâ ateşin başında oturur
-	while _anlat:
-		await get_tree().process_frame
 	var was_cloaked := player.powers != null and player.powers.cloaked
 	if player.powers:
 		player.powers.set_flying(false)
 		player.powers.set_cloak(false)
 	if GameState.autotest:
+		while _anlat:
+			await get_tree().process_frame
 		player.global_position = _tolga_at + Vector3(0.4, 0.05, 2.2)
 		player.face(tolga_npc.global_position + Vector3(0, 1.2, 0))
 	tolga_npc.look_target = player
-	tolga_npc.set_activity("")                 # denetçiyi görünce ayağa kalkar
+	tolga_npc.set_activity("")                 # denetçiyi görünce ayağa kalkar; yolda açılmış cümle bu sırada biter
+	while _anlat:
+		await get_tree().process_frame
 	if _tolga_at == KITCHEN_TOLGA and day.kadri:      # Kadri iki adım ötede başını kaldırmadan doğruyordu
 		day.kadri.set_activity("")
 		day.kadri.look_target = tolga_npc
@@ -556,6 +560,7 @@ func _confront() -> void:
 		await get_tree().create_timer(0.8, false).timeout      # doğrulur, sonra adı söylenir
 	# Konuşma donuk dinlenmez (40 sn'ydi): ateşin başında gezilir
 	var satir: Array = []
+	var tunel: bool = GameState.chapter_outcomes.get(10, "") == "10L.3"
 	# Tolga, denetçiyi uçarken gördüyse ya da denetçi görünmezken yanında belirdiyse: ilk tepki odur (iki söz konuştuktan sonra
 	# "AAH! Nereden çıktınız?!" diyordu)
 	if was_cloaked or _ambush:
@@ -568,8 +573,9 @@ func _confront() -> void:
 		satir.append(["SPK_NIHAT", "D11_N_BOOM"])
 		satir.append(["SPK_TOLGA", "D11_T_BOOM"])
 	elif GameState.flags.get("buried", false):
-		# Lağımda (10L.3) Nihat toprağın altından Tolga'yı çıkardı: tanışmışlardı
-		satir.append(["SPK_NIHAT", "D11_N_BURIED"])
+		# Lağımda (10L.3) Nihat toprağın altından Tolga'yı çıkardı: tanışmışlardı. Bunu bir kez söyler (D11_N_BURIED ile
+		# D11_N_KNOWN_TUNNEL art arda aynı şeyi söylüyordu)
+		satir.append(["SPK_NIHAT", "D11_N_KNOWN_TUNNEL" if tunel else "D11_N_BURIED"])
 		satir.append(["SPK_TOLGA", "D11_T_BURIED"])
 	elif int(GameState.flags.get("direnc", 0)) >= 1:
 		satir.append(["SPK_NIHAT", "D11_N_BYZ"])
@@ -577,7 +583,7 @@ func _confront() -> void:
 	# Arşivde (10A, kurucu formunu reddetti) tanıştılar: yeniden kendini tanıtması resmîyetten
 	if GameState.chapter_outcomes.get(10, "") == "10A.2":
 		satir.append(["SPK_NIHAT", "D11_N_KNOWN"])
-	elif GameState.chapter_outcomes.get(10, "") == "10L.3":
+	elif tunel and not GameState.flags.get("buried", false):
 		satir.append(["SPK_NIHAT", "D11_N_KNOWN_TUNNEL"])
 	satir.append(["SPK_NIHAT", "D11_N_01"])
 	satir.append(["SPK_TOLGA", "D11_T_02"])

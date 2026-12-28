@@ -63,6 +63,7 @@ var _toplayan := [0, 0]         # iki kâtibin elindeki iş sayısı
 var _masa_eli: Node3D           # toplantı: tutanak ve daktilo
 var _placed := 0
 var _mistakes := 0
+var _ust_uste := 0          # son doğru raftan beri yanlış: üçüncüden sonra işaret doğru rafı gösterir
 var theodoros: Person
 var nihat: Person
 var _scribes: Array[Person] = []
@@ -391,9 +392,7 @@ func _run() -> void:
 			theodoros.emote("point")],
 		["SPK_TOLGA", "D10A_T_04_CUBE" if cube else "D10A_T_04", func():
 			theodoros.look_target = player
-			if cube and _doc < 0:      # "(Rubik küpünü çıkarır)": elinde dosya yoksa küp görünür
-				player.show_prop("cube", 3.2)
-			_renk_ac()],
+			_renk_ac()],      # "(Rubik küpünü çıkarır)": küpü hud gösterir (iki küp üst üste biniyordu)
 		["SPK_THEODOROS", "D10A_TH_05"]], {"konusan": theodoros, "menzil": 14.0})
 	if GameState.autotest:
 		while hud.chain_busy():      # test botu ışınlanır: konuşan görüşten çıkmasın
@@ -422,17 +421,28 @@ func _update_objective() -> void:
 		elif not _tavuga_bakti:
 			hud.set_objective(tr("UI_OBJ10A_TAVUGA"), _tavuk, 0.5)
 		else:
-			hud.set_objective("")
+			hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_THEODOROS"), theodoros, 1.9)
 		return
+	_katip_konusur(_yerde.is_empty())
 	if _raf_devrik():
 		hud.set_objective(tr("UI_OBJ10A_RAF") % [_placed, DOCS.size()], archive.to_global(Vector3(0, 0.9, -6.9)), 0.0)
 		return
 	var line := tr("UI_OBJ10A") % [_placed, DOCS.size()]
 	if not _yerde.is_empty():
 		line = tr("UI_OBJ10A_TAVUK" if _yerde.any(func(e: Dictionary) -> bool: return e.get("tavuk", false)) else "UI_OBJ10A_DUSTU") % [_yerde.size(), _placed, DOCS.size()]
-		if _el.is_empty():
-			hud.set_objective(line, (_yerde[0]["d"] as Node3D).global_position + Vector3(0, 0.35, 0), 0.0)
+		if _el.size() < 2:
+			hud.set_objective(line + _eldekiler(), _yerdeki_yakin(), 0.0)
 			return
+	# Elde dosya yokken masayı göster; rafı bulmak (renk eşleştirme) oyuncuda. Üç kez üst üste yanılana doğru raf gösterilir
+	# (renkleri ayıramayan aynı rafla dosyayı yerden alıp duruyordu)
+	var yer: Variant = hud.spot("table") if _el.is_empty() else null
+	if not _el.is_empty() and _ust_uste >= 3:
+		yer = archive.to_global(SHELVES[String(DOCS[_el[-1]])] + Vector3(0, SHELF_PLANKS[1] + 0.2, 0.3))
+	hud.set_objective(line + _eldekiler(), yer, 0.0 if yer is Vector3 else 0.3)
+
+
+func _eldekiler() -> String:
+	var line := ""
 	var kural := false      # iki konulu dosyada renk kuralı bir kez yazılır
 	for i in _el:
 		if i in KONULU:
@@ -441,8 +451,30 @@ func _update_objective() -> void:
 			kural = true
 		else:
 			line += "\n" + tr("UI_OBJ10A_HOLD") % _konu(i)
-	# Elde dosya yokken masayı göster; rafı bulmak (renk eşleştirme) oyuncuda
-	hud.set_objective(line, hud.spot("table") if _el.is_empty() else null, 0.3)
+	return line
+
+
+## En yakın yerdeki dosyanın DÜŞTÜĞÜ yer. İşaret dosyanın o anki yerine konuyordu: dosya daha eldeyken yazıldığı için göz
+## hizasında, havada kalıyor, oyuncu iki metre ötede dosyayı arıyordu
+func _yerdeki_yakin() -> Vector3:
+	var p := archive.to_local(player.global_position)
+	var iyi: Vector3 = _yerde[0]["yer"]
+	for e: Dictionary in _yerde:
+		if p.distance_squared_to(e["yer"]) < p.distance_squared_to(iyi):
+			iyi = e["yer"]
+	return archive.to_global(iyi + Vector3(0, 0.35, 0))
+
+
+## Yerde toplanacak dosya varken kâtipler sohbete açılmaz: dosyanın yanındaki kâtibin "Konuş: Keşiş" istemi işin önüne geçiyordu
+func _katip_konusur(acik: bool) -> void:
+	for k in _scribes:
+		if acik:
+			k.remove_meta("no_talk")
+		else:
+			k.set_meta("no_talk", true)      # alanı daha kurulmadıysa kurulmasın
+		for c in k.get_children():
+			if str(c.get_meta("interact_id", "")) == "npc:crowd":
+				(c as StaticBody3D).collision_layer = 2 if acik else 0
 
 
 ## Dosyanın üstünde yazan: konusu ya da kabının rengi
@@ -571,10 +603,15 @@ func _place(shelf: String) -> void:
 	var bas := _held_doc.global_position if is_instance_valid(_held_doc) else player.camera.global_transform * Vector3(0.13, -0.24, -0.46)
 	if k < 0:
 		_mistakes += 1
+		_ust_uste += 1
 		_yanlis_raf(shelf, bas)
-		hud.bark("SPK_THEODOROS", "D10A_TH_WRONG_%d" % mini(_mistakes, 3), 3.0)
+		if _mistakes <= 3:      # her yanlışta aynı üçüncü söz dönüyordu; sonrakilerde yalnız iç çeker
+			hud.bark("SPK_THEODOROS", "D10A_TH_WRONG_%d" % _mistakes, 3.0)
+		else:
+			theodoros.emote("sigh")
 		return
 	var i := _el[k]
+	_ust_uste = 0
 	_el.remove_at(k)
 	_kucak_kur()
 	player.hand_gesture("reach")
@@ -1801,7 +1838,7 @@ func _on_focus(id: String) -> void:
 		if id.begins_with("yerde_") and _el.size() < 2:
 			for e: Dictionary in _yerde:
 				if "yerde_%d" % int(e["no"]) == id:
-					p = tr("UI_PROMPT10A_TOPLA") % _konu(int(e["dosya"]))
+					p = tr("UI_PROMPT_TAKE" if int(e["dosya"]) in KONULU else "UI_PROMPT10A_TOPLA") % _konu(int(e["dosya"]))
 		elif id == "table" and _el.size() < 2 and _alinan < DOCS.size():
 			p = tr("UI_PROMPT10A_TAKE" if _el.is_empty() else "UI_PROMPT10A_TAKE2")
 		elif id == "raf_kaldir" and _raf_devrik():

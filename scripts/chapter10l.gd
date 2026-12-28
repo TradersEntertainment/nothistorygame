@@ -463,6 +463,7 @@ func _process(delta: float) -> void:
 	_yuk_tut(delta)
 	_esya_gelsin()
 	_tikirti(delta)
+	_kalbim(delta)
 	if Lagim.acik():
 		Lagim.titret(self)
 	if _lamp and player:
@@ -1707,6 +1708,24 @@ func _duydu() -> void:
 		Stage.face(dragan, player.global_position)]], {"is": true})
 
 
+## Dragan'ın bu sabahki kulak sınaması (Bölüm 9) toprağın altında yaşar. 2 "bir kazma sesi": iyi kulak, karşı lağımın tıkırtısı
+## ona daha açık gelir. 1 "kalbimin sesini": desteksiz tavanın altında kalbini yine duyar, tavan ağırlaştıkça hızlanır.
+## 0 "hiçbir şey": hiçbir şey
+func _sinav() -> int:
+	return int(GameState.flags.get("ch9_trial_miner", -1))
+
+
+var _kalp_t := 0.0
+
+func _kalbim(delta: float) -> void:
+	if _sinav() != 1 or phase != "free" or _busy or _unsupported <= 0 or _progress >= GOAL:
+		return
+	_kalp_t -= delta
+	if _kalp_t <= 0.0:
+		_kalp_t = 1.6 if _unsupported == 1 else 0.8
+		Audio.stinger("heart", -2.0)
+
+
 ## Dinlemenin işe yaradığı yerde duvardan ara ara hafif kazma sesi gelir
 var _tik := 0.0
 
@@ -1716,7 +1735,7 @@ func _tikirti(delta: float) -> void:
 	_tik -= delta
 	if _tik <= 0.0:
 		_tik = 0.45 if randf() < 0.6 else 2.6
-		Audio.sfx_at("kazma_uzak", _face.get_node("Interact_dinle"), -10.5, randf_range(0.86, 0.89))
+		Audio.sfx_at("kazma_uzak", _face.get_node("Interact_dinle"), -4.5 if _sinav() == 2 else -10.5, randf_range(0.86, 0.89))
 
 
 func _pick_dur() -> void:

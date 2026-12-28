@@ -483,13 +483,24 @@ func _talk(npc: String, auto := -1) -> void:
 		return
 	_busy = true
 	_cur_npc = npc
-	player.frozen = true
 	hud.set_prompt("")
-	while hud.chain_busy():
-		await get_tree().process_frame
 	if npc == "hikmet" and _kacis_tw and _kacis_tw.is_valid():
 		_kacis_tw.kill()
 	var node := _npc_node(npc)
+	if node == null:
+		await _konus(npc, auto)
+		return
+	# Yolda süren söz cümlesinin sonunda bırakılır, kişi o anda dönüp bakar (oyuncu yedi saniye donup bekliyordu). Kalan yol
+	# sözlerini _yol_sozu bu konuşmadan sonra söyler
+	if not await hud.kisiyle_konus(node, func() -> void: await _konus(npc, auto), {"ad": SPEAKERS[npc], "menzil": 7.0}):
+		_cur_npc = ""      # beklemeden yürüyüp gitti
+		_busy = false
+		_on_focus(player.focus_id)
+
+
+func _konus(npc: String, auto: int) -> void:
+	var node := _npc_node(npc)
+	player.frozen = true
 	if node and GameState.autotest:
 		# Oyunda konuşma yanına yürüyünce başlar: test de oyuncuyu onun önüne koyar (görüş denetimi gerçek mesafeden)
 		var away := player.global_position - node.global_position
@@ -523,6 +534,23 @@ func _talk(npc: String, auto := -1) -> void:
 	_busy = false
 
 
+## Kişinin uzun sözü oyuncu serbestken akar (Hikmet 43 sn, Paşa 26 sn donuk dinleniyordu): çevresinde gezer, işine bakar;
+## uzaklaşırsa kişi bekler, hedef onu gösterir. Satırın üçüncü öğesi o sözde yapılan iştir. yanas: söz bitince Tolga karşısına
+## geçer (seçim, imza, alışveriş yüz yüze).
+func _dinle(npc: String, soz: Array, menzil := 5.5, yanas := true, hedef := "UI_OBJ_LISTEN_TO") -> void:
+	var kisi := _npc_node(npc)
+	player.frozen = false
+	if kisi:
+		hud.set_objective(tr(hedef) % tr(SPEAKERS[npc]), kisi, 1.9)      # uzaklaşan nereye döneceğini görür
+	await hud.soz_akisi(soz, {"konusan": kisi, "menzil": menzil})
+	if not yanas:
+		return
+	player.frozen = true
+	if kisi and not GameState.autotest:
+		await Stage.walk_player(player, kisi.global_position, 2.2, kisi.global_position + Vector3(0, 1.45, 0))
+		player.frozen = true
+
+
 ## Kadri / Lütfi / Urban: teklif, küçük bir deneme, kabul ya da ret.
 func _offer(npc: String, auto: int) -> void:
 	var up := npc.to_upper()
@@ -541,16 +569,7 @@ func _offer(npc: String, auto: int) -> void:
 		elif npc == "kadri" and not GameState.flags.get("leblebi_given", false):
 			# Ocağı yaktığını görmediyse (mutfak yolu) bulaşığı bitiren olarak anılır
 			o2 += "_FIRE" if GameState.showed("kadri", "lighter") else "_KITCHEN"
-		# İlk üç söz oyuncu serbestken akar (kişinin çevresinde gezer, işine bakar); uzaklaşırsa bekler
-		var kisi := _npc_node(npc)
-		player.frozen = false
-		if kisi:
-			hud.set_objective(tr("UI_OBJ9_LISTEN") % tr(spk), kisi, 1.9)      # uzaklaşan nereye döneceğini görür
-		await hud.soz_akisi([[spk, o1], ["SPK_TOLGA", "D9_T_%s_Q" % up], [spk, o2]], {"konusan": kisi, "menzil": 5.5})
-		player.frozen = true
-		if kisi and not GameState.autotest:
-			await Stage.walk_player(player, kisi.global_position, 2.2, kisi.global_position + Vector3(0, 1.45, 0))
-			player.frozen = true
+		await _dinle(npc, [[spk, o1], ["SPK_TOLGA", "D9_T_%s_Q" % up], [spk, o2]], 5.5, true, "UI_OBJ9_LISTEN")
 		if not _trial.has(npc):
 			# Urban'ın hesap denemesi telefonla: telefon çantada değilse (1. bölümde alınmadıysa) Tolga kafadan hesaplar
 			var noph := npc == "urban" and not GameState.has_item("phone")
@@ -604,13 +623,11 @@ func _pasha(auto: int) -> void:
 		elif _route == "Y":
 			var src: String = GameState.flags.get("kaftan_src", "merchant" if GameState.flags.get("goat_caught", false) else "kadri")
 			p1 = "D9_P_1_KAFTAN" if src == "kadri" else "D9_P_1"
-		await _say("SPK_PASHA", p1)
-		await _t("D9_T_P_2")
-		if not has_letter:
-			pasha.hold_item(_letter_model(), false, false)
-		await _say("SPK_PASHA", "D9_P_LETTER_3" if has_letter else "D9_P_3")
-		await _t("D9_T_P_4")
-		await _say("SPK_PASHA", "D9_P_5" if _route == "Y" else "D9_P_5_PLAIN")   # kaftan yalnız pazar yolunda
+		await _dinle("pasha", [["SPK_PASHA", p1], ["SPK_TOLGA", "D9_T_P_2"],
+			["SPK_PASHA", "D9_P_LETTER_3" if has_letter else "D9_P_3", func() -> void:
+				if not has_letter:
+					pasha.hold_item(_letter_model(), false, false)],
+			["SPK_TOLGA", "D9_T_P_4"], ["SPK_PASHA", "D9_P_5" if _route == "Y" else "D9_P_5_PLAIN"]], 5.0)   # kaftan yalnız pazar yolunda
 	var pick := 1 if GameState.autotest_variant == "fatih" else (0 if _auto_accepts("pasha") else 2)
 	if auto >= 0:
 		pick = auto
@@ -656,23 +673,14 @@ func _theodoros(auto: int) -> void:
 			await _t("D9_T_THEO_OPEN")
 			GameState.flags["theo_closed"] = true      # kapıda "formum hâlâ açık" denmez
 		else:
-			if not _theo_ilk:
-				await _say("SPK_THEODOROS", "D9_THEO_1")
-			await _t("D9_T_THEO_2")
-			_theo_imza()
-			await _say("SPK_THEODOROS", "D9_THEO_3")
+			await _theo_form()
 		_theo_gider()
 		return
 	if _declined.has("theodoros"):
 		await _say("SPK_THEODOROS", "D9_THEO_AGAIN")
 	else:
-		if not _theo_ilk:
-			await _say("SPK_THEODOROS", "D9_THEO_1")
-		await _t("D9_T_THEO_2")
-		_theo_imza()
-		await _say("SPK_THEODOROS", "D9_THEO_3")
-		await _t("D9_T_THEO_4")
-		await _say("SPK_THEODOROS", "D9_THEO_5")
+		await _theo_form()
+		await _dinle("theodoros", [["SPK_TOLGA", "D9_T_THEO_4"], ["SPK_THEODOROS", "D9_THEO_5"]], 5.0, true, "UI_OBJ9_LISTEN")
 	var pick := 0 if _auto_accepts("theodoros") else 1
 	if auto >= 0:
 		pick = auto
@@ -690,6 +698,15 @@ func _theodoros(auto: int) -> void:
 	else:
 		_declined["theodoros"] = true
 		await _say("SPK_THEODOROS", "D9_THEO_NO")
+
+
+## "Bekleyin! Form!": önce sözü, sonra yüz yüze imza (yedi nüsha)
+func _theo_form() -> void:
+	var soz: Array = [] if _theo_ilk else [["SPK_THEODOROS", "D9_THEO_1"]]
+	soz.append(["SPK_TOLGA", "D9_T_THEO_2"])
+	await _dinle("theodoros", soz, 5.0)
+	_theo_imza()
+	await _say("SPK_THEODOROS", "D9_THEO_3")
 
 
 ## Formunu kapattı: beyaz bayrağıyla geldiği yoldan şehre döner
@@ -765,11 +782,10 @@ func _gate(auto: int) -> void:
 		await _say("SPK_HASAN", "D9_G_AGAIN")      # ikinci gelişte tanışma baştan oynamaz
 	else:
 		_gate_seen = true
-		await _say("SPK_HASAN", "D9_G_1")
-		if is_instance_valid(_kaftan):
-			huseyin.look_target = _kaftan
-			huseyin.emote("point")
-		await _say("SPK_HUSEYIN", "D9_G_2")
+		await _dinle("guards", [["SPK_HASAN", "D9_G_1"], ["SPK_HUSEYIN", "D9_G_2", func() -> void:
+			if is_instance_valid(_kaftan):
+				huseyin.look_target = _kaftan
+				huseyin.emote("point")]], 7.0)
 		huseyin.look_target = player
 	await _cube_back()
 	await _thermos_back()
@@ -854,17 +870,10 @@ func _hikmet() -> void:
 		day.goat.chase = null
 		day.goat.follow = hikmet_npc
 		_hikmet_flee()
-	await _t("D9_T_H2_1")
-	await _say("SPK_HIKMET", "D9_H2_2")
-	await _t("D9_T_H2_3")
-	await _say("SPK_HIKMET", "D9_H2_4")
-	# Babadan kalma çifte (Bölüm 8'de duvardan indirdi)
-	await _t("D9_T_H2_GUN")
-	await _say("SPK_HIKMET", "D9_H2_GUN")
-	await _t("D9_T_H2_GUN2")
-	await _say("SPK_HIKMET", "D9_H2_GUN2")
-	await _t("D9_T_H2_5")
-	await _say("SPK_HIKMET", "D9_H2_6")
+	# D9_*_GUN: babadan kalma çifte (Bölüm 8'de duvardan indirdi)
+	await _dinle("hikmet", [["SPK_TOLGA", "D9_T_H2_1"], ["SPK_HIKMET", "D9_H2_2"], ["SPK_TOLGA", "D9_T_H2_3"], ["SPK_HIKMET", "D9_H2_4"],
+		["SPK_TOLGA", "D9_T_H2_GUN"], ["SPK_HIKMET", "D9_H2_GUN"], ["SPK_TOLGA", "D9_T_H2_GUN2"], ["SPK_HIKMET", "D9_H2_GUN2"],
+		["SPK_TOLGA", "D9_T_H2_5"], ["SPK_HIKMET", "D9_H2_6"]], 6.0, false)
 	_hikmet_gider()
 
 

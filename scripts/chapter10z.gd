@@ -633,14 +633,50 @@ func _kasik(on: bool, stove := Vector3.INF) -> void:
 
 # ---------------------------------------------------------------- menü: tarih dersi
 
+## Bu sabah (Bölüm 9) Kadri'nin menü denemesine verilen cevap burada yaşar: benimsediği tabak yeniden sorulmaz, Kadri onu
+## söyler. 0 leblebili menü → helva; 1 mercimek, sütlaç ve "Hünkârbeğendi... bu isim kalsın" → çorba belli, yahninin adı o;
+## 2 pizza → kabul edilen yok, uydurma bir oldu ("bugün iki kere uydurdun")
+const SABAHKI := [{"SWEET": 2}, {"SOUP": 2}, {}]
+
+
+func _sabah() -> int:
+	return clampi(int(GameState.flags.get("ch9_trial_kadri", -1)), -1, 2)
+
+
+func _yemek_adi(ders: String, c: int) -> String:
+	if ders == "MAIN" and c == 1 and _sabah() == 1:
+		return tr("UI_CH9_KADRI_T2").get_slice(" · ", 1)
+	return tr("UI_CH10Z_%s_OLD_%d" % [ders, c])
+
+
+## Menü kuruldukça hedefin altında tabak tabak birikir
+func _menu_hedefi() -> void:
+	var s := tr("UI_OBJ10Z_MENU")
+	if _sabah() == 2:
+		s += "\n✗ " + tr("UI_CH9_KADRI_T3")
+	for i in _menu.size():
+		s += "\n✓ " + _yemek_adi(YEMEK[i], _menu[i])
+	hud.set_objective(s)
+
+
 func _menu_planning() -> void:
-	hud.set_objective(tr("UI_OBJ10Z_MENU"))
+	_menu_hedefi()
+	if _sabah() == 2:
+		_made_up = 1
 	# Üç ders: domates, patates, acı biber. Modern öneriler her seferinde tarihe takılır.
-	for course in ["SOUP", "MAIN", "SWEET"]:
+	for course: String in YEMEK:
+		var belli: int = SABAHKI[_sabah()].get(course, 0) if _sabah() >= 0 else 0
+		if belli > 0:
+			await _k("D10Z_K_%s_OK_%d" % [course, belli])
+			_menu.append(belli)
+			_menu_hedefi()
+			continue
 		await _k("D10Z_K_ASK_" + course)
 		var tries := 0
 		while true:
 			var keys := ["UI_CH10Z_%s_MODERN" % course, "UI_CH10Z_%s_OLD_1" % course, "UI_CH10Z_%s_OLD_2" % course]
+			if _yemek_adi(course, 1) != tr(keys[1]):
+				keys[1] = "%s (%s)" % [_yemek_adi(course, 1), tr(keys[1])]
 			var pick := 0 if tries == 0 else 1
 			var c := await hud.choose(keys, 0.0, pick)
 			if c <= 0:
@@ -652,6 +688,7 @@ func _menu_planning() -> void:
 				continue
 			await _k("D10Z_K_%s_OK_%d" % [course, c])
 			_menu.append(c)
+			_menu_hedefi()
 			break
 	GameState.flags["ch10z_menu"] = _menu
 	hud.set_objective("")
@@ -1651,7 +1688,7 @@ func _on_focus(id: String) -> void:
 			hud.set_prompt("")
 	elif id == "son_tabak" and phase == "tabak":
 		var i := int(_tabak.get_meta("yemek"))
-		hud.set_prompt(tr("UI_PROMPT_TAKE") % tr("UI_CH10Z_%s_OLD_%d" % [YEMEK[i], _menu[i] if i < _menu.size() else 1]))
+		hud.set_prompt(tr("UI_PROMPT_TAKE") % _yemek_adi(YEMEK[i], _menu[i] if i < _menu.size() else 1))
 	elif id == "sofra" and phase == "tasi":
 		hud.set_prompt(tr("UI_PROMPT26_GIVE"))
 	elif phase == "yangin":

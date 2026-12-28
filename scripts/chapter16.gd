@@ -634,6 +634,18 @@ func _kedi_gec(h: String, sure := 0.0) -> void:
 	if h in ["kovala", "bekci"] and not _ogretiliyor and phase == "free":
 		_ogretiliyor = true
 		hud.ogret(tr("UI_OGRET16_KEDI"), func() -> bool: return phase != "free" or _ogrenildi or _pecks >= 2)
+	_kedi_hedefi()
+
+
+## İlk gagadan sonraki hedef kedinin yerine göredir. Kaçan kedi geri gelip düğmenin önüne oturunca hedef "yeniden gagala"da
+## kalıyordu: E gagalamıyor, neden gagalamadığı yazmıyordu
+func _kedi_hedefi() -> void:
+	if phase != "free" or _pecks != 1:
+		return
+	if _kedi_hal == "bekci":
+		hud.set_objective(tr("UI_OBJ16_KEDI"), cat, 0.5)
+	elif _kedi_hal == "kac":
+		hud.set_objective(tr("UI_OBJ16_IKI"), REMOTE + Vector3(0, 0.6, 0))
 
 
 ## Kedi düğmenin önünü kesiyor mu (arkasına geçen tavuk gagalar)
@@ -776,7 +788,6 @@ func _kedi_urkut() -> void:
 			_ogrenildi = true
 			Audio.sfx("whoosh_fly", -14.0, 1.5)
 			_kedi_gec("kac", 8.0)
-			hud.set_objective(tr("UI_OBJ16_IKI"), REMOTE + Vector3(0, 0.6, 0))
 		else:
 			if _kedi:
 				create_tween().tween_property(_kedi, "position:z", 0.0, 0.25).from(-0.12)      # geri sıçrar gibi irkilir
@@ -941,7 +952,6 @@ func _gaga_bir() -> void:
 	_bekci_aci = atan2(y.x, y.z)
 	_kedi_urk = 0
 	_kedi_gec("bekci")
-	hud.set_objective(tr("UI_OBJ16_KEDI"), cat, 0.5)
 
 
 ## Düğme takılır, muhafızlar kumandaya yürür: çıkınca onlar varmadan bir kez daha
