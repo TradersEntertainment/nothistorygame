@@ -569,7 +569,9 @@ func _run() -> void:
 	if not cam.done:
 		hud.bark("SPK_NIHAT", "D17_N_RADIO_LIGHT", 5.0)
 	var t := 0.0
-	while not cam.done and (t < (3.0 if GameState.autotest else 22.0) or cam._busy):      # son anda basılan kare de sayılır
+	if not GameState.autotest:
+		cam.sure = 22.0      # ışık bu kadar yanar: kalan süre hedefin yanında sayılır (habersizce sönüyordu)
+	while not cam.done and not cam.doldu and (t < 3.0 or not GameState.autotest or cam._busy):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -871,9 +873,30 @@ func _kundakci_kur() -> void:
 	_kayik_vardi = true
 
 
-## Oyuncu kayığı görünce haber verir: yan toplar ona döner, askerler kovalara önceden koşar (yalnız seyrediyordu)
+var _gozcude := false
+
+## Kayık yaklaşırken oyuncu ona bakıp haber verebilir. Fusta batarken sözler sürer, bu da sürer: erken haber zincire vakit bırakır
+func _gozcu() -> void:
+	if _gozcude or _kayik_vardi or not is_instance_valid(_kayik):
+		return
+	_gozcude = true
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ17O_KAYIK2"), _kayik, 1.8)
+	while not _haber and not _kayik_vardi and is_instance_valid(_kayik):
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var gor := _looking_at(_kayik.global_position + Vector3(0, 0.8, 0), 12.0)
+		hud.set_prompt(tr("UI_PROMPT17O_HABER") if gor else "")
+		if gor and Input.is_action_just_pressed("interact"):
+			_haber_ver()
+	hud.set_prompt("")
+
+
+## Oyuncu kayığı görünce haber verir: yan toplar ona döner, askerler kovalara önceden koşar, güverteyi ıslatır (yalnız seyrediyordu)
 func _haber_ver() -> void:
 	_haber = true
+	_pours = 0.0
 	hud.set_prompt("")
 	Audio.sfx("drum_boom", -6.0, 1.3)
 	Stage.face(topcu, _kayik.global_position)
@@ -889,17 +912,9 @@ func _kundakci() -> void:
 	_kundakci_kur()
 	var g := _kayik
 	var at := _kayik_at
-	if not _kayik_vardi:
-		hud.set_objective(tr("UI_OBJ17O_KAYIK2"), g, 1.8)
+	_gozcu()
 	while not _kayik_vardi and is_instance_valid(g):
 		await get_tree().process_frame
-		if _haber or get_tree().paused:
-			continue
-		var gor := _looking_at(g.global_position + Vector3(0, 0.8, 0), 12.0)
-		hud.set_prompt(tr("UI_PROMPT17O_HABER") if gor else "")
-		if gor and Input.is_action_just_pressed("interact"):
-			_haber_ver()
-	hud.set_prompt("")
 	if not is_instance_valid(at):
 		return
 	await Olay.comlek_at(self, at, FIRE_GALLEY + Vector3(-1.6, YANGIN_Y - 0.6, 0.2), 0.9, 3.6, _kayik_comlek)
@@ -1040,7 +1055,8 @@ func _shot(n: int) -> void:
 		await hud.say("SPK_TOPCU", "D17O_A_HIT_YOU")
 	elif not drill.physical or (_atesledi and _last_acc >= YAKIN_ACC):      # "Seninki de yakındı": yalnız gerçekten yakına düştüyse
 		await hud.say("SPK_TOPCU", "D17O_A_HIT_OTHER")
-	await hud.say("SPK_TOLGA", "D17O_T_HIT")
+	_gozcu()
+	await hud.soz_akisi([["SPK_TOLGA", "D17O_T_HIT"]], {"is": true})
 
 
 ## Batan fustadan suya atlayanlar ("Suda insanlar var": suda kimse yoktu)
@@ -1067,25 +1083,34 @@ func _fire_step() -> void:
 	for y in _yan:
 		y.set("acik", true)
 	await _kundakci()
-	Vfx.explosion(self, fp + Vector3(-1.6, 0, 0), 0.8)
-	Audio.sfx_at("patlama", fp, -6.0)
+	# Haber vermeyenin güvertesi kuru: ateş altı yerden sarar. Haber verildiyse o ana dek dökülen su ateşi küçük tutar
+	if not _haber:
+		_pours = 0.0
+	var islak := _pours > 0.0
+	Vfx.explosion(self, fp + Vector3(-1.6, 0, 0), 0.45 if islak else 0.8)
+	Audio.sfx_at("patlama", fp, -9.0 if islak else -6.0)
+	if islak:
+		for k in 3:
+			Vfx.steam(self, fp + Vector3(-2.4 + k * 0.9, -0.5, 0.2 * (k - 1)), true, 3.0)
+		Audio.sfx_at("sondur", fp, 1.0)
+		hud._toast(tr("UI_17O_ISLAK"), Color("9fe08a"), 3.5)
 	DostTepki.tehdit(get_tree(), fp, "top")
 	_fire_light = OmniLight3D.new()
 	_fire_light.position = fp + Vector3(0, 1.0, 0)
 	_fire_light.light_color = Color("ff8a3a")
-	_fire_light.light_energy = 6.0
+	_alev_k = 0.7 if islak else 1.0
+	_fire_light.light_energy = 6.0 * (1.0 - _pours / POUR_GOAL) * _alev_k
 	_fire_light.omni_range = 18.0
 	add_child(_fire_light)
-	_fire_snd = Audio.loop_at("yangin", _fire_light, -1.0)    # kadırga 40 sn çıtırtısız yanıyordu
-	_alevler(fp, true)
+	_fire_snd = Audio.loop_at("yangin", _fire_light, -5.0 if islak else -1.0)    # kadırga 40 sn çıtırtısız yanıyordu
+	_alevler(fp, true, 6 - ceili(_pours))
 	# Duman ve kıvılcım sütunu (yangın söndükçe azalır)
-	_smoke = Vfx.smolder(self, fp + Vector3(0, 0.5, 0), 1.4, true)
+	_smoke = Vfx.smolder(self, fp + Vector3(0, 0.5, 0), 0.9 if islak else 1.4, true)
 	if GameState.autotest:
 		await hud.say("SPK_TOPCU", "D17O_A_FIRE")
 	player.frozen = false
 	phase = "fire"
 	_fire_t = FIRE_TIME
-	_pours = 0.0
 	_start_brigade()
 	_update_fire_objective()
 	if not GameState.autotest:
@@ -1094,7 +1119,8 @@ func _fire_step() -> void:
 		player.odak_yenile()
 		await hud.soz_akisi([["SPK_TOPCU", "D17O_A_FIRE"]], {"is": true})
 		_fire_bekle = false
-		_chain_t = 1.8
+		if not _haber:      # haber verildiyse zincir çoktan kurulu, hiç durmadı
+			_chain_t = 1.8
 	for s in _chain:
 		s.look_target = fire_nodes[0] if not fire_nodes.is_empty() else null
 	if Siege.kadri_ally():
@@ -1127,8 +1153,8 @@ func _fire_step() -> void:
 
 ## Alevler güvertenin üstünde, çömleğin düştüğü yerden kıça (x +) yayılır (yarısı geminin iki yanında, suyun üstünde yanıyordu:
 ## kadırga x boyunca yatar). Söndürülürken iskeleye yakın olan önce söner, kıçtaki en sona kalır.
-func _alevler(fp: Vector3, yayil: bool) -> void:
-	for i in 6:
+func _alevler(fp: Vector3, yayil: bool, kac := 6) -> void:
+	for i in range(6 - kac, 6):      # ıslak güvertede ateş kıça varamaz
 		var f := Flame.blaze(self, 0.35, 1.4, fp + Vector3(4.6 - i * 1.25, 0.2, 0.55 * sin(i * 2.4)))
 		fire_nodes.append(f)
 		if yayil and i < 4 and not Stage.fast():
@@ -1149,6 +1175,27 @@ func _last_bucket_bot() -> void:
 
 var _fire_bekle := false          # "Kovalar!" sözü sürüyor: süre daha işlemez
 var _alev_g := 1.0                # süre geçtikçe kalan alevler büyür
+var _alev_k := 1.0                # ıslak güvertede alevler bodur
+const ISLAK_EN := 2.0             # ateş düşmeden dökülen su en çok bu kadar kova sayılır
+
+
+## Kovaların işi var mı: yangında, bir de haber verildiyse ateş daha düşmeden
+func _su_isi() -> bool:
+	return phase == "fire" or (phase == "kayik" and _haber)
+
+
+## Ateş düşmeden güverteye dökülen su: tahta ıslanır, çömlek düşünce ateş küçük kalır
+func _islat(m: float, at: Vector3) -> void:
+	_pours = minf(_pours + m, ISLAK_EN)
+	var yer := Vector3(at.x, GEMI_Y + DON.KADIRGA_GUVERTE, at.z)
+	Vfx.wet_mark(self, yer, randf() * TAU, false, 60.0, 1.8, true)
+	Vfx.water_drops(self, yer, yer.y, 8, 2.0)
+	Audio.sfx_at("dok", yer, -1.0, 0.9)
+	if _elden_kova:      # oyuncu kovaların başına vardı: sayı işler
+		_update_fire_objective()
+
+
+var _elden_kova := false          # oyuncu haberden sonra ilk kovasını doldurdu
 
 
 ## Süre doldu: zincir bırakmaz, kalan alevleri art arda dört kovayla söndürür (kıç yanarken herkes durup "kurtardık" deniyordu)
@@ -1173,7 +1220,7 @@ func _son_kovalar() -> void:
 ## Sıradaki (en önce sönecek) alevin yeri: su hep geminin ortasına dökülüyor, kıçtaki kendi kendine sönüyordu
 func _siradaki_alev() -> Vector3:
 	if fire_nodes.is_empty():
-		return FIRE_GALLEY + Vector3(0, YANGIN_Y, -0.2)
+		return FIRE_GALLEY + Vector3(randf_range(-2.4, 0.4) if phase == "kayik" else 0.0, YANGIN_Y, -0.2)
 	return (fire_nodes[-1] as Node3D).global_position + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.25, 0.25))
 
 
@@ -1393,7 +1440,7 @@ func _brigade_tick(delta: float) -> void:
 
 
 func _npc_throw(b: Node3D) -> void:
-	if not _brigade_on or fire_nodes.is_empty():
+	if not _brigade_on or (fire_nodes.is_empty() and phase != "kayik"):
 		_kovalar.erase(b)
 		b.queue_free()
 		return
@@ -1403,6 +1450,8 @@ func _npc_throw(b: Node3D) -> void:
 	_water_arc(b.global_position + Vector3(0, 0.2, 0), aim)
 	_bosalt(b, last)
 	await get_tree().create_timer(0.45, false).timeout
+	if phase == "kayik":
+		_islat(NPC_POUR, aim)
 	if phase != "fire":      # yangın o arada bitti: silinen hedef geri yazılmasın
 		return
 	if _pours >= POUR_GOAL - 1.0:      # son birim oyuncunun: asker kovası alevi yalnız bastırır
@@ -1448,7 +1497,7 @@ func _extinguish(amount: float, at: Vector3) -> void:
 				var f: Node3D = fire_nodes.pop_back()
 				f.queue_free()
 		if _fire_light:
-			_fire_light.light_energy = 6.0 * clampf(1.0 - _pours / POUR_GOAL, 0.0, 1.0)
+			_fire_light.light_energy = 6.0 * clampf(1.0 - _pours / POUR_GOAL, 0.0, 1.0) * _alev_k
 		if _fire_snd:
 			_fire_snd.volume_db = lerpf(-2.0, -30.0, clampf(_pours / POUR_GOAL, 0.0, 1.0))
 		if _smoke:
@@ -1663,20 +1712,22 @@ func _process(delta: float) -> void:
 	if phase == "fire":
 		if not _fire_bekle:
 			_fire_t -= delta
-		_alev_g = 1.0 + 0.9 * (1.0 - clampf(_fire_t / FIRE_TIME, 0.0, 1.0))      # "Yangın yayılıyor": kalan alevler büyür
+		_alev_g = _alev_k * (1.0 + 0.9 * (1.0 - clampf(_fire_t / FIRE_TIME, 0.0, 1.0)))      # "Yangın yayılıyor": kalan alevler büyür
 		hud.set_chase(tr("UI_CH17O_TIME") % maxi(0, int(ceil(_fire_t))), 1.0 - _fire_t / FIRE_TIME)
-		if not _fire_bekle:
+		if not _fire_bekle or _haber:
 			_brigade_tick(delta)
 		if _fire_t <= 0.0 or _pours >= POUR_GOAL:
 			phase = "fire_done"
+	elif _su_isi() and not GameState.autotest:
+		_brigade_tick(delta)
 
 
 func _on_focus(id: String) -> void:
 	match id:
 		"buckets":
-			hud.set_prompt(tr("UI_PROMPT17O_BUCKET") if phase == "fire" and not carrying else "")
+			hud.set_prompt(tr("UI_PROMPT17O_BUCKET") if _su_isi() and not carrying else "")
 		"galley_fire":
-			hud.set_prompt(tr("UI_PROMPT17O_POUR") if phase == "fire" and carrying else "")
+			hud.set_prompt(tr("UI_PROMPT17O_POUR") if _su_isi() and carrying else "")
 		"ogren_powder", "ogren_ball", "ogren_rammer":
 			hud.set_prompt(tr("UI_PROMPT17O_OGREN"))
 		_:
@@ -1687,13 +1738,14 @@ func _on_interact(id: String) -> void:
 	if id.begins_with("ogren_"):
 		_ogren_al(id.trim_prefix("ogren_"))
 		return
-	if phase != "fire":
+	if not _su_isi():
 		return
 	match id:
 		"buckets":
 			if carrying:
 				return
 			carrying = true
+			_elden_kova = true
 			_carry = Node3D.new()
 			_carry.position = Vector3(0.3, -0.78, -1.05)
 			_carry.scale = Vector3.ONE * 0.6
@@ -1727,6 +1779,10 @@ func _on_interact(id: String) -> void:
 			var aim := _siradaki_alev()
 			_water_arc(player.camera.global_position + Vector3(0, -0.3, 0) - player.camera.global_basis.z * 0.6, aim)
 			Audio.sfx("dok", 3.5, 0.96)
+			if phase == "kayik":
+				_islat(fill, aim)
+				_on_focus(player.focus_id)
+				return
 			_extinguish(fill, aim)
 			# Yalnız yangın gerçekten söndüğünde "Söndü!"; 3. kovadan sonra nötr replik (sayı sabitlenmesin)
 			var line := "D17O_T_POUR_OUT" if _pours >= POUR_GOAL else ("D17O_T_POUR_%d" % _water if _water <= 2 else "D17O_T_POUR_MORE")

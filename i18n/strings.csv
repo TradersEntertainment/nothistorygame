@@ -11432,3 +11432,13 @@ UI_YOL_10H,Lütfi'nin peşinden siperdeki geçide yürü: elçi heyeti beyaz bay
 UI_YOL_12B,Ateş başında yarın akşamı bekle: İmparator seni surlara çağırdı,Wait by the fire for tomorrow evening: the Emperor has sent for you on the walls
 UI_YOL_12S,Çadırında uyu: sabah Sultan'ın huzuruna çıkacaksın,Sleep in your tent: in the morning you appear before the Sultan
 UI_YOL_12BS,Çadırında uyu: yarın akşam İmparator seni surlarda bekliyor,Sleep in your tent: tomorrow evening the Emperor awaits you on the walls
+UI_17O_ISLAK,"Haberin yetişti: güverte ıslaktı, ateş küçük kaldı","Your warning came in time: the deck was wet, the fire stayed small"
+UI_17_ISKA,Gülle açığa düştü: kürek kurtardı,The ball fell wide: the oars saved you
+UI_OBJ4A_OTAG,Otağ tabelasına yürü,Walk to the imperial tent sign
+UI_OBJ2_KIYI2,Askerlerden kaç: kızağın dibindeki fıçıların ardına saklan,Lose the soldiers: hide behind the barrels at the foot of the slipway
+UI_E_COMEL2,[E] Fıçıların ardına çömel,[E] Crouch behind the barrels
+UI_OBJ2_YAKIN,Askerler ensende · önce arayı aç,The soldiers are right behind you · shake them off first
+FLOW_2_2K,Kıyıda askerleri atlattı,Shook off the soldiers on the shore
+SIEGE_NOTE_20O_1Y,Urban'ın büyük topu Mesoteichion'u dövdü; dış surda gedik açıldı. Namlu her atışta yağla soğutuldu. Gece hücumundan dönerken bir yaralıyı sırtımda getirdim. — T.,Urban's great gun pounded the Mesoteichion; a breach opened in the outer wall. The barrel was cooled with oil after every shot. Coming back from the night assault I carried a wounded man on my back. — T.
+SIEGE_NOTE_20O_1CY,"Urban'ın büyük topu Mesoteichion'u dövdü; dış surda gedik açıldı. Namlu soğutulmadı, tunç çatladı. Gece hücumundan dönerken bir yaralıyı sırtımda getirdim. — T.",Urban's great gun pounded the Mesoteichion; a breach opened in the outer wall. The barrel was not cooled and the bronze cracked. Coming back from the night assault I carried a wounded man on my back. — T.
+SIEGE_NOTE_20O_2Y,"Urban'ın büyük topu Mesoteichion'u dövdü; surlar o gün dayandı. Tanığın nişanı gelişmeye açık, sırtı sağlam: gece hücumundan bir yaralıyı taşıyıp getirdi. — T.","Urban's great gun pounded the Mesoteichion; the walls held that day. The witness's aim has room to improve, his back is sound: he carried a wounded man home from the night assault. — T."
