@@ -11444,3 +11444,66 @@ SIEGE_NOTE_20O_1CY,"Urban'ın büyük topu Mesoteichion'u dövdü; dış surda g
 SIEGE_NOTE_20O_2Y,"Urban'ın büyük topu Mesoteichion'u dövdü; surlar o gün dayandı. Tanığın nişanı gelişmeye açık, sırtı sağlam: gece hücumundan bir yaralıyı taşıyıp getirdi. — T.","Urban's great gun pounded the Mesoteichion; the walls held that day. The witness's aim has room to improve, his back is sound: he carried a wounded man home from the night assault. — T."
 UI_OBJ8_GARAJ,Parçaları garaja götür (kapı),Take the parts back to the garage (door)
 UI_OBJ35O_KONVOY,"Konvoya yol ver: top, kurduğun köprüden geçiyor",Make way for the convoy: the gun is crossing the bridge you built
+UI_KALAN_SN,%d sn,%d s
+UI_PROMPT28O_OKUZCU,E: öküzcüden yardım iste,E: ask the drover for help
+UI_PROMPT28O_OKUZCU_TANIDIK,E: yol arkadaşın öküzcüyü çağır,"E: call the drover, your friend from the road"
+UI_PROMPT28O_OKUZCU_GEC,"Kızak yerine vardı sayılır, öküz gerekmez","The sled is nearly there, no need for oxen"
+UI_C28O_KOLONYA,(Avucuna kolonya dök: bir fıs),(Pour cologne into his palm: one splash)
+UI_C28O_KOLONYASIZ,(Kolonya kalsın),(Keep the cologne)
+UI_OBJ28O_SU_AL,Öküzler susuz: su fıçısının yanındaki kovayı al (E) ya da halata dön,"The oxen are thirsty: take the bucket by the water barrel (E), or go back to the rope"
+UI_OBJ28O_SU_VER,Kovayı öküzlerin önüne koy (E),Set the bucket down in front of the oxen (E)
+UI_PROMPT28O_SU_AL,E: kovayı doldur,E: fill the bucket
+UI_PROMPT28O_SU_VER,E: öküzleri sula,E: water the oxen
+UI_OBJ28O_OKUZ_GELIR,Öküzler kızağın önüne geliyor: yollarından çekil,The oxen are coming round to the sled: keep out of their way
+UI_OBJ28O_OKUZ_CEK,"Öküzler çekiyor, bölük halatla dengede tutuyor · bataryaya %d m","The oxen are pulling, the crew steadies the sled · %d m to the battery"
+UI_OBJ28O_OKUZ_KUTUK,"Kütük çıktı, öküzler bekliyor: öne koy (E) ya da azaba bırak",A roller is out and the oxen are waiting: put it in front (E) or leave it to the azap
+UI_OBJ28O_BENSIZ,Bölük sensiz çekecek. Kütüğe bakan yok: kızak kayabilir. Dön ya da bırak çeksinler,"The crew will pull without you. Nobody is minding the rollers, so the sled may slip. Go back, or let them"
+UI_OBJ28O_BENSIZ_CEK,Bölük sensiz çekiyor · bataryaya %d m,The crew is pulling without you · %d m to the battery
+UI_OBJ28O_GEL,Şahi yerinde: Urban seni bekliyor,The great gun is in place: Urban is waiting for you
+UI_PROMPT28O_KAZIK_VER,"E: kazığı azaba ver, o çaksın","E: hand the stake to the azap, let him drive it"
+UI_OBJ28O_KAZIK_AZAP,Kalan kazıkları azap çakıyor · %d/%d,The azap is driving the rest of the stakes · %d/%d
+UI_OBJ28O_LOAD_SENSIZ,"Topu topçular dolduruyor, nişan Urban'da","The gunners are loading, Urban has the aim"
+UI_OBJ28O_FOTO_YER,Namlunun yanından öne geç: sur oradan görünür,Step forward beside the barrel: you can see the wall from there
+UI_OBJ28O_HENDEK,Hendektesin: dayalı merdivenden çık,You are in the ditch: climb out by the ladder
+UI_PROMPT28O_GULLE_AL,E: surdan gelen gülleyi al,E: pick up the ball from the wall
+UI_PROMPT28O_GULLE_KOY,E: gülleyi Urban'ın yığınına koy,E: put the ball on Urban's pile
+UI_PROMPT28O_NAMLU_BAK,E: namlunun üstünden sura bak,E: look at the wall along the barrel
+UI_NOT28O_OKUZ,"Top ilk seferde yerine oturdu. Son metreleri öküzler çekti, benim işim öküzcüyü ikna etmekti. İlk gülle surda bir yara açtı, sur hâlâ ayakta. Not: Altmış öküzün ikisi yetti.",The gun settled in on the first try. The oxen pulled the last metres; my job was to win over the drover. The first ball left a wound in the wall; the wall is still standing. Note: Two of the sixty oxen were enough.
+UI_NOT28O_OKUZM,"Top ilk seferde yerine oturdu. Son metreleri öküzler çekti, benim işim öküzcüyü ikna etmekti. İlk gülle hendeğe düştü, sur sapasağlam. Not: Altmış öküzün ikisi yetti.",The gun settled in on the first try. The oxen pulled the last metres; my job was to win over the drover. The first ball fell in the ditch; the wall is untouched. Note: Two of the sixty oxen were enough.
+UI_NOT28O_OKUZK,"Kızak benim elimde kaydı, sonra öküzler çekti, bir daha kaymadı. İlk gülle sura indi. Not: Öküzler benden iyi.","The sled slipped while I had it, then the oxen pulled and it never slipped again. The first ball hit the wall. Note: The oxen are better at this than I am."
+UI_NOT28O_OKUZKM,"Kızak benim elimde kaydı, sonra öküzler çekti, bir daha kaymadı. İlk gülle hendeğe düştü. Not: Öküzler benden iyi.","The sled slipped while I had it, then the oxen pulled and it never slipped again. The first ball fell in the ditch. Note: The oxen are better at this than I am."
+UI_NOT28O_BIRAK,"İşi bölüğe bıraktım. Topu bensiz çektiler, kızak bir kez kaydı. Top yine de yerine oturdu, ilk gülle sura indi. Not: Halatta olmadığımı kimse sormadı.",I left the job to the crew. They hauled the gun without me and the sled slipped once. The gun still settled in and the first ball hit the wall. Note: Nobody asked why I wasn't on the rope.
+UI_NOT28O_BIRAKM,"İşi bölüğe bıraktım. Topu bensiz çektiler, kızak bir kez kaydı. Top yine de yerine oturdu, ilk gülle hendeğe düştü. Not: Halatta olmadığımı kimse sormadı.",I left the job to the crew. They hauled the gun without me and the sled slipped once. The gun still settled in and the first ball fell in the ditch. Note: Nobody asked why I wasn't on the rope.
+UI_KURAL_SUR,"Surun önündesin, okçular seni görüyor: geri çekil!",You are in front of the wall and the archers can see you: get back!
+UI_RECAP_41O_PREV_28OKUZ,"11 Nisan'da Şahi'nin son metrelerini senin çağırdığın öküzler çekti, ertesi gün ilk gülle atıldı. Urban seni azaplara ödünç verdi.","On 11 April the oxen you called in pulled the great gun its last few metres, and the first ball was fired the next day. Urban has lent you to the azaps."
+UI_RECAP_41O_PREV_28BIRAK,"11 Nisan'da Şahi bataryaya sensiz çekildi, bir kez de kaydı; ertesi gün ilk gülle atıldı. Urban seni azaplara ödünç verdi.","On 11 April the great gun was hauled into its battery without you, and it slipped once; the first ball was fired the next day. Urban has lent you to the azaps."
+USE_OKUZCU_28O,"Öküzcünün avucuna, Şahi'nin kızağının başında (İlk Atış)","Into the ox-drover's palm, beside the great gun's sled (The First Shot)"
+FATE26_COLOGNE_OKUZCU_28O,Trakya'da bir köyde öküz satılınca alıcının avucuna limon kolonyası dökülüyor. Âdetin nereden geldiğini kimse bilmiyor.,"In one Thracian village, when an ox is sold, lemon cologne is poured into the buyer's palm. Nobody knows where the custom comes from."
+UI_28O_USTA_NISAN,Edirne'de nişanı Urban almıştı. Bugün de o alıyor: sen doldur.,Urban took the aim in Edirne. He's taking it today as well: you load.
+UI_PROMPT34O_KOLONYA,E: tuncu kolonyayla sil: çatlak varsa ıslak kalır (1 fıs),E: wipe the bronze with cologne: a crack would stay wet (1 splash)
+UI_34O_CATLAK,"Tunç kurudu, bir çizgi ıslak kaldı: kılcal çatlak. Ustabaşı oraya demir çember geçiriyor.",The bronze dried and one line stayed wet: a hairline crack. The foreman is fitting iron hoops over it.
+UI_PROMPT34O_AZ_BARUT,"E: küçük keseyi al: tunç az yorulur, gülle kısa uçar","E: take the small bag: easier on the bronze, shorter flight"
+UI_34O_AZ_BARUT,Az barut: nişanda namluyu iyice kaldır,Small charge: raise the muzzle well up when you aim
+UI_OBJ34O_USTA_BAKAR,Urban sana bakıyor: topu sen doldurmazsan ustalar dolduracak,"Urban is watching you: if you don't load the gun, his men will"
+UI_34O_USTA_ALDI,İşi ustalar aldı. Topun başına dönersen yine senin.,The gunners have taken over. Walk back to the gun and the job is yours again.
+UI_OBJ34O_USTA_ALDI,Topu ustalar dolduruyor,The gunners are loading the gun
+UI_34O_HAT,Namlunun önündesin: Urban ateşlemiyor. Yana çekil!,You're in front of the muzzle: Urban won't fire. Step aside!
+UI_34O_NOT_USTA,"Kalıp kırıldı, top çukurdan çıktı. Doldurmayı ustalar, nişanı Urban aldı; gülle işarete gömüldü. Benim katkım: ipin arkasında durmak. Ekspertiz raporu: uzman uzmanlığını yaptı, eksper seyretti. — T.","The mould was broken and the gun lifted out. The gunners loaded, Urban aimed; the ball buried itself at the mark. My contribution: standing behind the rope. Assessor's report: the expert did the work, the assessor watched. — T."
+UI_34O_SON_USTA,"Topu ustalara bıraktın: nişanı Urban aldı, övgüyü de.","You left the gun to the gunners: Urban took the aim, and the praise."
+UI_34O_SON_AZBARUT,"Az barut koydun: ses küçüktü, tunç yorulmadı.","You used a small charge: less noise, no strain on the bronze."
+UI_34O_SON_KOLONYA,Kolonya çatlağı gösterdi: namluya üç demir çember geçti.,The cologne showed the crack: three iron hoops went onto the barrel.
+UI_34O_CIKRIK_BASKASI,Çıkrığa gelmedin: kolu bir işçi tuttu,You didn't come to the windlass: one of the men took the handle
+UI_34O_OLCU_USTA,Taşçı seni beklemedi: gülleleri kendi ölçüyor,The mason didn't wait for you: he's gauging the balls himself
+UI_PROMPT34O_KIZAK,E: boş kızağa otur,E: sit on the empty sled
+UI_PROMPT34O_CORBA,E: borçlu oldukları çorbayı iç,E: drink the soup they owe you
+UI_34O_CORBA_YOK,Gülle ateşi dağıttı: çorba da gitti,"The ball scattered the fire, and the soup went with it"
+UI_34O_TUNCA,Tunca'nın buzu ince: adım atınca çatırdadı,The ice on the Tundzha is thin: it cracked under your foot
+UI_20O_TUNC_CEMBER,Edirne'de geçirilen demir çember tutmuş: tunçta çatlak yok,The iron hoops fitted in Edirne have held: no crack in the bronze
+UI_20O_TUNC_AZBARUT,"Edirne'de az barutla atılmıştı: tunç yorulmamış, çatlak yok","It was fired with a small charge in Edirne: the bronze isn't tired, no crack"
+USE_GUN_34O,"Urban'ın topunun kılcal çatlağı (Tuncun Sesi, Edirne)","the hairline crack in Urban's gun (The Voice of Bronze, Edirne)"
+FATE26_COLOGNE_GUN_34O,"Askerî Müze'deki tunç bir topun etiketinde: ""Yapımında bilinmeyen bir narenciye kullanılmıştır.""","The label on a bronze gun in the Military Museum: ""An unidentified citrus fruit was used in its making."""
+UI_KACIN_DUEL,"Boşluk + A/D: yana atıl, boşa savursun","Space + A/D: dodge aside, he swings at nothing"
+UI_DUEL_BOSA,BOŞA SAVURDU!,HE MISSED!
+UI_KACIN_MUHAFIZ,Üstüne atılıyor! Yana atıl (Boşluk + A/D),He is lunging at you! Dive aside (Space + A/D)
+UI_KACIN_KURTULDU,Ellerinden kurtuldun,You slipped away
+UI_KACIN_TUS,"Boşluk + A/D/S: yana, geri atıl",Space + A/D/S: dodge aside or back

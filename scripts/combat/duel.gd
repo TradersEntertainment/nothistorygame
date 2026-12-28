@@ -6,6 +6,7 @@ extends Control
 ##   Sağ tık basılı (LT): kalkanı kaldır. Önden gelen her darbeyi tutar (dayanıklılık yer).
 ##   Rakibin kırmızı oku dolarken son anda (PARRY_WIN) kalkan kalkarsa → kalkanla karşılama: rakip sendeler, açık kalır.
 ##   Dayanıklılık biterse kalkan düşer (bir süre kaldırılamaz).
+##   Boşluk + A / D / S: atıl (player/kacinma.gd). Darbe inmeden hemen önce yana atılan kurtulur: rakip boşa savurur, bir an açık kalır.
 ## Autotest: bot doğru yönde savuşturur ve açık rakibe muhafızsız yönden vurur.
 ## Tekme ve bitirici hissi (beklenti → darbe → takip; donma, sarsıntı, katmanlı ses, öldürme kamerası): docs/COMBAT_FEEL.md
 
@@ -74,6 +75,13 @@ var stamina_regen := 1.0
 var dmg_mult := 1.0
 var kicks := 0
 var finishers := 0
+## Atılma (Boşluk + yön). Karşılamadan ucuz değil: dayanıklılık yer, rakibi sersemletmez; zamanı karşılamanınkinden biraz geniş
+const KACIS_BEDEL := 18.0
+const KACIS_EN_ERKEN := 0.05     # darbe, atılmanın başından en az bu kadar sonra inmeli (sn)
+const KACIS_PAY := 0.07          # … en çok karşılama penceresi + bu kadar sonra
+var atilma_acik := true          # talim dersinde kapatılır (Drill)
+var kacislar := 0                # boşa çıkarılan darbeler
+var _kacis_t0 := -10.0
 ## Tekme zaman çizelgesi (sn): geriye yaslanıp bacağı toplama → darbe → bacak geri
 const K_WIND := 0.14
 const K_TOTAL := 0.5
@@ -531,7 +539,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if GameState.yeni_basis(event, "sword_attack"):
-		if pstate == P.IDLE and not blocking:
+		if pstate == P.IDLE and not blocking and not atiliyor():
 			attack(aim)
 		else:
 			_kuyruk = KUYRUK
@@ -557,11 +565,43 @@ func _aim_from_keys() -> int:
 	return Duelist.DIR_TOP
 
 
+## Atılma sürüyor mu (bu sırada vuruş, siper, tekme yok; tıklanan vuruş inişte çıkar)
+func atiliyor() -> bool:
+	return player != null and player.diving()
+
+
+## Oyuncu atılmak istiyor (Kacinma sorar; yer olduğu denenmiştir). Bedelini alır, kolunu kaldırmış rakip artık onu izleyemez
+func kacis_al() -> bool:
+	if not active or killcam or pstate != P.IDLE or GameState.autotest:
+		return false
+	if stamina < KACIS_BEDEL:
+		if _yorgun <= 0.0:
+			Audio.sfx("cloth", -14.0, 0.7)
+		_yorgun = 0.6
+		return false
+	stamina -= KACIS_BEDEL
+	blocking = false
+	block_held = 0.0
+	_kacis_t0 = _now
+	_son_eylem = _now
+	for e in alive_enemies():
+		if e.target == player and e.state == Duelist.St.WINDUP and e.time_to_impact() <= parry_win + KACIS_PAY:
+			e.donme_kilit = e.time_to_impact() + 0.4
+	return true
+
+
+## Bu anda inen darbe atılana boşa mı gitti: süresi tutmalı ve gövde yerinden gerçekten ayrılmış olmalı. gec: darbenin karede
+## geç işlenen payı (düşük kare hızı)
+func _bosa_mi(gec := 0.0) -> bool:
+	var sn := _now - _kacis_t0 - clampf(gec, 0.0, 0.5)
+	return sn >= KACIS_EN_ERKEN and sn <= parry_win + KACIS_PAY and bool(player.kacinma.acildi())
+
+
 ## Tekme: menzil kısa (2,6 m: bir adım ve bacak), önde olmalı. Önce beklenti (oyuncu geriye yaslanır, bacağı toplar,
 ## kılıç dengede yukarı), K_WIND sonra darbe: kısa donma, sarsıntı, görüş darbesi, toz, katmanlı ses (gövde gümlemesi +
 ## bas + kalkanlıysa metal). Rakip sendeler ya da (saldırı hazırlığındaysa, sersemse, canı azsa) yere serilir.
 func kick() -> void:
-	if pstate != P.IDLE or blocking or _kick_cd > 0.0 or stamina < KICK_COST:
+	if pstate != P.IDLE or blocking or _kick_cd > 0.0 or stamina < KICK_COST or atiliyor():
 		return
 	var e := target
 	if e == null or not e.alive():
@@ -644,7 +684,7 @@ var isaret := Vector3.INF      # itilecek merdiven kadrajın dışında: soluk o
 
 func _finish_ready() -> bool:
 	var e := target
-	if e_iste or e == null or not e.alive() or pstate != P.IDLE or killcam or e.has_meta("no_finish") or e.has_meta("fin_cool"):
+	if e_iste or e == null or not e.alive() or pstate != P.IDLE or killcam or atiliyor() or e.has_meta("no_finish") or e.has_meta("fin_cool"):
 		return false
 	var down := e.state == Duelist.St.DOWN and e._t > 0.45 and e._t < Duelist.DOWN_LIE
 	if e.state != Duelist.St.STAGGER and not down:
@@ -687,7 +727,7 @@ func finish_kind(e: Duelist = null) -> String:
 
 
 func attack(d: int) -> void:
-	if pstate != P.IDLE or blocking:
+	if pstate != P.IDLE or blocking or atiliyor():
 		return
 	if stamina < 12.0:
 		if _yorgun <= 0.0:          # yetmeyen dayanıklılık: çubuk yanıp söner, kol kalkmaz
@@ -713,7 +753,7 @@ func _process(delta: float) -> void:
 		_killcam_occlusion(delta)
 	if not GameState.autotest:
 		aim = _aim_from_keys()
-	blocking = (Input.is_action_pressed("sword_block") or (GameState.shots_dir != "" and blocking)) and _guard_broken <= 0.0 and pstate == P.IDLE
+	blocking = (Input.is_action_pressed("sword_block") or (GameState.shots_dir != "" and blocking)) and _guard_broken <= 0.0 and pstate == P.IDLE and not atiliyor()
 	block_held = block_held + delta if blocking else 0.0
 	if pstate != P.IDLE or blocking:
 		_son_eylem = _now
@@ -721,7 +761,7 @@ func _process(delta: float) -> void:
 	if GameState.autotest and not killcam:
 		_bot()
 	# Dayanıklılık yenilenir
-	if pstate == P.IDLE and not blocking:
+	if pstate == P.IDLE and not blocking and not atiliyor():
 		stamina = minf(100.0, stamina + delta * 22.0 * stamina_regen)
 	# Hedef: bakılan yöndeki en yakın rakip (kamera kilidi yok)
 	if not killcam:
@@ -733,7 +773,7 @@ func _process(delta: float) -> void:
 		player.camera.rotation.x += want - _cam_off
 		_cam_off = want
 	_player_tick(delta)
-	if _kuyruk > 0.0:
+	if _kuyruk > 0.0 and not atiliyor():      # atılırken tıklanan vuruş inişe dek bekler
 		_kuyruk -= delta
 		if pstate == P.IDLE and not blocking and not killcam:
 			attack(aim)
@@ -854,6 +894,9 @@ func enemy_strike(e: Duelist, d: int) -> void:
 	if not active:
 		return
 	var dist := e.global_position.distance_to(player.global_position)
+	if _bosa_mi(e.strike_late) and dist < REACH + 1.6:
+		_bosa(e)
+		return
 	if dist > REACH + 0.4:
 		return
 	# Kalkanın kalkışından darbenin asıl inme anına geçen süre: darbe karede geç işlenirse (düşük FPS) o fark düşülür;
@@ -922,6 +965,17 @@ func enemy_strike(e: Duelist, d: int) -> void:
 		finished.emit(false)
 
 
+## Darbe atılan oyuncunun eski yerine indi. Yana atıldıysa rakip kılıcının peşinden gider, açık kalır; geri sıçrayan yalnız kurtulur
+func _bosa(e: Duelist) -> void:
+	kacislar += 1
+	if not GameState.stats.has("kacinma_ogrenildi"):
+		GameState.bump_stat("kacinma_ogrenildi")
+	if player.kacinma.yan != 0.0:
+		e.bosa()
+	Audio.sfx("whoosh_fly", -9.0, 1.35)
+	_say_msg(tr("UI_DUEL_BOSA"), Color("cfe8ff"))
+
+
 ## Rakip oyuncuyu tekmeledi (kalkanın arkasına uzun süre saklandı): kalkan savrulur, bir an kaldırılamaz, dayanıklılık
 ## düşer, oyuncu yarım adım geri sendeler. Can gitmez. Tekme iki taraflı: oyuncu da aynısını yapabilir (F).
 func player_kicked(by: Duelist) -> void:
@@ -930,6 +984,9 @@ func player_kicked(by: Duelist) -> void:
 	var to := by.global_position - player.global_position
 	to.y = 0.0
 	if to.length() > KICK_REACH + 0.4:
+		return
+	if _bosa_mi():
+		_say_msg(tr("UI_DUEL_KICK_MISS"), Color("cfe8ff"))
 		return
 	_guard_broken = 0.9
 	blocking = false
@@ -1558,7 +1615,10 @@ var _son_eylem := 0.0
 func _ipuclari(font: Font, at: Vector2) -> void:
 	var l: Array = []
 	var en := 0.0
-	for s in (tr("UI_DUEL_HINT") + " · " + tr("UI_DUEL_HINT2")).split(" · "):
+	var yazi := tr("UI_DUEL_HINT") + " · " + tr("UI_DUEL_HINT2")
+	if atilma_acik and not GameState.stats.has("kacinma_ogrenildi"):      # bir kez boşa çıkarana dek
+		yazi += " · " + tr("UI_KACIN_DUEL")
+	for s in yazi.split(" · "):
 		var i := s.find(": ")
 		if i <= 0 or i > 18:      # "Sersemleyen ya da yerdeki rakibe E: bitir" sırası gelince kendi istemiyle çıkar
 			continue

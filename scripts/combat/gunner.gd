@@ -562,8 +562,8 @@ class _Warn extends Control:
 		var w := minf(1100.0, vs.x - 40.0)
 		var fs := 30 if w >= 1000.0 else 24
 		var tp := Vector2(c.x - w * 0.5, vs.y * 0.33)
-		# Düelloda yana atılma yok (A/D vuruş yönü): eski uyarı
-		var key := "UI_GUNNER_WARN_DUEL" if gunner._killcam() or gunner.get_tree().get_first_node_in_group("active_duel") else "UI_GUNNER_WARN"
+		# Bitirici sürerken atılınmaz: eski uyarı
+		var key := "UI_GUNNER_WARN_DUEL" if gunner._killcam() else "UI_GUNNER_WARN"
 		if gunner.player.ladder != null:
 			key = "UI_GUNNER_WARN_LADDER"
 		var yazi := GameState.pad_text(tr(key))        # kolda "(A + L◀▶)"

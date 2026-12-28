@@ -196,6 +196,18 @@ func time_to_impact() -> float:
 	return windup_time - _t if state == St.WINDUP else 99.0
 
 
+## Oyuncu darbeden atıldı (Duel.kacis_al / _bosa): kalkan kolun yönü artık değişmez (sn), boşa savuran bir an muhafızsızdır ve geç toparlanır
+var donme_kilit := 0.0
+var _acik := 0.0
+var _gec := 0.0
+
+func bosa() -> void:
+	donme_kilit = 0.45
+	_acik = 0.75
+	_gec = 0.45
+	_lean = 0.2                  # kılıcının peşinden öne sendeler
+
+
 ## Oyuncunun vuruşu geldi (Duel çağırır). from: vuranın yeri (geri itme yönü). flank: rakip başkasıyla (dost askerle)
 ## çarpışırken yandan/arkadan gelen darbe: muhafız tutmaz, daha ağır.
 func take_swing(from_dir: int, dmg: float, from := Vector3.INF, flank := false) -> String:
@@ -211,7 +223,7 @@ func take_swing(from_dir: int, dmg: float, from := Vector3.INF, flank := false) 
 			return "kill"
 		_lean = 0.2
 		return "hit"
-	if state in [St.IDLE, St.RECOVER] and guard == from_dir and not flank:
+	if state in [St.IDLE, St.RECOVER] and guard == from_dir and not flank and _acik <= 0.0:
 		_t = 0.0
 		Audio.sfx_at("kilic", self, -4.5, 1.18)
 		_pushed(from, 1.6)
@@ -1098,7 +1110,9 @@ func _process(delta: float) -> void:
 		_think = maxf(_think, 0.6)
 	# Yüzü hep hedefe (yerde yatarken dönmez: eskiden sırtüstü yatan asker yerde fırıl fırıl dönüyordu)
 	# Yön dünya açısı: dönük bir düğümün çocuğuysa (42b'nin 180° dönük talim alanı) yerel açıya yazınca iki talimci sırt sırta dövüşüyordu
-	if dist > 0.05 and state != St.DOWN:
+	donme_kilit = maxf(0.0, donme_kilit - delta)
+	_acik = maxf(0.0, _acik - delta)
+	if dist > 0.05 and state != St.DOWN and donme_kilit <= 0.0:
 		global_rotation.y = lerp_angle(global_rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
 	# Mesafe ve yan adım (sendelerken ve vururken kıpırdamaz). Sırasını bekleyen (hold_back) oyuncunun çevresinde
 	# daha geniş halkada dolaşır.
@@ -1202,6 +1216,7 @@ func _process(delta: float) -> void:
 				state = St.STRIKE
 				strike_late = _t - windup_time        # darbe bu karenin ne kadar gerisinde indi (düşük FPS)
 				_t = 0.0
+				_gec = 0.0
 				if target is Duelist:
 					Audio.sfx_at("iska", self, -9.0)
 					_strike_npc(target as Duelist)
@@ -1215,7 +1230,8 @@ func _process(delta: float) -> void:
 				_tekmeden = false
 				_t = 0.0
 		St.RECOVER:
-			if _t >= lerpf(0.7, 0.4, skill):
+			if _t >= lerpf(0.7, 0.4, skill) + _gec:
+				_gec = 0.0
 				state = St.IDLE
 				_think = randf_range(lerpf(1.6, 0.6, skill), lerpf(2.8, 1.4, skill))
 				if target is Duelist:
