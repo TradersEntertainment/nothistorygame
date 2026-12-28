@@ -1982,7 +1982,10 @@ func _oyun_bitsin() -> void:
 ## G22: iç mahalle ile surların arasındaki sokak (acikdunya/sokak_gecisi.gd). Hedef öbür yakadaysa işaret sokağın ağzındadır; oyuncu oraya
 ## kendisi yürür, E ile girer. Üç yerde kendiliğinden kararıp 430 m ötede açılıyordu.
 const SokakGecisi := preload("res://scripts/acikdunya/sokak_gecisi.gd")
-const NIKO_KARSILAR := Vector3(9.6, 0.0, -13.2)      # iç yerel: sokağın iç ağzında bekler
+const NIKO_KARSILAR := Vector3(9.0, 0.0, -15.3)      # iç yerel: sokağın iç ağzında bekler (evin önündeki bankın içinde duruyor, kıpırdayamıyordu)
+## İç yerel: sokağın ağzından saraya. Evlerin köşesi (x ±4,5..9,5, z -13,75'e dek) ile havuzun (0, -16; yarıçap 2,2) arasından,
+## sonra havuzla sebze tezgâhının (x -4,5, z -13,5..-16,2) arasından; tezgâhın kuzeyinden dolanır (10h'nin dönüş yolu da budur)
+const SARAY_YOLU := [Vector3(3.9, 0, -14.5), Vector3(0.0, 0, -12.7), Vector3(-3.1, 0, -13.2), Vector3(-3.3, 0, -16.4), Vector3(-5.0, 0, -17.9), Vector3(-8.6, 0, -16.9)]
 var _gecis: Node
 
 func _sokaktan(sura: bool) -> void:
@@ -2003,8 +2006,16 @@ func _sokaktan(sura: bool) -> void:
 	if sura and _emperor_done:
 		Yoldas.onden(city.niko, player, [city.sur_global(ByzCity.EXIT_POS + Vector3(-2.2, 0, -1.9))], {"hiz": 2.1, "hizli": 3.2})
 	elif not sura and _giust_done and not _emperor_done:
-		Yoldas.onden(city.niko, player, [city.ic_global(Vector3(3.5, 0, -12.2)), city.ic_global(Vector3(-5.0, 0, -12.2)), city.ic_global(ByzCity.EMPEROR_POS + Vector3(13.4, 0, -0.7)),
-			city.ic_global(ByzCity.EMPEROR_POS + Vector3(1.0, 0, -1.0))], {"hiz": 2.1, "hizli": 3.2})
+		Yoldas.onden(city.niko, player, (SARAY_YOLU + [ByzCity.EMPEROR_POS + Vector3(13.4, 0, -0.7), ByzCity.EMPEROR_POS + Vector3(1.0, 0, -1.0)]).map(
+			func(p: Vector3) -> Vector3: return city.ic_global(p)), {"hiz": 2.1, "hizli": 3.2})
+
+
+## Huzurdan sonra Niko sokağın ağzına önden yürür, öbür uçta kapıya götürür (_sokaktan). Bölünmemiş şehirde doğrudan kapıya
+func _niko_kapiya() -> void:
+	var geri := SARAY_YOLU.duplicate()
+	geri.reverse()
+	Yoldas.onden(city.niko, player, [city.sur_global(ByzCity.EXIT_POS + Vector3(-2.2, 0, -1.9))] if _gecis == null else ([ByzCity.EMPEROR_POS + Vector3(13.4, 0, -0.7)]
+		+ geri + [SokakGecisi.IC_VARIS + Vector3(-1.6, 0, -0.6)]).map(func(p: Vector3) -> Vector3: return city.ic_global(p)), {"hiz": 2.1, "hizli": 3.2})
 
 
 ## Hedef öbür yakadaysa bu yakadaki sokağın ağzı
@@ -2270,11 +2281,9 @@ func _emperor() -> void:
 	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, city.emperor, son, 7.0)
 	_emperor_done = true
 	await _oyun_bitsin()
-	# G22: çıkış kapısı surdaki parçada. Niko sokağın ağzına önden yürür, öbür uçta kapıya götürür (_sokaktan)
+	# G22: çıkış kapısı surdaki parçada
 	_update_objective()
-	Yoldas.onden(city.niko, player, [city.sur_global(ByzCity.EXIT_POS + Vector3(-2.2, 0, -1.9))] if _gecis == null else [
-		city.ic_global(ByzCity.EMPEROR_POS + Vector3(13.4, 0, -0.7)), city.ic_global(Vector3(-5.0, 0, -12.2)), city.ic_global(Vector3(3.5, 0, -12.2)),
-		city.ic_global(SokakGecisi.IC_VARIS + Vector3(0, 0, 1.4))], {"hiz": 2.1, "hizli": 3.2})
+	_niko_kapiya()
 	Lore.scatter(self, branch)
 	player.frozen = false
 	_busy = false
@@ -2780,7 +2789,7 @@ func _capture_mouse() -> void:
 # ================================================================ otomatik test
 
 func _autotest_report() -> void:
-	var expected: String = {"": "6a.1", "b": "6a.2", "c": "6a.3", "y": "6a.4", "letter": "6a.1", "yan": "6a.1",
+	var expected: String = {"": "6a.1", "b": "6a.2", "c": "6a.3", "y": "6a.4", "letter": "6a.1", "yan": "6a.2",
 		"byz": "6b.1", "byzmistake": "6b.2", "byzfail": "6b.3", "next": "6a.1", "byzclimb": "6b.1", "byzgive": "6b.1"}[GameState.autotest_variant]
 	var ok := _outcome == expected
 	# Bizans'ta bırakılanlar: kitap ve çakmak Giustiniani'de, Misafir İzni cepte (6b.3'te izin martıyla gider)
