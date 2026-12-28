@@ -18,6 +18,7 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const DON := preload("res://scripts/level/donanma.gd")
 const Kapanis := preload("res://scripts/level/kapi_kapanis.gd")
 const KolaTunek := preload("res://scripts/npc/kola_tunek.gd")
+const Yakalanma := preload("res://scripts/level/yakalanma.gd")
 const WATCH_TIME := 5.5
 const ARGUE_TIME := 4.2
 const VIEW_RANGE := 8.5
@@ -206,12 +207,13 @@ func _run_4a() -> void:
 		player.face(Camp.TENT_SPAWN + Vector3(0, 1.75, -0.35))
 		if GameState.flags.get("wet", false):
 			hud.wet(4.0)
-		await _t("D4A_T_01_WET" if GameState.flags.get("wet", false) else "D4A_T_01")
-		player.face(Vector3(0, 1.4, Camp.GATE_Z))
+		await _ilk_soz("D4A_T_01_WET" if GameState.flags.get("wet", false) else "D4A_T_01")
+		if not hud.chain_busy():      # sözü dinleyen kapıya döndürülür; yürümeye başlayanın bakışına dokunulmaz
+			await Stage.oyuncu_don(player, Vector3(0, 1.4, Camp.GATE_Z), 0.5)
 	else:
-		# Pazar tezgâhının altında çömelmiş: göz hizası alçak, replikten sonra doğrulur
+		# Pazar tezgâhının altında çömelmiş: göz hizası alçak, replikten sonra (ya da oyuncu kıpırdayınca) doğrulur
 		player.sit_view(true)
-		await _t("D4A_T_01M")
+		await _ilk_soz("D4A_T_01M")
 		player.sit_view(false)
 	# Kaçış hemen başlar: Hikmet'le konuşma telsizden, oyuncu sinsice ilerlerken akar (eskiden üç replik donuk)
 	_guard_t = WATCH_TIME - 1.0
@@ -228,6 +230,18 @@ func _run_4a() -> void:
 		await get_tree().process_frame
 	while _busy:
 		await get_tree().process_frame
+
+
+## İlk söz oyuncuyu tutmaz: dinlemek isteyen durup dinler, yürümek isteyen yürür, söz arkadan sürer (kapıya varmadan önce 7-9 sn donuktu)
+func _ilk_soz(anahtar: String) -> void:
+	if GameState.autotest:
+		await _t(anahtar)
+		return
+	hud.soz_akisi([["SPK_TOLGA", anahtar]], {"is": true})
+	while hud.chain_busy():
+		await get_tree().process_frame
+		if not get_tree().paused and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3:
+			return
 
 
 ## Yürürken telsiz konuşması. Yakalanınca çalan satır biter, kalanı söylenmez: ikizler Tolga'nın önünde 10 sn'den uzun
@@ -256,11 +270,21 @@ var _sessiz := false      # tartışma telsiz sözünün altında: yalnız harek
 ## Nasıl geçileceği ipucu ilk tartışma başlayana dek ekranda kalır: telsiz konuşması sürerken (~17 sn) nöbetçiler
 ## tartışmaz, hep bakar; 7 saniyede silinen ipucu tam o sırada gerekiyordu.
 ## Öğretim işle biter, süreyle değil: önce eğilme (oyuncu eğilince söner), sonra "tartışırken geç" (ilk tartışma bitince söner).
-func _hint_4a() -> void:
+## Yakalanana ("yine") ikinci ipucu eğilmesi beklenmeden yeniden gösterilir: telsizdeki "Birbirlerine bir şey soruyorlar" sözü ilk
+## yakalanışta kesiliyor, yakalanan oyuncu ne zaman geçeceğini hiç öğrenmiyordu.
+var _ipucu_no := 0
+
+func _hint_4a(yine := false) -> void:
 	if GameState.autotest:
 		return
-	await _ipucu_4a("UI_HINT4A_CROUCH", func() -> bool: return _egik_sure > 0.6)
-	await _ipucu_4a("UI_HINT4A_ARGUE", func() -> bool: return _argue_idx >= 2 or (_argue_idx == 1 and not _arguing))
+	_ipucu_no += 1
+	var no := _ipucu_no
+	var bas := _argue_idx
+	if not yine:
+		await _ipucu_4a("UI_HINT4A_CROUCH", func() -> bool: return _egik_sure > 0.6 or no != _ipucu_no)
+	await _ipucu_4a("UI_HINT4A_ARGUE", func() -> bool: return no != _ipucu_no or _argue_idx > bas + 1 or (_argue_idx == bas + 1 and not _arguing))
+	if yine:
+		await _ipucu_4a("UI_HINT4A_CROUCH", func() -> bool: return _egik_sure > 0.6 or no != _ipucu_no)
 
 
 func _ipucu_4a(anahtar: String, oldu: Callable) -> void:
@@ -305,6 +329,8 @@ func _suphe_adim(delta: float) -> bool:
 	var en := 0.0
 	var kim: Soldier = null
 	for g: Soldier in [camp.hasan, camp.huseyin]:
+		if g in _donen:      # yerine dönen: sırtı dönük
+			continue
 		var h := _sezme(g)
 		if h > en:
 			en = h
@@ -315,6 +341,8 @@ func _suphe_adim(delta: float) -> bool:
 		_bakan = kim
 	if not _arguing:
 		for g: Soldier in [camp.hasan, camp.huseyin]:
+			if g in _donen:
+				continue
 			var duz := PI if g == camp.hasan else Camp.HUSEYIN_YAW
 			if g == _bakan and _suphe > 0.2:
 				g.look_target = player
@@ -337,7 +365,7 @@ func _sneak_step(delta: float) -> void:
 	if _busy or _outcome != "":
 		return
 	_egil(delta)
-	_guard_t += delta * (0.0 if _suphe > 0.35 and not _arguing else 1.0)      # bir şey sezen nöbetçi tartışmaya dalmaz
+	_guard_t += delta * (0.0 if _suphe > 0.35 and not _arguing or not _donen.is_empty() else 1.0)      # bir şey sezen nöbetçi tartışmaya dalmaz
 	# Telsiz konuşması sürerken ikizler tartışmaya başlamaz (sözleri telsizin arkasında kalıyordu)
 	if _sessiz:
 		_guard_t = 0.0
@@ -439,6 +467,9 @@ func _close_in() -> void:
 	var pp := player.global_position
 	pp.y = 0.0
 	var mid := (camp.hasan.global_position + camp.huseyin.global_position) / 2.0
+	if camp.hasan.global_position.distance_to(camp.huseyin.global_position) > 4.0:      # biri yerine dönerken yakalandı: ona yakın olan yandan gelirler
+		mid = camp.hasan.global_position if camp.hasan.global_position.distance_to(pp) < camp.huseyin.global_position.distance_to(pp) else camp.huseyin.global_position
+		mid += (mid - pp).normalized() * 2.4
 	mid.y = 0.0
 	if mid.distance_to(pp) < 2.3:
 		return
@@ -507,11 +538,24 @@ func _confront() -> void:
 		player.move_mode = "walk"
 	_set_arguing(false)
 	camp.nobet_durusu(false)
-	await _close_in()
-	var mid := (camp.hasan.global_position + camp.huseyin.global_position) / 2.0
-	player.face(mid + Vector3(0, 1.4, 0))
+	_donen.clear()
 	var fez_on: bool = GameState.flags.get("fez", true)
-	await _say("SPK_HASAN", "D4A_HA_STOP" if fez_on else "D4A_HA_STOP_NOFEZ")
+	if Stage.fast():
+		await _close_in()
+		player.face((camp.hasan.global_position + camp.huseyin.global_position) / 2.0 + Vector3(0, 1.4, 0))
+		await _say("SPK_HASAN", "D4A_HA_STOP" if fez_on else "D4A_HA_STOP_NOFEZ")
+	else:
+		# "Dur!" yanına yürürken söylenir: önce sessizce yürüyüp sonra "Dur" diyorlardı (donuk bekleyiş 4 sn uzuyordu)
+		var geldi := [false]
+		var gel := func() -> void:
+			await _close_in()
+			geldi[0] = true
+		gel.call()
+		Stage.oyuncu_don(player, camp.hasan.global_position + Vector3(0, 1.4, 0), 0.4)      # bağırana döner: ikisi ayrı yandayken ortaları boş yerdi
+		await _say("SPK_HASAN", "D4A_HA_STOP" if fez_on else "D4A_HA_STOP_NOFEZ")
+		while not geldi[0]:
+			await get_tree().process_frame
+		Stage.oyuncu_don(player, (camp.hasan.global_position + camp.huseyin.global_position) / 2.0 + Vector3(0, 1.4, 0), 0.3)
 	await _say("SPK_HUSEYIN", "D4A_HU_STOP")
 	if GameState.flags.get("wet", false) and not _wet_noted:      # bir kez şaşırırlar
 		_wet_noted = true
@@ -568,9 +612,9 @@ func _confront() -> void:
 		_busy = false
 		return
 	if item in CALMING_ITEMS:
-		await _say("SPK_HUSEYIN", "D4A_HU_GO_BACK_PEAS" if item == "chickpeas" else "D4A_HU_GO_BACK")   # "güzel kokuyorsun" kolonya için
-		await _back_to_start(false)
+		await _back_to_start("D4A_HU_GO_BACK_PEAS" if item == "chickpeas" else "D4A_HU_GO_BACK", false)   # "güzel kokuyorsun" kolonya için
 		_busy = false
+		_hint_4a(true)
 		return
 	if item == "":
 		await _t("D4A_T_BLUFF")
@@ -579,15 +623,27 @@ func _confront() -> void:
 	if catches >= 2:
 		_outcome = "4a.3"
 		await _say("SPK_HUSEYIN", "D4A_HU_TO_KITCHEN_M" if start == "market" else "D4A_HU_TO_KITCHEN")
+		hud.set_objective("")
+		var vardi := [true]
+		if not Stage.fast():      # "Mutfağa!": Hüseyin önde, kapıdan çıkarken itiraz eder (yerinde durup dinliyordu)
+			vardi[0] = false
+			Stage.walk_on_ground(camp.huseyin, Vector3(2.0, 0, Camp.ESCAPE_Z + 1.6), func(_x: float, _z: float) -> float: return camp.huseyin.global_position.y, 2.8)
+			(func() -> void:
+				await _wait(0.6)
+				await Stage.walk_player(player, Vector3(0.6, 0.05, Camp.ESCAPE_Z - 0.6), 0.0, Vector3.INF, 5.0)
+				player.frozen = true
+				vardi[0] = true).call()
 		await _t("D4A_T_TO_KITCHEN")
+		while not vardi[0]:
+			await get_tree().process_frame
 		await _dishes()
 		_busy = false
 		return
-	await _say("SPK_HUSEYIN", "D4A_HU_CAUGHT_M" if start == "market" else "D4A_HU_CAUGHT")
-	await _back_to_start(true)
+	await _back_to_start("D4A_HU_CAUGHT_M" if start == "market" else "D4A_HU_CAUGHT", true)
 	# İkinci yakalanış bölümü başka sona götürür: sınır oyuncuya söylenir (gizliydi)
 	hud.set_objective(tr("UI_OBJ4A_ESCAPE2"), Vector3(0, 1.2, Camp.ESCAPE_Z))
 	_busy = false
+	_hint_4a(true)
 	if GameState.autotest and GameState.autotest_variant == "caught":
 		_confront.call_deferred()
 
@@ -769,21 +825,57 @@ func _walk_to(to: Vector3) -> void:
 		await hud.fade_to(0.0, 0.3)
 
 
-func _back_to_start(caught: bool) -> void:
-	await hud.fade_to(1.0, 0.5)
-	_spawn_4a()
+## Ağıl küçük: kararıp başa ışınlanmaz. Hüseyin kolundan tutup yatağına kadar götürür, sözünü yolda söyler; Hasan o sırada kapıya
+## döner. Bırakılan oyuncu hemen serbesttir, "Tamam, bir daha" arkadan gelir (yakalanış başına 24-28 sn donuk + kararma vardı).
+var _donen: Array = []         # yerine dönen nöbetçiler: sırtları dönük, sezmezler; ikisi de yerindeyken tartışma yeniden başlar
+
+func _back_to_start(soz: String, caught: bool) -> void:
 	_guard_t = 0.0
 	_arguing = false
-	camp.nobet_durusu(true)
-	camp.hasan.position = Camp.HASAN_POS      # _close_in onları Tolga'nın önüne yürütmüştü
-	camp.huseyin.position = Camp.HUSEYIN_POS
-	camp.hasan.rotation.y = PI
-	camp.huseyin.rotation.y = Camp.HUSEYIN_YAW
-	await hud.fade_to(0.0, 0.5)
-	if caught:
-		await _t("D4A_T_AGAIN")
+	if Stage.fast():
+		await _say("SPK_HUSEYIN", soz)
+		_spawn_4a()
+		_yerinde(camp.hasan)
+		_yerinde(camp.huseyin)
+		camp.nobet_durusu(true)
+		if caught:
+			await _t("D4A_T_AGAIN")
+	else:
+		hud.soz_akisi([["SPK_HUSEYIN", soz], ["SPK_TOLGA", "D4A_T_AGAIN"]] if caught else [["SPK_HUSEYIN", soz]], {"is": true})
+		_donen = [camp.hasan, camp.huseyin]
+		_yerine_don(camp.hasan)
+		await Yakalanma.geri(self, Camp.TENT_SPAWN if start == "tent" else Camp.MARKET_SPAWN, {"tutan": camp.huseyin, "doner": false, "kisa": 30.0, "bak": Vector3(0, 1.4, Camp.GATE_Z)})
+		_yerine_don(camp.huseyin)
 	Lore.scatter(self, "4")
 	player.frozen = false
+
+
+func _yerinde(g: Soldier) -> void:
+	g.position = Camp.HASAN_POS if g == camp.hasan else Camp.HUSEYIN_POS
+	g.rotation.y = PI if g == camp.hasan else Camp.HUSEYIN_YAW
+
+
+func _yerine_don(g: Soldier) -> void:
+	var yer := camp.to_global(Camp.HASAN_POS if g == camp.hasan else Camp.HUSEYIN_POS)
+	g.look_target = null
+	for p: Vector3 in Stage._dolas(g, g.global_position, yer, Callable()):      # Stage'in yürüyüşü yarıda bırakılamıyor; dönerken yeniden yakalanabilir
+		while true:
+			if not is_instance_valid(g) or not g in _donen:
+				return
+			var d := (p - g.global_position) * Vector3(1, 0, 1)
+			if d.length() < 0.08:
+				break
+			var dt := get_process_delta_time()
+			g.global_position += d.normalized() * minf(d.length(), 2.4 * dt)
+			g.rotation.y = lerp_angle(g.rotation.y, atan2(d.x, d.z), minf(1.0, dt * 7.0))
+			await get_tree().process_frame
+			while get_tree().paused:
+				await get_tree().process_frame
+	_yerinde(g)
+	_donen.erase(g)
+	if _donen.is_empty():
+		_guard_t = 0.0
+		camp.nobet_durusu(true)
 
 
 func _escaped_4a() -> void:
@@ -797,10 +889,19 @@ func _escaped_4a() -> void:
 	if _bot_i >= 0:
 		player.script_velocity = Vector3.ZERO
 		player.move_mode = "walk"
-	player.face(Vector3(0, 1.5, Camp.GATE_Z))
-	await _say("SPK_HASAN", "D4A_HA_END")
-	await _say("SPK_HUSEYIN", "D4A_HU_END")
-	await _t("D4A_T_END1")
+	if Stage.fast():
+		player.face(Vector3(0, 1.5, Camp.GATE_Z))
+		await _say("SPK_HASAN", "D4A_HA_END")
+		await _say("SPK_HUSEYIN", "D4A_HU_END")
+		await _t("D4A_T_END1")
+	else:      # kaçtı: durup dinlemez, ikizler arkasında tartışırken yola devam eder
+		_sessiz = true
+		if not _arguing:
+			_set_arguing(true)
+		hud.set_objective(tr("UI_OBJ4A_OTAG"), Vector3(3.2, 1.6, Camp.GATE_Z + 7.0))
+		player.frozen = false
+		await hud.soz_akisi([["SPK_HASAN", "D4A_HA_END"], ["SPK_HUSEYIN", "D4A_HU_END"], ["SPK_TOLGA", "D4A_T_END1"]], {"is": true})
+		player.frozen = true
 	await _escape_lines()
 	_busy = false
 
@@ -888,10 +989,12 @@ func _yika(pile: Node3D, kadri: Person) -> void:
 		var son := 0
 		var sayi := 0
 		var t := 0.0
-		while sayi < 6 and t < 8.0:
+		var hatirlat := hud.hatirlatici()      # sahan kendi kendine temizlenmez: boş duranın istemi yeniden parlar
+		while sayi < 6 and (t < 8.0 or not GameState.autotest):
 			await get_tree().process_frame
 			if get_tree().paused:
 				continue
+			hatirlat.call()
 			var dt := get_process_delta_time()
 			t += dt
 			x = move_toward(x, Input.get_axis("move_left", "move_right") * r * 0.7, dt * 0.95)
@@ -2299,9 +2402,10 @@ func _fell() -> void:
 		sinerji.global_position = cell.global_position + Vector3(-0.8, 0.0, 0.9)
 		sinerji.rotation.y = 2.4
 	await hud.fade_to(0.0, 0.6)
-	await _say("SPK_NIKO", "D4B_N_CELL")
-	await _t("D4B_T_CELL")
-	await _say("SPK_NIKO", "D4B_N_CELL2")
+	# Hücre kilitli: Tolga içinde dolaşabilir, söz arkadan akar (16 sn donuk dinleniyordu)
+	player.frozen = false
+	await hud.soz_akisi([["SPK_NIKO", "D4B_N_CELL"], ["SPK_TOLGA", "D4B_T_CELL"], ["SPK_NIKO", "D4B_N_CELL2"]])
+	player.frozen = true
 
 
 ## Zindan hücresi (kök: taban ortası; parmaklık z +2'de, ardında koridor). Çarpışma eski ölçüde; görünüş Bölüm 6'daki
