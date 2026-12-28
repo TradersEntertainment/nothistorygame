@@ -6,7 +6,7 @@ extends Node3D
 ## Sonuçlar: 2.1 kıyıda yakalandı · 2.2 kıyıya gizlice çıktı (hiç tökezlemeden)
 ##           2.3 zincire ulaştı · 2.4 zincirden düştü · 2.5 kırmızı düğme (garanti içinde)
 ##
-## Test: --chapter=2 --autotest[=perfect|chain|chainfail|red|swimshore|swimsneak|swimchain|bos]
+## Test: --chapter=2 --autotest[=perfect|chain|chainfail|red|swimshore|swimkac|swimsneak|swimchain|bos]
 
 const Kaygan := preload("res://scripts/player/kaygan.gd")
 const Kovalayan := preload("res://scripts/npc/kovalayan.gd")
@@ -169,8 +169,8 @@ func _run() -> void:
 	await _end_chapter()
 
 
-func _gemi_basa() -> void:
-	ship_s = LAND_S - ILK_ARA - BOW
+func _gemi_basa(durak := LAND_S) -> void:
+	ship_s = durak - ILK_ARA - BOW
 	level.set_ship_s(ship_s)
 	level.chase_gap = ILK_ARA
 
@@ -476,7 +476,9 @@ func _gemi_adim(delta: float, s: float, tam: float) -> void:
 	if _koptu:
 		var kalan := (Slipway.LENGTH - 1.0 - s) / maxf(_kos_v, 1.0)
 		v = maxf(tam, _kos_v + maxf(gap - SON_ARA, 0.0) / maxf(kalan, 0.35))
-	ship_s = maxf(ship_s + v * delta, s - BOW - 22.0)
+	# Halat koptuktan sonra durmadan koşan yakalanmaz: kare hızı düşünce 1,5 m'lik ara tek adımda kapanıyor, uca 1 m kala "yakalandın" çıkıyordu
+	var en_ileri := maxf(ship_s, s - BOW - 1.0) if _koptu and _kos_v > tam * 0.8 else INF
+	ship_s = maxf(minf(ship_s + v * delta, en_ileri), s - BOW - 22.0)
 	level.set_ship_s(ship_s)
 	gap = s - (ship_s + BOW)
 	level.chase_gap = gap
@@ -582,6 +584,19 @@ func _stumble_line(delay: float, line: String) -> void:
 
 var _kac_kez := 0          # kadırgaya kaç kez yakalandı
 
+## Yakalanan yokuşun başına değil geçtiği son durağa döner (124 m geriden, bütün yolu baştan koşuyordu). Duraklar engellerin
+## arasındaki kuru yerler; ilki koşunun başı
+const DURAKLAR := [LAND_S + 1.0, 20.0, 40.0, 70.0, 84.0]
+const DURAK_PAY := 3.0     # duraktan bu kadar ileride yakalanan bir öncekine döner
+
+
+func _son_durak(s: float) -> float:
+	var son: float = DURAKLAR[0]
+	for d: float in DURAKLAR:
+		if d <= s - DURAK_PAY:
+			son = d
+	return son
+
 
 func _caught(s: float) -> void:
 	_kac_kez += 1
@@ -596,16 +611,21 @@ func _caught(s: float) -> void:
 	_istem_yaz("")
 	_edge_said = false
 	hud.cut_voice()      # söz siyah ekranda sürmesin
+	var durak := _son_durak(s)
+	var bastan: bool = durak == DURAKLAR[0]
+	if GameState.autotest:
+		print("DURAK %.1f -> %.1f" % [s, durak])
 	await hud.fade_to(1.0, 0.3)
-	await hud.card([[tr(GameState.line_variant("UI_CAUGHT_SHIP")), 24, Color(1, 1, 1, 0.9)]], 2.4)
+	await hud.card([[tr(GameState.line_variant("UI_CAUGHT_SHIP")), 24, Color(1, 1, 1, 0.9)]], 2.4 if _kac_kez == 1 else 1.4)
 	hud.clear_card()
-	_gemi_basa()
-	player.global_position = level.s_to_world(LAND_S + 1.0, 0.0, 0.4)
+	_gemi_basa(durak - 1.0)
+	player.global_position = level.s_to_world(durak, 0.0, 0.4)
 	player.velocity = Vector3.ZERO
-	player.face(level.s_to_world(LAND_S + 30.0, 0.0, -2.0))
-	level.reset_obstacles_after(-99.0)
+	player.face(level.s_to_world(durak + 29.0, 0.0, -2.0))
+	level.reset_obstacles_after(-99.0 if bastan else durak)
 	for o in level.obstacles:
-		o.erase("carpti")
+		if bastan or o["s"] > durak:
+			o.erase("carpti")
 	await hud.fade_to(0.0, 0.5)
 	_kosu_bas()
 
@@ -906,14 +926,26 @@ func _swim_to(target: Vector3, seconds: float) -> void:
 const KACIS_SN := 11.0           # kıyıda kovalanan bu kadar süre açık alanda kaçabilir; sonra askerler hızlanır (yakalanma hikâyedir)
 const KIYI_X := [6.8, 49.0]      # kaçılan kumsal: kızağın ucuna göre (batıda kızağın duvarı, doğuda dik yar)
 const KIYI_SU := -2.3            # kızağın ucunun bu kadar açığından öteye (derine) gidemez
+const SAKLAN := Vector2(9.6, 2.2)      # kaçışın sonu: kızağın dibindeki fıçıların arkası (kızağın ucuna göre x, z)
+const SAKLAN_M := 2.7            # bu kadar yaklaşan çömelebilir (fıçıların önünden de)
+const SAKLAN_FICI := [[Vector3(0.95, 0, -0.32), false, 15.0], [Vector3(1.02, 0, 0.38), false, 80.0], [Vector3(0.93, 0, 1.08), false, 140.0], [Vector3(1.75, 0, 0.75), true, 70.0]]      # [yer, yatık, dönüş]; suya bakan yanı kızağın kendi fıçıları kapatır
+const ENSEDE := 4.5              # en yakın asker bundan yakınsa çömelmek işe yaramaz: önce arayı açmalı
+const KESEN_BEKLE := 8.0         # önünü kesen asker bu kadar yaklaşınca fırlar: düz üstüne koşan tutulur, son anda yana kaçan geçer
 
 var _guards: Array[Soldier] = []  # kıyı karakolunun iki askeri: baştan yerlerinde (_place_watchers)
 var _karada := false
 var _son_kuru := Vector3.ZERO
 var _teslim := false
+var _kiyida_kacti := false       # görüldü, kovalandı ama fıçıların ardında izini kaybettirdi
 
 
-## Karaya çıkış ve sonrası: görülmeden çıkan fıçıların ardına çömelir (2.2); görülenin peşine karakolun iki askeri düşer (2.1)
+func _saklan_yeri() -> Vector3:
+	var e := level.end_point()
+	return Vector3(e.x + SAKLAN.x, _kum_y(e.x + SAKLAN.x, e.z + SAKLAN.y) + 0.03, e.z + SAKLAN.y)
+
+
+## Karaya çıkış ve sonrası: görülmeden çıkan fıçıların ardına çömelir (2.2); görülenin peşine karakolun iki askeri düşer: tutulursa
+## 2.1, kızağın dibindeki fıçılara varıp saklanırsa o da 2.2
 func _kiyi() -> void:
 	GameState.flags["ch2_route"] = "shore"
 	var landing := _shore_landing()
@@ -938,18 +970,65 @@ func _kiyi() -> void:
 		return
 	_outcome = "2.1"
 	var tutan := await _kovalamaca()
+	if tutan == null:
+		await _fici_ardi()
+		return
 	await _yakala(tutan, "D2_S_16", 4.0, 0.6)
 
 
-## Karakolun askerleri dönüp bakar, biri gösterip bağırır; Tolga kumsalda kaçar. Yanlarından sıyrılan kızağa kadar koşabilir;
-## E ile ellerini kaldıran, köşeye sıkışan ya da KACIS_SN dolunca yetişilen yakalanır. Döner: tutan asker.
+## Kaçtı (2.2): fıçıların ardına çömelir; iki asker fıçıların önüne dek gelir, bakınır, görmemiş olmaya karar verip döner
+func _fici_ardi() -> void:
+	_outcome = "2.2"
+	_kiyida_kacti = true
+	GameState.flags["ch2_sneaked"] = true
+	var yer := _saklan_yeri()
+	player.sit_view(true)
+	Audio.sfx("cloth", -6.0, 0.9)
+	if Stage.fast():
+		player.global_position = yer
+	else:
+		var tw := create_tween()
+		var p := player.global_position
+		if p.x - yer.x > 0.5:      # fıçıların önünden geldi: yanlarından dolanır
+			var yan := Vector3(yer.x + 0.7, 0.0, yer.z + 1.85)
+			yan.y = _kum_y(yan.x, yan.z) + 0.03
+			tw.tween_property(player, "global_position", yan, maxf(p.distance_to(yan) / 5.0, 0.1))
+			p = yan
+		tw.tween_property(player, "global_position", yer, maxf(p.distance_to(yer) / 4.0, 0.15)).set_ease(Tween.EASE_OUT)
+		_turn_to(yer + Vector3(6.0, 1.2, 1.6), 0.8, deg_to_rad(-3.0))
+		await tw.finished
+	var gel := [0]
+	for i in 2:
+		var g := _guards[i]
+		g.look_target = null
+		var q := yer + (Vector3(3.3, 0.0, 0.9) if i == 0 else Vector3(4.3, 0.0, 2.1))
+		(func() -> void:
+			await _wait(0.35 * i)
+			await Stage.walk_on_ground(g, q, _kum_y, 3.6, yer + Vector3(0.0, 1.0, 0.0) if i == 0 else yer + Vector3(-2.0, 1.4, 6.0))
+			gel[0] += 1).call()
+	while gel[0] < 2:
+		await get_tree().process_frame
+	await _wait(0.7)
+	(_guards[1] as Soldier).look_target = _guards[0]
+	await _say("SPK_SOLDIER", "D_WIT_3")
+	for i in 2:      # geldikleri yere dönerler
+		_guards[i].look_target = null
+		Stage.walk_on_ground(_guards[i], yer + Vector3(17.0 + 1.6 * i, 0.0, 0.3 * i), _kum_y, 1.7)
+	await _wait(1.6)
+	await _t("D2_T_10")
+	player.sit_view(false)
+
+
+## Karakolun askerlerinden biri çıkanın ardında, öteki yolunun ortasında bekler (_muhafiz_git). Tolga kumsal boyunca kızağın dibindeki
+## fıçılara koşar: düz üstüne koşan tutulur, son anda yana sapan geçer; varınca E ile çömelir ve izini kaybettirir.
+## E ile ellerini kaldıran, köşeye sıkışan ya da KACIS_SN dolunca yetişilen yakalanır. Döner: tutan asker; kaçtıysa null.
 func _kovalamaca() -> Node3D:
 	for w in _watchers():
 		w.look_target = player
 	for g in _guards:
 		g.look_target = player
 		Stage.face(g, player.global_position)
-	if Stage.fast():
+	if Stage.fast() and GameState.autotest_variant != "swimkac":
 		await _say("SPK_SOLDIER", "D2_S_14" if GameState.flags.get("fez", true) else "D2_S_14_NOFEZ")
 		await _t("D2_T_15")
 		return _guards[0]
@@ -958,7 +1037,8 @@ func _kovalamaca() -> Node3D:
 	for w in _watchers():
 		Stage.walk_on_ground(w, w.global_position + Vector3(0.4, 0.0, 1.9), _kum_y, 2.6, player.global_position)
 	hud.soz_akisi([["SPK_SOLDIER", "D2_S_14" if GameState.flags.get("fez", true) else "D2_S_14_NOFEZ"], ["SPK_TOLGA", "D2_T_15"]], {"is": true})
-	hud.set_objective(tr("UI_OBJ2_KIYI"))
+	var yer := _saklan_yeri()
+	hud.set_objective(tr("UI_OBJ2_KIYI2"), yer + Vector3(0, 0.9, 0), 0.0)
 	player.gravity_on = false      # yüksekliği _kara_adim verir: görünen kum çarpışma yüzeyiyle aynı değil
 	player.move_mode = "walk"
 	player.speed_mult = 1.0
@@ -968,26 +1048,36 @@ func _kovalamaca() -> Node3D:
 	_karada = true
 	_teslim = false
 	var e := level.end_point()
-	var k: Node = Kovalayan.kur(self, _guards, {"kes": Vector3(e.x + KIYI_X[0], 0.0, player.global_position.z), "basla": 1.3, "arali": 0.7,
+	var k: Node = Kovalayan.kur(self, _guards, {"kes": yer, "basla": 1.3, "arali": 0.7, "kesen_bekle": KESEN_BEKLE,
 		"hiz": 4.1, "kesen_hiz": 4.3, "zemin": func(x: float, z: float) -> float: return _alcak_ust(Vector3(x, 0.0, z), _kum_y(x, z)), "engel": 1, "gor": 14.0})
 	var yol := _okcular_cekil()
 	var tutan := [null]
 	k.yakaladi.connect(func(kim: Node3D) -> void: tutan[0] = kim)
 	var t := 0.0
 	var bot := GameState.autotest
-	while tutan[0] == null and not _teslim:
+	var saklandi := false
+	while tutan[0] == null and not _teslim and not saklandi:
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		var dt := get_process_delta_time()
 		t += dt
+		var q := player.global_position
+		var ara := minf(_guards[0].global_position.distance_to(q), _guards[1].global_position.distance_to(q))
+		var fici := Vector2(q.x - yer.x, q.z - yer.z).length() < SAKLAN_M
 		hud.set_chase(tr("UI_CHASE2_ASKER"), k.yakinlik)
-		hud.set_prompt(tr("UI_E_EL_KALDIR") if t > 1.5 else "")
+		if fici:
+			hud.set_prompt(tr("UI_E_COMEL2" if ara > ENSEDE else "UI_OBJ2_YAKIN"))
+		else:
+			hud.set_prompt(tr("UI_E_EL_KALDIR") if t > 1.5 else "")
 		if t > KACIS_SN:
 			k.ayar["hiz"] = float(k.ayar["hiz"]) + 0.45 * dt
 			k.ayar["kesen_hiz"] = float(k.ayar["kesen_hiz"]) + 0.45 * dt
-		if t > 1.5 and Input.is_action_just_pressed("interact"):
-			_teslim = true
+		if t > 1.5 and Input.is_action_just_pressed("interact") or bot and fici:
+			if fici and ara > ENSEDE:
+				saklandi = true
+			elif not fici:
+				_teslim = true
 		if bot:
 			_kacis_botu(t)
 	k.dur()
@@ -995,12 +1085,15 @@ func _kovalamaca() -> Node3D:
 	if bot:
 		for a in ["move_forward", "sprint"]:
 			Input.action_release(a)
-		print("KACIS sure=%.1f teslim=%s yer=%s" % [t, _teslim, (player.global_position - e).snapped(Vector3.ONE * 0.1)])
+		print("KACIS sure=%.1f teslim=%s saklandi=%s yer=%s" % [t, _teslim, saklandi, (player.global_position - e).snapped(Vector3.ONE * 0.1)])
 	hud.set_prompt("")
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
 	player.frozen = true
 	_karada = false
+	if saklandi:
+		player.velocity = Vector3.ZERO
+		return null
 	if tutan[0] == null:      # elini kaldırdı: en yakındaki gelir
 		player.free_hold = FREE_HOLD
 		tutan[0] = _guards[0] if _guards[0].global_position.distance_to(player.global_position) < _guards[1].global_position.distance_to(player.global_position) else _guards[1]
@@ -1027,21 +1120,26 @@ func _okcular_cekil() -> Node:
 			return y > level.water_y + 0.05 and absf(y - player.global_position.y) < 1.8 and _hat_bos(q, q)})
 
 
-## Bot kaçışı: önce askerlerin geniş yanından geçer, sonra kızağa doğru koşar
+## Bot kaçışı: dümdüz fıçılara koşar (önündeki asker onu tutar: swimshore 2.1); "swimkac" askere 5 m kala yana sapar, geçer, saklanır (2.2)
 func _kacis_botu(t: float) -> void:
 	var e := level.end_point()
 	var q := player.global_position
-	var hedef := Vector3(e.x + KIYI_X[0] + 1.0, q.y, q.z)
-	for dz: float in [1.0, 1.9, 2.8, 0.2, -0.6, -1.4]:      # oyuncu gibi kuru kumdan koşar (sığ su yavaşlatır)
-		var p := Vector3(q.x - 3.0, q.y, e.z + dz)
-		if _hat_bos(q, p):
-			hedef = p
-			break
-	for g in _guards:
-		var v := g.global_position - q
-		if v.x < 0.5 and v.x > -7.0:
-			hedef.z = g.global_position.z + (3.4 if v.z < 0.0 else -3.4)
-			hedef.x = q.x - 3.0
+	var yer := _saklan_yeri()
+	var hedef := yer
+	if q.distance_to(yer) > 5.0:
+		for dz: float in [2.6, 1.9, 1.0, 3.4, 0.2, -0.6, -1.4]:      # oyuncu gibi kuru kumdan koşar (sığ su yavaşlatır)
+			var p := Vector3(q.x - 3.0, q.y, e.z + dz)
+			if _hat_bos(q, p):
+				hedef = p
+				break
+	if GameState.autotest_variant == "swimkac":
+		var v := _guards[1].global_position - q
+		if v.x < 0.5 and v.x > -5.0:
+			var yan := 1.0 if v.z < 0.0 else -1.0
+			var kiyi := e.z + (KIYI_SU + 1.6 if yan < 0.0 else 6.5)
+			if absf(kiyi - _guards[1].global_position.z) < 2.4:      # o yan dar: öbür yandan
+				yan = -yan
+			hedef = Vector3(q.x - 1.8, q.y, _guards[1].global_position.z + yan * 3.2)
 	player.face(Vector3(hedef.x, player.camera.global_position.y, hedef.z))
 	Input.action_press("move_forward")
 	if t > 0.6:
@@ -1457,9 +1555,14 @@ func _place_watchers() -> void:
 	_place_archers(landing, fwd)
 	_karakol_askerleri()
 	# Görülmeden çıkanın ardına çömeldiği fıçılar baştan orada (kararmada beliriyorlardı)
-	level._shore_barrel(landing + fwd * 1.35 - side * 0.62, false, 20.0)
-	level._shore_barrel(landing + fwd * 1.5 + side * 0.2, false, 75.0)
-	level._shore_barrel(landing + fwd * 2.2 + side * 1.35, true, 100.0)
+	_fici(landing + fwd * 1.35 - side * 0.62, false, 20.0)
+	_fici(landing + fwd * 1.5 + side * 0.2, false, 75.0)
+	_fici(landing + fwd * 2.0 + side * 0.58, true, 100.0)      # su yanı açık kalır: kovalanan kızağa oradan koşar
+	# Kovalananın saklandığı yer: kızağın dibinde dizili fıçılar (_saklan_yeri'nin önü ve yanı)
+	if landing.x - level.end_point().x > 30.0:
+		var sy := _saklan_yeri()
+		for o: Array in SAKLAN_FICI:
+			_fici(sy + (o[0] as Vector3), o[1], o[2])
 	# Kameranın ve karakterlerin durduğu yerlerden 1,3 m içinde ot/çalı kalmaz (tur 3: kameranın dibinde dev yaprak)
 	if not _cleared:
 		_cleared = true
@@ -1477,6 +1580,22 @@ func _place_watchers() -> void:
 		var n := level.clear_detail_near(pts, 1.3)
 		if GameState.autotest:
 			print("SHORE cleared %d grass" % n)
+
+
+## Kıyıya fıçı koyar; içinden geçilmez (yalnız görüntüydü: kaçan da kovalayan da fıçının içinden koşuyordu)
+func _fici(yer: Vector3, yatik: bool, donus: float) -> void:
+	level._shore_barrel(yer, yatik, donus)
+	var y := level.surface_h(yer.x, yer.z)
+	var g := StaticBody3D.new()
+	var s := CollisionShape3D.new()
+	var k := BoxShape3D.new()
+	k.size = Vector3(0.8, 0.66, 0.62) if yatik else Vector3(0.58, 0.8, 0.58)
+	s.shape = k
+	s.position = Vector3(0.4 if yatik else 0.0, k.size.y * 0.5, 0.0)
+	g.add_child(s)
+	level.add_child(g)
+	g.position = Vector3(yer.x, y - 0.02, yer.z)
+	g.rotation_degrees.y = donus
 
 
 ## Kıyıdaki okçular: kıyı yolunda suya düşen oklar bunların yayından çıkar. Çıkış yerinin iki yanında, yüzerken bakılan
@@ -1673,6 +1792,28 @@ func _archer_pose(a: Dictionary, draw: bool) -> void:
 		nock.visible = false
 
 
+## Yüzenin geride bıraktığı okçu yerinde kalmaz, onun çıkacağı yere koşar: kumsalın kızak yanı boşalır (kaçan oraya saklanır)
+func _okcu_kos(a: Dictionary) -> void:
+	a["kostu"] = true
+	_archer_lock(a, false)
+	a["state"] = "kos"
+	var sol: Soldier = a["sol"]
+	var l := _shore_landing()
+	for o: Vector2 in [Vector2(-3.0, 3.0), Vector2(-1.4, 3.3), Vector2(-4.4, 3.6), Vector2(0.2, 3.5), Vector2(-2.2, 4.4), Vector2(1.6, 3.2)]:      # çardakla dik yarın arası, çıkış yerinin yukarısı
+		var q := Vector3(l.x + o.x, 0.0, l.z + o.y)
+		q.y = _kum_y(q.x, q.z)
+		if q.y < level.water_y + 0.1 or absf(q.y - l.y) > 1.6 or not _hat_bos(q, q):
+			continue
+		if _archers.any(func(b: Dictionary) -> bool: return b != a and is_instance_valid(b["sol"]) and ((b["sol"] as Node3D).global_position.distance_to(q) < 1.3 or (b.get("yer", Vector3.INF) as Vector3).distance_to(q) < 1.3)):
+			continue
+		a["yer"] = q
+		await Stage.walk_on_ground(sol, q, _kum_y, 3.4, player.global_position)
+		break
+	if a["state"] == "kos":
+		a["state"] = "idle"
+		a["t"] = 0.8
+
+
 func _archers_tick(delta: float) -> void:
 	for a: Dictionary in _archers:
 		var sol: Soldier = a["sol"]
@@ -1681,6 +1822,12 @@ func _archers_tick(delta: float) -> void:
 		a["t"] = float(a["t"]) - delta
 		if _tara_on and player.floating:
 			_archer_tara(a, delta)
+			continue
+		if a["state"] == "kos":
+			continue
+		if _gorundu and player.floating and _yol != "chain" and not a.has("kostu") and a["state"] in ["idle", "touch"] \
+				and player.global_position.x - sol.global_position.x > 12.0 and _shore_landing().x - sol.global_position.x > 16.0:
+			_okcu_kos(a)
 			continue
 		match a["state"]:
 			"lost":
@@ -2172,8 +2319,8 @@ func _karakol_askerleri() -> void:
 	_guards[1].face_toward(_guards[0].global_position)
 
 
-## Yüzen görülünce karakolun iki askeri kıyı boyunca koşup çıkacağı yerin ötesinde bekler: karaya çıkanın önü açık, arkası
-## kapalı kalır, kızağa doğru kaçar (karşıdan gelince kaçış 3 saniyede bitiyordu)
+## Yüzen görülünce karakolun iki askeri yerini alır: biri çıkacağı yerin ötesinde (arkası kapalı kalır), öteki kaçacağı yolun
+## ortasında, uzakta (kızağa koşan onu yandan geçmelidir). Uzak çıkış yeri yoksa ikisi de arkada
 func _muhafiz_kos() -> void:
 	if _kosuldu or _guards.size() < 2:
 		return
@@ -2184,8 +2331,22 @@ func _muhafiz_kos() -> void:
 
 
 var _kosuldu := false
+const ON_YERLER := [Vector2(20.0, 2.4), Vector2(21.0, 2.4), Vector2(19.0, 2.4), Vector2(20.0, 1.6), Vector2(22.0, 2.2), Vector2(18.0, 2.6), Vector2(20.0, 3.4)]
 
 func _muhafiz_git(g: Soldier, l: Vector3, i: int) -> void:
+	var e := level.end_point()
+	if i == 1 and l.x - e.x > 30.0:
+		for o: Vector2 in ON_YERLER:
+			var q := Vector3(e.x + o.x, 0.0, e.z + o.y)
+			q.y = _kum_y(q.x, q.z)
+			if q.y > level.water_y + 0.1 and _hat_bos(q, q):
+				g.look_target = null
+				await _wait(0.6)
+				if is_instance_valid(g) and not _karada and _yol != "chain":
+					await Stage.walk_on_ground(g, q, _kum_y, 4.2, player.global_position)
+				if is_instance_valid(g):
+					g.look_target = player
+				return
 	var yer := l + Vector3(4.2, 0.0, 1.4)
 	for o: Vector2 in [Vector2(4.2 - 0.6 * i, 1.0 + 1.5 * i), Vector2(3.6, 1.8 + 1.2 * i), Vector2(3.0, 2.2 + 1.2 * i), Vector2(2.6, 3.0 + 1.0 * i)]:
 		var q := l + Vector3(o.x, 0.0, o.y)
@@ -2989,7 +3150,7 @@ func _make_chart() -> Flowchart:
 		{"id": "2.5", "key": "FLOW_2_5", "pos": Vector2(0.88, 0.38), "outcome": true},
 		{"id": "horn", "key": "FLOW2_HORN", "pos": Vector2(0.5, 0.5)},
 		{"id": "2.1", "key": "FLOW_2_1", "pos": Vector2(0.13, 0.63), "outcome": true},
-		{"id": "2.2", "key": "FLOW_2_2", "pos": Vector2(0.38, 0.63), "outcome": true},
+		{"id": "2.2", "key": "FLOW_2_2K" if _kiyida_kacti else "FLOW_2_2", "pos": Vector2(0.38, 0.63), "outcome": true},
 		{"id": "2.3", "key": "FLOW_2_3", "pos": Vector2(0.62, 0.63), "outcome": true},
 		{"id": "2.4", "key": "FLOW_2_4", "pos": Vector2(0.87, 0.63), "outcome": true},
 	]
@@ -3112,6 +3273,8 @@ func _autotest_report() -> void:
 	# Serbest yüzmede oklar rastgele: kıyıda 2.1 ya da 2.2; zincirde bot kayığın altından dalar
 	if GameState.autotest_variant == "swimshore":      # bakış geçerken dalmayan görülür ve yakalanır
 		ok = _outcome == "2.1" and _gorundu
+	elif GameState.autotest_variant == "swimkac":      # görülür, kovalanır, önündeki askeri yandan geçip saklanır
+		ok = _outcome == "2.2" and _gorundu and _kiyida_kacti
 	elif GameState.autotest_variant == "swimsneak":      # her uyarıda dalan görülmeden çıkar
 		ok = _outcome == "2.2" and not _gorundu
 	elif GameState.autotest_variant == "swimchain":

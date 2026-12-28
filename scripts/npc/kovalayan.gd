@@ -14,6 +14,8 @@ const AYAR := {
 	"gor": 8.0,                # yakinlik bu uzaklıkta sıfırdır
 	"basla": 0.0,              # ilki bu kadar sonra fırlar (oyuncu nereye kaçacağını görsün)
 	"arali": 0.5,              # her biri öncekinden bu kadar sonra fırlar
+	"kesen_bekle": 0.0,        # > 0: önünü kesen koşmaz, yolun ortasında bekler; oyuncu bu kadar yaklaşınca ya da yanından geçince atılır
+	"kesen_yan": 1.2,          # beklerken oyuncunun geldiği çizgiye bu hızla kayar (kenara erken sapan yolu açık bulmaz)
 	"zemin": Callable(),       # (x, z) -> y; boş: yüksekliği değişmez
 	"engel": 0,                # çarpışma maskesi: önü fıçı, kayık, direkle kapalıysa yanından dolanır (0: bakmaz)
 }
@@ -61,6 +63,8 @@ func _process(dt: float) -> void:
 			_git(g, _yol_ac(e, g, (e["yon"] as Vector3) * float(ayar["atil_hiz"]) * dt))
 			if e["atil"] <= 0.0:
 				e["soluk"] = ayar["soluk"]
+		elif i > 0 and float(ayar["kesen_bekle"]) > 0.0 and not e.get("kalkti", false):
+			_bekle(e, g, o, uz, dt)
 		elif e["soluk"] > 0.0:
 			e["soluk"] -= dt
 		elif uz < float(ayar["atil"]):
@@ -86,6 +90,23 @@ func _process(dt: float) -> void:
 	if en < float(ayar["tut"]):
 		set_process(false)
 		yakaladi.emit(tutan)
+
+
+## Önünü kesen, yolun ortasında yüzü oyuncuya dönük bekler: çizgisine kayar, yaklaşınca (ya da yanından geçilince) fırlar
+func _bekle(e: Dictionary, g: Node3D, o: Vector3, uz: float, dt: float) -> void:
+	var kes: Vector3 = ayar["kes"]
+	var yer := g.global_position
+	if uz < float(ayar["kesen_bekle"]) or kes != Vector3.INF and Vector2(kes.x - o.x, kes.z - o.z).length() < Vector2(kes.x - yer.x, kes.z - yer.z).length():
+		e["kalkti"] = true
+		e["soluk"] = 0.0
+		return
+	if kes != Vector3.INF:
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(yer.x, yer.z), Vector2(o.x, o.z), Vector2(kes.x, kes.z))
+		var yan := Vector3(q.x - yer.x, 0.0, q.y - yer.z)
+		if yan.length() > 0.15:
+			_git(g, _yol_ac(e, g, yan.normalized() * minf(yan.length(), float(ayar["kesen_yan"]) * dt)))
+	if g.has_method("face_toward"):
+		g.call("face_toward", o)
 
 
 ## Önü kapalıysa en az saparak yanından dolanan adım (bir yana sapan o yanı sürdürür, titremez)
