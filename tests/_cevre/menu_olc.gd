@@ -272,9 +272,16 @@ func _bolume(m: Node, b: String) -> void:
 		s = get_tree().current_scene
 	print("MENUOLC bolum=%s yukleme_ms=%d" % [b, Time.get_ticks_msec() - t0])
 	_basla("bolum_oyun")
-	await _bekle(12.0)
-	await _foto("bolum")
+	# Ölçüm penceresi odağı kaybederse duraklatma menüsü kendiliğinden açılıyor, ölçülen menünün üstünde kalıyordu
 	var hud := get_tree().get_first_node_in_group("hud")
+	if hud != null:
+		hud.menu_kapali = true
+	await _bekle(12.0)
+	hud = get_tree().get_first_node_in_group("hud")
+	if hud != null and hud._menu != null:
+		hud._menu.picked.emit("resume", 0)
+		await _bekle(2.0)
+	await _foto("bolum")
 	if hud == null or _hemen:
 		_son_yaz()
 		return

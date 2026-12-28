@@ -8,6 +8,7 @@ const KOK := "res://assets/models/g/mekan_b1/"
 
 static func doku(yer: String, ad: String, tur: String) -> Texture2D:
 	var y := KOK + yer + "/" + ad + "_" + tur + (".jpg" if tur in ["renk", "orm", "kabart"] else (".png" if tur == "ao" else ".exr"))
+	LoadingScreen.nabiz("dosya " + ad)      # büyük dokular art arda okunurken yükleme perdesi donmasın
 	return load(y) as Texture2D if ResourceLoader.exists(y) else null
 
 

@@ -224,7 +224,8 @@ func _q_bas(sonuc: Array) -> void:
 
 
 func _temizle() -> bool:
-	if not "oyun_gecici" in ProjectSettings.globalize_path("user://"):
+	var yer := ProjectSettings.globalize_path("user://").replace("\\", "/")
+	if not ("oyun_gecici" in yer or "oyun/gecici/appdata" in yer):      # yalnız sınama klasörleri: sahibinin kaydına dokunulmaz
 		print("KAYIT HATA geçici kullanıcı klasörü değil, durdu")
 		get_tree().quit(1)
 		return false

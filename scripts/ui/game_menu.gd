@@ -775,7 +775,7 @@ func show_sonuc() -> void:
 	geri.grab_focus.call_deferred()
 
 
-const KARE_KART := 14      # bölümler sayfasında karede en çok bu kadar kart
+const KARE_KART := 10      # bölümler sayfasında karede en çok bu kadar kart
 
 
 ## Bölümler: bu oyunda ulaşılan bölümler, kapaklarıyla. Seçilen bölümün başına dönülür.

@@ -918,6 +918,7 @@ static func _sh(ad: String) -> Shader:
 
 static func _yol(ad: String) -> Resource:
 	var y := MM.KOK + YER + "/" + ad
+	LoadingScreen.nabiz("dosya " + ad)
 	return load(y) if ResourceLoader.exists(y) else null
 
 
