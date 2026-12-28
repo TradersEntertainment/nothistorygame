@@ -148,6 +148,8 @@ func _house(idx: int, side: float, i: int) -> void:
 	else:
 		var body := Props.solid(self, Vector3(depth, h, HOUSE_L - 0.15), Vector3(side * (HALF + depth * 0.5), h * 0.5, z), Color.WHITE)
 		Props.set_pattern(body, c, "plaster")
+		if aralanir(idx):
+			_giris_oy(body, side, z, h, depth)
 	if not one_story:
 		# Kiremit çatı (iki yana eğimli, kırmızı-kahve); üstünde yürünür
 		for k in 2:
@@ -170,7 +172,13 @@ func _house(idx: int, side: float, i: int) -> void:
 	# Kapı (kapalı, ahşap) ve pencereler
 	var dp := Vector3(side * (HALF + 0.02), 1.15, z)
 	var door_col := Color("4a6785") if idx == LISTED[0] else Color("5a3e26")
-	var door := Props.box(self, Vector3(0.12, 2.3, 1.3), dp, door_col)
+	var door: Node3D = null
+	if aralanir(idx):      # kanadı ayrı, menteşesinden döner (cephenin içinde kurulur)
+		door = Node3D.new()
+		door.name = "Mentese%d" % idx
+		add_child(door)
+	else:
+		door = Props.box(self, Vector3(0.12, 2.3, 1.3), dp, door_col)
 	doors.append([idx, door_pos(idx), side, door])
 	_cephe(idx, side, z, h, one_story, c, door_col)
 	for w in (0 if idx == FIRE_IDX else 2):
@@ -229,7 +237,10 @@ func _cephe(idx: int, side: float, z: float, h: float, tek: bool, duvar: Color, 
 		if idx == FIRE_IDX and y < 3.2:
 			continue
 		Cephe.kusak(d, r, -L * 0.5 + 0.25, L * 0.5 - 0.25, y, 2, tugla)
-	Cephe.kapi(d, r, 0.0, 1.32, 2.24, kapi, false, tas)
+	if aralanir(idx):
+		_kanatli_kapi(d, r, idx, kapi, tas)
+	else:
+		Cephe.kapi(d, r, 0.0, KANAT.x, KANAT.y, kapi, false, tas)
 	if idx != FIRE_IDX:
 		var py := 1.6 if tek else 4.4
 		for w in 2:
@@ -262,6 +273,142 @@ func _cephe(idx: int, side: float, z: float, h: float, tek: bool, duvar: Color, 
 				var tz := -HOUSE_L * 0.5 + 0.12 + t * (HOUSE_L - 0.24) / 33.0
 				_kiremit.append(Transform3D(b * Basis(Vector3(0, 0, 1), PI * 0.5), o + b * Vector3(0, 0.05, 0) + Vector3(0, 0, tz)))
 				_kiremit_c.append(Color("a0523a").lerp(Color("7e4432"), r.randf()).lerp(Color("8a7460"), r.randf() * 0.25))
+
+
+# ---------------------------------------------------------------- aralanan kapılar (içeriden biri bakar)
+
+## Listede olmayan evlerin kapısında yanlış kapıyı çalan oyuncuya içeriden biri bakar (cephe düz bir kutunun üstüne çizilmişti:
+## kapı yerine arkadaki tahta oynuyor, kimse görünmüyordu). Gövdede sığ bir giriş oyulur, kanat menteşesinden içeri döner. Evin
+## çarpışması dolu kutu kalır: oyuncu içeri giremez, kapı kapalıyken görünüş değişmez.
+const KANAT := Vector2(1.32, 2.24)
+const GIRIS_DERIN := 1.25
+const GIRIS_X := 1.35                                   # giriş menteşenin karşı yanında genişler: içerideki duvarın ardında durur
+const KANAT_ACI := 50.0
+
+
+func aralanir(idx: int) -> bool:
+	return idx != FIRE_IDX and not idx in LISTED
+
+
+## Kapının yerel çerçevesi: +Z caddeye, dibi eşikte, menteşe -X'te
+func kapi_cerceve(idx: int) -> Transform3D:
+	var p := door_pos(idx)
+	var side := -1.0 if idx < ROWS else 1.0
+	return Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * HALF, 0.0, p.z))
+
+
+func _giris_oy(body: StaticBody3D, side: float, z: float, h: float, depth: float) -> void:
+	var f := body.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * HALF, 0.0, z))
+	var y2 := (HOUSE_L - 0.15) * 0.5
+	var x0 := -KANAT.x * 0.5
+	var x1 := KANAT.x * 0.5
+	var st := SurfaceTool.new()
+	for k: Array in [[-y2, y2, 0.0, h, -depth, -GIRIS_DERIN], [-y2, x0, 0.0, h, -GIRIS_DERIN, 0.0], [GIRIS_X, y2, 0.0, h, -GIRIS_DERIN, 0.0],
+			[x1, GIRIS_X, 0.0, h, -0.28, 0.0], [x0, x1, KANAT.y, h, -GIRIS_DERIN, 0.0], [x1, GIRIS_X, KANAT.y, h, -GIRIS_DERIN, -0.28]]:
+		var a := Vector3(k[0], k[2], k[4])
+		var b := Vector3(k[1], k[3], k[5])
+		var bm := BoxMesh.new()
+		bm.size = b - a
+		st.append_from(bm, 0, f * Transform3D(Basis.IDENTITY, (a + b) * 0.5))
+	(body.get_child(0) as MeshInstance3D).mesh = st.commit()
+
+
+## Cephe.kapi kanadı ve arkasındaki karanlık levhayı da cephenin yığınına çizer: çerçeve orada kalır, kanat ayrı yığına gider
+class KanatAyir extends Dressing:
+	var kanat: Dressing
+
+	func _init(asil: Dressing, k: Dressing) -> void:
+		kanat = k
+		_frame = asil._frame
+		_chunks = asil._chunks
+		_direk = asil._direk
+		_isler = asil._isler
+
+	func box(size: Vector3, pos: Vector3, color: Color, rot := Vector3.ZERO) -> void:
+		if is_equal_approx(size.z, 0.04) and size.y > 2.0:
+			return      # karanlık levha
+		if size.z <= 0.0501 and pos.z >= 0.049:
+			kanat.box(size, pos, color, rot)
+		else:
+			super.box(size, pos, color, rot)
+
+	func cyl(r: float, h: float, pos: Vector3, color: Color, rot := Vector3.ZERO, seg := 8, top := 1.0) -> void:
+		kanat.cyl(r, h, pos, color, rot, seg, top)
+
+
+func _kanatli_kapi(d: Dressing, r: RandomNumberGenerator, idx: int, renk: Color, tas: Color) -> void:
+	var k := Dressing.new(3940 + idx)
+	k.at(Vector3(KANAT.x * 0.5, 0.0, -0.03))
+	Cephe.kapi(KanatAyir.new(d, k), r, 0.0, KANAT.x, KANAT.y, renk, false, tas)
+	for yy: float in [0.24, 0.52, 0.8]:      # içeriden kuşaklar, sürgü tahtası
+		k.box(Vector3(KANAT.x * 0.92, 0.12, 0.035), Vector3(0, KANAT.y * yy, 0.01), renk.darkened(0.3))
+	d.box(Vector3(GIRIS_X + KANAT.x * 0.5, 0.05, GIRIS_DERIN), Vector3((GIRIS_X - KANAT.x * 0.5) * 0.5, 0.025, -GIRIS_DERIN * 0.5), Color("4a3826"))
+	var men: Node3D = null
+	for q: Array in doors:
+		if q[0] == idx:
+			men = q[3]
+	men.transform = kapi_cerceve(idx) * Transform3D(Basis.IDENTITY, Vector3(-KANAT.x * 0.5, 0.0, 0.03))
+	k.build(men)
+	men.set_meta("kapali", men.rotation.y)
+
+
+## Yanlış kapı çalındı: sürgü çekilir, kapı aralanır, içerideki duvarın ardından başını uzatıp `bakilan`a bakar, korkar, geri
+## çekilir; kapı çarpılıp sürgülenir. `kisi`: sahnede duran (gizli) bir Person; iş bitince yine gizlenir. Kapı zaten
+## oynuyorsa ya da o kişi başka kapıdaysa false.
+func komsu_bakar(idx: int, kisi: Person, bakilan: Node3D) -> bool:
+	var men: Node3D = null
+	for q: Array in doors:
+		if q[0] == idx:
+			men = q[3]
+	if not aralanir(idx) or men == null or not is_instance_valid(kisi) or men.has_meta("oynuyor") or kisi.has_meta("kapida"):
+		return false
+	men.set_meta("oynuyor", true)
+	kisi.set_meta("kapida", true)
+	var kap: float = men.get_meta("kapali")
+	var c := global_transform * kapi_cerceve(idx)
+	var ardinda := c * Vector3(1.0, 0.05, -0.74)
+	var bakar := c * Vector3(0.36, 0.05, -0.52)
+	kisi.global_position = ardinda
+	kisi.rotation.y = c.basis.get_euler().y
+	kisi.look_target = bakilan
+	if kisi.rig:
+		kisi.rig.mood = "worried"
+	kisi.visible = true
+	var isik := OmniLight3D.new()      # içerideki kandil: kapı açılınca yüzü aydınlatır
+	isik.light_color = Color("ffbe78")
+	isik.omni_range = 2.6
+	isik.light_energy = 0.0
+	isik.shadow_enabled = false
+	add_child(isik)
+	isik.global_position = c * Vector3(0.05, 1.75, -0.32)
+	Audio.sfx_at("surgu", men, -5.0, 1.05)
+	var t := men.create_tween()
+	t.tween_interval(0.35)
+	t.tween_callback(func() -> void: Audio.sfx_at("kapi_ahsap", men, -8.0, 1.06))
+	t.tween_property(men, "rotation:y", kap + deg_to_rad(KANAT_ACI), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(isik, "light_energy", 0.9, 0.45)
+	t.parallel().tween_property(kisi, "global_position", bakar, 0.6).set_trans(Tween.TRANS_SINE).set_delay(0.15)
+	t.tween_interval(0.75)
+	t.tween_callback(func() -> void:      # sancağı, emri görür: irkilir
+		if is_instance_valid(kisi) and kisi.rig:
+			kisi.rig.mood = "surprised"
+			Audio.sfx_at("crowd_gasp", kisi, -13.0, 1.25))
+	t.tween_interval(0.3)
+	t.tween_property(kisi, "global_position", ardinda, 0.32).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_property(men, "rotation:y", kap, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).set_delay(0.14)
+	t.parallel().tween_property(isik, "light_energy", 0.0, 0.3).set_delay(0.1)
+	t.tween_callback(func() -> void:
+		Audio.sfx_at("kapi_kapan", men, -5.0, 1.0)
+		Vfx.dust(self, c * Vector3(0.0, KANAT.y, 0.12), 0.15)
+		isik.queue_free())
+	t.tween_interval(0.3)
+	t.tween_callback(func() -> void:
+		Audio.sfx_at("surgu", men, -5.0, 0.94)
+		men.remove_meta("oynuyor")
+		if is_instance_valid(kisi):
+			kisi.visible = false
+			kisi.remove_meta("kapida"))
+	return true
 
 
 ## Düz dam (üstünden yürünür, yangın evinin penceresinden de görünür): sıvasının kenarında alçak set, arkada damı bastıran loğ taşı,

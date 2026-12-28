@@ -17,6 +17,7 @@ extends Node3D
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
+const KalanSn := preload("res://scripts/ui/kalan_sn.gd")
 const Kir := preload("res://scripts/level/kir_esya.gd")
 const Talim := preload("res://scripts/level/talim_model.gd")
 const KOMUR := Color("3a2f29")
@@ -26,6 +27,10 @@ const HOUSE_TIME := 180.0
 const PETRION_ROPE := 40.0
 const SUN_TIME := 180.0
 const SCAFF_TIME := 210.0
+const KIRIS_KACIS := 0.5       # yanık kirişte ibre ortadan uzaklaştıkça hızlanır (0 iken yalnız W'ye basan 100'de 1 düşüyordu; şimdi 5'te 4'ü)
+## Şerefede esinti: marangoz seslenir (uyari sn), sonra rüzgâr ibreyi bir yana sürükler (sn), kesilir (soner). Çömelen tutunur,
+## ayakta kalan A/D ile dayanır, hiçbir şey yapmayan aşağı düşer. Sürerken bağ atılmaz
+const ESINTI := {"uyari": 0.8, "sn": 1.5, "soner": 0.5, "itki": 0.65, "kacis": 0.5, "comel": 0.12}
 const MAT_TIME := 150.0
 const MATS := 8
 const Hasir := preload("res://scripts/level/hasir_model.gd")
@@ -1073,7 +1078,7 @@ func _house_loop() -> bool:
 						input = 1.0
 					fwd = 1.0
 				var wob := sin(GameState.play_time * 2.1) * 0.35 + sin(GameState.play_time * 5.7) * 0.2      # duraklatmada akmaz
-				bal += (wob * 0.6 + input * 1.5) * dt * (1.0 + s * 0.6)
+				bal = BalanceMeter.adim(bal, wob * 0.6, input, dt * (1.0 + s * 0.6), KIRIS_KACIS, 1.5)
 				s = clampf(s + maxf(fwd, 0.0) * dt / 5.0, 0.0, 1.0)
 				# İki çatırdama: kiriş 10 cm çöker, ibre sıçrar, kıvılcım
 				if creaks < 2 and s > 0.3 + creaks * 0.35:
@@ -1095,7 +1100,7 @@ func _house_loop() -> bool:
 					balance.visible = false
 					player.camera.rotation.z = 0.0
 					# Hep cadde yanına düşer (sağa düşen sarayın ya da evin dolu gövdesine konuyordu)
-					player.global_position = Vector3(minf(on.x - 1.3, 3.9), on.y - 1.0, on.z)
+					await _kayip_dus(Vector3(minf(on.x - 1.3, 3.9), on.y - 1.0, on.z), 0.3, -signf(bal) * 0.35)
 					player.frozen = false
 					Audio.sfx("kalas", -7.5, 0.90)
 					await get_tree().create_timer(0.7, false).timeout
@@ -1563,7 +1568,7 @@ func _eyup_phase() -> void:
 		var dt := get_process_delta_time()
 		if not hud.chain_busy():      # şeyh konuşurken güneş beklerdi: şimdi söz sürerken kazılıyor, süre aynı kalsın
 			left -= dt
-		hud.set_objective((tr("UI_OBJ31O_DIG") % [layer + 1]) if not root_on else tr("UI_OBJ31O_ROOTS"), DIG + Vector3(0, 1.0, 0))
+		hud.set_objective(((tr("UI_OBJ31O_DIG") % [layer + 1]) if not root_on else tr("UI_OBJ31O_ROOTS")) + KalanSn.yaz(left), DIG + Vector3(0, 1.0, 0))
 		var near := player.global_position.distance_to(DIG) < 2.6
 		var hold := (Input.is_action_pressed("interact") and near) or GameState.autotest
 		if GameState.autotest and not near:
@@ -1956,7 +1961,10 @@ func _scaffold_phase() -> void:
 	var stage := "coil"
 	var wrap := 0
 	var gust_t := 8.0
-	var gust := 0.0
+	var gust := 0.0                # rüzgârın o anki gücü (0..1)
+	var gust_yas := INF            # seslenişten beri geçen süre
+	var gust_yon := 1.0
+	var gust_son := float(ESINTI["uyari"]) + float(ESINTI["sn"]) + float(ESINTI["soner"])
 	var bal := 0.0
 	var bot_t := 0.0
 	var usta_yukarida := false
@@ -2011,8 +2019,8 @@ func _scaffold_phase() -> void:
 				if not GameState.autotest and (p.y < _platform_y - 0.3 or Vector2(p.x - pc.x, p.z - (pc.z + 0.6)).length() > 2.6):
 					stage = "climb"
 					bal = 0.0
-					balance.visible = false
-					player.camera.rotation.z = 0.0
+					gust_yas = INF
+					_serefe_dogrul()
 					meter.enabled = false
 					hud.set_qte("")
 					continue
@@ -2023,34 +2031,56 @@ func _scaffold_phase() -> void:
 				gust_t -= dt
 				if gust_t <= 0.0:
 					gust_t = randf_range(7.0, 9.0)
-					gust = 1.0
+					gust_yas = 0.0
+					gust_yon = -1.0 if randf() < 0.5 else 1.0
 					hud.bark("SPK_SOLDIER", "D31O_CARP_GUST", 2.0)
 					Audio.sfx("esinti", 7.0, 0.90)
-				gust = maxf(0.0, gust - dt * 0.4)
-				var crouch := Input.is_action_pressed("dive") or (GameState.autotest and gust > 0.0)
+				var gust_once := gust
+				gust_yas += dt
+				gust = clampf((gust_yas - float(ESINTI["uyari"])) / 0.35, 0.0, 1.0) * clampf((gust_son - gust_yas) / float(ESINTI["soner"]), 0.0, 1.0)
+				if gust > 0.0 and gust_once <= 0.0:      # rüzgâr vurur: tahtalar gıcırdar
+					Audio.sfx("wood_creak", -6.0, 0.9)
+					Fx.trauma(0.2)
+				var esinti := gust_yas < gust_son
+				var crouch := Input.is_action_pressed("dive") or (GameState.autotest and esinti)
+				if not GameState.autotest:      # C: gerçekten çömelir, tahtaya yapışır
+					player.eye_height = move_toward(player.eye_height, Player.EYE - (0.62 if crouch else 0.0), dt * 3.6)
+					player.hiz_ver("comel", 0.3 if crouch else 1.0)
 				var input := Input.get_axis("move_left", "move_right")
 				if GameState.autotest:
 					input = -signf(bal) * 0.9 if absf(bal) > 0.1 else 0.0
 				# A/D yalnız esinti sürerken dengedir; esinti yokken yürüme tuşudur (yan adım atan düşüyordu)
-				var esinti := gust > 0.05
-				bal += (gust * sin(left * 3.0) * (0.4 if crouch else 1.2) + (input * 1.4 if esinti else 0.0)) * dt
-				bal = move_toward(bal, 0.0, dt * (0.1 if esinti else 1.6))
-				balance.visible = gust > 0.05 or absf(bal) > 0.15
+				if crouch:
+					bal = move_toward(bal + gust * gust_yon * float(ESINTI["itki"]) * float(ESINTI["comel"]) * dt, 0.0, dt * 0.9)
+				elif esinti:
+					bal = BalanceMeter.adim(bal, gust * gust_yon * float(ESINTI["itki"]), input, dt, float(ESINTI["kacis"]), 1.4)
+				else:
+					bal = move_toward(bal, 0.0, dt * 1.6)
+				balance.visible = esinti or absf(bal) > 0.15
 				balance.label_text = tr("UI_OBJ31O_WIND")
+				balance.ruzgar = gust_yon * maxf(gust, 0.3) if esinti else 0.0      # oklar rüzgârın yönünü önden gösterir
+				meter.bekle = esinti
 				balance.value = bal
 				player.camera.rotation.z = -bal * 0.1
 				if absf(bal) >= 1.0:
-					# Düşüş: narteks çatısına, −25 can; oradan yeniden tırman
+					# Düşüş: rüzgârın yanından narteks çatısına, −25 can; oradan yeniden tırman
+					var yana := signf(bal)
 					bal = 0.0
-					balance.visible = false
-					player.camera.rotation.z = 0.0
-					player.global_position = Vector3(px, 10.8, fz - 2.0)
+					gust_yas = INF
+					gust = 0.0
+					meter.enabled = false
+					hud.set_qte("")
+					_serefe_dogrul()
+					if GameState.autotest:
+						player.global_position = Vector3(px, 10.8, fz - 2.0)
+					else:
+						await _serefeden_dus(pc, yana, fz)
 					player.hurt(25.0, Vector3.INF, true)
 					Audio.sfx("dus_govde", -7.5, 0.93)
 					stage = "climb"
 					bot_t = 3.0
 					continue
-				if crouch:
+				if crouch or esinti:      # esintide bağ durur: iki el tahtada
 					continue
 				var near := p.distance_to(lp) < 1.8
 				if GameState.autotest and not near:
@@ -2091,11 +2121,10 @@ func _scaffold_phase() -> void:
 							_rings.clear()
 						wrap = 0
 						break
-	balance.visible = false
+	_serefe_dogrul()
 	meter.enabled = false
 	hud.set_qte("")
 	hud.set_objective("")
-	player.camera.rotation.z = 0.0
 	player.disable_climb()
 	player.frozen = true
 	scaff_ok = lashes >= 3
@@ -2107,6 +2136,53 @@ func _scaffold_phase() -> void:
 	if not GameState.autotest:
 		await _muezzin_cikar(pc)
 	await hud.fade_to(1.0, 0.6)
+
+
+## Şerefedeki denge biter: gösterge kapanır, bakış ve boy düzelir
+func _serefe_dogrul() -> void:
+	balance.visible = false
+	balance.ruzgar = 0.0
+	meter.bekle = false
+	player.camera.rotation.z = 0.0
+	player.hiz_al("comel")
+	if not GameState.autotest and player.eye_height < Player.EYE:
+		create_tween().tween_property(player, "eye_height", Player.EYE, 0.3).set_trans(Tween.TRANS_SINE)
+
+
+## Dengesini yitiren oyuncu tek karede başka yerde belirmez: sn saniyede yer'e düşer, bakışı o yana yatar
+func _kayip_dus(yer: Vector3, sn: float, yatis: float) -> void:
+	if GameState.autotest:
+		player.global_position = yer
+		return
+	player.frozen = true
+	var y0 := player.global_position
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:      # yatayda düz, düşeyde hızlanarak
+		player.global_position = Vector3(lerpf(y0.x, yer.x, k), lerpf(y0.y, yer.y, k * k), lerpf(y0.z, yer.z, k))
+		player.camera.rotation.z = yatis * smoothstep(0.0, 0.5, k), 0.0, 1.0, sn)
+	await tw.finished
+	create_tween().tween_property(player.camera, "rotation:z", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+## Şerefenin rüzgâraltı kenarından narteks çatısına: önce kenara savrulur, sonra düşer
+func _serefeden_dus(pc: Vector3, yana: float, fz: float) -> void:
+	var sag := player.global_transform.basis.x
+	var yx := signf(sag.x * yana) if absf(sag.x) > 0.3 else yana
+	var kenar := Vector3(pc.x + yx * 1.95, player.global_position.y + 0.05, clampf(player.global_position.z, pc.z + 0.9, pc.z + 1.5))
+	player.frozen = true
+	Audio.sfx("whoosh_fly", -8.0, 0.8)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(player, "global_position", kenar, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(player.camera, "rotation:z", -yana * 0.3, 0.28)
+	await tw.finished
+	var yer := Vector3(kenar.x, 10.8, fz - 2.0)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(yer.x, 14.5, yer.z), Vector3(yer.x, 9.0, yer.z), 1, [player.get_rid()])
+	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	if not h.is_empty():
+		yer.y = (h["position"] as Vector3).y + 0.05
+	await _kayip_dus(yer, 0.95, -yana * 0.3)
+	player.duck(0.8, 0.5)
+	player.frozen = false
 
 
 ## İşin sonucu: müezzin çatıdan şerefeye çıkar, ellerini kulaklarına götürür; aşağıdakiler başını kaldırır, kapılara yürür.
@@ -2631,8 +2707,7 @@ func _mats_phase() -> void:
 		var dt := get_process_delta_time()
 		if not hud.chain_busy() or mats_done > 0:      # dervişin sözü sürerken süre işlemez (eskiden söz bitince başlıyordu)
 			left -= dt
-		hud.set_objective(tr("UI_OBJ31O_MAT") % [mats_done, MATS] + ("\n" + tr("UI_OBJ31O_TURN") if _active_mat else ""),
-			(_mat_slots[_next_slot()][0] as Vector3) + Vector3(0, 1.0, 0) if _carry_mat else pile + Vector3(0, 1.2, 0))
+		hud.set_objective(tr("UI_OBJ31O_MAT") % [mats_done, MATS] + KalanSn.yaz(left, 30.0) + ("\n" + tr("UI_OBJ31O_TURN") if _active_mat else ""), _hasir_isareti(pile))
 		# İçeri akan cemaat (yolu keser)
 		walkers_t -= dt
 		if walkers_t <= 0.0 and _walkers_n < 14:
@@ -2872,6 +2947,18 @@ func _mats_phase() -> void:
 	_outcome = "31O.1" if on_time >= 3 else "31O.2"
 	# Dört işten biri kaçtıysa not dördünü birden ben yaptım demez
 	Siege.record(31, _photo, "SIEGE_NOTE_31O_1_B" if on_time == 3 else "SIEGE_NOTE_31O_%s" % _outcome.split(".")[1])
+
+
+## Hedef işareti: elde hasır varsa serilecek yer, yoksa yığın; yığın bitmişse (son hasırlar yardımcıların elinde) onların serdiği yer
+func _hasir_isareti(yigin: Vector3) -> Vector3:
+	if is_instance_valid(_carry_mat):
+		return (_mat_slots[_next_slot()][0] as Vector3) + Vector3(0, 1.0, 0)
+	if _rulo_kalan > 0:
+		return yigin + Vector3(0, 1.2, 0)
+	for s: Array in _mat_slots:
+		if not bool(s[2]):
+			return (s[0] as Vector3) + Vector3(0, 1.0, 0)
+	return yigin + Vector3(0, 1.2, 0)
 
 
 func _next_slot() -> int:

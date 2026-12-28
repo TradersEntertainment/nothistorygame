@@ -17,6 +17,7 @@ extends Node3D
 
 const Kir := preload("res://scripts/level/kir_esya.gd")
 const Yoldas := preload("res://scripts/npc/yoldas.gd")
+const KalanSn := preload("res://scripts/ui/kalan_sn.gd")
 const Aya := preload("res://scripts/level/ayasofya_model.gd")
 const ElKagidi := preload("res://scripts/player/el_kagidi.gd")
 const DayaliMerdiven := preload("res://scripts/level/dayali_merdiven.gd")
@@ -354,6 +355,7 @@ func _flags() -> void:
 	player.enable_climb([Rect2(-Petrion.HALF - 7.5, Petrion.END_Z, Petrion.HALF * 2.0 + 15.0, Petrion.GATE_Z - Petrion.END_Z)])
 	Lore.scatter(self, "39o")
 	_demet_kur()
+	_komsu_kur()
 	var t := 0.0
 	var looter_at := [50.0, 100.0, 150.0]
 	var late := GameState.autotest_variant == "late"
@@ -415,6 +417,13 @@ func _flags() -> void:
 	# Süre sancak dikilirken dolduysa dikiş biter: yoksa _plant_mine silinmiş demete dokunuyor, sonra oyuncuyu çözüyordu
 	while _planting:
 		await get_tree().process_frame
+	# Süre doldu: dikilmeyen kapılar listede çizilir, sonra iş kapanır (liste sessizce siliniyordu)
+	if not GameState.autotest and flags_done + flags_lost < 6:
+		_sure_doldu = true
+		_flag_objective(FLAG_TIME)
+		Audio.sfx("newspaper", -12.0, 0.9)
+		_kagit(2.2)
+		await get_tree().create_timer(2.6, false).timeout
 	hud.set_objective("")
 	hud.set_prompt("")
 	# Yolda kalan yağmacılar da döner (kapı döngüsü bitince caddenin ortasında donup kalıyorlardı)
@@ -427,8 +436,11 @@ func _flags() -> void:
 		ElKagidi.eller(player, _demet_yuku())
 
 
-## Hedef listesi gözle görüleni yazar: tayfanın koştuğu kapı "!" ile işaretlenir, imleç koşan tayfayı gösterir
-func _flag_objective(_tt: float) -> void:
+var _sure_doldu := false
+
+## Hedef listesi gözle görüleni yazar: tayfanın koştuğu kapı "!" ile işaretlenir, imleç koşan tayfayı gösterir; kalan süre
+## baştan yazılır (yarış üç dakikada sessizce bitiyordu)
+func _flag_objective(tt: float) -> void:
 	var kosan := {}
 	var yakin: Person = null
 	for run: Array in _looter_runs:
@@ -439,11 +451,11 @@ func _flag_objective(_tt: float) -> void:
 	var hints := ""
 	for h in 6:
 		var idx: int = Petrion.LISTED[h]
-		var mark := "✓ " if _flagged.get(idx, "") == "ours" else ("✗ " if _flagged.has(idx) else ("! " if kosan.has(idx) else "· "))
+		var mark := "✓ " if _flagged.get(idx, "") == "ours" else ("✗ " if _flagged.has(idx) or _sure_doldu else ("! " if kosan.has(idx) else "· "))
 		hints += "\n" + mark + tr("UI_HINT39O_%d" % (h + 1))
 	if yakin:
 		hints += "\n" + tr("UI_OBJ39O_LOOTER")
-	hud.set_objective(tr("UI_OBJ39O_FLAG") % [flags_done, 6] + hints, yakin, 2.1)
+	hud.set_objective(tr("UI_OBJ39O_FLAG") % [flags_done, 6] + KalanSn.yaz(FLAG_TIME - tt, INF) + hints, yakin, 2.1)
 	_istem_yenile()
 
 
@@ -764,16 +776,30 @@ func _plant_mine(idx: int) -> void:
 	_planting = false
 
 
-## Yanlış kapı: aralanır, korkmuş bir yüz görünür, kapanır
+var _komsular: Array[Person] = []       # yanlış kapıdan bakanlar (gizli bekler, sırayla)
+
+## Yanlış kapının arkasından bakacak üç kişi önceden kurulur (kapı çalınınca kurulursa oyun takılır)
+func _komsu_kur() -> void:
+	for k in 3:
+		var p := Person.new([{"coat": Color("5f4a58"), "pants": Color("3a3034"), "hat": "scarf", "scarf": Color("9a8a74"), "skin": Color("d8a888"), "skirt": true},
+			{"coat": Color("54503e"), "pants": Color("2a2a30"), "beard": true, "hair": Color("b8b4aa"), "skin": Color("d8b090")},
+			{"coat": Color("6a5140"), "pants": Color("3a3028"), "child": true, "hair": Color("3a2a1e")}][k])
+		p.set_meta("gderi_tip", ["biz_kadin", "biz_erkek", "biz_cocuk"][k])
+		p.set_meta("no_talk", true)
+		p.set_meta("no_unclip", true)      # kapalı evin girişinde durur: gövdenin çarpışması dolu kutu
+		p.position = city.door_pos(0) + Vector3(-2.0, 0.05, 0.0)
+		p.visible = false
+		add_child(p)
+		_komsular.append(p)
+
+
+## Yanlış kapı: içeriden biri aralar, korkuyla bakar, kapıyı çarpıp sürgüler (kapı yerine arkadaki tahta oynuyor, kimse görünmüyordu)
 func _peek(idx: int) -> void:
-	for d: Array in city.doors:
-		if d[0] == idx:
-			var door: Node3D = d[3]
-			var tw := door.create_tween()
-			tw.tween_property(door, "position:z", door.position.z + 0.5, 0.3)
-			tw.tween_interval(0.6)
-			tw.tween_property(door, "position:z", door.position.z, 0.3)
-			Audio.sfx("door_open", -10.0, 1.3)
+	if _komsular.is_empty():
+		_komsu_kur()
+	var p: Person = _komsular.pop_front()
+	_komsular.append(p)
+	city.komsu_bakar(idx, p, player)
 
 
 # ---------------------------------------------------------------- 2. kilise kapısı
@@ -2344,8 +2370,12 @@ func _watch() -> void:
 	target.global_position = Vector3(-Petrion.HALF, 1.8, Petrion.CHURCH_Z)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ39O_PHOTO"), target.global_position + Vector3(0, 1.0, 0))
-	await _zincir([["SPK_NIHAT", "D39O_N_EMP"]])
-	hud.bark("SPK_NIHAT", "D39O_N_PHOTO", 4.0)
+	# Makine hedefle birlikte açılır: "kareyi çek" yazdıktan sonra Nihat'ın sözü bitene dek (15 sn) tuş çalışmıyordu
+	if GameState.autotest:
+		await _zincir([["SPK_NIHAT", "D39O_N_EMP"]])
+	else:
+		_zincir([["SPK_NIHAT", "D39O_N_EMP"]])
+	var hatirlat := false
 	cam = TespitCam.new(player, hud, target, "siege39o")
 	hud.add_child(cam)
 	cam.max_dist = 30.0
@@ -2358,6 +2388,9 @@ func _watch() -> void:
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t += get_process_delta_time()
+		if not hatirlat and not hud.chain_busy() and _photo.is_empty():      # kareyi erken çekene söylenmez
+			hatirlat = true
+			hud.bark("SPK_NIHAT", "D39O_N_PHOTO", 4.0)
 		if GameState.autotest:
 			player.face(target.global_position)
 	cam.stop()
