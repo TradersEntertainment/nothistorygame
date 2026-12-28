@@ -35,10 +35,19 @@ var ofs := Vector3.ZERO:            # SurOyun yereli → bölüm çerçevesi
 	set(v):
 		ofs = v
 		_ob_var = false
-var dokuntu_y := Callable()          # hendek iç duvarı dibindeki döküntünün yüksekliği (SavasAlani._dokuntu); yoksa boş
+## Hendek iç duvarı dibindeki döküntünün yüksekliği (SavasAlani._dokuntu); yoksa boş. Yalnız hendeğin içinde (z ≥ hendek_z0) sorulur
+var dokuntu_y := Callable():
+	set(v):
+		dokuntu_y = v
+		_ob_var = false
+		zemin_no += 1
 ## Kalas köprü şu an takılı mı (SurSetSahne bağlar; boşsa takılı sayılır): sökükken orada zemin hendeğin dibidir, koşanlar havaya çıkmaz
 var kalas_takili := Callable()
-var _moloz: Array = []              # moloz boy kesiti (çerçeve z, y)
+var _moloz: Array = []:             # moloz boy kesiti (çerçeve z, y); SurYikim gedik açılınca verir
+	set(v):
+		_moloz = v
+		_ob_var = false
+		zemin_no += 1
 var _engel: Array = []              # çerçevede Rect2 (x/z)
 ## HIZ A2: donmuş kesitin zemin sorularında her çağrıda yeniden hesaplanan değerleri (hendek yakaları, yükseklikler, geçişler) bir
 ## kez hesaplanır; a, ofs ya da sağlam kip değişince silinir. Değerler ve gecisler() sonucu birebir eskisi; çağıranlar yalnız okur.
@@ -49,6 +58,17 @@ var _ob_z0 := 0.0
 var _ob_z1 := 0.0
 var _ob_dip := 0.0
 var _ob_ova := 0.0
+var _ob_sur := 0.0                  # dis_sur_z1()
+var _ob_duz := INF                  # bundan uzakta zemin her yerde _ob_ova (geçiş, döküntü ve moloz biter)
+var _ob_dolgu := PackedFloat64Array()      # dolgu geçişleri: x, yarı en, …
+var _ob_kalas := PackedFloat64Array()      # kalas geçişleri: x, …
+var _ob_mz := PackedFloat64Array()         # moloz kesitinin z'leri ve y'leri (_moloz)
+var _ob_my := PackedFloat64Array()
+var _ob_mz1 := -INF                 # molozun son z'si (yoksa -INF) ve yarı eni
+var _ob_mx := 4.6 + AG.YELPAZE
+var _ob_yer := PackedFloat64Array()        # sabit_yerler()
+## Zeminin kaç kez değiştiği: yer yüksekliğini saklayan (Assault) buna bakıp tazeler
+var zemin_no := 0
 
 
 # ------------------------------------------------------------------ kurulum
@@ -79,6 +99,7 @@ static func yeni(kesim := "mesoteikhion", p_saglam := false) -> SurSet:
 			s._moloz.append(Vector2(p.x + s.ofs.z, p.y + s.ofs.y))
 	for r: Rect2 in s.a.engeller():
 		s._engel.append(Rect2(r.position + Vector2(s.ofs.x, s.ofs.z), r.size))
+	s._ob_var = false
 	return s
 
 
@@ -330,13 +351,19 @@ func moloz_y(x: float, z: float) -> float:
 
 ## Moloz tümseğinin üstü (yoksa −INF): AG._tumsek ile aynı kesit (orta 2,1 m düz, omuz 3 m'de %35 alçak, 4,6'da taban)
 func _moloz_ust(x: float, z: float) -> float:
-	if _moloz.is_empty() or z < (_moloz[0] as Vector2).x or z > (_moloz[_moloz.size() - 1] as Vector2).x:
-		return -INF
-	var yc := _profil(z)
-	var tb := _taban(z)
+	if not _ob_var:
+		_ob_kur()
 	var dx := absf(x)
+	var n := _ob_mz.size()
+	if n == 0 or dx > 4.6 + AG.YELPAZE or z < _ob_mz[0] or z > _ob_mz[n - 1]:
+		return -INF
+	var i := 0
+	while i < n - 2 and z > _ob_mz[i + 1]:
+		i += 1
+	var yc := lerpf(_ob_my[i], _ob_my[i + 1], (z - _ob_mz[i]) / maxf(_ob_mz[i + 1] - _ob_mz[i], 0.001))
 	if dx <= 1.05:
 		return yc
+	var tb := _taban(z)
 	var f := AG.yelpaze_f(yc - tb)
 	var omuz := lerpf(yc, tb, lerpf(0.35, 0.05, f))
 	var dis := lerpf(tb, yc, 0.72 * f)
@@ -349,24 +376,17 @@ func _moloz_ust(x: float, z: float) -> float:
 	return -INF
 
 
-func _profil(z: float) -> float:
-	for i in _moloz.size() - 1:
-		var p: Vector2 = _moloz[i]
-		var q: Vector2 = _moloz[i + 1]
-		if z >= p.x and z <= q.x:
-			return lerpf(p.y, q.y, (z - p.x) / maxf(q.x - p.x, 0.001))
-	return (_moloz[0] as Vector2).y if z < (_moloz[0] as Vector2).x else (_moloz[_moloz.size() - 1] as Vector2).y
-
-
 ## Molozsuz zemin (çerçeve): peribolos 0, teras, hendek dibi, ova
 func _taban(z: float) -> float:
-	if z < dis_sur_z1():
+	if not _ob_var:
+		_ob_kur()
+	if z < _ob_sur:
 		return 0.0
-	if z < hendek_z0():
-		return teras_y()
-	if z < hendek_z1():
-		return hendek_dip_y()
-	return ova_y()
+	if z < _ob_z0:
+		return _ob_teras
+	if z < _ob_z1:
+		return _ob_dip
+	return _ob_ova
 
 
 func on_rubble(p: Vector3) -> Vector3:
@@ -380,28 +400,38 @@ func on_rubble(p: Vector3) -> Vector3:
 func zemin_y(x: float, z: float) -> float:
 	if eski_mi:
 		return Assault._ground_y_eski(x, z)
-	var yy := _taban(z)
-	var zm0 := hendek_z0()
-	var zm1 := hendek_z1()
-	if z >= dis_sur_z1() and z < zm0:
-		# parateikhion (alçak sur, 1,6 m) ve hendek iç yakası (kapak taşı): geçişlerin önünde açık
-		if z >= zm0 - 1.8 and z < zm0 - 0.9 and not _gecis_onunde(x, 0.3):
-			yy = teras_y() + 1.6 + 0.12
-		elif z >= zm0 - 0.9:
-			yy = teras_y() + 0.12
-	elif z >= zm0 and z <= zm1:
-		for g: Dictionary in gecisler():
-			var hw := float(g["en"]) * 0.5
-			var dxg := absf(x - float(g["x"]))
-			if String(g["tur"]) == "dolgu" and dxg <= hw + 2.0:
-				var top := ova_y() + 0.06
-				yy = maxf(yy, top if dxg <= hw else lerpf(top, hendek_dip_y(), (dxg - hw) / 2.0))
-			elif String(g["tur"]) == "kalas" and dxg <= 0.8 and (not kalas_takili.is_valid() or bool(kalas_takili.call())):
-				yy = maxf(yy, ova_y() + 0.04)
-	elif z > zm1 and z < zm1 + 0.9:
-		yy = ova_y() + 0.02
-	if dokuntu_y.is_valid():
-		yy = maxf(yy, dokuntu_y.call(x, z))
+	# HIZ: hücumun her koşanı her karede sorar. Önce açık ova (koşanların yarısı); sabitler _ob_kur'dan
+	if not _ob_var:
+		_ob_kur()
+	if z > _ob_duz:
+		return _ob_ova
+	var yy := 0.0
+	if z < _ob_z0:
+		if z >= _ob_sur:
+			# parateikhion (alçak sur, 1,6 m) ve hendek iç yakası (kapak taşı): geçişlerin önünde açık
+			yy = _ob_teras
+			if z >= _ob_z0 - 0.9:
+				yy = _ob_teras + 0.12
+			elif z >= _ob_z0 - 1.8 and not _gecis_onunde(x, 0.3):
+				yy = _ob_teras + 1.6 + 0.12
+	else:
+		if z <= _ob_z1:
+			yy = _ob_dip if z < _ob_z1 else _ob_ova
+			for k in range(0, _ob_dolgu.size(), 2):
+				var hw := _ob_dolgu[k + 1]
+				var dxg := absf(x - _ob_dolgu[k])
+				if dxg <= hw + 2.0:
+					var top := _ob_ova + 0.06
+					yy = maxf(yy, top if dxg <= hw else lerpf(top, _ob_dip, (dxg - hw) / 2.0))
+			for kx in _ob_kalas:
+				if absf(x - kx) <= 0.8 and (not kalas_takili.is_valid() or bool(kalas_takili.call())):
+					yy = maxf(yy, _ob_ova + 0.04)
+		else:
+			yy = _ob_ova + 0.02 if z < _ob_z1 + 0.9 else _ob_ova
+		if yy < _ob_teras + 0.01 and dokuntu_y.is_valid():      # döküntü dudağı (teras) aşmaz: dolgunun üstünde sorulmaz
+			yy = maxf(yy, dokuntu_y.call(x, z))
+	if absf(x) > _ob_mx or z > _ob_mz1:      # molozun dışı
+		return yy
 	var m := _moloz_ust(x, z)
 	return maxf(yy, m) if m > -INF else yy
 
@@ -495,6 +525,21 @@ func ova_ofs() -> Vector3:
 	return Vector3(0.0, ova_y() - SiegeField.flat_y, ova_z0() - 36.0)
 
 
+## Bu z'den ötede zemin her yerde ova_y() (geçiş, döküntü ve moloz biter): çok soran (hücumun koşanları) zemin_y'yi çağırmaz. Yeni set
+func duz_ova_z0() -> float:
+	if not _ob_var:
+		_ob_kur()
+	return _ob_duz
+
+
+## Zeminin sabit olduğu iki yer daha (çok soran için; değerler zemin_y'nin verdiğinin aynısı): [dolgunun sırtı: z0 (hariç), z1, x, yarı en, y ·
+## teras: z0, z1 (hariç), |x| bundan büyük, y]. Yeni set
+func sabit_yerler() -> PackedFloat64Array:
+	if not _ob_var:
+		_ob_kur()
+	return _ob_yer
+
+
 ## Hendek geçişleri (karar 7-A): [{"tur": dolgu|kalas, "x", "en", "yakin" (teras ucu), "uzak" (ova ucu)}]. Eski: yok.
 func gecisler() -> Array:
 	if eski_mi:
@@ -511,6 +556,27 @@ func _ob_kur() -> void:
 	_ob_dip = float(a.y_hendek_dip()) + ofs.y
 	_ob_ova = float(a.y_ova()) + ofs.y
 	_ob_gecis = _gecis_kur()
+	_ob_sur = dis_sur_z1()
+	_ob_dolgu.clear()
+	_ob_kalas.clear()
+	for g: Dictionary in _ob_gecis:
+		if String(g["tur"]) == "dolgu":
+			_ob_dolgu.append(float(g["x"]))
+			_ob_dolgu.append(float(g["en"]) * 0.5)
+		elif String(g["tur"]) == "kalas":
+			_ob_kalas.append(float(g["x"]))
+	_ob_mz.clear()
+	_ob_my.clear()
+	for p: Vector2 in _moloz:
+		_ob_mz.append(p.x)
+		_ob_my.append(p.y)
+	_ob_mz1 = _ob_mz[_ob_mz.size() - 1] if not _ob_mz.is_empty() else -INF
+	_ob_duz = maxf(_ob_z1 + 0.9, _ob_mz1)
+	# Tek dolgu geçişinin sırtı (dokuntu_y ve kalas onu aşmaz) ve terasın molozdan uzak düzü
+	var ust := _ob_ova + 0.06
+	var tek := _ob_dolgu.size() == 2 and ust >= _ob_teras + 0.01 and ust >= _ob_dip
+	_ob_yer = PackedFloat64Array([maxf(_ob_z0, _ob_mz1) if tek else INF, _ob_z1, _ob_dolgu[0] if tek else 0.0, _ob_dolgu[1] if tek else 0.0, ust,
+			_ob_sur, _ob_z0 - 1.8, _ob_mx, _ob_teras])
 	_ob_var = true
 
 
