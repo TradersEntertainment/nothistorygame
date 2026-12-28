@@ -20,8 +20,11 @@ const Ben := preload("res://scripts/level/kurulu_kayit.gd")      # iç sınıfla
 static var DIR := OS.get_environment("KUR_KAYIT") if OS.has_environment("KUR_KAYIT") else "user://ist_onbellek/kur/"      # KUR_KAYIT: sınamada ortak klasör
 const HAZIR := "res://assets/onbellek/kur/"      # paketle gelen kayıtlar (varsa önce buraya bakılır)
 const SAKLA := 5000                              # klasörde en çok bu kadar dosya
-const SAKLA_MB := 160                            # ve bu kadar yer; en eski yazılan silinir (oturumda bir kez bakılır)
-const SURUM := 2
+const SAKLA_MB := 320                            # ve bu kadar yer; en eski yazılan silinir (oturumda bir kez bakılır)
+const SURUM := 3
+## Görüntüsüz motor çoklu ağın örnek dönüşümlerini saklamaz: test botunun yazdığı kayıtta ot, taş, mazgal örnekleri boştu ve ortak önbellekten
+## oyuna geçince o parçalar görünmüyordu (28 Aralık). Botun kayıtları ayrı adla durur; oyun onları hiç okumaz.
+static var GORUNTUSUZ := DisplayServer.get_name() == "headless"
 const ATLA := ["script", "owner", "name", "multiplayer", "unique_name_in_owner", "scene_file_path", "position", "rotation", "rotation_degrees", "quaternion", "basis",
 	"scale", "rotation_edit_mode", "rotation_order", "global_transform", "global_position", "global_basis", "global_rotation", "global_rotation_degrees",
 	"resource_local_to_scene", "resource_path", "resource_name", "resource_scene_unique_id"]
@@ -30,7 +33,7 @@ const TARIF := "kur_tarif"
 const TARIF_NO := "kur_tarif_no"
 
 ## Ağı iş parçacığında kurmak yalnız gerçek çizicide güvenli: görüntüsüz motorun ağ listesi kilitsiz, aynı anda kurulan ağlardan biri boş kalabiliyordu
-static var ag_isde := DisplayServer.get_name() != "headless"
+static var ag_isde := not GORUNTUSUZ
 static var neden := ""
 static var _budandi := false
 static var _ortak := {}      # değerleri aynı düz malzeme → tek nesne (zayıf bağ: kullanan kalmayınca bırakılır)
@@ -281,7 +284,7 @@ static func _ayni(x: Material, y: Material) -> bool:
 # ---------------------------------------------------------------- dosya
 
 static func _yol(ad: String, imza: String) -> String:
-	return "%s_%s_%d.bin" % [ad, imza, SURUM]
+	return "%s_%s_%d%s.bin" % [ad, imza, SURUM, "b" if GORUNTUSUZ else ""]
 
 
 static func var_mi(ad: String, imza: String) -> bool:
@@ -303,6 +306,9 @@ static func _buda() -> void:
 	var l: Array = []
 	for f in DirAccess.get_files_at(DIR):
 		if f.ends_with(".bin"):
+			if not (f.ends_with("_%d.bin" % SURUM) or f.ends_with("_%db.bin" % SURUM)):
+				DirAccess.remove_absolute(DIR + f)      # eski biçim: bir daha okunmaz
+				continue
 			l.append([FileAccess.get_modified_time(DIR + f), f])
 	l.sort()
 	var top := 0

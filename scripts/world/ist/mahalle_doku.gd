@@ -15,6 +15,7 @@ extends Node3D
 ## ŞEHİR oturumu açıkça çağırırsa ikinci kez kurulmaz).
 
 const Bekle := preload("res://scripts/veri/bekle.gd")
+const KurPayi := preload("res://scripts/veri/kur_payi.gd")
 
 const ZEMIN_HUCRE := 384.0
 const ZEMIN_UZAK := 1900.0
@@ -66,6 +67,7 @@ static func attach(parent: Node3D, sokak: IstSokak, gece_ := false) -> IstMahall
 	m.name = "IstMahalleDoku"
 	m.sk = sokak
 	m.gece = gece_
+	m.add_to_group("kurulum_akisi")
 	parent.add_child(m)
 	aktif = m
 	m._kur()
@@ -1369,8 +1371,18 @@ func _process_ic(dt: float) -> void:
 		var tl := Time.get_ticks_usec()
 		_planla(_cam())
 		_sure("planla", tl)
+	# kare payı arazi ve ordugâhla ortak (kur_payi.gd); sonda IstDunya.butce_us'u büyüttüyse kendi payı
+	var isi_var: bool = _zemin_is >= 0 or not (_zemin_bekleyen.is_empty() and _is_acik.is_empty() and _is_kuyrugu.is_empty()) or (sokak_esya != null and sokak_esya.bekleyen() > 0)
 	var butce := maxi(IstDunya.butce_us, 4000)
-	if _zemin_is >= 0 or not _zemin_bekleyen.is_empty():
+	if isi_var and IstDunya.butce_us <= IstDunya.BUDGET_US:
+		butce = KurPayi.al("mahalle", butce)
+	var tb := Time.get_ticks_usec()
+	_akis(butce)
+	KurPayi.ver(Time.get_ticks_usec() - tb)
+
+
+func _akis(butce: int) -> void:
+	if butce > 0 and (_zemin_is >= 0 or not _zemin_bekleyen.is_empty()):
 		var tz := Time.get_ticks_usec()
 		_zemin_akis(butce)
 		_sure("zemin", tz)
@@ -1378,7 +1390,7 @@ func _process_ic(dt: float) -> void:
 	_carp_adim()
 	_sure("carpisma", t0)
 	var n := 0
-	while not (_is_acik.is_empty() and _is_kuyrugu.is_empty()) and (n == 0 or Time.get_ticks_usec() - t0 < butce):
+	while butce > 0 and not (_is_acik.is_empty() and _is_kuyrugu.is_empty()) and (n == 0 or Time.get_ticks_usec() - t0 < butce):
 		if _is_acik.is_empty():
 			_is_basla(_is_kuyrugu.pop_front())
 		elif _is_acik.has("ayri") and _is_acik["tmp"] == null and not World1453.ayri_bitti(_is_acik["ayri"]):
@@ -1395,8 +1407,36 @@ func _process_ic(dt: float) -> void:
 		_ham.clear()
 	if sokak_esya != null:
 		var te := Time.get_ticks_usec()
-		sokak_esya.akis(_cam(), maxi(1500, butce - int(te - t0)))
+		sokak_esya.akis(_cam(), maxi(1500, butce - int(te - t0)) if butce > 0 else 0)
 		_sure("sokak_esyasi", te)
+
+
+## Yükleme perdesi kalkmadan (GameState): kameranın çevresindeki zemin, avlu, çarpışma ve eşya hemen kurulur. Oyun açıldıktan sonra kare
+## başına 4 ms'yle geliyordu: ilk saniyelerde yer düz renk kalıyor, oyun takılıyordu. En çok AKIS_MS sürer; kalan (uzak) iş eskisi gibi akar
+const AKIS_MS := 2500
+func akis_bitir() -> void:
+	var son := Time.get_ticks_msec() + AKIS_MS
+	while _zemin_is >= 0 and not WorkerThreadPool.is_task_completed(_zemin_is):
+		LoadingScreen.nabiz("mahalle")
+		Bekle.bosalt()
+		OS.delay_usec(200)
+	for tur in 3:      # ilki okunanı alır, sonrakiler yakından uzağa kurar
+		if _zemin_is >= 0 or not _zemin_bekleyen.is_empty():
+			_zemin_akis(AKIS_MS * 200)
+			LoadingScreen.nabiz("mahalle")
+	_planla(_cam())
+	while _carp_adim() and Time.get_ticks_msec() < son:
+		LoadingScreen.nabiz("mahalle")
+	while not _is_acik.is_empty():
+		_is_adim()
+	var pisen: Array = []      # ağları iş parçacıklarında yan yana pişer, hepsi başlatılınca takılır
+	while not _is_kuyrugu.is_empty() and Time.get_ticks_msec() < son:
+		LoadingScreen.nabiz("mahalle")
+		_is_yap(_is_kuyrugu.pop_front(), pisen)
+	for ia: Dictionary in pisen:
+		_is_tak(ia)
+	if sokak_esya != null:
+		sokak_esya.akis(_cam(), maxi(son - Time.get_ticks_msec(), 200) * 1000)
 
 
 ## Hücre işi karelere bölünür: her adımda bir öğe kurulur, sonra parçalar toplanır, ağ iş parçacığında pişer (eskiden ana iş parçacığında:

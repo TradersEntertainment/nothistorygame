@@ -1480,9 +1480,24 @@ func _yerlesme_bekle(perde: LoadingScreen) -> void:
 		await get_tree().process_frame
 		if ben != _yerlesme:
 			return            # yeni bir kurulum ya da sahne değişimi perdeyi devraldı
+		if k == 1 and perde != null:
+			_akis_bitir()
 		if k >= 2 and not _yerlesmedi():
 			break
 	_yerlesme_bitir()
+
+
+## Kendi bütçesiyle akan kurulumlar (ordugâhın yakın çadırları, mahallenin avluları): kameranın çevresindekiler perde altında biter. Perde
+## kalkınca akarlarsa oyunun ilk saniyeleri saniyede 4-5 kareye düşüyordu (23, 31o, 8y). Kamera yerini almış olmalı: en az iki kare sonra çağrılır
+func _akis_bitir() -> void:
+	var t0 := Time.get_ticks_msec()
+	var sure := {}
+	for n in get_tree().get_nodes_in_group("kurulum_akisi"):
+		var t1 := Time.get_ticks_msec()
+		n.call("akis_bitir")
+		sure[String(n.name)] = Time.get_ticks_msec() - t1
+	if Time.get_ticks_msec() - t0 > 20:
+		print("AKISBITIR %d ms %s" % [Time.get_ticks_msec() - t0, sure])
 
 
 func _yerlesmedi() -> bool:
@@ -1512,6 +1527,7 @@ func _on_scene_changed(isit := false) -> void:
 		# Yeni bölüm kendi kararmasından açılır: bir iki kare sonra perde kalkar
 		await get_tree().process_frame
 		await get_tree().process_frame
+		_akis_bitir()
 		# Dünyasını ilk karelerde kuran bölümde (44b) kişiler daha giyinmemiş, süs yerleşmemiş olabilir: en çok 4 kare daha
 		var k := 0
 		while k < 4 and not changing and _yerlesmedi():

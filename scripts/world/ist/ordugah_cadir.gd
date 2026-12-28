@@ -636,12 +636,10 @@ static func _barinak(b: B, lod: int) -> void:
 
 
 static var _tmat := {}
+static var _tmat_ad := {}      # malzeme → [renk, kumaş mı] (ordugah_kayit.gd)
 
-## Tek çadır (çoklu ağ değil): host'a ölçekli ağ örneği; renk malzeme tonu (bez beyaza yakın ağlarda). lod 0 gölge düşürür.
-static func ekle(host: Node3D, kind: String, xf: Transform3D, renk: Color, lod: int, ad := "") -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = K.tent_lod(kind, lod)
-	var kum: bool = mi.mesh.has_meta("kumas")
+## Tek çadırın renk çarpanlı ortak malzemesi
+static func tek_mat(renk: Color, kum: bool) -> Material:
 	var key := renk.to_html() + ("k" if kum else "")
 	if not _tmat.has(key):
 		if kum:
@@ -654,7 +652,15 @@ static func ekle(host: Node3D, kind: String, xf: Transform3D, renk: Color, lod: 
 			var m := (K.mat("") as StandardMaterial3D).duplicate() as StandardMaterial3D
 			m.albedo_color = Color(0.78, 0.76, 0.72) * renk
 			_tmat[key] = m
-	mi.material_override = _tmat[key]
+		_tmat_ad[_tmat[key]] = [renk, kum]
+	return _tmat[key]
+
+
+## Tek çadır (çoklu ağ değil): host'a ölçekli ağ örneği; renk malzeme tonu (bez beyaza yakın ağlarda). lod 0 gölge düşürür.
+static func ekle(host: Node3D, kind: String, xf: Transform3D, renk: Color, lod: int, ad := "") -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = K.tent_lod(kind, lod)
+	mi.material_override = tek_mat(renk, mi.mesh.has_meta("kumas"))
 	mi.transform = xf
 	if lod > 0:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

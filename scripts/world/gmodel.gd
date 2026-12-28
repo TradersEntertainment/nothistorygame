@@ -839,6 +839,7 @@ static func birlik(n: Node, gece_ := false) -> void:
 ## kontur bozulmaz), her şablon parçası için bir MultiMeshInstance3D. xforms: ebeveyn yerelinde örnek dönüşümleri
 ## (model tabanı örneğin y'sine oturur). Dönen: kurulan düğümler (boş: bayrak kapalı/model yok).
 static var _mm_ag := {}
+const AG_TARIF := "kur_tarif"      # level/kurulu_kayit.gd TARIF: ağ kayda değil, nasıl kurulduğu yazılır
 const UzakObek := preload("res://scripts/world/uzak_obek.gd")
 
 static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, golge := false, dis_hat := true, kat := "", hucre := 64.0) -> Array:
@@ -937,9 +938,16 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 			# ayrıntı düzeyleri (pişirme köşeleri yeniden kurduğu için içe aktarmanın LOD'ları kalmaz: yeniden üret)
 			im.generate_lods(25.0, 60.0, [])
 			mesh = im.get_mesh()
+			mesh.set_meta(AG_TARIF, ["res://scripts/world/gmodel.gd", "pismis_ag_no", [ad, hedef.duplicate(true), dis_hat, out.size()]])
 			_mm_ag[key] = mesh
 		out.append(mesh)
 	return out
+
+
+## Kayıttan (level/kurulu_kayit.gd) kurulan çoklu ağ: pismis_ag'ın i'inci parçası
+static func pismis_ag_no(ad: String, hedef: Dictionary, dis_hat: bool, i: int) -> Mesh:
+	var l := pismis_ag(ad, hedef, dis_hat)
+	return l[i] if i < l.size() else null
 
 
 ## Özet satırı (test: eslenen = yuklenen)

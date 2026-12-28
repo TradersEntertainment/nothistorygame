@@ -7,6 +7,8 @@ const K = preload("res://scripts/world/ist/ordugah_kit.gd")
 const HIZLI := preload("res://scripts/world/ist/hizli_pisir.gd")
 const DEPO := preload("res://scripts/world/ist/v2_depo.gd")
 const OCAK := preload("res://scripts/world/ist/ordugah_ocak.gd")
+const KY := preload("res://scripts/world/ist/ordugah_kayit.gd")
+const KurPayi := preload("res://scripts/veri/kur_payi.gd")
 
 var gece := false
 var items: Array = []
@@ -16,7 +18,8 @@ var _hazir_lod2 := false
 ## Yakın lod eşikleri (öğe yarıçapına eklenir; dünya metre)
 var lod0_m := 120.0           # ŞEHİR-3: 230 → 120 (sık çadır denizinde yakın katman 4–5 M üçgen oluyordu)
 var lod1_m := 450.0           # 800 → 450 (ötesi hücre başına pişmiş uzak ağ)
-var butce_us := 9000
+const BUTCE_US := 9000
+var butce_us := BUTCE_US
 var kurulan := 0
 var kur_ms := {}                  # ORDUGÂH-4: tür_lod → en uzun tek kurulum (ms)
 var bakan: Node3D                 # yoksa etkin kamera
@@ -37,7 +40,11 @@ func kur(plan: Array) -> void:
 		if is_instance_valid(h["mi"]):
 			(h["mi"] as Node).queue_free()
 	hucreler.clear()
+	kuyruk.clear()
 	items = plan
+	KY.hazirla(gece)
+	for it: Dictionary in items:
+		it.erase("ky")
 	var t0 := Time.get_ticks_msec()
 	OCAK.duman_saati(1.0 if gece else 0.0)
 	var by := {}
@@ -209,6 +216,12 @@ static func _renk(m: Material) -> Color:
 	return Color(0.8, 0.75, 0.65)
 
 
+func _exit_tree() -> void:
+	print("ISTORDU kayit %s kurulan=%d sigmayan=%s en_uzun=%s" % [KY.say, kurulan, KY.neden, kur_ms])
+	for it: Dictionary in items:
+		_ky_birak(it)
+
+
 func _cam_pos() -> Vector3:
 	if bakan != null and is_instance_valid(bakan):
 		return to_local(bakan.global_position)
@@ -223,10 +236,24 @@ func _process(delta: float) -> void:
 	if _t > 0.4:
 		_t = 0.0
 		_planla()
+	if kuyruk.is_empty():
+		return
+	var pay := butce_us if butce_us > BUTCE_US else KurPayi.al("ordugah", butce_us)      # sonda bütçeyi büyütebilir
+	if pay <= 0:
+		return
 	var t0 := Time.get_ticks_usec()
-	while not kuyruk.is_empty() and Time.get_ticks_usec() - t0 < butce_us:
+	var bekleyen: Array = []      # kaydı iş parçacığında okunan ya da yarısı serilen öğeler: yerleri korunur
+	for j in mini(kuyruk.size(), OKUMA_EN):
+		if Time.get_ticks_usec() - t0 > pay / 2:
+			break
+		_iste(kuyruk[j][0], kuyruk[j][1])
+	while not kuyruk.is_empty() and Time.get_ticks_usec() - t0 < pay and bekleyen.size() < OKUMA_EN:
 		var q: Array = kuyruk.pop_front()
-		_kur_item(q[0], q[1])
+		if not _kur_item(q[0], q[1], maxi(pay - (Time.get_ticks_usec() - t0), 1)):
+			bekleyen.append(q)
+	if not bekleyen.is_empty():
+		kuyruk = bekleyen + kuyruk
+	KurPayi.ver(Time.get_ticks_usec() - t0)
 
 
 ## HIZ 44: kameranın şimdiki yerinde gereken bütün yakın katmanlar hemen kurulur (yükleme perdesi kapanmadan). Akışta tek öğe
@@ -236,10 +263,12 @@ func akis_bitir() -> void:
 		_planla()
 		if kuyruk.is_empty():
 			return
+		for q: Array in kuyruk:
+			_iste(q[0], q[1], true)
 		while not kuyruk.is_empty():
 			LoadingScreen.nabiz("ordugah")
 			var q: Array = kuyruk.pop_front()
-			_kur_item(q[0], q[1])
+			_kur_item(q[0], q[1], 0)
 
 
 func _planla() -> void:
@@ -284,10 +313,31 @@ func _kuyrukta(i: int) -> bool:
 	return false
 
 
-func _kur_item(i: int, lod: int) -> void:
+## Öğenin o katmanının diskteki kaydını (ordugah_kayit.gd) iş parçacığında okumaya başlar
+const OKUMA_EN := 6      # aynı anda en çok bu kadar kayıt okunur
+func _iste(i: int, lod: int, acele := false) -> void:
+	var it: Dictionary = items[i]
+	if lod == 2 or it["lod"] == lod or int((it.get("ky", {}) as Dictionary).get("lod", -1)) == lod:
+		return
+	_ky_birak(it)
+	var im := KY.imza(items, i, lod, _komsular(i))
+	it["ky"] = {"lod": lod, "im": im, "o": KY.iste(im, acele)}
+
+
+## Yarım kalan okuma ya da serim (istek değişti)
+func _ky_birak(it: Dictionary) -> void:
+	var s = (it.get("ky", {}) as Dictionary).get("s")
+	if s != null and is_instance_valid(s.kok):
+		s.kok.queue_free()
+	it.erase("ky")
+
+
+## us: bu iş için kalan süre (yalnız kayıttan serim bölünür), 0: bitene dek. false: sürüyor, sonraki karede yine çağrılır
+func _kur_item(i: int, lod: int, us := 0) -> bool:
 	var it: Dictionary = items[i]
 	if it["lod"] == lod:
-		return
+		_ky_birak(it)
+		return true
 	if lod == 2:
 		# uzak: hücrenin pişmiş ağı çizer; öğenin kendi katmanı boşaltılır (hücre ağı önce görünür olur)
 		for h: Dictionary in hucreler:
@@ -298,9 +348,30 @@ func _kur_item(i: int, lod: int) -> void:
 			(e2 as Node).queue_free()
 		it["host"] = null
 		it["lod"] = 2
-		return
+		_ky_birak(it)
+		return true
 	var t0 := Time.get_ticks_usec()
-	var host := _kur_host(i, lod)
+	_iste(i, lod, us <= 0)
+	var ky: Dictionary = it["ky"]
+	var host: Node3D = null
+	if ky["o"] != null:
+		if not ky.has("s"):
+			if us > 0 and not ky["o"].hazir():
+				return false
+			ky["s"] = KY.serim(ky["o"], self)
+		var s = ky["s"]
+		if s != null:
+			var bitti: bool = s.adim(us)
+			if not bitti:
+				(s.kok as Node3D).visible = false      # bitene dek eski katman çizilir
+				return false
+			host = s.kok as Node3D
+			host.visible = true
+			KY.serildi(host)
+	if host == null:
+		host = _kur_host(i, lod)
+		KY.yaz(ky["im"], "%s/%d" % [it["id"], lod], host)
+	it.erase("ky")
 	var dt := (Time.get_ticks_usec() - t0) / 1000.0
 	var key := "%s_l%d" % [it["kind"], lod]
 	kur_ms[key] = maxf(float(kur_ms.get(key, 0.0)), dt)
@@ -310,6 +381,25 @@ func _kur_item(i: int, lod: int) -> void:
 	if eski != null and is_instance_valid(eski):
 		(eski as Node).queue_free()
 	kurulan += 1
+	return true
+
+
+## Öğenin alanına değen komşu yapılar (çadırlar onların çevresine konmaz): [yer, uzaklık] ve otağda [… , -yön, alan].
+## ORDUGÂH-4: yalnız bu öğeye yakın yapılar sınanır (oba yerleşimi binlerce nokta sorar; önce her noktada bütün plan)
+func _komsular(i: int) -> Array:
+	var p: Vector2 = items[i]["pos"]
+	var yakin: Array = []
+	var hr: float = float(items[i]["r"]) + 6.0
+	for j in items.size():
+		var o: Dictionary = items[j]
+		if o["kind"] == "kanat" or o["kind"] == "siper" or j == i:
+			continue
+		var otag := String(o["kind"]) == "otag"
+		if (o["pos"] as Vector2).distance_to(p) < hr + float(o["r"]) + (24.0 if otag else 4.0):
+			yakin.append([o["pos"], float(o["r"]) + 4.0])
+			if otag:          # dikdörtgen zokağın köşelerindeki halka çadırları ve ocakları 60 m'lik dairenin dışına taşıyor
+				(yakin[-1] as Array).append_array([-float(o["yaw"]), IstOrdugahOtag.ALAN])
+	return yakin
 
 
 func _kur_host(i: int, lod: int) -> Node3D:
@@ -330,19 +420,8 @@ func _kur_host(i: int, lod: int) -> Node3D:
 		var v := Vector3(x, 0, z).rotated(Vector3.UP, yaw)
 		return IstGeo.h(px + v.x, pz + v.z) - py
 	# kanat süzgeci: su, Galata içi, yarımada içi ve yapı çevreleri dışlanır (yerel x,z)
-	# ORDUGÂH-4: yalnız bu öğeye yakın yapılar sınanır (oba yerleşimi binlerce nokta sorar; önce her noktada bütün plan)
-	var yakin: Array = []
+	var yakin := _komsular(i)
 	var geo_onb := {}
-	var hr: float = float(it["r"]) + 6.0
-	for j in items.size():
-		var o: Dictionary = items[j]
-		if o["kind"] == "kanat" or o["kind"] == "siper" or j == i:
-			continue
-		var otag := String(o["kind"]) == "otag"
-		if (o["pos"] as Vector2).distance_to(p) < hr + float(o["r"]) + (24.0 if otag else 4.0):
-			yakin.append([o["pos"], float(o["r"]) + 4.0])
-			if otag:          # dikdörtgen zokağın köşelerindeki halka çadırları ve ocakları 60 m'lik dairenin dışına taşıyor
-				(yakin[-1] as Array).append_array([-float(o["yaw"]), IstOrdugahOtag.ALAN])
 	K.filtre = func(x: float, z: float) -> bool:
 		var v := Vector3(x, 0, z).rotated(Vector3.UP, yaw)
 		var wx := px + v.x

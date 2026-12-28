@@ -8,6 +8,7 @@ extends Node3D
 
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const BUDGET_US := 5000
+const KurPayi := preload("res://scripts/veri/kur_payi.gd")
 ## OTURTMA: sur kuşağı (hendek bandında arazi ağı kırpılır; sur dibi rengi; kuşak yerleştirme maskesi)
 const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
 ## Kare başına iş bütçesi (µs); kare alma sondası büyütebilir
@@ -134,6 +135,10 @@ func _kur() -> void:
 
 # ------------------------------------------------------------------ izleme
 
+func _ready() -> void:
+	add_to_group("kurulum_akisi")
+
+
 func _bakan() -> Vector3:
 	# Dönüşümlü bağlama (IstBaglama: v2 kökü bölümün çerçevesinde döner/iner): izleyici v2 çerçevesinde okunur
 	if izle != null and is_instance_valid(izle) and izle.is_inside_tree():
@@ -159,15 +164,39 @@ func _process(_dt: float) -> void:
 		_col_job = _col_is(p2)
 	if not _col_job.is_empty():
 		_carpisma_ilerle(t0 + butce_us / 2)
-	while Time.get_ticks_usec() - t0 < butce_us:
+	if not (_job.is_empty() and _jobs.is_empty()):
+		# kare payı ortak (arazi, ordugâh, mahalle); sonda bütçeyi büyüttüyse kendi payı
+		_ayrinti(t0 + (butce_us if butce_us > BUDGET_US else KurPayi.al("dunya", butce_us)))
+	_son_kare_us = Time.get_ticks_usec() - t0
+	KurPayi.ver(_son_kare_us)
+
+
+func _ayrinti(son_us: int) -> void:
+	while Time.get_ticks_usec() < son_us:
 		if _job.is_empty():
 			if _jobs.is_empty():
 				break
 			var j: Array = _jobs.pop_front()
 			_job = _is_baslat(j[0], j[1])
-		if _is_ilerle(_job, t0 + butce_us):
+		if _is_ilerle(_job, son_us):
 			_job = {}
-	_son_kare_us = Time.get_ticks_usec() - t0
+
+
+## Yükleme perdesi kalkmadan (GameState): bakılan yerin arazi ayrıntısı ve çarpışması biter (en çok AKIS_MS)
+const AKIS_MS := 1500
+func akis_bitir() -> void:
+	var son := Time.get_ticks_usec() + AKIS_MS * 1000
+	var p := _bakan()
+	_lod_guncelle(p)
+	var p2 := Vector2(p.x, p.z)
+	if _col_job.is_empty() and p2.distance_to(_col_center) > COL_MOVE:
+		_col_job = _col_is(p2)
+	while not _col_job.is_empty() and Time.get_ticks_usec() < son:
+		LoadingScreen.nabiz("dunya")
+		_carpisma_ilerle(Time.get_ticks_usec() + 100000)
+	while not (_job.is_empty() and _jobs.is_empty()) and Time.get_ticks_usec() < son:
+		LoadingScreen.nabiz("dunya")
+		_ayrinti(mini(Time.get_ticks_usec() + 100000, son))
 
 
 func _snap(p: Vector2, s: float) -> Vector2:

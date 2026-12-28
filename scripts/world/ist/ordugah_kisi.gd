@@ -51,12 +51,16 @@ const GMODEL := {"asci": "osmanli_isci", "kazma": "osmanli_isci", "saka": "osman
 const BASLIK := {"bork": Color("eee8d6"), "azap": Color("a8281f"), "turban": Color("e6dcc2"), "none": Color("3a2a1e")}
 
 static var _fig := {}
+static var _tip_ad := {}      # pişmiş yakın ağ → tipi (ordugah_kayit.gd ağı kayda adıyla yazar)
 
 
 ## Tipin pişmiş yakın ağı
 static func _tip_agi(t: String) -> ArrayMesh:
 	var sp: Array = TIP.get(t, TIP["azap"])
-	return Crowd.civilian(sp[0], sp[1], sp[3], str(GMODEL.get(t, ""))) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
+	var m := Crowd.civilian(sp[0], sp[1], sp[3], str(GMODEL.get(t, ""))) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
+	if not _tip_ad.has(m):
+		_tip_ad[m] = t
+	return m
 
 
 ## host'a kişileri kurar. lod 0: gerçek model (Crowd), lod 1: hafif figür. Döner: kurulan kişi sayısı.
