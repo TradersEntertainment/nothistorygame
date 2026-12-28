@@ -38,6 +38,7 @@ func _yaz(yol: String, b: String) -> void:
 	var once := PackedStringArray()
 	_tara(KOK, once)
 	gs.deneme_kosusu = true
+	gs.skip_title = true      # yoksa bölüm 1 yerine ana menü açılır
 	gs.ensure_defaults_for(int(b))
 	gs.change_scene("res://scenes/chapter%s.tscn" % b)
 	var s: Node = null
