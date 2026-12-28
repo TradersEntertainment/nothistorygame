@@ -86,7 +86,7 @@ func _i_kare() -> void:
 		_bu_t = t
 		_bu.clear()
 		_eklenen.clear()
-		(load("res://scripts/npc/g_deri.gd") as GDScript).adimlar.clear()
+		_adim_ekle()
 
 
 # YUK_TAKILMA=<sn>: bölüm açılır açılmaz ölçülür, 34 ms'yi geçen her karenin sorumluları yazılır
@@ -263,6 +263,42 @@ func _kare_al(on: String) -> void:
 
 ## YUK_PERDE=1: bölüm oyuncununki gibi açılır (GameState.change_scene: perde, sahnenin arkada yüklenmesi, ilk çizimin perde arkasında
 ## ısıtılması). Olağan ölçüm bölümü perdesiz açar, ısıtma çalışmaz: ilk çizim takılmaları oyuncunun gördüğünden çoktur
+## YUK_SAF=<sn>: OYUNCUNUN GÖRDÜĞÜ kare süresi. Hiçbir betik sarılmaz, evre işareti yok (takılma kipi her düğümü kendisi çağırır, kareyi
+## uzatır); perde kalkınca eşitleme kapanır, oyuncu saniyede 20 derece döner, yalnız iki kare arası ölçülür.
+func _saf(sn: float) -> void:
+	while GameState._loader != null:
+		await get_tree().process_frame
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	var t0 := Time.get_ticks_usec()
+	var son := t0
+	var ilk: PackedInt32Array = []
+	var gerisi: PackedInt32Array = []
+	while son - t0 < sn * 1e6:
+		await get_tree().process_frame
+		var t := Time.get_ticks_usec()
+		(ilk if t - t0 < 5000000 else gerisi).append(t - son)
+		if pl != null and is_instance_valid(pl):
+			pl.rotate_y(deg_to_rad(20.0) * (t - son) / 1e6)
+		son = t
+	for l: Array in [["ilk 5 sn", ilk], ["sonrasi", gerisi]]:
+		var k: PackedInt32Array = l[1]
+		k.sort()
+		var n := k.size()
+		if n == 0:
+			continue
+		var top := 0
+		var u50 := 0
+		var u100 := 0
+		for x in k:
+			top += x
+			u50 += int(x > 50000)
+			u100 += int(x > 100000)
+		print("YUK saf %s: %d kare, ortalama %.1f ms (%.0f kare/sn), ortanca %.1f, yuzde 95 %.1f, yuzde 99 %.1f, en uzun %.0f ms, 50 ms ustu %d, 100 ms ustu %d" % [
+			l[0], n, top / 1000.0 / n, n * 1e6 / top, k[n / 2] / 1000.0, k[n * 95 / 100] / 1000.0, k[n * 99 / 100] / 1000.0, k[-1] / 1000.0, u50, u100])
+
+
 func _perdeyle_ac() -> void:
 	var bos := Node.new()
 	bos.name = "Bos"
@@ -292,6 +328,7 @@ func _perdeyle_ac() -> void:
 				await get_tree().process_frame
 				await get_tree().process_frame
 				print("YUK evre saati: +%d ms ilk iki kare gecti (giydirme)" % (Time.get_ticks_msec() - _ac_t))
+				_adim_yaz("ilk iki kare")
 				while GameState._loader != null:
 					await get_tree().process_frame
 				print("YUK evre saati: +%d ms perde kalkti" % (Time.get_ticks_msec() - _ac_t))))
@@ -310,6 +347,26 @@ func _topla() -> void:
 func _sirala() -> void:
 	_pl.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	_fl.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+
+
+## GDERI_ADIM=1: giydirme adımlarının bütün yüklemedeki toplamı
+var _adim_top := {}
+
+func _adim_ekle() -> void:
+	for k: String in GD.adimlar:
+		var e: Array = _adim_top.get_or_add(k, [0, 0, 0])
+		e[0] += GD.adimlar[k][0]
+		e[1] = maxi(e[1], GD.adimlar[k][1])
+		e[2] += GD.adimlar[k][2]
+	GD.adimlar.clear()
+
+
+func _adim_yaz(ne: String) -> void:
+	_adim_ekle()
+	var k := _adim_top.keys()
+	k.sort_custom(func(a: String, b: String) -> bool: return _adim_top[a][0] > _adim_top[b][0])
+	print("YUK giydirme toplami (%s, %d kisi, %d ms): " % [ne, GD.kurulan, GD.kurulum_us / 1000], ", ".join(k.slice(0, 16).map(func(a: String) -> String:
+		return "%s %d (en %d, %dx)" % [a, _adim_top[a][0] / 1000, _adim_top[a][1] / 1000, _adim_top[a][2]])))
 
 
 func _uyutur(b: VisibleOnScreenNotifier3D, n: Node) -> bool:
@@ -411,6 +468,11 @@ func _kos() -> void:
 	Engine.max_fps = 0
 	Sira.acik = not OS.has_environment("SIRA_KAPALI")
 	print("YUK sahne=%s yukleme_ms=%d sira=%s" % [get_tree().current_scene.scene_file_path.get_file(), Time.get_ticks_msec() - _ac_t, str(Sira.acik)])
+	if OS.has_environment("YUK_SAF"):
+		await _saf(OS.get_environment("YUK_SAF").to_float())
+		print("YUK bitti")
+		get_tree().quit()
+		return
 	if OS.has_environment("YUK_KARE"):
 		await _kare_al(OS.get_environment("YUK_KARE"))
 		print("YUK bitti")
