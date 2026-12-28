@@ -704,9 +704,9 @@ func _found() -> void:
 ## (Elde kap dururken "kapların bitti" deniyor, Grant'in önünde yoktan su dolu kap beliriyordu)
 func _grant_arar() -> void:
 	player.frozen = GameState.autotest
-	hud.set_objective(tr("UI_OBJ21_GRANT"), grant, 1.9)
-	grant.look_target = null
 	var kalan := bowls_left
+	hud.set_objective(tr("UI_OBJ21_GRANT" if kalan > 0 else "UI_OBJ21_GRANT_KAP"), grant, 1.9)      # kaplarını hızla bitirene "Süre doldu" deniyordu
+	grant.look_target = null
 	if kalan > 0:
 		await Stage.approach(grant, player.global_position, 1.0, 3.0)
 		Stage.reach(grant, player.global_position + Vector3(0, 1.1, 0), 0.4)
@@ -920,11 +920,14 @@ func _tunnel() -> void:
 	hud.say_chain([["SPK_NOVOMINER", "D21_M_1"], ["SPK_TOLGA", "D21_T_FACE"], ["SPK_NIHAT", "D21_N_WHO"], ["SPK_JANISSARY", "D21_J_CALL", _jan_cagirir]])
 	var isik := false
 	var ft := 0.0
+	var isik_t := 0.0
 	while hud.chain_busy():
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		ft += get_process_delta_time()
+		isik_t += get_process_delta_time() if isik else 0.0
+		_mirko_izler(get_process_delta_time(), isik_t > 1.4)
 		if not isik and ft > 3.0 and (ft > 9.0 or player.global_position.z > TUN.z - TUN_LEN + 2.4):
 			isik = true
 			_lagim_yuru(jan, [TUN + Vector3(1.9, 0, KOL_Z)], 0.35)
@@ -933,6 +936,8 @@ func _tunnel() -> void:
 	hud.say_chain([["SPK_NIHAT", "D21_N_DANGER"]])
 	while hud.chain_busy():
 		await get_tree().process_frame
+		if not get_tree().paused:
+			_mirko_izler(get_process_delta_time(), true)
 	phase = "karar"
 	hud.set_objective("")
 	_don(miner, player.global_position, 0.4)
@@ -1009,13 +1014,49 @@ func _goster(at: Vector3, sn := 0.7) -> void:
 		Stage.oyuncu_don(player, at, sn, 1.5)
 
 
+const KAZMA_INIK := [Vector3(-0.25, 0, -0.12), Vector3(-0.35, 0, 0)]      # sol kol, dirsek: kazma aşağıda
+const KAZMA_KALKIK := [Vector3(-1.45, 0, -0.28), Vector3(-1.35, 0, 0)]    # kazma göğsünün önünde, Tolga'ya karşı
+const IRKILME_SN := 1.6                    # oyuncu durduktan bu kadar sonra kazma yeniden iner
+var _mirko_kol: Tween
+var _mirko_irk := 0.0                      # > 0: irkilmiş
+
+
+func _mirko_kazma(p: Array, sn: float, bekle := 0.0) -> void:
+	if _mirko_kol != null and _mirko_kol.is_valid():
+		_mirko_kol.kill()
+	_mirko_kol = create_tween().set_parallel()
+	_mirko_kol.tween_property(miner._arm_l, "rotation", p[0], _d(sn)).set_delay(_d(bekle)).set_trans(Tween.TRANS_SINE)
+	_mirko_kol.tween_property(miner._elbow_l, "rotation", p[1], _d(sn)).set_delay(_d(bekle)).set_trans(Tween.TRANS_SINE)
+
+
+## "Ani hareket yapma" ve "Kıpırdama" sözünün karşılığı: koşan, zıplayan ya da üstüne yürüyen (ışık yaklaşırken her kıpırdayan)
+## oyuncu madenciyi ürkütür: ona döner, kazmayı kaldırır. Durunca yavaşça indirir. Yalnız görünen tepki, seçim ve sonuç aynı
+func _mirko_izler(dt: float, kipirdama: bool) -> void:
+	if player.frozen or GameState.autotest:
+		return
+	var v := Vector2(player.velocity.x, player.velocity.z)
+	var ona := Vector2(miner.global_position.x - player.global_position.x, miner.global_position.z - player.global_position.z).normalized()
+	if v.length() > Player.WALK + 0.6 or v.dot(ona) > 0.9 or player.velocity.y > 1.0 or (kipirdama and v.length() > 0.7):
+		if _mirko_irk <= 0.0:
+			miner.emote("surprise")
+			_mirko_kazma(KAZMA_KALKIK, 0.16)
+			_don(miner, player.global_position, 0.25)
+			Audio.sfx("kazma", -15.0, 1.45)      # kazmanın demiri sapında tıkırdar
+			Fx.trauma(0.12)
+		_mirko_irk = IRKILME_SN
+	elif _mirko_irk > 0.0:
+		_mirko_irk -= dt
+		if _mirko_irk <= 0.0:
+			_mirko_kazma(KAZMA_INIK, 1.4)
+
+
 ## Madenci dinler: kaldırdığı kazmayı indirir, arada omzunun üstünden karanlığa bakar
 func _mirko_dinler() -> void:
-	var kol := create_tween().set_parallel()
-	kol.tween_property(miner._arm_l, "rotation", Vector3(-0.25, 0, -0.12), _d(1.8)).set_delay(_d(1.2)).set_trans(Tween.TRANS_SINE)
-	kol.tween_property(miner._elbow_l, "rotation", Vector3(-0.35, 0, 0), _d(1.8)).set_delay(_d(1.2)).set_trans(Tween.TRANS_SINE)
+	_mirko_kazma(KAZMA_INIK, 1.8, 1.2)
 	for bek: float in [6.0, 5.5]:
 		await _w(bek)
+		while phase == "yuz" and _mirko_irk > 0.0:      # ürkmüşken gözünü Tolga'dan ayırmaz
+			await get_tree().process_frame
 		if phase != "yuz":
 			return
 		await _don(miner, miner.global_position + Vector3(0.9, 0, -0.8), 0.6)
