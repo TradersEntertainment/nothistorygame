@@ -27,6 +27,8 @@ const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
 const CarkTut := preload("res://scripts/player/cark_tut.gd")      # iki elle kollu çark (ortak parça)
+const Savrul := preload("res://scripts/level/savrul.gd")
+const KalanSn := preload("res://scripts/ui/kalan_sn.gd")
 const DISARI_T := 60.0          # kalıbı kırmaya inmeyen oyuncuyu bu kadar bekler, sonra işçiler bitirir
 
 var level: EdirneYard
@@ -171,6 +173,7 @@ func _build_people() -> void:
 	_itici.give_tool("handspike")
 	_olcu_masasi()
 	_saha_halki()
+	_tellal_kur()
 	# Ateş başındaki işçiler (oturur)
 	for k in 3:
 		var a := -0.8 + k * 0.8
@@ -417,7 +420,7 @@ func _break_mould() -> void:
 		meter.enabled = near
 		var sira := _player_chunks()
 		if asagida and not sira.is_empty():
-			hud.set_objective(tr("UI_OBJ34O_BREAK") % [_hits, BREAK_HITS], level.clay[sira[0]].global_position + Vector3(0, 0.25, 0))
+			hud.set_objective(tr("UI_OBJ34O_BREAK") % [_hits, BREAK_HITS] + KalanSn.yaz(left), level.clay[sira[0]].global_position + Vector3(0, 0.25, 0))
 		else:
 			hud.set_objective(tr("UI_OBJ34O_IN"), Vector3(-1.4, 0.9, -EdirneYard.PIT_HZ - 0.2))
 		hud.set_prompt(tr("UI_PROMPT34O_STRIKE") if near else "")
@@ -540,9 +543,15 @@ func _crank() -> void:
 		_fore_rng.seed = 34
 	_gun_base_y = level.gun.position.y
 	player.frozen = true
-	player.global_position = _gy(EdirneYard.WIND_REAR) + CARK_YER
-	var gz := player.camera.global_position + CARK_BAK * 8.0
-	player.face(gz)
+	var cark_yer := _gy(EdirneYard.WIND_REAR) + CARK_YER
+	var gz := cark_yer + Vector3(0, player.camera.global_position.y - player.global_position.y, 0) + CARK_BAK * 8.0
+	if Stage.fast():
+		player.global_position = cark_yer
+		player.face(gz)
+	else:      # kolu tutmaya bir adım atar (1,6 m öteden tek karede çarkın başına konuyordu)
+		var ct := create_tween().set_trans(Tween.TRANS_SINE)
+		ct.tween_property(player, "global_position", cark_yer, clampf(player.global_position.distance_to(cark_yer) / 3.0, 0.15, 0.7))
+		await ct.finished
 	foreman.look_target = null
 	# yayma P4: ustabaşının iki eli kendi çıkrığının el çarkında (çark döndükçe eller kollarla gelir); eskiden "row"
 	# pozunda kollar havada sallanıyordu
@@ -664,7 +673,7 @@ func _crank() -> void:
 			_red_t = 0.0
 			if absf(balance.value) < 0.4:
 				tilt_warned = false
-		hud.set_objective(tr("UI_OBJ34O_CRANK") % [int((_rear + _front) * 0.5), int(EdirneYard.LIFT)])
+		hud.set_objective(tr("UI_OBJ34O_CRANK") % [int((_rear + _front) * 0.5), int(EdirneYard.LIFT)] + KalanSn.yaz(left))
 	meter.enabled = false
 	meter.bot_basar = Callable()
 	meter.bekle = false
@@ -1407,15 +1416,24 @@ func _saha_halki() -> void:
 		_folk.append({"p": kid, "kind": "kid", "state": "slide", "sled": sled, "s": 0.35 + k * 0.45, "lane": -1.6 + k * 3.2, "t": 0.0})
 
 
-func _crowd() -> void:
-	phase = "crowd_intro"
+var _davul: DrumBeat
+
+## Tellal ile davulcu baştan ipin arkasında, kalabalığın ucunda bekler (sırası gelince oyuncunun 15 m önünde yoktan beliriyorlardı);
+## davul sırası gelene dek susar
+func _tellal_kur() -> void:
 	herald = Person.new({"coat": Color("2a5a8a"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true, "skin": Color("c89070")})
 	herald.set_meta("spk", "SPK_HERALD")
 	add_child(herald)
 	herald.position = _gy(Vector3(-15.0, 0, -10.2))      # ipin arkasında yürür ("ipin önüne geçmeyin" derken önündeydi)
 	drummer = _worker(Color("8a2b22"))
 	drummer.position = _gy(Vector3(-16.5, 0, -10.2))
-	DrumBeat.attach(drummer)      # göğüste davul, tokmak ve çubuk gerçekten deriye iner
+	_davul = DrumBeat.attach(drummer)      # göğüste davul, tokmak ve çubuk gerçekten deriye iner
+	_davul.set_process(false)
+
+
+func _crowd() -> void:
+	phase = "crowd_intro"
+	_davul.set_process(true)
 	for n: Person in [herald, drummer]:
 		var yt := n.create_tween()
 		yt.tween_property(n, "position", _gy(n.position + Vector3(30.0, 0, 0)), 40.0)
@@ -1447,6 +1465,7 @@ func _crowd() -> void:
 		if not muhafiz and _crowd_left < 12.0 and not GameState.autotest:
 			muhafiz = true
 			_muhafiz_kos()
+		_muhafiz_izle(dt)
 		var hd := _nearest_folk()
 		hud.set_objective(tr("UI_OBJ34O_KIZAK" if hd[1] else "UI_OBJ34O_CROWD") % [crowd_saved, 6, ceili(_crowd_left)], hd[0])
 		if not kids_said and player.global_position.z > 30.0:
@@ -1464,6 +1483,8 @@ func _crowd() -> void:
 				gec_kalan += 1
 				f["gec"] = true
 				_send_behind(f)
+				_muhafiz_gotur(f)
+		_muhafiz_don()
 	else:
 		hud.bark("SPK_TOLGA", "D34O_T_CROWD_OK", 3.5)
 	phase = "crowd_done"
@@ -1471,7 +1492,12 @@ func _crowd() -> void:
 	balance.visible = false
 	hud.set_prompt("")
 	hud.set_objective("")
-	await get_tree().create_timer(3.0, false).timeout
+	# Geç kaldıysa muhafızların onları ipin arkasına götürüşü görülür (üç saniyede kesiliyor, adamlar topun önünde kalıyordu)
+	var bt := 0.0
+	while bt < 3.0 or (bt < 7.5 and gec_kalan > 0 and not _yuruyen.is_empty() and not GameState.autotest):
+		await get_tree().process_frame
+		if not get_tree().paused:
+			bt += get_process_delta_time()
 	player.frozen = true
 
 
@@ -1700,6 +1726,64 @@ func _muhafiz_kos() -> void:
 			l.append(Vector3(-8.6 if k == 0 else 8.6, 0, 9.6))
 		l.append(h + Vector3(1.2 if k == 0 else -1.2, 0, -1.2))
 		_yuruyen.append({"p": m, "yol": l, "hiz": 5.2})
+		_muhafiz_is.append({"m": m, "f": kalan[k % kalan.size()], "t": 0.0})
+
+
+var _muhafiz_is: Array = []      # sahadaki muhafızlar: {"m", "f": başına gittiği kişi, "t": sıradaki işaretine kalan}
+
+
+func _yolda(p: Person) -> bool:
+	return _yuruyen.any(func(y: Dictionary) -> bool: return y["p"] == p)
+
+
+func _yol_ver(p: Person, yol: Array, hiz: float) -> void:
+	for y: Dictionary in _yuruyen.duplicate():
+		if y["p"] == p:
+			_yuruyen.erase(y)
+	_yuruyen.append({"p": p, "yol": yol, "hiz": hiz})
+
+
+## Varan muhafız kişiye ipin arkasını gösterir (yanına varıp topa bakarak duruyordu); onu Tolga gönderdiyse sıradaki kalana
+## koşar, kimse kalmadıysa kendi de ipin arkasına çıkar. Kişiyi süre dolmadan götürmez: sayı oyuncunundur.
+func _muhafiz_izle(dt: float) -> void:
+	for g: Dictionary in _muhafiz_is.duplicate():
+		var m: Person = g["m"]
+		if not is_instance_valid(m):
+			_muhafiz_is.erase(g)
+			continue
+		if g["f"]["state"] == "saved":
+			var kalan: Array = _folk.filter(func(f: Dictionary) -> bool: return f["state"] != "saved")
+			if kalan.is_empty():
+				_muhafiz_is.erase(g)
+				_yol_ver(m, _ipe_yol(m.global_position, _gy(Vector3(m.global_position.x, 0, -10.6))), 3.6)
+				continue
+			g["f"] = kalan[0]
+			_yol_ver(m, [(kalan[0]["p"] as Node3D).global_position + Vector3(1.2, 0, -1.2)], 5.2)
+		elif not _yolda(m):
+			m.face_toward((g["f"]["p"] as Node3D).global_position)
+			g["t"] = float(g["t"]) - dt
+			if float(g["t"]) <= 0.0:
+				g["t"] = 2.8
+				m.emote("point")
+
+
+## Süre doldu: kişinin başındaki muhafız onu kolundan tutar, yanı başında ipin arkasına götürür
+func _muhafiz_gotur(f: Dictionary) -> void:
+	for g: Dictionary in _muhafiz_is.duplicate():
+		if g["f"] == f and is_instance_valid(g["m"]):
+			_muhafiz_is.erase(g)
+			var m: Person = g["m"]
+			Stage.reach(m, (f["p"] as Node3D).global_position + Vector3(0, 1.2, 0), 0.6)
+			_yol_ver(m, _ipe_yol(m.global_position, _gy((f["to"] as Vector3) + Vector3(0.8, 0, 0.9))), 3.2)
+			return
+
+
+## Kişisi kalmayan muhafız da topun önünde durmaz
+func _muhafiz_don() -> void:
+	for g: Dictionary in _muhafiz_is:
+		if is_instance_valid(g["m"]):
+			_yol_ver(g["m"], _ipe_yol((g["m"] as Node3D).global_position, _gy(Vector3(9.0, 0, -10.6))), 3.6)
+	_muhafiz_is.clear()
 
 
 func _bot_crowd_step() -> void:
@@ -2221,8 +2305,8 @@ func _hang_tick(delta: float) -> void:
 			Vfx.explosion(self, th + Vector3(0, 0.4, 0), 0.4)
 			Audio.sfx_at("patlama_kucuk", th, -6.5, 1.28)
 			player.hurt(25.0, th)
-			var away := Vector3(p.x - th.x, 0, p.z - th.z).normalized()
-			player.global_position = _gy(p + away * 3.5) + Vector3(0, 0.05, 0)
+			_grace = maxf(_grace, 1.0)      # savrulurken ikinci kez patlamaz
+			Savrul.it(player, p - th, 3.5, 0.4, EdirneYard.ground_y)
 			player.stagger(1.2)
 			hud.bark("SPK_URBAN", "D34O_U_SPARK", 3.0)
 			_smoke_t = randf_range(8.0, 12.0)

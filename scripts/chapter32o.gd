@@ -5,6 +5,7 @@ const Moloz := preload("res://scripts/level/moloz.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
 const SiperSure := preload("res://scripts/level/siper_sure.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const TuncCatlak := preload("res://scripts/level/tunc_catlak.gd")
 const SozSirasi := preload("res://scripts/npc/soz_sirasi.gd")
 const IsiIbresi := preload("res://scripts/ui/isi_ibresi.gd")
 const Yoldas := preload("res://scripts/npc/yoldas.gd")
@@ -1623,6 +1624,7 @@ func _setup_gun_crew() -> void:
 	gun_crew.on_blast = func():
 		walls.fire_flash()
 		_patlama = _t
+		TuncCatlak.sizdir(self, gun, cracks)
 	gun_crew.ball_cam = true         # kamera gülleyi barikata kadar izler (isabet yalnız yazıda kalıyordu)
 	gun_crew.after_fire = func():      # kamera hâlâ barikattayken fıçılar, kalaslar dağılır
 		if gun_crew.counted:
@@ -1892,8 +1894,10 @@ func _cool_step() -> void:
 	jug.queue_free()
 	player.frozen = true
 	if _cool < COOL_TIME:
+		# Çatlak görünür: namlunun omzunda kor gibi açılır, sonraki atışlarda duman sızdırır (yalnız sözle haber veriliyordu)
+		await TuncCatlak.an(self, gun, cracks, player)
 		cracks += 1
-		Audio.sfx("kick_metal", -4.0, 0.6)
+		player.face(topcu.global_position + Vector3(0, 1.5, 0))
 		await hud.say("SPK_TOPCU", "D32O_TP_CRACK")      # Ali'nin bataryası: çatlak onun namlusunda (Urban öbür bataryada)
 
 
