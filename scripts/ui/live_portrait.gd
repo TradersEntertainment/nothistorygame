@@ -172,14 +172,24 @@ func show_for(n: Node3D, main: Viewport) -> bool:
 	var g = n.get_node_or_null("GDeri")
 	if g and "_seyrek_t" in g:
 		g._seyrek_t = 0.0        # kişi uzaktaysa seyrek güncelleniyordu: karttayken her karede
+		if g.get("_sr") != null:
+			g._sr.t = INF
 	_place(0.0)
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_cek_t = 0.0
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS if CEK0 else SubViewport.UPDATE_ONCE
 	return true
 
 
 func stop() -> void:
 	target = null
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+## HIZ: kart, dünyayı ikinci kez çizer (26'da işlemci 3-5, ekran kartı 4-7 ms). 224 piksellik yüz saniyede 25-36 kez çekilir (oyun 60 kare:
+## iki karede bir; 40 kareden yavaşsa her karede). PORTRECEK0=1: eskisi, her karede
+const CEK_ARA := 0.0245
+static var CEK0 := OS.has_environment("PORTRECEK0")
+var _cek_t := 0.0
 
 
 func _process(delta: float) -> void:
@@ -191,6 +201,11 @@ func _process(delta: float) -> void:
 	_check_t -= delta
 	_son_ms = Time.get_ticks_msec()
 	_place(delta)
+	if not CEK0:
+		_cek_t += delta
+		if _cek_t >= CEK_ARA:
+			_cek_t = 0.0
+			render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Kamera yüzün önünde (DIST), hafif yandan ve göz hizasının biraz üstünden (ortak "görüntülü arama" açısı).

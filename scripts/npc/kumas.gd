@@ -138,11 +138,17 @@ static func isaretle(mi: MeshInstance3D, kip: int, ust: float, boy: float) -> vo
 
 ## CharKit.bake için: bu parçanın köşelerinin (eklem uzayında) UV'si; kumaş değilse boş
 static func uv_of(mi: MeshInstance3D, verts_p: PackedVector3Array) -> PackedVector2Array:
+	if mi.has_meta("kumas"):
+		return uv_k(mi.get_meta("kumas"), verts_p)
 	var out := PackedVector2Array()
 	out.resize(verts_p.size())
-	if not mi.has_meta("kumas"):
-		return out
-	var k: Vector3 = mi.get_meta("kumas")
+	return out
+
+
+## k: parçanın "kumas" kaydı (isaretle)
+static func uv_k(k: Vector3, verts_p: PackedVector3Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(verts_p.size())
 	for i in verts_p.size():
 		out[i] = Vector2(clampf((k.y - verts_p[i].y) / k.z, 0.0, 1.0), k.x)
 	return out

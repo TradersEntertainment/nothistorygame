@@ -143,9 +143,11 @@ const ROBE_BOY := 0.78
 
 func _ready() -> void:
 	Props.share_meshes = true          # aynı ölçülü parçalar kişiler arasında paylaşılır (kurulum hızı)
+	CharKit.kukla_basla()
 	_t = randf() * 10.0
 	add_to_group("persons")
 	set_meta("dogum_kare", Engine.get_process_frames())
+	_portre = has_meta("portrait_double")
 	Unclip.settle(self)
 	_crowd_talk.call_deferred()
 	_body = Node3D.new()
@@ -1219,23 +1221,49 @@ var _uzak := UzakAdim.new()
 
 ## Adımı seyreltilebilir mi: elleri arasında yük taşıyan, yontan, yol açması süren ve kadrajda iş yapan (sallanan alet, el işi) her karede
 func _uzak_olur() -> bool:
-	return _yol_kalan.is_empty() and not (_carried != null and is_instance_valid(_carried) and _carried.has_meta("between_hands")) \
-			and activity != "whittle" and activity != "read_ground" and (activity == "" or rig == null or rig.kadraj_disi or DURAN_IS.has(activity))
+	return (UzakAdim.Sira.acik or _yol_kalan.is_empty()) and not (_carried != null and is_instance_valid(_carried) and _carried.has_meta("between_hands")) \
+			and activity != "whittle" and activity != "read_ground" and (UzakAdim.Sira.acik or activity == "" or rig == null or rig.kadraj_disi or DURAN_IS.has(activity))
 
 const DURAN_IS := {"sit": 1, "lie": 1, "sleep": 1, "dead": 1, "guard": 1}
 
 
+## Konuşma kartının stüdyo kopyası (PortraitStudio): kart kapanınca da modeli bölüm boyunca her karede yürüyordu (kişi başına ~0,8 ms,
+## 30o'da iki kopya). Kart kapandıktan PORTRE_UYKU sn sonra (ağzı kapanmış, pozu dinlenmiş) uyur; show_for process_mode'u açarak uyandırır
+const PORTRE_UYKU := 1.0
+var _portre := false
+var _portre_t := 0.0
+
+func _portre_uyur(delta: float) -> bool:
+	var vp := get_viewport() as SubViewport
+	if vp == null or vp.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		_portre_t = 0.0
+		return false
+	_portre_t += delta
+	if _portre_t < PORTRE_UYKU:
+		return false
+	_portre_t = 0.0
+	process_mode = Node.PROCESS_MODE_DISABLED
+	return true
+
+
 func _process(delta: float) -> void:
+	if _portre and _portre_uyur(delta):
+		return
 	if _yerel != null:
 		_yerel.call(&"person__process", self, delta)
 		return
 	if GameState.autotest:
 		Unclip.walk_audit(self)
+	var kare_dt := delta
 	if _uzak_olur():      # modeli bu karede çizilmeyecek uzak/kadraj dışı kişi: adımı modelin karesinde, birikmiş süreyle
 		delta = _uzak.sure(self, delta)
 		if delta < 0.0:
+			if UzakAdim.Sira.acik and (position != _last_lpos or not _yol_kalan.is_empty()):
+				_clear_way(kare_dt)      # yürüyen yolunu her karede açar (itilen, birikmiş süreyle tek adımda sıçramasın)
 			return
 		_t += _uzak.atlanan
+	else:
+		_uzak.her_kare(self)
 	_t += delta
 	if _carried and is_instance_valid(_carried) and _carried.has_meta("between_hands") and _elbow_l and _elbow_r:
 		var hl := _elbow_l.global_transform * Vector3(0, -0.28, 0.04)
@@ -1243,7 +1271,7 @@ func _process(delta: float) -> void:
 		_carried.global_position = (hl + hr) * 0.5 + Vector3(0, -0.03, 0)
 		_carried.global_basis = Basis(Vector3.UP, global_rotation.y).scaled(_carried.global_basis.get_scale())
 	Unclip.rest_settle(self, _rest, delta)
-	if not _busy and not has_meta("yigilma"):      # yığılan/yatan bez bebeğin gövdesini sallamaz (scripts/npc/yigilma.gd)
+	if not _busy and activity != "dead" and not has_meta("yigilma"):      # ölü sallanmaz (yerde yatanın gövdesi iki yana yalpalıyor, modeli de boşuna yürüyordu); yığılan/yatan bez bebeğin gövdesini sallamaz (scripts/npc/yigilma.gd)
 		_body.rotation.z = sin(_t * 1.1) * 0.02
 	_ambient_chat(delta)
 	if activity == "whittle":
@@ -1269,7 +1297,7 @@ func _process(delta: float) -> void:
 			_mv_hiz = mv / _adim_sn(_mv_dt, delta) if mv.length() < 2.0 else Vector3.ZERO      # ışınlanma yürüme sayılmaz
 			_mv_dt = 0.0
 		mv = _mv_hiz * delta
-	_clear_way(delta)
+	_clear_way(kare_dt if UzakAdim.Sira.acik else delta)
 	# "geri_yuru": sahne bilerek geri geri yürütüyor (26: komutanın baş ucundaki taşıyıcı). Yoksa gövde her karede gidiş
 	# yönüne dönmeye çalışıyor, sahne geri çeviriyordu: taşıyıcı ileri geri adım atıyor, komutan elinden kayıyordu
 	# Yatan (basis.y yere yakın) dönmez: taşınan yaralı her karede gidiş yönüne çevriliyor, başı arkaya dönüp gözden kayboluyordu (26)
@@ -1378,14 +1406,14 @@ func _clear_way(delta: float) -> void:
 	var dt := _adim_sn(_cw_dt, delta)
 	_cw_dt = 0.0
 	var spd := mv.length() / dt
-	if spd < 0.5 or mv.length() > 1.5:
+	if spd < 0.5 or mv.length() > maxf(1.5, 8.0 * dt):
 		_yol_bitir(dt)
 		return
 	if get_parent() is Duelist:
 		return      # düellocu kimseyi itmez: kendisi çevresindekilerden ayrı durur (Unclip.push); eskiden küpeşte basamağındaki tayfayı güverteye itiyordu
 	var dir := mv.normalized()
 	var reach := 1.3 if mounted else 0.7
-	for n in get_tree().get_nodes_in_group("persons"):
+	for n in Unclip.yakindakiler(get_tree(), gp, reach + 1.2):
 		var o := n as Person
 		if o == null:
 			continue
@@ -1776,6 +1804,7 @@ static func make_hologram(node: Node, color := Color(0.35, 0.95, 1.0, 0.45)) -> 
 		node.set_meta("hologram", true)
 		var g := Shader.new()
 		g.code = HOLO_DOKULU
+		CharKit.tam(node)
 		for n in node.find_children("*", "MeshInstance3D", true, false):
 			var mi := n as MeshInstance3D
 			if mi.mesh == null:

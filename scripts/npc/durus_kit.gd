@@ -548,8 +548,10 @@ static func _etek(rg: Rig, on: bool, delta := 0.016) -> void:
 	if rg.body == null:
 		return
 	var mi := rg.body.get_node_or_null("Baked") as MeshInstance3D
-	if mi == null or mi.mesh == null:
+	if mi == null or mi.mesh == null or (mi.has_meta("tembel") and not mi.visible):
 		return
+	if mi.has_meta("tembel"):
+		CharKit.tam(rg.body)
 	var st: Dictionary = rg._durus
 	if not on:
 		if mi.has_meta(_ETEK_KEY):
@@ -820,6 +822,7 @@ static func _zemin_denet(rg: Rig, ad: String) -> void:
 	if o == null or rg.body == null:
 		return
 	var lo := INF
+	CharKit.tam(rg.body)
 	for c in rg.body.find_children("Baked*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or not mi.visible:

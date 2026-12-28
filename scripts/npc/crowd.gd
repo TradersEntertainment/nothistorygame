@@ -249,6 +249,8 @@ static func _topla(n: Node3D, after: Callable) -> Dictionary:
 		after.call()
 	# G25b: kadro modeli (açıksa): eşzamanlı giydirme + poz aktarımı; bebeğin ağları gizli, eşyalar görünür kalır
 	var g := GDeriPisir.hazirla(n)
+	if g == null:
+		CharKit.tam(n)      # modeli olmayan: kukla figüre katılır
 	var inv := n.global_transform.affine_inverse()
 	var parca: Array = []
 	for c in n.find_children("*", "MeshInstance3D", true, false):

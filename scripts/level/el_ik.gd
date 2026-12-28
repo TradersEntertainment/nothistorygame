@@ -23,7 +23,7 @@ static func kol(gd: Node, yan: String) -> Dictionary:
 				l.sort_custom(func(a: int, b: int) -> bool: return _derin(skel, a) < _derin(skel, b))
 				if not l.is_empty():
 					p[ad] = l
-			z["el_ik"] = {"skel": skel, "kem": z["kem"], "yon": z["el_yon"], "p": p, "q0": {}}
+			z["el_ik"] = {"gd": gd, "skel": skel, "kem": z["kem"], "yon": z["el_yon"], "p": p, "q0": {}}
 			for ad: String in p:
 				for i: int in p[ad]:
 					z["el_ik"]["q0"][i] = skel.get_bone_rest(i).basis.get_rotation_quaternion()
@@ -66,6 +66,9 @@ static func _don(s: Skeleton3D, i: int, q: Quaternion) -> void:
 ## w: 0…1 karışım (0: derinin kendi pozu)
 static func uygula(k: Dictionary, bilek: Vector3, kutup: Vector3, parmak: Vector3, capraz: Vector3, w := 1.0) -> void:
 	var s: Skeleton3D = k["skel"]
+	var sr = k["gd"].get("_sr") if k.has("gd") and is_instance_valid(k["gd"]) else null
+	if sr != null:
+		sr.ik_kare = Engine.get_process_frames()      # eli hesaptan sonra yazılan kişi her karede hesaplanır (kisi_sirasi.gd)
 	var ters := s.global_transform.affine_inverse()
 	var tb := ters.basis.orthonormalized()
 	var kem: Array = k["kem"]

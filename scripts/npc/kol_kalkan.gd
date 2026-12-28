@@ -11,6 +11,7 @@ extends RefCounted
 ##  - Kalkan iskelet son hâlini alınca ön kola katı konur; seyreltilen karede donmuş iskelete yapışık kalır (uzakta da önde değil).
 ##  - Ön kol deri kayıştan geçer (tek ağ, model + kalkan başına bir kez).
 ## Kapatma: GDERI_KALKANKOL0=1 (eski yol: Rig._fit_arm_shield + GDeri._kavrama "shield").
+const Sira := preload("res://scripts/npc/kisi_sirasi.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
 static var ACIK := not OS.has_environment("GDERI_KALKANKOL0")
 const PAY := 0.012                 # yen ile kalkanın arka yüzü arası (m)
@@ -116,7 +117,7 @@ static func yokla(gd, eski):
 
 
 static func _taze(k) -> bool:
-	return k._kare >= Engine.get_process_frames() - 24
+	return k._kare >= Engine.get_process_frames() - maxi(24, Sira.ara)
 
 
 static func _kok_bul(b: Node3D) -> Node3D:

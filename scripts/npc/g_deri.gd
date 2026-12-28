@@ -27,6 +27,7 @@ const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const Kucak := preload("res://scripts/npc/g_deri_kucak.gd")
 const Cesit := preload("res://scripts/npc/g_deri_cesit.gd")
+const ModelBellek := preload("res://scripts/npc/model_bellek.gd")
 const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
 const GAyak := preload("res://scripts/npc/g_ayak.gd")
 const Durus := preload("res://scripts/npc/g_deri_durus.gd")
@@ -327,6 +328,62 @@ var _kare := 0
 var _faz := 0
 var _acc := 0.0
 var _guncel := true
+const KisiSirasi := preload("res://scripts/npc/kisi_sirasi.gd")
+var _sr = null                    # KisiSirasi.K (türsüz: C++ çeviricisi iç sınıf türünü tanımıyor); kişi sırası (kisi_sirasi.gd): hangi karede hesaplanacağım
+var _sr_ara := 1                  # önceki tam hesaptan bu yana kare (kare sayan eşikler için)
+var _sr_kare := -1
+var _sr_dt := 0.0                 # bu hesabın kapsadığı süre (önceki hesaptan beri); _son alır, aynı karede ikinci çağrıda 0
+
+
+## Sırası gelmeyen kare: yalnız saatler ve yüz; iskelet, alet ve bebek son hesaplanan pozda birlikte durur
+var _sr_us := 0                   # _isle'nin süresi
+
+func _sira_atla(delta: float) -> void:
+	if _yuz != null and (_seyrek == 1 or _seyrek == 2 or not _yuz._sifir or _yuz.kartta()):
+		_yuz.guncelle(delta)
+	_dis_t = maxf(0.0, _dis_t - delta)
+	_yuru_t = 0.25 if rig.yuruyor else maxf(0.0, _yuru_t - delta)
+	_seyrek_t -= delta
+	_kare += 1
+	_acc += delta
+	_bbk_acc += delta
+	if _em_kalan > 0.0:
+		_tepki_guncelle(delta)
+	_guncel = false
+
+
+## Ara poz (ara_poz.gd): tam hesaplar arasında her karede geçiş. Bebeğin adımından ve tam hesaptan önce geri alınır
+const AraPoz := preload("res://scripts/npc/ara_poz.gd")
+var _ara = null                   # AraPoz
+
+func ara_geri() -> void:
+	if _ara != null:
+		_ara.geri()
+
+
+## Sıraya yaz: uçlar eller, ayaklar ve baş
+func _sira_yaz() -> void:
+	if not KisiSirasi.acik or model == null or skel == null:
+		return
+	var kem := PackedInt32Array()
+	for z: Dictionary in _zincir:
+		kem.append(int((z["kem"] as Array)[2]))
+	if _bas_i >= 0:
+		kem.append(_bas_i)
+	_sr = KisiSirasi.ekle(self, kisi, kem)
+	_ara = AraPoz.kur(self, _sr)
+
+
+## Tam hesaptan sonra: uçların hızı, hesabın süresi ve sonraki kare de zorunlu mu (kart, elden ele verme, stüdyo görüntüsü)
+func _sira_olc(us: int) -> void:
+	_sr.us = lerpf(_sr.us, minf(float(us), _sr.us * 3.0), 0.3)      # tek seferlik takılma (ilk ayak ölçüsü) kişinin süresini şişirmesin
+	_sr.aletli = not _alet_yer.is_empty() or rig._held != null
+	_sr.olc(skel, _sdt)
+	_sr.t = 0.0
+	var ust := kisi.get_parent()
+	_sr.zor = kisi.get_viewport() != get_tree().root or (_yuz != null and _yuz.kartta()) \
+			or (_sr.d < 12.0 and ust != null and ust.get("anim") is LimbAnim and rig.activity != "dead") \
+			or (_seyrek == 1 and (kisi.get("_devir_veren") == true or kisi.get("_el_yaklas") == true))
 var _ton := 0           # figüran ton çeşidi (Esleme.TONLAR; 0 nötr)
 var _ces := 0           # figüranın kumaş dokusu (g_deri_cesit.gd; 0 modelin kendi dokusu)
 var _zorla := false     # poz_aktar: görünürlük/seyreltme atlanır
@@ -468,16 +525,71 @@ static func giydir(n: Node3D, r: Rig) -> void:
 		return true)
 	_kayit.append(g)
 	n.add_child(g)
+	g._onden_iste.call_deferred()
 	# Oynanırken sahneye giren kişi modelini aynı karenin sonunda giyer: ilk _process'e kalınca bir kare eski kukla çiziliyordu
 	# (sahibi: "arada askerler silikleşip yok oluyor saliselik"). Perde açıkken kurulum eskisi gibi. GDERI_KUKLA1=1: eskisi
 	if not KUKLA1 and not LoadingScreen.nabiz_acik():
 		g._kare_sonu.call_deferred()
 
 
+## MODEL ÖNDEN, İŞ PARÇACIĞINDA (28 Aralık): kişi kurulduğu karenin sonunda (metaları konmuşken) modelinin dosyası istenir. Eskiden dosya,
+## o modelin ilk kişisi göründüğü karede ana iş parçacığında okunuyordu (20-60 ms takılma; yüklemede hepsi sırayla). Kişinin hangi modeli
+## giyeceği değişmez: istenen dosya _sahne'ye (çeşit havuzu) ancak giyilince girer. GDERI_ONISTEK0=1: eskisi
+static var _onistek := not OS.has_environment("GDERI_ONISTEK0") and DisplayServer.get_name() != "headless"
+static var _istek := {}      # ad → [yol, sahnenin kimliği]
+
+func _onden_iste() -> void:
+	if _onistek and not _hazir and is_instance_valid(kisi) and kisi.is_inside_tree():
+		iste(str(Esleme.coz(kisi)[0]))
+
+
+static func iste(a: String) -> void:
+	if not _onistek or a == "" or _sahne.has(a) or _onden.has(a) or _istek.has(a):
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	var sid := tree.current_scene.get_instance_id() if tree != null and tree.current_scene != null else 0
+	for e: String in _istek.keys():      # eski sahnede istenip giyilmemişler bellekte kalmasın
+		if _istek[e][1] != sid and ResourceLoader.load_threaded_get_status(_istek[e][0]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			ResourceLoader.load_threaded_get(_istek[e][0])
+			_istek.erase(e)
+	var yol := "res://assets/models/g/kadro/%s.glb" % a
+	if ResourceLoader.exists(yol) and ResourceLoader.load_threaded_request(yol, "", true) == OK:
+		_istek[a] = [yol, sid]
+		ModelBellek.klip_iste(a)
+
+
+static func _model_al(a: String) -> PackedScene:
+	if _istek.has(a):
+		var yol: String = _istek[a][0]
+		_istek.erase(a)
+		var ps := ResourceLoader.load_threaded_get(yol) as PackedScene
+		if ps != null:
+			return ps
+	return load("res://assets/models/g/kadro/%s.glb" % a) as PackedScene
+
+
+## Kişinin modeli hemen giyilebilir mi (dosyası iş parçacığında hâlâ okunuyorsa hayır)
+static func yuklu(n: Node3D) -> bool:
+	var a := str(Esleme.coz(n)[0])
+	return not _istek.has(a) or ResourceLoader.load_threaded_get_status(_istek[a][0]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
 static var KUKLA1 := OS.has_environment("GDERI_KUKLA1")
 
 func _kare_sonu() -> void:
-	if _hazir or not is_inside_tree() or is_queued_for_deletion() or not can_process() or not is_instance_valid(kisi) or not kisi.is_visible_in_tree():
+	if can_process() and is_instance_valid(kisi) and kisi.is_visible_in_tree():
+		_giy()
+
+
+## Havuzda gizli bekleyen kişi (city_life.gd): modeli görünmeden giyilir, ilk pozu göründüğü karede yazılır
+static func gizli_giydir(n: Node3D) -> void:
+	var g = n.get_node_or_null("GDeri")
+	if g != null:
+		g._giy()
+
+
+func _giy() -> void:
+	if _hazir or not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(kisi):
 		return
 	_aynasiz(true)
 	_kur()
@@ -749,7 +861,9 @@ func _process(delta: float) -> void:
 	var kurulum := not _hazir
 	if kurulum:
 		_aynasiz(true)
+	var t_us := Time.get_ticks_usec()
 	_isle(delta)
+	_sr_us = Time.get_ticks_usec() - t_us
 	if kurulum:
 		_aynasiz(false)
 
@@ -760,6 +874,17 @@ func _isle(delta: float) -> void:
 		return
 	if not is_instance_valid(kisi) or model == null:
 		return
+	var sr := _sr != null and KisiSirasi.acik
+	if sr:
+		KisiSirasi.plan(delta)
+		if _sr.sira != Engine.get_process_frames():
+			_sira_atla(delta)
+			return
+		ara_geri()
+		_sr_dt = minf(_acc + delta, 0.7)
+		_sr_ara = maxi(1, _kare_no() - _sr_kare) if _sr_kare >= 0 else 1
+		_sr_kare = _kare_no()
+		_sr.t = 0.0
 	if _otur37:
 		_otur_bak()      # animasyon ilerlemeden: iskelette hâlâ son çizilen poz var
 	# G31: yüz kendi uzaklık/görünürlük kapısıyla, seyreltmeden ve "pivot kıpırdamadı" dönüşünden bağımsız
@@ -775,7 +900,7 @@ func _isle(delta: float) -> void:
 	if _GECIS and _seyrek == 0 and _seyrek_t > 0.0 and kisi.is_visible_in_tree():
 		_seyrek_t = 0.0
 	if KADRAJ:
-		var ic := _kadrajda()
+		var ic: bool = _sr.icinde if sr and not _sr.zor else _kadrajda()
 		if ic and not _kadraj:
 			_seyrek_t = 0.0      # kadraja giriyor: hemen sık
 			if _kg != null:
@@ -797,7 +922,7 @@ func _isle(delta: float) -> void:
 		# aşağıdaki dönüşten sonra sayılınca klip kişi görünene dek bitmiyor, Rig.emote'u bekleyen sahne takılıyordu (mv2
 		# gizle: gizlenen nihat2'de await emote() 7,56 sn'de, kişi açılınca döndü; gizlenmeyende 4,09)
 		_tepki_guncelle(delta)
-	_guncel = _seyrek > 0 and (_kare + _faz) % _seyrek == 0
+	_guncel = _seyrek > 0 and (sr or (_kare + _faz) % _seyrek == 0)
 	_guncel = _guncel or _ayak34_kipirdadi()      # G34b: seyrek karede kök kıpırdadıysa bu kare de güncellenir (ayaklar kökle katı kaymasın)
 	if not _guncel and _yassi_tutulan():
 		_guncel = true      # W19 FX-C: yassı taşınan eşya (tepsi) seyrek karede bebeğin koluyla kaymasın (_yassi_tutulan)
@@ -1027,7 +1152,7 @@ func _kol_anlik() -> void:
 		z["an_q2"] = Quaternion(hp.basis.orthonormalized())
 		z["an_p"] = skel.get_bone_global_pose(kem[1]).origin - (z["s"] as Vector3)
 		z["an_W"] = skel.global_transform * hp.origin
-		if int(z.get("be_f", -9)) >= f - 1:
+		if int(z.get("be_f", -9)) >= f - _sr_ara:
 			# Belden eğilmiş kişi: kol eğilmeden önce karışır (_bel_egil sonra gelir); eğilmiş poz ikinci kez eğiliyor, iki kol
 			# eşya alınırken ve bırakılırken tek karede öne savruluyordu
 			for a: String in ["q", "H", "q2", "p"]:
@@ -2116,6 +2241,7 @@ static func on_yukle(adlar: Array, silahlar := [], cesitte := true) -> void:
 		if ps == null:
 			continue
 		(_sahne if cesitte else _onden)[a] = ps
+		ModelBellek.bagla(a)
 		var n := ps.instantiate()
 		oran(n.find_children("*", "Skeleton3D", true, false)[0], a)
 		n.free()
@@ -2128,6 +2254,7 @@ static func on_yukle(adlar: Array, silahlar := [], cesitte := true) -> void:
 
 static func onden_bosalt() -> void:
 	_onden.clear()
+	_yuk_ob.clear()
 
 
 ## Ağaçta olup modeli daha kurulmamış kişi var mı (ilk _process'ini bekleyen). Kapalı bekletilen (yanına gidilince açılan
@@ -2139,12 +2266,30 @@ static func giyinen_var() -> bool:
 	return false
 
 
+## Ölçüm: GDERI_ADIM=1 kurulumun her adımını toplar (adım adı → [toplam µs, en uzun, kaç kez]); tests/_cevre/kisi_kur_olc.gd yazar
+static var ADIM := OS.has_environment("GDERI_ADIM")
+static var adimlar := {}
+static var _adim_t := 0
+
+static func _adim(k: String) -> void:
+	if not ADIM:
+		return
+	var t := Time.get_ticks_usec()
+	if k != "":
+		var e: Array = adimlar.get_or_add(k, [0, 0, 0])
+		e[0] += t - _adim_t
+		e[1] = maxi(e[1], t - _adim_t)
+		e[2] += 1
+	_adim_t = t
+
+
 func _kur() -> void:
 	_hazir = true
 	if not is_instance_valid(kisi) or not kisi.is_inside_tree():
 		queue_free()
 		return
 	var t0 := Time.get_ticks_usec()
+	_adim("")
 	var c := Esleme.coz(kisi)
 	ad = str(c[0])
 	if ad == "":
@@ -2162,43 +2307,60 @@ func _kur() -> void:
 		ad = ""
 		queue_free()
 		return
+	_adim("eslesme")
 	_ton = Esleme.ton(Esleme.tohum(kisi)) if bool(c[2]) else 0
 	# ÇEŞİT: yan yana aynı adam durmasın (model, kumaş rengi, boy komşulara göre)
 	var ces := Cesit.sec(kisi, ad, Esleme.son_aday, Esleme.tohum(kisi), bool(c[2]) and not Esleme._konusan(kisi), _sahne)
 	ad = ces[0]
 	_ces = ces[1]
+	_adim("cesit")
 	var ps: PackedScene = _sahne.get(ad)
 	if ps == null:
-		ps = load("res://assets/models/g/kadro/%s.glb" % ad) as PackedScene
+		ps = _model_al(ad)
 		if ps == null:      # model yüklenemedi: yarım kurulmaz, eski bebek görünür kalır
 			_yok_satiri(kisi, "yuklenemedi=" + ad)
 			ad = ""
 			queue_free()
 			return
 		_sahne[ad] = ps
+	_adim("glb")
+	ModelBellek.bagla(ad)      # modelin önceki açılışlarda ölçülmüş sayıları (ağ ve klip ölçüleri)
+	_adim("bellek")
 	model = ps.instantiate() as Node3D
 	model.name = "GDeriModel"
 	model.set_meta("birlik_yok", true)
 	model.set_meta("gderi", ad)
 	skel = model.find_children("*", "Skeleton3D", true, false)[0]
 	ap = model.find_children("*", "AnimationPlayer", true, false)[0]
+	_adim("ornek")
+	ModelBellek.klip_al(ad, ap)
+	_adim("klip_al")
 	var orn := oran(skel, ad)
+	_adim("oran")
 	LoadingScreen.nabiz("gderi_model")      # dolu makinede tek kişinin giydirilmesi 1,3–1,8 sn: adımların arasında da perde canlı kalır
 	_kol_k = float(orn["kol_k"])
 	_el_k = float(orn["el_k"])
 	_bas_k = float(orn["bas_k"])
 	_sirt = Durus.al(skel, ad)      # dokunulmamış iskeletten
 	_yat_d = Durus.derin(skel, ad)
+	_adim("durus")
 	_yen_iskelet()
+	_adim("yen_isk")
 	_dirsek_iskelet()
+	_adim("dirsek_isk")
 	_etek43 = Kumas43.etek_iskelet(model, skel, ad)      # KUMAŞ 43: eteğin diz altını taşıyan iki kemik (veri istemiyorsa boş)
+	_adim("etek_isk")
 	_etek_agirlik()
+	_adim("etek_agirlik")
 	LoadingScreen.nabiz("gderi_ag")
 	_kucuk_iskelet()
+	_adim("kucuk_isk")
 	if _sirt:
 		_sirt.iskelet(skel)
 	_dik_govde()      # G37: geriye yaslanık dinlenme pozu ve klipler (_grest'ten ve klip ölçülerinden önce)
+	_adim("dik_govde")
 	_dirsek_bul()
+	_adim("dirsek_bul")
 	for i in skel.get_bone_count():
 		_b[skel.get_bone_name(i)] = i
 		_grest.append(skel.get_bone_global_rest(i))
@@ -2223,12 +2385,16 @@ func _kur() -> void:
 			olcek *= float(ces[2])
 	rig.model_kol = true
 	rig.sert = ad in KonusGovde.SERT
+	_adim("olcek")
 	_ayna_kur()
+	_adim("ayna")
 	model.rotation.y = -PI * 0.5
 	model.scale = Vector3.ONE * olcek
 	rig.body.add_child(model)
 	_model_y0 = model.position.y
+	_adim("agaca")
 	_malzeme()
+	_adim("malzeme")
 	LoadingScreen.nabiz("gderi_malzeme")
 	# Kurucunun gizlenen ağlara verdiği görünürlük menzili modele de (Büro konukları: 24 m'den öte çizilmez)
 	var menzil := 0.0
@@ -2246,11 +2412,14 @@ func _kur() -> void:
 	# Gizli ağda giysi kumaşı boşa çalışmasın
 	rig.kumas = null
 	rig._kumas_bakti = true
+	_adim("gizle")
 	_hazirla()
+	_adim("hazirla")
 	_yuz = Yuz.new()
 	if not _yuz.kur(self) and not Yuz._olc:
 		_yuz = null
 	LoadingScreen.nabiz("gderi_yuz")
+	_adim("yuz")
 	var el_yan := str(kisi.get_meta("el_esya", EL_ESYA.get(str(kisi.get_meta("spk", "")), "")))
 	if el_yan != "":
 		_kok_esyasi_ele(el_yan)
@@ -2260,20 +2429,27 @@ func _kur() -> void:
 	var bas_g := _govde((_grest[_bas_i] as Transform3D).origin)
 	rig.head.position = Vector3(rig.head.position.x, bas_g.y + 0.09 * olcek / 1.8, rig.head.position.z)
 	_bas_y0 = rig.head.position.y
+	_adim("bas")
 	for an in ["idle", "walk", "run", "standing_relax", "look_around"]:
 		if ap.has_animation(an):
 			ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
 			if not _dongu0:
 				_dongu_duzelt(ap.get_animation(an), an)
+	_adim("dongu")
 	_dik_klip()
+	_adim("dik_klip")
 	_rng.seed = hash(Vector3i(roundi(kisi.global_position.x * 10.0), 0, roundi(kisi.global_position.z * 10.0)))
 	_dogal_hiz()
 	if not _dongu0:
 		for an in ["idle", "walk", "run", "standing_relax", "look_around"]:
 			if ap.has_animation(an):
 				_dikis_zamanla(ap.get_animation(an), an)
+	ModelBellek.klip_yaz(ad, ap)
+	_adim("dikis")
 	_la_ort_kur()
+	_adim("la_ort")
 	_poz_iz_olc()
+	_adim("poz_iz")
 	ap.play("idle")
 	ap.seek(_rng.randf() * ap.current_animation_length, true)
 	ap.pause()
@@ -2284,6 +2460,7 @@ func _kur() -> void:
 		_bos_hiz = 0.85 + 0.3 * _rng.randf()
 	_w2 = 1.0
 	_w2k = 1.0
+	_adim("oynat")
 	_hepsi.append(self)
 	if not _bagli:
 		_bagli = true
@@ -2307,6 +2484,7 @@ func _kur() -> void:
 	# takılma yapıyordu (çürütücü tv2)
 	if not _yen.is_empty() and not _yen_hazir:
 		_yen_hazirla()
+	_adim("yen_hazirla")
 	kurulan += 1
 	kurulum_us += Time.get_ticks_usec() - t0
 	# W20 (12b YUKLEMEAUDIT): sahnedeki kişilerin kurulumu sahne hazır olduktan sonraki İLK karede topluca yapılır (perde
@@ -2317,6 +2495,7 @@ func _kur() -> void:
 		_uyarildi["+" + ad] = true
 		print("GDERI giydi %s (%s)" % [ad, c[1]])
 	_son()
+	_sira_yaz()
 
 
 ## "GDERI yok" satırı (G25b, K4): eski bebekte kalan kişi; sınıf, düğüm yolu, konuşan, tip, sahne ve neden. Aynı
@@ -6626,8 +6805,8 @@ func _dongu_duzelt(an: Animation, an_ad: String) -> void:
 		if zaman.is_empty() or float(zaman[0]) > 0.0001:
 			zaman.push_front(0.0)
 			deger.push_front(v0)
-		while an.track_get_key_count(i) > 0:
-			an.track_remove_key(i, 0)
+		for k in range(n - 1, -1, -1):      # sondan: baştan silince her seferinde bütün anahtarlar kayıyordu
+			an.track_remove_key(i, k)
 		for k in zaman.size():
 			an.track_insert_key(i, zaman[k], deger[k])
 	# Hip kök kayması: iz Hip'in ebeveyni (Root, z yukarı) uzayında; iskelet uzayında yatay bileşen, boya (baş kemiği) göre
@@ -6845,6 +7024,7 @@ func _dik_klip() -> void:
 		var sinir: bool = an_ad == "idle" and Array(eg).min() + d < DIK_GERI
 		if d < 0.002 and not sinir:
 			continue
+		an.set_meta("gderi_degisti", true)
 		for n: String in DIK_KEMIK:
 			if not iz.has(n + "|r"):
 				continue
@@ -7086,6 +7266,12 @@ static var _yakin_konus := OS.get_environment("YAKINKONUS") if OS.has_environmen
 var _sdt := 0.0
 var _sdt_kare := -1
 
+
+## Yayların bir hesapta en çok ilerleyeceği süre (uzun karede savrulmasın)
+func _sdt_sinir() -> float:
+	return 0.18 if _sr != null and KisiSirasi.acik else 0.05 * maxf(_seyrek, 1.0)
+
+
 func _son() -> void:
 	if _yerel != null:
 		_yerel.call(&"g_deri__son", self)
@@ -7093,8 +7279,20 @@ func _son() -> void:
 	# Bu karede iş yoksa (görünmüyor, seyreltme) ayna kaldırılıp konmaz: kalabalıkta her kişide iki dönüşüm yayılımı olurdu
 	if model == null or not is_instance_valid(kisi):
 		return
-	_donus_yumusat()      # W20 FX-F: kökün ani dönüşü gövdede doğal hızla (GAyak bu karenin gövdesini okur)
+	var sr := _sr != null and KisiSirasi.acik
 	var gor := kisi.is_visible_in_tree()
+	if sr and not _zorla and not _ilk_yazim and _sr.sira != Engine.get_process_frames():
+		_gizliydi = _gizliydi or not gor
+		if gor:
+			if _ara != null:
+				_ara.kare(get_process_delta_time())
+			else:
+				_goster_yapistir()
+			if AyakDenet.kayma_acik():
+				AyakDenet.gderi(self, get_process_delta_time())
+		return
+	if not sr:
+		_donus_yumusat()      # W20 FX-F: kökün ani dönüşü gövdede doğal hızla (GAyak bu karenin gövdesini okur)
 	if not _zorla and (not _guncel or not gor):
 		_gizliydi = _gizliydi or not gor
 		_goster_yapistir()
@@ -7112,9 +7310,17 @@ func _son() -> void:
 		if AyakDenet.kayma_acik():
 			AyakDenet.gderi(self, get_process_delta_time())
 		return
+	var kes := _gizliydi or _ilk_yazim or _zorla
 	_gizliydi = false
 	var kr := Engine.get_process_frames()
-	_sdt = float(mini(kr - _sdt_kare, maxi(_seyrek, 1))) * get_process_delta_time()
+	var t_us := Time.get_ticks_usec() if sr else 0
+	if sr:
+		ara_geri()
+		_sdt = _sr_dt
+		_sr_dt = 0.0
+		_donus_yumusat()
+	else:
+		_sdt = float(mini(kr - _sdt_kare, maxi(_seyrek, 1))) * get_process_delta_time()
 	_sdt_kare = kr
 	if not _on_yaz.is_empty():
 		_onculuk_geri()      # yalnız iskelet bu karede yeniden hesaplanıyorsa (seyreltilen karede öncülük çizilen pozda kalır)
@@ -7143,6 +7349,12 @@ func _son() -> void:
 	_aynasiz(false)
 	if FX3E_CIZ:
 		_ciz_model()
+	if sr:
+		if _sdt > 0.0:
+			_sira_olc(Time.get_ticks_usec() - t_us + _sr_us)
+		if _ara != null:
+			_ara.al(_sdt, kes or not AraPoz.acik or not _sr.icinde or _sr.kes or _sr.zor or _sr.ik_kare >= kr - 1, get_process_delta_time())
+			_sr.kes = false
 	# G34 AYAKKAYMA: modelin bu karede çizilecek pozunda ayak–gerçek zemin (scripts/npc/ayak_denet.gd)
 	if AyakDenet.kayma_acik():
 		AyakDenet.gderi(self, get_process_delta_time())
@@ -7321,7 +7533,7 @@ func _otur_bak() -> void:
 	var kay := kk.distance_to(_og_kk) if _og_kk != Vector3.INF else INF
 	_og_kk = kk
 	if _og_t >= 0.0:
-		_og_v = lerpf(_og_v, minf(kay / maxf(get_process_delta_time(), 1e-3), 4.0), 0.3)
+		_og_v = lerpf(_og_v, minf(kay / maxf(maxf(_sr_dt, get_process_delta_time()), 1e-3), 4.0), 0.3)
 	if a == once or _ilk_yazim or _seyrek != 1 or skel == null or _ga == null and a != "":
 		return
 	var otu := a in OTUR_IS
@@ -7734,7 +7946,7 @@ func _donus_yumusat() -> void:
 	_don_kare = Engine.get_process_frames()
 	var b := rig.body
 	var gb := kisi.global_basis
-	var dt := get_process_delta_time()
+	var dt := maxf(_sdt, get_process_delta_time()) if _sr != null and KisiSirasi.acik else get_process_delta_time()
 	var p := kisi.global_position
 	if _don_ofs == 0.0 and _don_w == 0.0 and _don_en == 0.0 and _fxfo and _donyay37 and gb.z == _don_gz and p == _don_pos and rig.yaw_ofs == 0.0:
 		# HIZ 44: kök geçen kareden beri kıpırdamadı, sönen fark yok: aşağıdaki hesap yalnız hız ortalamasını değiştirir
@@ -7819,7 +8031,7 @@ func _son_ic() -> void:
 	_son_kare = Engine.get_process_frames()
 	_devir_uzat_bak()
 	if rig._held != null and is_instance_valid(rig._held) and rig._held.has_meta("devir_q"):
-		rig._devir_don(get_process_delta_time(), true)      # W19M onarım (Ö4): devirde alınan eşyanın dönüşü (Rig._devir_don)
+		rig._devir_don(maxf(_sdt, get_process_delta_time()), true)      # W19M onarım (Ö4): devirde alınan eşyanın dönüşü (Rig._devir_don)
 	if _dis_yazar():
 		_dis_t = 0.3
 		if _w2 < 1.0 and _k1:
@@ -7850,7 +8062,7 @@ func _son_ic() -> void:
 		# Dış yazar bu karede başladı: karışım buradan başlar (sıçrama yok)
 		w = maxf(w, 0.0)
 	# Katman 1: Hip yatay ötelemesi dinlenmeye; baş Rig'den (sokak gözü)
-	var dt := get_process_delta_time()
+	var dt := maxf(_sdt, get_process_delta_time()) if _sr != null and KisiSirasi.acik else get_process_delta_time()
 	# KLİP GÖVDESİ (konus_govde.gd): bebek katmanı görünüyorken klibin gövdesi, düzeltmeler yazılmadan önce ve sonra okunur. Yalnız klip
 	# bu karede ilerlediyse: yoksa iskelette kendi yazdığımız poz durur (son okunan kalır, payı söner)
 	var kg_oku := false
@@ -7860,7 +8072,7 @@ func _son_ic() -> void:
 		if wk <= 0.0:
 			_kg.klipte()
 		else:
-			_kg.ilerle(minf(_sdt, 0.05 * maxf(_seyrek, 1.0)))
+			_kg.ilerle(minf(_sdt, _sdt_sinir()))
 			kg_oku = _kg_taze and _kg.canli()
 			if kg_oku:
 				_kg.oku_ham()
@@ -8992,7 +9204,7 @@ func _duz_sinir(ad_k: String, q: Quaternion, dt: float, kare: int) -> Quaternion
 	if not _kalkik:
 		return q
 	var e: Array = _duz_iz.get(ad_k, [])
-	if not e.is_empty() and kare - int(e[1]) <= 12:
+	if not e.is_empty() and kare - int(e[1]) <= maxi(12, _sr_ara + 1):
 		var o: Quaternion = e[0]
 		var d := o.angle_to(q)
 		var en := DUZ_DON_HIZ * dt      # dt: son işlemeden bu yana geçen süre
@@ -9012,7 +9224,7 @@ func _duz_kalan(kb: Array, kare: int) -> bool:
 		return false
 	for k in 2:
 		var e: Array = _duz_iz.get(kb[6 + k], [])
-		if not e.is_empty() and kare - int(e[1]) <= 12 and 1.0 - absf((e[0] as Quaternion).w) > 1e-6:
+		if not e.is_empty() and kare - int(e[1]) <= maxi(12, _sr_ara + 1) and 1.0 - absf((e[0] as Quaternion).w) > 1e-6:
 			return true
 	return false
 
@@ -10423,7 +10635,7 @@ func _fxd_onde(katman1: bool) -> void:
 			# Dinlenme yeri jest araya girmeden değişti: el eski yerinden (ya da giysinin içinde sarkan kolun açısından) yenisine gider.
 			# Katman değişince de sürer: yarım kalan geçiş sonraki sözün ilk karesinde eli sıçratıyordu
 			var yk: String = yer_ if yer_ != "" else "yan"
-			if _kare_no() - int(z.get("dy_k", -9)) > 3:
+			if _kare_no() - int(z.get("dy_k", -9)) > maxi(3, _sr_ara + 1):
 				z.erase("dy_b")
 			elif z.get("dy", yk) != yk and float(z.get("ond_jw", 0.0)) < 0.5:
 				z["dy_b"] = [float(z.get("dy_w", 0.0)), z.get("dy_p", [])]
@@ -10827,7 +11039,7 @@ func _kol_sark3(katman1: bool) -> void:
 		# başı/sonu geçişinde (jw 0,5-0,8) ham klip bileği (1 - w2) payıyla geliyor, (1 - jw) ağırlıkla azap L |bsap| 30,6°'ydi
 		var gb := _bilek_w * kol_g * (1.0 if katman1 or _bilek_k2 else 0.0) * ikk
 		var dur: Array = _sark_dur.get(y, [])
-		var sur := not dur.is_empty() and kare - int(dur[3]) <= 12
+		var sur := not dur.is_empty() and kare - int(dur[3]) <= maxi(12, _sr_ara + 1)
 		if gerek <= 0.0 and gb <= 0.0 and gerek_f <= 0.0 and (not sur or (absf(float(dur[1])) < 1e-4 and (dur.size() < 16 or absf(float(dur[14])) < 1e-4))) \
 				and not _duz_kalan(kb, kare):
 			_sark_dur.erase(y)
@@ -10875,7 +11087,7 @@ func _kol_sark3(katman1: bool) -> void:
 				var k2o: Array = _fxd_on2.get(y, [])
 				if w2a >= 1.0 - KACK_SAF:
 					# katman 2'ye yeniden girişte (son saf katman 2 karesinden 12 kare sonra) ortalama gelen yerden yeniden başlar
-					var yeni := k2o.is_empty() or kare - int(k2o[2]) > 12
+					var yeni := k2o.is_empty() or kare - int(k2o[2]) > maxi(12, _sr_ara + 1)
 					var onm2 := on_h if yeni else lerpf(float(k2o[1]), on_h, 1.0 - exp(-dt / SARK_ORT_T))
 					var ps2 := move_toward(0.0 if k2o.is_empty() else float(k2o[0]), _fxa_on_ph(hed, onm2, hh, en_o,
 							gerek * (1.0 - yw0), yur, 0.0 if _fx3a0 else DUR_GERI),
@@ -11586,6 +11798,7 @@ func _sark_profil() -> Dictionary:
 		o["goz_" + yy] = _goz_eksen(yy, gozk[yy], ws)
 	if disk and not IceIz.yeni("res://assets/models/g/kadro/%s.glb" % ad):
 		o["prof_surum"] = PROF_SURUM
+		DirsekDisi._kesit(o)      # dirsek kesiti de dosyada: her açılışta yeniden kurulmasın
 		DirAccess.make_dir_recursive_absolute(AG_DIZIN)
 		var f := FileAccess.open(yol, FileAccess.WRITE)
 		if f:
@@ -12516,13 +12729,17 @@ const CIZ_TAZE := 12
 var _cz_ls: Array = []
 var _cz_kare := -1
 var _cz_im := 0
-func _ciz_model() -> void:
+static var _ciz0 := OS.has_environment("KISI_ARACIZ0")
+
+
+## tazele false (ara poz): çizilen düğüm listesi yeniden aranmaz, sıradaki tam hesapta tazelenir
+func _ciz_model(tazele := true) -> void:
 	if _bassiz or not kisi.is_inside_tree():
 		return
 	var k := Engine.get_process_frames()
 	var ta = kisi.get("_carried")
 	var im: int = (rig._held.get_instance_id() if is_instance_valid(rig._held) else 0) ^ (ta.get_instance_id() if is_instance_valid(ta) else 0)
-	if k >= _cz_kare or im != _cz_im:
+	if _cz_ls.is_empty() or ((tazele or _ciz0) and (k >= _cz_kare or im != _cz_im)):
 		_cz_im = im
 		_cz_kare = k + CIZ_TAZE + int(get_instance_id() % 5)
 		_cz_ls = kisi.find_children("*", "VisualInstance3D", true, false).filter(func(c): return (c as Node3D).is_visible_in_tree())
@@ -13046,7 +13263,7 @@ func _alet_uclari() -> Array:
 		var ters := (kisi as Node3D).global_transform.affine_inverse()
 		for t in ts:
 			if is_instance_valid(t) and t is Node3D and (t as Node3D).is_visible_in_tree():
-				var g: Transform3D = ters * (t as Node3D).global_transform
+				var g: Transform3D = ters * ((t as Node3D).global_transform if _ara == null else _ara.b_yeri(t))
 				l.append(g.origin)
 				l.append(g.origin + g.basis.y.normalized() * 0.5)      # aletin uzak ucu (sap +Y)
 	return l
@@ -13234,7 +13451,7 @@ func _yassi_yerlestir2(z: Dictionary, skel_inv: Transform3D) -> bool:
 		if _tepsi_iki_mi():
 			# W20 FX-E (3. tur): bardaklı tepsi ele alındığı ilk kareden yatay (bebeğin tutuş dönüşü eğik)
 			_yassi_0 = gi * Transform3D(xb, hn.global_transform * Tl - xb * Tl)
-	_yassi_w = minf(1.0, _yassi_w + get_process_delta_time() / YASSI_GECIS)
+	_yassi_w = minf(1.0, _yassi_w + maxf(_sdt, get_process_delta_time()) / YASSI_GECIS)
 	if _yassi_w < 1.0:
 		var t0 := skel.global_transform * _yassi_0
 		var k := smoothstep(0.0, 1.0, _yassi_w)
@@ -15604,7 +15821,7 @@ func _gk_uygula(hedef: Dictionary, qi: Quaternion, alt_w := 1.0) -> void:
 		_gk_birak()
 		return
 	var w := rig.gk_hiz
-	var d := minf(_sdt, 0.05 * maxf(_seyrek, 1.0))      # aynı karede ikinci çağrıda 0 (_zorla)
+	var d := minf(_sdt, _sdt_sinir())      # aynı karede ikinci çağrıda 0 (_zorla)
 	# Eşik sönümlü yay (tam çözüm)
 	var x := _gk - h
 	var c := _gk_v + x * w
@@ -16061,7 +16278,7 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	if _el_din and not rig._held_read:
 		if _tut_can == null:
 			_tut_can = KonusGovde.Tutus.new()
-		tut = _tut_can.adim(get_process_delta_time(), kisi.get("talking") == true, rig.vurgu)
+		tut = _tut_can.adim(maxf(_sdt, get_process_delta_time()), kisi.get("talking") == true, rig.vurgu)
 	# Yaprağın çerçevesi: N ön yüzün normali (karşıdakine, GOSTER_DONUK kadar kolun yanına), U üst yönü, M düzlemde dış
 	# kenardan gövdenin ortasına doğru. Okunan küçük kartta N göze, kartın ortası _kart_oku_hedef'te
 	var oku := rig._held_read
@@ -18814,7 +19031,7 @@ func _kutup_disarida(z: Dictionary, Hs: Vector3, skel_inv: Transform3D) -> Vecto
 			sec = a
 		if c >= 0.0:
 			break
-	var a0: float = z.get("uc_aci", sec) if Engine.get_process_frames() - int(z.get("uc_kare", -9)) <= 2 else sec
+	var a0: float = z.get("uc_aci", sec) if Engine.get_process_frames() - int(z.get("uc_kare", -9)) <= maxi(2, _sr_ara + 1) else sec
 	sec = move_toward(a0, sec, 2.5)
 	z["uc_aci"] = sec
 	z["uc_kare"] = Engine.get_process_frames()
@@ -18930,13 +19147,12 @@ func _ortak_ara(S: Vector3, ileri: Vector3, dis: Vector3, yassi := false) -> Dic
 			e = e.get_parent()
 		if kis:
 			continue
-		var yz := mi.mesh.get_faces()
-		if yz.size() > 60000:
+		var yz := _ortak_ucgen(mi.mesh, Fi * mi.global_transform)
+		if yz.is_empty():
 			continue
-		var M := Fi * mi.global_transform
 		var ks: Array[Array] = []
 		for z0: float in [0.27, 0.34, 0.2, 0.42, 0.12]:
-			var k := _kesit(yz, M, z0, yassi)
+			var k := _kesit(yz, Transform3D.IDENTITY, z0, yassi)
 			if k.size != Vector2.ZERO:
 				ks.append([z0, k])
 				if ks.size() == 2:
@@ -18961,6 +19177,55 @@ func _ortak_ara(S: Vector3, ileri: Vector3, dis: Vector3, yassi := false) -> Dic
 		print("ORTAKYUK %s %s" % [ad, "yok" if en.is_empty() else "%s x=%.2f y=%.2f r=%.3f/%.3f" % [(en["n"] as Node).name,
 				(Fi * ((en["n"] as Node3D).global_transform * (en["p"] as Vector3))).x, (Fi * ((en["n"] as Node3D).global_transform * (en["p"] as Vector3))).y, en["rx"], en["ry"]]])
 	return en
+
+
+## HIZ (28 Aralık): merdiven taşıyan bir kişi yanındaki her ağın (arazi, sur) bütün üçgenlerini 14 kez baştan tarıyor, kişi başına 40-85 ms
+## takılıyordu (26'da saldırı boyunca yinelenerek). Ağın üçgenleri 64'lük öbekler hâlinde bir kez kutulanır; kesite yalnız kesim düzlemlerinin
+## yanına düşenler girer (_kesit'in eleme koşullarının üst kümesi, sıra aynı: sonuç bit bit aynı, tests/_cevre/ortakyuk_dene.gd)
+const YUK_OBEK := 192      # köşe (64 üçgen)
+const YUK_KUTU := AABB(Vector3(-0.16, -0.5, 0.12), Vector3(0.76, 1.0, 0.3))      # omuz çerçevesinde _kesit'in baktığı yer
+static var _yuk_ob := {}      # ağın kimliği → [yüzey sayısı, kutusu, köşeler, öbek kutuları]
+
+static func _yuk_obek(m: Mesh) -> Array:
+	var e: Variant = _yuk_ob.get(m.get_instance_id())
+	if e != null and e[0] == m.get_surface_count() and e[1] == m.get_aabb():
+		return e
+	var f := PackedVector3Array() if Unclip.ucgen_say(m) > 20000 else m.get_faces()
+	if f.size() > 60000:
+		f = PackedVector3Array()
+	var kutu: Array[AABB] = []
+	for b in range(0, f.size(), YUK_OBEK):
+		var k := AABB(f[b], Vector3.ZERO)
+		for i in range(b + 1, mini(b + YUK_OBEK, f.size())):
+			k = k.expand(f[i])
+		kutu.append(k)
+	e = [m.get_surface_count(), m.get_aabb(), f, kutu]
+	_yuk_ob[m.get_instance_id()] = e
+	return e
+
+
+## Ağın omuz çerçevesindeki (M: ağ → omuz) üçgenlerinden kesime girebilecek olanlar
+static func _ortak_ucgen(m: Mesh, M: Transform3D) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	var e := _yuk_obek(m)
+	var f: PackedVector3Array = e[2]
+	var bak := YUK_KUTU.grow(0.001)
+	var b := 0
+	for k: AABB in e[3]:
+		if bak.intersects((M * k).grow(0.001)):
+			var q := M * f.slice(b, b + YUK_OBEK)
+			for t in range(0, q.size(), 3):
+				var x := q[t]
+				var y := q[t + 1]
+				var z := q[t + 2]
+				if minf(x.z, minf(y.z, z.z)) < 0.421 and maxf(x.z, maxf(y.z, z.z)) > 0.119 \
+						and minf(x.x, minf(y.x, z.x)) < 0.601 and maxf(x.x, maxf(y.x, z.x)) > -0.161 \
+						and minf(x.y, minf(y.y, z.y)) < 0.501 and maxf(x.y, maxf(y.y, z.y)) > -0.501:
+					o.append(x)
+					o.append(y)
+					o.append(z)
+		b += YUK_OBEK
+	return o
 
 
 ## Üçgenlerin z = z0 düzlemiyle kesiti: omza en yakın kümenin kutusu (yanal, yükseklik); sırık kalınlığında değilse boş
@@ -21286,6 +21551,9 @@ func katman() -> int:
 
 func _exit_tree() -> void:
 	_hepsi.erase(self)
+	if _sr != null:
+		KisiSirasi.cikar(_sr)
+		_sr = null
 	# W19 K1: GDeri kalkınca bebeğin kolu yeniden görünür: Rig kıpırdanmayı yeniden açar
 	if rig != null and is_instance_valid(rig):
 		rig.katman1 = false
@@ -21294,3 +21562,4 @@ func _exit_tree() -> void:
 func _enter_tree() -> void:
 	if model != null and not self in _hepsi:
 		_hepsi.append(self)
+		_sira_yaz()

@@ -42,6 +42,7 @@ signal kick_hit
 
 
 func _ready() -> void:
+	CharKit.kukla_basla()
 	_body = Node3D.new()
 	add_child(_body)
 	# Bacaklar ve gövde (çizgili pijama). İki bacak da kalçadan döner (yürüme; sağ bacak tekme). CharKit parçaları.

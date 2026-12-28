@@ -488,7 +488,11 @@ func _pisir() -> void:
 	_piser = true
 	while not _sira.is_empty():
 		var t: Dictionary = _sira[0]
+		if not Figur.pay0 and not get_tree().paused:
+			Figur.pay_en = Figur.PAY_US
+			Figur._pay = Figur.PAY_US
 		await Figur.hazirla(t)
+		Figur.pay_en = 40000
 		if not is_inside_tree():
 			return
 		_kur(t)

@@ -49,6 +49,7 @@ var _jyer_b := -1e9
 var _jgez := Vector3.ZERO      # tutulan elin o anki kayması (KonusGovde.GEZ)
 var _jgez_t := 0.0
 ## KONUŞMA BAŞI (ortak parça konus_govde.gd, Bas): bas_ek = vurgu ve onay inişi (rad, başın kendi uzayında; GDeri iki katmanda da ekler)
+const UzakSira := preload("res://scripts/npc/kisi_sirasi.gd")
 const KonusGovde := preload("res://scripts/npc/konus_govde.gd")
 var bas_ek := Vector3.ZERO
 var _kb: KonusGovde.Bas = null
@@ -88,7 +89,7 @@ func _konus_bas_yaz(delta: float) -> void:
 func konus_bas_payi(delta: float) -> Vector3:
 	if not KonusGovde.KONUS_BAS:
 		return Vector3(sin(_t * 5.2) * 0.05, sin(_t * 1.3) * 0.05, 0.0)
-	if _kb == null or _kb.kare < Engine.get_process_frames() - 1:
+	if _kb == null or _kb.kare < Engine.get_process_frames() - maxi(1, UzakSira.ara):
 		_konus_bas(delta, true)
 	return _kb.ek
 
@@ -2463,7 +2464,7 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 			if _held.has_meta("devir_q"):
 				# GDeri'li kişide dönüşü karenin sonunda GDeri yürütür (kol tween'lerinden sonra); burada son yerinde tutulur
 				var gd = (owner as Node).get_node_or_null("GDeri")
-				_devir_don(delta, gd == null or int(gd.get("_son_kare")) < Engine.get_process_frames() - 1)
+				_devir_don(delta, gd == null or int(gd.get("_son_kare")) < Engine.get_process_frames() - maxi(1, UzakSira.ara))
 	if ext:
 		if not busy and owner != null and owner.is_inside_tree() and Ayak.etkin:
 			if ayak == null:
@@ -2864,7 +2865,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	var dist := Vector2(gp.x - _last_pos.x, gp.z - _last_pos.z).length() if _last_pos != Vector3.INF else 0.0
 	if dist > 0.0001 or _hiz_dt > 0.9 * owner.get_physics_process_delta_time() or _last_pos == Vector3.INF:
 		_tut_v = speed      # W19Y (adım 14): önceki ölçümün hızı (eşyayla yürümeye girişte yavaşlama denetimi; konuşurken de güncel)
-		if _hiz_dt > 0.0 and dist < 2.0 and _last_pos != Vector3.INF:   # daha büyük sıçrama ışınlanmadır, yürüme sayılmaz
+		if _hiz_dt > 0.0 and dist < maxf(2.0, 8.0 * _hiz_dt) and _last_pos != Vector3.INF:   # daha büyük sıçrama ışınlanmadır, yürüme sayılmaz
 			speed = lerpf(speed, minf(dist / _hiz_dt, 8.0), clampf(_hiz_dt * 6.0, 0.0, 1.0))
 		_last_pos = gp
 		_hiz_dt = 0.0
@@ -4548,7 +4549,7 @@ func _player_glance() -> Vector3:
 		if stare_t <= 0.0:
 			bak_yer = Vector3.INF
 		else:
-			stare_t -= owner.get_process_delta_time()
+			stare_t -= _dt
 			_bakti = true
 			var by := owner.global_transform.basis.inverse() * (bak_yer - head.global_position)
 			var bd := Vector2(by.x, by.z).length()
@@ -4563,12 +4564,12 @@ func _player_glance() -> Vector3:
 	var flat := Vector2(d.x, d.z).length()
 	# Sokak gözü (StreetEye): tuhaflık gören 30 m'ye kadar, omzunun üstünden de dönüp bakar
 	if stare_t > 0.0:
-		stare_t -= owner.get_process_delta_time()
+		stare_t -= _dt
 		_bakti = true
 		if flat > 0.4 and flat < 30.0:
 			return Vector3(clampf(-atan2(d.y, flat), -0.35, 0.3), clampf(atan2(d.x, d.z), -1.3, 1.3), 0.0)
 	# Bakış ara sıra kesilir (hep dik dik bakmasın): yakınken 3-6 sn bakar, 1-3 sn bırakır
-	_glance_t -= owner.get_process_delta_time()
+	_glance_t -= _dt
 	if _glance_t <= 0.0:
 		_glance_on = not _glance_on
 		_glance_t = randf_range(3.0, 6.0) if _glance_on else randf_range(1.0, 3.0)
@@ -5574,7 +5575,7 @@ const LOKMA_YAY := 0.12      # yolda el karnın önünden bu kadar açılır
 func _el_mesgul(side: int) -> bool:
 	if _el_dolu(side) or (owner != null and is_instance_valid(owner.get("_carried"))):
 		return true
-	if not (temas[side] as Array).is_empty() and Engine.get_process_frames() - int(temas[side][5]) <= 2:
+	if not (temas[side] as Array).is_empty() and Engine.get_process_frames() - int(temas[side][5]) <= maxi(2, UzakSira.ara):
 		return true
 	var gd := owner.get_node_or_null("GDeri") if owner != null else null
 	return gd != null and gd.has_method("el_mesgul") and gd.el_mesgul("l" if side == 0 else "r")
@@ -5634,7 +5635,7 @@ func _agiz_oku() -> void:
 	if owner.get_tree().paused:
 		return
 	var gd := owner.get_node_or_null("GDeri")
-	if Engine.get_process_frames() - _yd_kare > 2:      # yudum bitti, kol iniyor: dirsek kendi yönüne yumuşak döner
+	if Engine.get_process_frames() - _yd_kare > maxi(2, UzakSira.ara):      # yudum bitti, kol iniyor: dirsek kendi yönüne yumuşak döner
 		yudum_t = move_toward(yudum_t, 0.0, 0.06)
 		yudum_uc = []      # eski ağız noktası elde kalan lokmayı çekmesin
 	if _yd_bekle > 0 and _yd_el.is_empty() and gd != null and gd.has_method("giyili") and gd.giyili():

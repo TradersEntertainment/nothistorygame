@@ -90,6 +90,11 @@ var _yon := {}                  # GDeri kimliği → [bakılan yer, süre, hedef
 var _duvar := {}                # GDeri kimliği → duvardaki gövde gölgesi (_duvara)
 var _yer := {}                  # GDeri kimliği → [son bakılan yer, hedef Vector4, şimdiki Vector4]
 var _yer_t := 0.0
+## HIZ: kameranın görmediği kişinin lekesi hesaplanmaz (26'da 24 m içindeki doksan kişinin ışınları karede 4,3 ms tutuyordu).
+## Atlanan süre kişide birikir: ekrana girdiği karede zemini yeniden aranır, geçişleri bitmiş olur (gölge sonradan açılmaz).
+## GDERI_LEKEHEP=1: eskisi
+var _ara := {}                  # GDeri kimliği → görünmediği süre
+static var _hepsi := OS.has_environment("GDERI_LEKEHEP")
 var esya := Esya.new()
 static var _aday := {}          # katı kimliği → [[dünya kutusu, ağ], …]
 static var _duvar_ag := {}      # düğüm kimliği → çocuk ağlar
@@ -144,19 +149,32 @@ func guncelle(dt: float) -> void:
 		_duvar_ag.clear()
 		_renk.clear()
 	var l: Array = []
+	var yuzler := kam.get_frustum()
+	var yaricap := 1.6 if lambalar.is_empty() else 4.6      # lamba gölgesi 3 m ötedeki duvara da düşer
 	for i in range(_kisi.size() - 1, -1, -1):
 		var g = _kisi[i]
 		if not is_instance_valid(g):
-			for s: Dictionary in [_z, _yon, _duvar, _yer]:
+			for s: Dictionary in [_z, _yon, _duvar, _yer, _ara]:
 				s.erase(_kisi_id[i])
 			_kisi.remove_at(i)
 			_kisi_id.remove_at(i)
 			continue
 		if g.model == null or g.skel == null or not is_instance_valid(g.kisi) or not g.skel.is_inside_tree() or not g.skel.is_visible_in_tree():
 			continue
-		var d := kp.distance_to(g.skel.global_position)
-		if d < UZAK:
-			l.append([d, g])
+		var yr: Vector3 = g.skel.global_position
+		var d := kp.distance_to(yr)
+		if d >= UZAK:
+			continue
+		if not _hepsi:
+			var disarida := false
+			for yz: Plane in yuzler:
+				if yz.distance_to(yr) > yaricap:
+					disarida = true
+					break
+			if disarida:
+				_ara[_kisi_id[i]] = float(_ara.get(_kisi_id[i], 0.0)) + dt
+				continue
+		l.append([d, g])
 	if l.size() * 5 > EN_COK - Esya.EN:
 		l.sort_custom(func(a, b): return a[0] < b[0])
 	esya.lambali = not lambalar.is_empty()
@@ -170,7 +188,11 @@ func guncelle(dt: float) -> void:
 	for e: Array in l:
 		if n + 5 > EN_COK:
 			break
-		n = _bir(e[1], e[0], n, dt)
+		var kid: int = (e[1] as Object).get_instance_id()
+		var gec: float = _ara.get(kid, 0.0)
+		if gec > 0.0:
+			_ara.erase(kid)
+		n = _bir(e[1], e[0], n, dt + gec)
 	multimesh.visible_instance_count = n
 	if n > 0:
 		multimesh.buffer = _dizi
@@ -192,11 +214,12 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 	var sol := 1.0 - smoothstep(UZAK * 0.65, UZAK, d)
 	_zemin_rengi(g, id, dt)
 	var yer: Array = []
+	var es := 0.03 * clampf(d / 6.0, 1.0, 4.0)      # uzaktaki ayağın zemini daha seyrek aranır (24 m'de 12 cm'de bir; lekenin yeri yine her karede)
 	for s in 2:
 		var p: Vector3 = gx * sk.get_bone_global_pose(g._b["L_Foot" if s == 0 else "R_Foot"]).origin
 		var h: Array = z[s]
 		h[3] += dt
-		if h[3] > 0.4 or absf(p.x - (h[0] as Vector3).x) + absf(p.z - (h[0] as Vector3).z) > 0.03 or absf(p.y - (h[0] as Vector3).y) > 0.1:
+		if h[3] > 0.4 or absf(p.x - (h[0] as Vector3).x) + absf(p.z - (h[0] as Vector3).z) > es or absf(p.y - (h[0] as Vector3).y) > 0.1:
 			var f: Array = Unclip_.floor_hit(g.kisi, p, 0.25, 0.7, true)
 			if f.is_empty():
 				f = _yedek(g.kisi, p, 0.085 * sc)

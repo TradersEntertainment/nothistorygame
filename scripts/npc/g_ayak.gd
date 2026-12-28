@@ -16,6 +16,7 @@ extends RefCounted
 ## basamağın içinde, topuk havada kalmaz). Leğen (model) alçak ayağın zeminine iner, bacak yetişmiyorsa yetişecek kadar
 ## (diz kırılır). Işın yalnız yakın (ISIN_LOD) ve görünen kişide; ötekinde zemin modelin taban düzlemi sayılır.
 
+const Sira := preload("res://scripts/npc/kisi_sirasi.gd")
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 
 ## Kilit: animasyonun ayağı en alçak noktasının bu kadar üstüne (model birimi; kadro modellerinde bacak 0,44–0,52 birim,
@@ -301,6 +302,8 @@ static var _iz_sinir := ISIN_LOD
 static func isin_izin(d: float) -> bool:
 	if d > ISIN_LOD:
 		return false
+	if Sira.acik and not Sira.isin0:      # karede yalnız birkaç kişi soruyor: en yakın 14'ü bütün kişilerden sıra seçer
+		return d <= Sira.isin_sinir
 	var f := Engine.get_process_frames()
 	if f != _iz_f:
 		_iz_f = f

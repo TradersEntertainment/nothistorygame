@@ -13,6 +13,7 @@ extends Node3D
 ## kurulur. Her iki durumda da düğümler ve kenarlar ilk kullanılışta WorldWalk katılarına karşı denetlenir (ev, duvar).
 ## Keşif (§2): Landmarks1453 yapılarına yaklaşınca kart (Hud.discovery_card), GameState.discovered.
 
+const GDeri := preload("res://scripts/npc/g_deri.gd")
 const NEAR := 90.0            # akışın yarıçapı
 const FAR := 112.0            # bundan uzaktaki havuza döner
 const SPAWN_MIN := 40.0       # görüş içindeyse en az bu uzaklıkta doğar
@@ -110,6 +111,7 @@ class Agent:
 	var spot := -1
 	var rig_dt := 0.0
 	var seen_player := 0.0
+	var giyik := false         # modeli gizliyken giydirildi
 	var moved := false
 	var idx := 0
 	var rig: Rig               # gövdenin iskeleti ve ağzı: kurulunca bir kez okunur (her kare get() ile aranıyordu)
@@ -128,6 +130,7 @@ static func attach(w: SiegeField, opts := {}) -> CityLife:
 		return null
 	var cl := CityLife.new()
 	cl.name = "CityLife"
+	cl.add_to_group("city_life")
 	cl.world = w
 	cl.era = str(opts.get("era", "siege"))
 	cl.night = bool(opts.get("night", w.night_build))
@@ -718,6 +721,31 @@ func _ensure_body(ag: Agent) -> bool:
 	return true
 
 var _built_this_frame := 0
+var _giyilen := 0
+
+## Gövdeler kurulunca modelleri de gizliyken giydirilir (kişi başına 6-9 ms): eskiden kişi sokakta belirdiği karede giyiyordu, aynı
+## karede üç kişi belirince takılıyordu. Karanlıkta karede 8, oyunda dört karede bir kişi; dosyası daha okunan bekler.
+func _onden_giydir() -> void:
+	_warm_skip -= 1
+	var karanlik := _screen_masked()
+	if not karanlik and _warm_skip > 0:
+		return
+	_warm_skip = 4
+	var n := 8 if karanlik else 1
+	for ag in agents:
+		if ag.giyik or ag.body == null:
+			continue
+		if not ag.active:
+			if not GDeri.yuklu(ag.body):
+				continue
+			# Boşta duruşun başladığı an ve komşudan farklı model yerine göre seçilir: gizliyken herkes aynı noktada durmasın
+			ag.body.position = Vector3(float(ag.idx % 8) * 1.3, -60.0, float(ag.idx / 8) * 1.3)
+			GDeri.gizli_giydir(ag.body)
+			n -= 1
+		ag.giyik = true
+		_giyilen += 1
+		if n <= 0:
+			return
 
 
 func _activate(ag: Agent) -> void:
@@ -785,6 +813,8 @@ func _process(delta: float) -> void:
 				if ag.body == null:
 					_ensure_body(ag)
 					n -= 1
+	elif graph_ready and _giyilen < agents.size() and World1453.in_city(_pw.x, _pw.z, -NEAR * 8.0):
+		_onden_giydir()
 	_stream_t -= delta
 	if _stream_t <= 0.0:
 		_stream_t = 0.5

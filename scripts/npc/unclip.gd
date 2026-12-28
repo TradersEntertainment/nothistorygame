@@ -223,6 +223,20 @@ static func _crowd(tree: SceneTree) -> Dictionary:
 	return _crowd_grid
 
 
+## p'nin r çevresindeki hücrelerde duranlar (karede bir kurulan ızgaradan; uzaklık ayrıca ölçülmeli)
+static func yakindakiler(tree: SceneTree, p: Vector3, r: float) -> Array:
+	var g := _crowd(tree)
+	var l: Array = []
+	var x1 := floori((p.x + r) / PUSH_CELL)
+	var z1 := floori((p.z + r) / PUSH_CELL)
+	for x in range(floori((p.x - r) / PUSH_CELL), x1 + 1):
+		for z in range(floori((p.z - r) / PUSH_CELL), z1 + 1):
+			var h = g.get(Vector2i(x, z))
+			if h != null:
+				l.append_array(h)
+	return l
+
+
 ## who p noktasında dursa yakınındaki (r içindeki, aynı kattaki) ayaktaki kişilerden uzaklaştıran yatay itiş.
 ## Her komşu (r - uzaklık) / r kadar iter; tam üst üste duranlar kimliklerinden türeyen sabit bir yöne ayrılır.
 ## skip: sayılmayacak kişiler (ör. düellocunun kendi rakibi değil; yüklediği yaralı).
@@ -894,6 +908,44 @@ static func _mz_tara(kota: int) -> void:
 		print("MZ_LISTE us=%d liste=%d bos=%d buyuk=%d kalan=%d" % [us, _mz_list.size(), _mz_bos, _mz_buyuk.size(), _mz_yigin.size()])
 
 
+## Sahnenin ilk listesi: tek seferde
+static func _mz_bastan(sc: Node, now: int) -> void:
+	_mz_sc = sc
+	_mz_grid.clear()
+	_mz_list.clear()
+	_mz_ids.clear()
+	_mz_idx.clear()
+	_mz_idx_b.clear()
+	_mz_buyuk.clear()
+	_mz_bos = 0
+	_mz_t = now
+	_mz_yigin = [sc]
+	_mz_gorulen = {}
+	_mz_tara(1 << 30)
+
+
+## PERDE ALTINDA (28 Aralık): liste ilk soruda kuruluyordu; 30o'da ilk soran kişi (Nihat) oyunun 4. saniyesinde geliyor, 260 ms'lik takılma
+## oyuncunun önünde oluyordu. Bölüm açılırken çağrılır (onden_liste.gd): liste kurulur, sahnedeki kişilerin altındaki ağların üçgen
+## ızgaraları da hazırlanır (en çok sure ms). İlk gerçek soruda liste hemen, karelere bölünmüş olarak tazelenir: arada konan zemin kaçmaz
+static func mz_onden(sahne: Node, sure := 250) -> void:
+	if sahne == null or OS.has_environment("MZONDEN0"):
+		return
+	var t0 := Time.get_ticks_msec()
+	_mz_bastan(sahne, t0 - 10001)
+	var n := 0
+	for k: Node in sahne.get_tree().get_nodes_in_group("persons") + sahne.get_tree().get_nodes_in_group("soldiers"):
+		if Time.get_ticks_msec() - t0 > sure:
+			break
+		if k is Node3D and sahne.is_ancestor_of(k):
+			mesh_floor_y(k, (k as Node3D).global_position, 0.7, 1.3)
+			n += 1
+	_mz_yigin = []
+	_mz_gorulen = {}
+	_mz_t = t0 - 10001
+	if LoadingScreen.olcum_kipi():
+		print("MZ_ONDEN ms=%d ag=%d kisi=%d" % [Time.get_ticks_msec() - t0, _mz_list.size(), n])
+
+
 static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> float:
 	if ctx == null or not ctx.is_inside_tree():
 		return NAN
@@ -901,18 +953,7 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 	var sc: Node = tree.current_scene if tree.current_scene else tree.root
 	var now := Time.get_ticks_msec()
 	if sc != _mz_sc:
-		_mz_sc = sc
-		_mz_grid.clear()
-		_mz_list.clear()
-		_mz_ids.clear()
-		_mz_idx.clear()
-		_mz_idx_b.clear()
-		_mz_buyuk.clear()
-		_mz_bos = 0
-		_mz_t = now
-		_mz_yigin = [sc]
-		_mz_gorulen = {}
-		_mz_tara(1 << 30)          # sahnenin ilk listesi (açılışta, perde arkasında) tek seferde
+		_mz_bastan(sc, now)
 	elif _mz_yigin.is_empty() and now - _mz_t > 10000:
 		_mz_t = now
 		_mz_yigin = [sc]
@@ -1011,13 +1052,25 @@ static func _mz_dizinle(i: int) -> void:
 			(_mz_idx[k] as Array).append(i)
 
 
+## Ağın üçgen sayısı, köşelerini okumadan (hazır şekillerde bilinmez: 0)
+static func ucgen_say(mesh: Mesh) -> int:
+	var a := mesh as ArrayMesh
+	if a == null:
+		return 0
+	var n := 0
+	for i in a.get_surface_count():
+		if a.surface_get_primitive_type(i) == Mesh.PRIMITIVE_TRIANGLES:
+			n += a.surface_get_array_index_len(i) if a.surface_get_format(i) & Mesh.ARRAY_FORMAT_INDEX else a.surface_get_array_len(i)
+	return n / 3
+
+
 static func _mz_izgara(mesh: Mesh) -> Dictionary:
 	var rid := mesh.get_rid()
 	if _mz_grid.has(rid):
 		return _mz_grid[rid]
 	var r := {}
 	var t_kur := Time.get_ticks_usec()
-	var faces := mesh.get_faces()
+	var faces := mesh.get_faces() if ucgen_say(mesh) <= _MZ_UCGEN_EN else PackedVector3Array()      # büyük ağ okunmadan elenir (okuması ~27 ms'di)
 	if faces.size() / 3 > _MZ_UCGEN_EN:
 		faces = PackedVector3Array()
 	if faces.size() > 0:

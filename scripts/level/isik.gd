@@ -41,6 +41,8 @@ static var denge := DENGE.duplicate(true)      # kanıt betiği canlı dener
 const KISI_GOLGE := true
 
 var _bekleyen: Array[Node] = []
+var _gizli_b: Array[Node] = []      # yeni gelen ama görünmeyen düğümler: karede GIZLI_US kadar, görünür olan hemen
+const GIZLI_US := 800
 var _bitti := {}            # malzeme örnek kimliği → bağlandığı anahtar
 var _kod := {}              # anahtar → Shader
 var _yamali := {}           # özgün Shader örnek kimliği → ışıklı eşi (null: çevrilmez)
@@ -119,7 +121,6 @@ func _gderi_mi(n: Node) -> bool:
 func _eklendi(n: Node) -> void:
 	if n is GeometryInstance3D:
 		_bekleyen.append(n)
-		_hepsi[n.get_instance_id()] = true
 	elif n is DirectionalLight3D:
 		if not n in _gunesler:      # emanetteki dünya ağaca ikinci kez girer: aynı ışık listede bir kez dursun
 			_gunesler.append(n)
@@ -183,11 +184,20 @@ func _process(dt: float) -> void:
 		var tur := _bakilan
 		_bakilan = {}
 		_turda = true
+		var perde := LoadingScreen.nabiz_acik()
 		for n in l:
-			if is_instance_valid(n):
+			# Kişi kurulurken ağaca girip aynı karede silinen kukla parçaları (kişi başına ~100) ışığa bağlanmaz
+			if not is_instance_valid(n) or not n.is_inside_tree() or n.is_queued_for_deletion():
+				continue
+			_hepsi[n.get_instance_id()] = true
+			if perde or (n as Node3D).is_visible_in_tree():
 				_dugum(n)
+			else:
+				_gizli_b.append(n)
 		_turda = false
 		_bakilan = tur
+	if not _gizli_b.is_empty():
+		_gizli_isle()
 	_alev_isigi(dt)
 	Ao.isle()
 	for i in range(_ao_ac.size() - 1, -1, -1):
@@ -223,6 +233,26 @@ func _process(dt: float) -> void:
 				_tara_i += 1
 		_turda = false
 	sayac["ms"] += (Time.get_ticks_usec() - t0) / 1000.0
+
+
+## Gizli kurulan düğümler (şehre yaklaşınca sokağa hazırlanan kişiler: her biri ~15 ms'lik takılmaydı) karelere yayılır.
+## Sırası gelmeden görünen, çizilmeden önce bu karede bağlanır: görüntü değişmez
+func _gizli_isle() -> void:
+	var l := _gizli_b
+	_gizli_b = []
+	var bas := Time.get_ticks_usec()
+	var tur := _bakilan
+	_bakilan = {}
+	_turda = true
+	for n: Variant in l:
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree() or (n as Node).is_queued_for_deletion():
+			continue
+		if Time.get_ticks_usec() - bas < GIZLI_US or (n as Node3D).is_visible_in_tree():
+			_dugum(n)
+		else:
+			_gizli_b.append(n)
+	_turda = false
+	_bakilan = tur
 
 
 # ------------------------------------------------------------------ malzemeleri bul

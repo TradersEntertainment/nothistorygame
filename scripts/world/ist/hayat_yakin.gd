@@ -177,6 +177,8 @@ static func attach(dunya: Node3D, oyuncu_: Node3D = null, gece_ := false, as_cit
 		return null
 	var h := IstHayatYakin.new()
 	h.name = "CityLife" if as_citylife else "IstHayatYakin"
+	if as_citylife:
+		h.add_to_group("city_life")
 	h.sokak = IstSehir.sokak
 	h.gece = gece_
 	h.oyuncu = oyuncu_

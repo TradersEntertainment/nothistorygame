@@ -58,6 +58,7 @@ func _init(p_coat := Color("b3262d"), p_pose := "stand", p_hat := "bork") -> voi
 
 func _ready() -> void:
 	Props.share_meshes = true          # aynı ölçülü parçalar kişiler arasında paylaşılır (kurulum hızı)
+	CharKit.kukla_basla()
 	add_to_group("soldiers")
 	set_meta("dogum_kare", Engine.get_process_frames())
 	Unclip.settle(self)
@@ -354,11 +355,13 @@ func _process(delta: float) -> void:
 	if GameState.autotest:
 		Unclip.walk_audit(self)
 	# Modeli bu karede çizilmeyecek uzak/kadraj dışı asker: adımı modelin karesinde, birikmiş süreyle (iş pozları her karede)
-	if pose == "stand" and _poz_son == "stand" and _poz_don <= 0.0 and rig != null and (rig.activity == "" or rig.kadraj_disi):
+	if (pose == "stand" or (pose == "aim" and UzakAdim.Sira.acik)) and _poz_son == pose and _poz_don <= 0.0 and rig != null and (UzakAdim.Sira.acik or rig.activity == "" or rig.kadraj_disi):
 		delta = _uzak.sure(self, delta)
 		if delta < 0.0:
 			return
 		_t += _uzak.atlanan
+	else:
+		_uzak.her_kare(self)
 	_t += delta
 	if _cekis and (pose != "haul" or rope.size() < 2):
 		_cekis_birak()
@@ -458,7 +461,8 @@ func _process(delta: float) -> void:
 				_body.rotation.x = lerpf(0.3, 0.0, c)
 		_:
 			if not has_meta("yigilma"):      # yığılan bez bebeğin gövdesi sallanmaz (scripts/npc/yigilma.gd)
-				_body.rotation.z = sin(_t * 1.1) * 0.03
+				if rig == null or rig.activity != "dead":      # ölü sallanmaz (Person ile aynı)
+					_body.rotation.z = sin(_t * 1.1) * 0.03
 				if _poz_don > 0.0:
 					_poz_birak(delta)
 			# Yürürken yürüdüğü yöne bakar

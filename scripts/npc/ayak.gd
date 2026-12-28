@@ -18,6 +18,7 @@ extends RefCounted
 ## duruşunun üstüne izdüşüm kipinde (ayaklar o duruşta yere basar).
 ## Ölçüm için --ayak-ik=0 (kullanıcı argümanı): modül ve yeni kadans kapalı (ÖNCE ölçümü; varsayılan açık).
 
+const Sira := preload("res://scripts/npc/kisi_sirasi.gd")
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const DurusKit_ := preload("res://scripts/npc/durus_kit.gd")
 
@@ -257,7 +258,7 @@ func geri_al(bayat := false) -> void:
 ## karede çağırdığı Stage.plant_feet bu bayat inişi telafi etmek için kökü kaydırıyordu (kök 15 cm havada ya da 25 cm
 ## gömük: VISAUDIT float/sunk, eski sette 3/3).
 func bayatsa_birak() -> void:
-	if Engine.get_process_frames() - _kare <= 1:
+	if Engine.get_process_frames() - _kare <= (1 if not Sira.acik else Sira.ara):
 		return      # bu karede ya da bir önceki karede (Stage.grip_hold'un tween'i: Rig.update'ten sonra) çalıştı
 	if _has_w or mod != 0 or pel != 0.0 or _az_on:
 		geri_al(true)

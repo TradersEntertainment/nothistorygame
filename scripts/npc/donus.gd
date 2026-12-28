@@ -19,6 +19,7 @@ const BAK_BOS := 1.2
 const BAK_HIZA := 0.2                # rad: gövdesi hedefe bundan yan duran bakışını bırakmaz (ölü bölgede baş gövdenin yerine döner)
 const GOZ_ONCE := 0.1                # sn: göz yeni yere sıçrar, baş bu kadar sonra kalkar (gövde BEKLE, ayak gövdeden sonra)
 const GOZ_ESIK := 0.14               # rad: bundan yakın yeni yere baş beklemeden döner
+const Sira := preload("res://scripts/npc/kisi_sirasi.gd")
 const GozBak := preload("res://scripts/npc/goz_bak.gd")
 const BAK_IS := ["", "sit", "sit_ground", "bagdas", "sirt_dayali", "otur_kutuk", "otur_sandik", "otur_eyer", "otur_tabure", "arms_folded", "hands_behind"]
 
@@ -117,12 +118,12 @@ static func bakisla(kisi: Node3D, hedef: Node3D, yon: Vector3, gercek: bool, del
 
 static func donuyor(kisi: Node3D) -> bool:
 	var s: Durum = _d.get(kisi.get_instance_id())
-	return s != null and s.donuyor and Engine.get_process_frames() - s.kare < 5
+	return s != null and s.donuyor and Engine.get_process_frames() - s.kare < maxi(5, Sira.ara + 1)
 
 
 static func _don(kisi: Node3D, s: Durum, hedef_aci: float, delta: float, esik: float) -> void:
 	var f := Engine.get_process_frames()
-	if f - s.kare > 4:      # ara verilmiş: yeni dönüş
+	if f - s.kare > maxi(4, Sira.ara):      # ara verilmiş: yeni dönüş
 		s.donuyor = false
 	s.kare = f
 	var kalan := wrapf(hedef_aci - kisi.rotation.y, -PI, PI)

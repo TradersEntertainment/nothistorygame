@@ -351,8 +351,9 @@ func _scan() -> void:
 			var w := get_tree().get_first_node_in_group("player")
 			var root: Node = _scene if _scene else (w.get_parent() if w else null)
 			if root:
-				for c in root.find_children("CityLife", "Node3D", true, false):
-					_cl = c
+				for c: Node in get_tree().get_nodes_in_group("city_life"):      # bütün ağaçta adla arama 3 sn'de bir 15 ms takılma yapıyordu (sokak hayatı olmayan her bölümde)
+					if root.is_ancestor_of(c):
+						_cl = c
 	_agents.clear()
 	if _cl != null and is_instance_valid(_cl):
 		for ag in _cl.get("agents"):

@@ -19,6 +19,7 @@ const AKT := ["", "arms_folded", "hands_behind", "hand_in_coat", "goge_bak", "so
 const YOK_IM := ["climber", "corpse", "no_ground", "airborne", "yigilma", "grip_lean", "shoulder_load", "geri_yuru"]
 const SURE := 0.45             # sn, payın açılıp kapanması
 const KILIT_TUT := 2.5         # sn, kısa tepkide önceki pay korunur; uzun kilitte söner
+const Sira := preload("res://scripts/npc/kisi_sirasi.gd")
 const UZAK := 2                # GDeri._seyrek bundan büyükse (yaklaşık 22 m) kapalı
 const DON_EN := 0.14           # rad, salınımın dikey dönüşü
 const EGIL_EN := 0.30          # rad, salınımın eğilmesi; jestin gövde payıyla toplamı da bunu aşmaz
@@ -390,7 +391,7 @@ class Jest extends RefCounted:
 
 	func adim(rig, dt: float, h: Vector2, vur: Vector2, nefes: Vector2, guc: float, esya: Vector2) -> void:
 		var k := Engine.get_process_frames()
-		if k - _kare > 2:
+		if k - _kare > maxi(2, Sira.ara):
 			s = Vector2.ZERO
 			_v = Vector2.ZERO
 		_kare = k

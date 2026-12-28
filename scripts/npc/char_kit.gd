@@ -43,8 +43,11 @@ static func _outline() -> StandardMaterial3D:
 
 static func _mi(parent: Node3D, mesh: Mesh, pos: Vector3, c: Color, rot := Vector3.ZERO, scl := Vector3.ONE, outline := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat(c, outline)
+	if hayalet:
+		_hy[mi] = [mesh, c, outline]      # ağ ekran kartına çıkmaz: birleştirme kaydından ya da bake sonunda takılır
+	else:
+		mi.mesh = mesh
+		mi.material_override = mat(c, outline)
 	mi.position = pos
 	mi.rotation_degrees = rot
 	mi.scale = scl
@@ -540,9 +543,57 @@ static func vc_mat(outline: bool) -> StandardMaterial3D:
 	return m
 
 
+## TEMBEL KUKLA (hız): kişi kadro modelini giyince altındaki eski kukla gizlenir ve hiç görülmez. Eskiden yine de her
+## kişide 90 parçası ekran kartına yüklenip birleştiriliyordu (kişi başına ~17 ms: şehre yaklaşırken her kişide takılma).
+## Artık parçalar yalnız kayda yazılır; birleşik ağ, kukla GERÇEKTEN görünecekse çizimden hemen önce pişer (modeli olmayan
+## kişi, modeli geri alınan sahne): çizilen her karede görüntü eskisiyle aynıdır. Görünmeyen kuklanın köşelerini okuyacak
+## olan önce CharKit.tam(kişi) çağırır. TEMBELKUKLA0=1: eskisi; başsız koşuda da eskisi.
+static var tembel := not OS.has_environment("TEMBELKUKLA0") and DisplayServer.get_name() != "headless"
+static var hayalet := false      # kişi kuruluyor: parçalar kayda (kukla_basla … bake)
+static var _hy := {}             # MeshInstance3D -> [ağ, renk, kontur]
+static var _tb := {}             # görünürse pişecek ağların kimlikleri
+static var _tb_bagli := false
+static var _tb_yer: ArrayMesh    # pişmemiş ağın yerini tutan boş ağ
+static var bake_us := 0          # ölçüm: birleştirmeye giden toplam süre (tests/_cevre/kisi_kur_olc.gd)
+
+
+## Person, Soldier, Hikmet: ilk parçadan önce
+static func kukla_basla() -> void:
+	_hy.clear()
+	hayalet = tembel
+
+
+static func _modelli(root: Node3D) -> bool:
+	var gd = load("res://scripts/npc/g_deri.gd")
+	return gd.acik() and gd.kapali <= 0 and not root.has_meta("gderi_yok") and not (root.has_meta("portrait_double") and not root.has_meta("gderi_portre"))
+
+
+## Pişmemiş kukla ağlarını şimdi pişirir (n: kişi ya da altındaki bir düğüm)
+static func tam(n: Node) -> void:
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		if c.has_meta("tembel"):
+			_pisir(c)
+
+
+static func _tb_gor(id: int) -> void:
+	_tb[id] = true
+
+
+static func _tb_cizimden_once() -> void:
+	if _tb.is_empty() or (Engine.get_main_loop() as SceneTree).root.disable_3d:
+		return
+	for id: int in _tb.keys():
+		var o := instance_from_id(id) as MeshInstance3D
+		if o != null and o.has_meta("tembel") and o.is_visible_in_tree():
+			_pisir(o)
+	_tb.clear()
+
+
 ## Karakteri kuruldu kurulalı birleştirir: her hareketli düğümün (pivots) altındaki sabit parçalar tek bir
 ## köşe renkli ağa dönüşür. keep: ayrı kalacak (canlandırılan) parçalar. no_outline: dış hatsız düğümler (göz, kaş).
 static func bake(root: Node3D, pivots: Array, keep: Array = [], no_outline: Array = []) -> void:
+	var bake_t := Time.get_ticks_usec()
+	var bekle := hayalet and _modelli(root)
 	# Yüz ayrıntıları (burun, dudak, bıyık, kırışık): kafayla aynı ağa girerse her birinin çevresine dış hat çizilir;
 	# ayrı ve dış hatsız pişirilir (kafayla birlikte döner, çünkü kafanın çocuğudur)
 	pivots = pivots.duplicate()
@@ -568,74 +619,49 @@ static func bake(root: Node3D, pivots: Array, keep: Array = [], no_outline: Arra
 		for mi: MeshInstance3D in list:
 			if mi.get_parent() != p:
 				emptied[mi.get_parent()] = p
-		var verts := PackedVector3Array()
-		var norms := PackedVector3Array()
-		var cols := PackedColorArray()
-		var idx := PackedInt32Array()
-		# Giysi kumaşı (scripts/npc/kumas.gd): işaretli parçaların köşelerine UV (h, kip); öteki köşeler (0, 0)
-		var uvs := PackedVector2Array()
+		var kayit := []      # [ağ, eklem uzayındaki yeri, renk, kumaş (h, kip) kaydı ya da null]
 		var kumas := false
+		var ters := (p as Node3D).global_transform.affine_inverse()
 		for mi: MeshInstance3D in list:
 			var m := mi.material_override as StandardMaterial3D
-			var c := m.albedo_color if m else Color.WHITE
-			var xf: Transform3D = (p as Node3D).global_transform.affine_inverse() * mi.global_transform
-			var nb := xf.basis.inverse().transposed()
-			# Eşit ölçekte (kürenin kendisi basık değilse) normal dönüşümü dönmedir: köşeler, normaller ve renk motorun
-			# toplu işlemleriyle (GDScript döngüsü yalnız basık parçaların normallerinde ve indekslerde)
-			var sx := xf.basis.x.length()
-			var uni := absf(xf.basis.y.length() - sx) < sx * 0.001 and absf(xf.basis.z.length() - sx) < sx * 0.001
-			for si in mi.mesh.get_surface_count():
-				var arr := mi.mesh.surface_get_arrays(si)
-				# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
-				if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
-					continue
-				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-				var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-				var base := verts.size()
-				var tv := xf * v
-				verts.append_array(tv)
-				if mi.has_meta("kumas"):
-					uvs.append_array(Kumas.uv_of(mi, tv))
-					kumas = true
-				else:
-					var zu := PackedVector2Array()
-					zu.resize(v.size())
-					uvs.append_array(zu)
-				if n.size() == v.size() and uni:
-					norms.append_array(Transform3D(xf.basis / sx, Vector3.ZERO) * n)
-				else:
-					for k in v.size():
-						norms.append((nb * n[k]).normalized() if n.size() > k else Vector3.UP)
-				var cc := PackedColorArray()
-				cc.resize(v.size())
-				cc.fill(c)
-				cols.append_array(cc)
-				if ix.is_empty():
-					for k in v.size():
-						idx.append(base + k)
-				else:
-					for k in ix:
-						idx.append(base + k)
+			var hy: Array = _hy.get(mi, [])
+			var c := m.albedo_color if m else (hy[1] as Color if not hy.is_empty() else Color.WHITE)
+			var km: Variant = mi.get_meta("kumas") if mi.has_meta("kumas") else null
+			kumas = kumas or km != null
+			kayit.append([hy[0] if mi.mesh == null else mi.mesh, ters * mi.global_transform, c, km])
+			_hy.erase(mi)
 			mi.get_parent().remove_child(mi)
 			mi.queue_free()
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_NORMAL] = norms
-		arrays[Mesh.ARRAY_COLOR] = cols
-		arrays[Mesh.ARRAY_INDEX] = idx
-		if kumas:
-			arrays[Mesh.ARRAY_TEX_UV] = uvs
 		var out := MeshInstance3D.new()
 		out.name = "Baked"
 		out.lod_bias = LOD_BIAS
-		_lod_assign(out, arrays)
+		out.set_meta("tembel", kayit)
+		if bekle:
+			if _tb_yer == null:
+				_tb_yer = ArrayMesh.new()
+			out.mesh = _tb_yer
+			_tb[out.get_instance_id()] = true
+			out.visibility_changed.connect(_tb_gor.bind(out.get_instance_id()))
+		else:
+			_pisir(out)
 		out.material_override = Kumas.malzeme(not (p in no_outline)) if kumas else vc_mat(not (p in no_outline))
 		if kumas:
 			out.set_meta("kumas_baked", true)
 			out.extra_cull_margin = 0.4      # bükülen etek ağın sınır kutusundan taşar
 		(p as Node3D).add_child(out)
+	# Birleşmeyen parçalar (ağız, tek parçalı eklem): ağları ve malzemeleri şimdi takılır
+	hayalet = false
+	for mi: Variant in _hy:
+		if is_instance_valid(mi):
+			var e: Array = _hy[mi]
+			if mi.mesh == null:
+				mi.mesh = e[0]
+			if mi.material_override == null:
+				mi.material_override = mat(e[1], e[2])
+	_hy.clear()
+	if bekle and not _tb_bagli:
+		_tb_bagli = true
+		RenderingServer.frame_pre_draw.connect(_tb_cizimden_once)
 	var more := true
 	while more:
 		more = false
@@ -654,6 +680,71 @@ static func bake(root: Node3D, pivots: Array, keep: Array = [], no_outline: Arra
 			if par != piv and par.get_class() == "Node3D":
 				emptied[par] = piv
 			more = true
+	bake_us += Time.get_ticks_usec() - bake_t
+
+
+## Kayıttaki parçaları tek köşe renkli ağa birleştirir
+static func _pisir(out: MeshInstance3D) -> void:
+	var kayit: Array = out.get_meta("tembel")
+	out.remove_meta("tembel")
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	# Giysi kumaşı (scripts/npc/kumas.gd): işaretli parçaların köşelerine UV (h, kip); öteki köşeler (0, 0)
+	var uvs := PackedVector2Array()
+	var kumas := false
+	for e: Array in kayit:
+		var ag: Mesh = e[0]
+		var xf: Transform3D = e[1]
+		var c: Color = e[2]
+		var nb := xf.basis.inverse().transposed()
+		# Eşit ölçekte (kürenin kendisi basık değilse) normal dönüşümü dönmedir: köşeler, normaller ve renk motorun
+		# toplu işlemleriyle (GDScript döngüsü yalnız basık parçaların normallerinde ve indekslerde)
+		var sx := xf.basis.x.length()
+		var uni := absf(xf.basis.y.length() - sx) < sx * 0.001 and absf(xf.basis.z.length() - sx) < sx * 0.001
+		for si in ag.get_surface_count():
+			var arr := ag.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var base := verts.size()
+			var tv := xf * v
+			verts.append_array(tv)
+			if e[3] != null:
+				uvs.append_array(Kumas.uv_k(e[3], tv))
+				kumas = true
+			else:
+				var zu := PackedVector2Array()
+				zu.resize(v.size())
+				uvs.append_array(zu)
+			if n.size() == v.size() and uni:
+				norms.append_array(Transform3D(xf.basis / sx, Vector3.ZERO) * n)
+			else:
+				for k in v.size():
+					norms.append((nb * n[k]).normalized() if n.size() > k else Vector3.UP)
+			var cc := PackedColorArray()
+			cc.resize(v.size())
+			cc.fill(c)
+			cols.append_array(cc)
+			if ix.is_empty():
+				for k in v.size():
+					idx.append(base + k)
+			else:
+				for k in ix:
+					idx.append(base + k)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = idx
+	if kumas:
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+	_lod_assign(out, arrays)
 
 
 ## Ayrıntı katmanları (LOD): pişirilen ağ uzaklaştıkça daha az üçgenle çizilir (Crowd figürüyle aynı ayar). Godot katmanı
@@ -675,6 +766,8 @@ static var _lod_cache := {}      # biçim anahtarı -> {edge_length: indeksler}
 static var _lod_wait := {}       # biçim anahtarı -> [[weakref(MeshInstance3D), arrays], ...] (katman bekleyenler)
 static var _lod_queue: Array = []        # üretilecek [anahtar, arrays] (iş parçacığı sırayla alır; _lod_mx ile)
 static var _lod_done := {}       # anahtar -> üretilen katmanlar (iş parçacığı yazar; _lod_mx ile)
+static var _lod_hazir := {}      # ana iş parçacığında takılmayı bekleyenler
+const LOD_US := 3000             # kare başına takma payı (perde altında on katı)
 static var _lod_worker := -1     # WorkerThreadPool görevi (kuyruk boşalana dek çalışır)
 static var _lod_mx: Mutex
 static var _lod_pumping := false
@@ -740,30 +833,9 @@ static func _lod_work() -> void:
 		if (im.get_surface_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
 			for l in im.get_surface_lod_count(0):
 				lod[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
-		_lod_mx.lock()
-		_lod_done[job[0]] = lod
-		_lod_mx.unlock()
-
-
-## Her kare (ana iş parçacığı): biten katmanlar bekleyen parçalara takılır, diske yazılır; iş parçacığı gerekirse başlar
-static func _lod_pump() -> void:
-	_lod_mx.lock()
-	var done := _lod_done
-	_lod_done = {}
-	var queued := not _lod_queue.is_empty()
-	_lod_mx.unlock()
-	for key: String in done:
-		var lod: Dictionary = done[key]
-		_lod_cache[key] = lod
-		lod_stats[2] += 1
-		for it: Array in _lod_wait.get(key, []):
-			var mi = (it[0] as WeakRef).get_ref()
-			if mi is MeshInstance3D and not lod.is_empty():
-				(mi as MeshInstance3D).mesh = _plain(it[1], lod)
-		_lod_wait.erase(key)
-		if not lod.is_empty():
+		if not lod.is_empty():      # diske burada yazılır: ana iş parçacığında yüzlerce dosya ilk açılışı saniyelerce donduruyordu
 			DirAccess.make_dir_recursive_absolute(LOD_DIR)
-			var path := LOD_DIR.path_join(key.md5_text() + ".lod")
+			var path := LOD_DIR.path_join((job[0] as String).md5_text() + ".lod")
 			# Önce geçici dosyaya, sonra yerine (aynı anda koşan iki oyun yarım dosya okumasın)
 			var tmp := path + ".%d.tmp" % OS.get_process_id()
 			var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -771,12 +843,37 @@ static func _lod_pump() -> void:
 				f.store_var(lod)
 				f.close()
 				DirAccess.rename_absolute(tmp, path)
+		_lod_mx.lock()
+		_lod_done[job[0]] = lod
+		_lod_mx.unlock()
+
+
+## Her kare (ana iş parçacığı): biten katmanlar bekleyen parçalara süre payı kadar takılır; iş parçacığı gerekirse başlar
+static func _lod_pump() -> void:
+	_lod_mx.lock()
+	_lod_hazir.merge(_lod_done, true)
+	_lod_done = {}
+	var queued := not _lod_queue.is_empty()
+	_lod_mx.unlock()
+	var son := Time.get_ticks_usec() + LOD_US * (10 if LoadingScreen.current != null else 1)
+	for key: String in _lod_hazir.keys():
+		if Time.get_ticks_usec() > son:
+			break
+		var lod: Dictionary = _lod_hazir[key]
+		_lod_hazir.erase(key)
+		_lod_cache[key] = lod
+		lod_stats[2] += 1
+		for it: Array in _lod_wait.get(key, []):
+			var mi = (it[0] as WeakRef).get_ref()
+			if mi is MeshInstance3D and not lod.is_empty():
+				(mi as MeshInstance3D).mesh = _plain(it[1], lod)
+		_lod_wait.erase(key)
 	if _lod_worker >= 0 and WorkerThreadPool.is_task_completed(_lod_worker):
 		WorkerThreadPool.wait_for_task_completion(_lod_worker)
 		_lod_worker = -1
 	if _lod_worker < 0 and queued:
 		_lod_worker = WorkerThreadPool.add_task(_lod_work, false, "CharKit LOD")
-	elif _lod_worker < 0 and done.is_empty():
+	elif _lod_worker < 0 and _lod_hazir.is_empty():
 		_lod_mx.lock()
 		var idle := _lod_queue.is_empty() and _lod_done.is_empty()
 		_lod_mx.unlock()
@@ -795,7 +892,7 @@ static func _collect(pivot: Node, n: Node, pivots: Array, keep: Array, out: Arra
 			var mi := c as MeshInstance3D
 			var m := mi.material_override as StandardMaterial3D
 			# Dokulu, saydam ya da ışıyan parçalar kendi malzemesiyle kalır
-			if mi.mesh and (m == null or (m.albedo_texture == null and m.albedo_color.a >= 1.0 and not m.emission_enabled)):
+			if (mi.mesh or _hy.has(mi)) and (m == null or (m.albedo_texture == null and m.albedo_color.a >= 1.0 and not m.emission_enabled)):
 				out.append(mi)
 		if c is Node3D and not (c is CollisionObject3D) and c.get_child_count() > 0:
 			_collect(pivot, c, pivots, keep, out)
