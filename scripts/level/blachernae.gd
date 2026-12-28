@@ -234,6 +234,8 @@ func _kiyi_kur() -> void:
 	for k: Array in [[Vector3(3.0, HH + 7.0, 60.6), Vector3(AVLU_X, (HH - 7.0) * 0.5, -32.1)], [Vector3(0.5, 1.8, 60.6), Vector3(AVLU_X - 1.25, HH + 0.7, -32.1)],
 			[Vector3(8.2, HH + 5.6 + 7.0, 8.2), Vector3(AVLU_X - 1.0, (HH + 5.6 - 7.0) * 0.5, -31.0)]]:
 		_gizle(Props.solid(self, k[0], k[1], Color.WHITE), "wall")
+	for r: Rect2 in [Rect2(AVLU_X - 1.5, -62.4, 1.5, 60.4), Rect2(AVLU_X - 5.0, -35.0, 8.0, 8.0)]:      # deniz yanındaki kaide (deniz_set: 0,35 m)
+		KIYI.kaide_kati(self, PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), [[-3.0, 0.35], [0.6, 0.35], [0.9, 0.0]])
 
 
 ## Dünyanın bu noktada GÖRÜNEN arazisi (yerel): kuzeyde ovanın ızgarası, güneyde Haliç surunun dışındaki kıyı şeridi
@@ -262,6 +264,10 @@ func _wall() -> void:
 	else:
 		# TAŞIMA-9: sur gövdesi ve kuleler şehirdeki Blakherna kalemiyle (blak_set.sur; korkuluk/dişler _korkuluk'ta)
 		load(BLAK_YOL).sur(_gor, -60.0, 60.0, 0, {"tohum_L": 120.0})
+		for tx: float in TOWERS:      # görünen kaide ve şev de katı (blak_set.sur'un ölçüleri)
+			KIYI.kule_kaidesi(self, tx, 8.0, WALL_Z1 - 1.25, WALL_Z1 + 5.6, WALK_Y, 0)
+		KIYI.kaide_kati(self, PackedVector2Array([Vector2(-60, WALL_Z1 - 1.0), Vector2(60, WALL_Z1 - 1.0), Vector2(60, WALL_Z1), Vector2(-60, WALL_Z1)]),
+			[[-1.6, 0.55], [0.0, 0.55], [0.0, 0.42], [0.9, 0.42], [0.9, 0.28], [3.2, 0.0]])
 	_merl = []
 	for tx: float in TOWERS:
 		lights.append(Night.torch(self, Vector3(tx - 4.6, WALK_Y, WALL_Z0 + 0.6), 1.6))
@@ -313,6 +319,15 @@ func _korkuluk() -> void:
 	for m: MeshInstance3D in _gor.find_children("BlakBirlesik*", "MeshInstance3D", true, false):
 		if m.get_aabb().size.y < 0.2 and m.get_aabb().size.x > 100.0:
 			preload("res://scripts/level/zemin.gd").kutu_zemin(m, Color("9a8c70"))
+	if _kiyili():      # avlunun toprağı güneyde ve doğuda şehrin zeminine karışarak biter
+		for e: Array in [[Rect2(AVLU_X, -76.0, 86.0 - AVLU_X, 16.0), Vector2(1, -1)], [Rect2(70.0, -60.0, 16.0, 60.0), Vector2(1, 0)]]:
+			var r: Rect2 = e[0]
+			load(BLAK_YOL).zemin(self, r.position.x, r.end.x, r.position.y, r.end.y, 0.0, [WALL_Z0], "AvluEtek")
+			for m: Node in find_children("AvluEtek*", "MeshInstance3D", false, false):
+				if not m.has_meta("etek"):
+					m.set_meta("etek", true)
+					m.set_meta("no_bake", true)
+					preload("res://scripts/level/zemin.gd").kutu_etek(m, r, e[1], Color("9a8c70"))
 	if get_node_or_null("BlakSaray"):
 		preload("res://scripts/level/savas_alani.gd").saray_onu(self, WALL_Z0, -16.0, [MERDIVEN_ALT, MERDIVEN_UST, MERDIVEN_EN])
 
@@ -350,7 +365,7 @@ func build_guards(gaps: Array, inner_open := true) -> void:
 		# yalnız merdiven başı boş: kulelerin arkasında yol sürüyor, orada engel vardı da tırabzan görünmüyordu
 		preload("res://scripts/level/savas_alani.gd").tirabzan(self, -58.0, 58.0, WALK_Y, WALL_Z0 + 0.14, [[-7.7, -4.5]])
 	# İç kenar: taş merdivenin ağzı iki tarafta da açık (çıkan iner; Osmanlı bölümünde ağız görünmez duvarla kapalıydı). Gerisinde görünen
-	# tırabzanın boyunda engel: üstünden atlayan avluya düşer
+	# tırabzanın boyunda engel (1,1 m; oyuncunun sıçrayışı 0,7 m: üstünden aşılmaz, avluya merdivenle inilir)
 	for seg: Vector2 in [Vector2(-60.0, -7.8), Vector2(-4.6, 60.0)]:
 		var g2 := Props.solid(self, Vector3(seg.y - seg.x, 1.1, 0.2), Vector3((seg.x + seg.y) * 0.5, WALK_Y + 0.55, WALL_Z0 + 0.14), Color.WHITE)
 		g2.get_child(0).visible = false
@@ -434,7 +449,8 @@ func _join_tower() -> void:
 		var tx: float = [62.0, -62.0][i]
 		BLAK.kule(_gor, {"cx": tx, "w": 9.0, "zb": zc - 4.5, "zf": zc + 4.5, "zi1": WALL_Z1, "yf": WALK_Y + 0.03, "HT": WALL_H + 7.0,
 			"yc": WALL_H + 6.5, "tur": 1, "tohum": 1451 + i * 17, "hasar": 0.5, "kapi_z0": WALL_Z0 + 0.4, "kapi_z1": WALL_Z1 - 0.4,
-			"cati": false, "yazit": false, "tas": C_STONE}, 0)
+			"cati": false, "yazit": false, "tas": C_STONE, "zi0": zc - 5.5}, 0)      # zi0: şehir yanı kutuyla bir (sur yolunun altı 1,15 m içerideydi, görünmez duvar)
+		KIYI.kule_kaidesi(self, tx, 9.0, zc - 4.5, zc + 4.5, WALK_Y, 1)
 	load("res://scripts/world/ist/sur_doku.gd").uygula(_gor, 0)
 	_kule_kapilari([62.0, -62.0], 4.5, WALL_Z0 + 0.4, WALL_Z1 - 0.4)
 
@@ -758,6 +774,8 @@ func _avlu_kisileri() -> void:
 	_gorevli.append({"yer": Vector3(-16.2, 0.0, -11.4), "yon": -0.2, "is": "nobet", "coat": c[0]})
 
 
+var _ardi: Node3D      # level/sur_ardi.gd
+
 ## Surun ardındaki avlu: merdivenden inen boş kutuya değil yaralıların, yedek bölüğün, taş taşıyanların arasına iner (level/sur_ardi.gd).
 ## Ovadaki oyuncu göremez: orada hiç çizilmez
 func _avlu_yasat() -> void:
@@ -772,8 +790,13 @@ func _avlu_yasat() -> void:
 				return true
 			var q := to_local(c.global_position)
 			return q.z < WALL_Z0 + 2.4 or q.y > WALK_Y}
-	sa.kur(self, yer)
+	_ardi = sa.kur(self, yer)
 	_gorevli.append_array(sa.gorevli(yer))
+	# Saray kapısının iki nöbetçisi de iş başında: gündüz hâlinin donuk kişileri içeri girene dönüp bakmıyordu bile
+	for n: Node in get_tree().get_nodes_in_group("kapi_nobet"):
+		if is_ancestor_of(n):
+			_gorevli.append({"yer": to_local((n as Node3D).global_position), "yon": (n as Node3D).rotation.y, "is": "nobet", "coat": Garrison.COATS[_gorevli.size() % 2]})
+			n.queue_free()
 	for d: Dictionary in _gorevli:      # avludakiler: ovadan görülmezken ne adım atar ne çizilir
 		if (d["yer"] as Vector3).z < WALL_Z0 and (d["yer"] as Vector3).y < 3.0:
 			d["gor"] = yer["gorunur"]
@@ -782,6 +805,8 @@ func _avlu_yasat() -> void:
 func _gorev_kur() -> void:
 	gorev = SurGorevi.kur(self, _gorevli, {"zemin": func(x: float, z: float) -> float: return zemin_y(x, z), "hedefler": _alttakiler, "dok": _yag_dok,
 		"kanat": 0.22, "yuz_z": global_position.z + WALL_Z1})
+	if _ardi:
+		_ardi.isleri_ver(gorev, _gorevli)
 	_gorevli = []
 
 

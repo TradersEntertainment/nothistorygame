@@ -16,7 +16,7 @@ const AYAR := {
 	"adim": 1.0,                       # ızgara (m)
 	"kivrim": 1.1,                     # su çizgisinin doğal girinti çıkıntısı (m)
 	"puruz": 0.09,                     # yamacın tümseği (m)
-	"esik": 0.17,                      # su çizgisindeki eşiğin yarı boyu (m); 0: düz kumsal
+	"esik": 0.17,                      # suyun yediği alçak eşiğin yarı boyu (m); 0: düz kumsal
 	"dunya": Callable(),               # (x, z) -> komşu arazinin görünen yüksekliği: sınırda ona kaynaşır
 	"kaynas": Callable(),              # (x, z) -> 0..1 ne kadar komşu (1: tam onun yüksekliği)
 	"kuru": Color("5f5139"), "yamac": Color("57492f"), "islak": Color("4a3d2b"),
@@ -34,8 +34,9 @@ var ayar := {}
 var su: Node                           # player/su.gd
 var _hat := PackedVector2Array()
 var _cokgen := PackedVector2Array()
-var _izg: Array = []                   # {r, nx, nz, dx, dz, h}
+var _izg: Array = []                   # {r, nx, nz, dx, dz, h, d, kes}
 var _nz := FastNoiseLite.new()
+var _nk := FastNoiseLite.new()         # su çizgisinin girintisi: ızgaradan kısa dalgası yok
 
 
 static func kur(host: Node, p_ayar: Dictionary) -> Node3D:
@@ -51,6 +52,9 @@ func _hazirla() -> void:
 	_hat = PackedVector2Array(ayar["hat"])
 	_nz.seed = int(ayar["tohum"])
 	_nz.frequency = 0.05
+	_nk.seed = int(ayar["tohum"])
+	_nk.frequency = 0.08
+	_nk.fractal_octaves = 2
 	var d: Vector2 = (ayar["deniz"] as Vector2).normalized() * 4000.0
 	_cokgen = _hat.duplicate()
 	_cokgen.append(_hat[_hat.size() - 1] + d)
@@ -83,26 +87,33 @@ func uzaklik(x: float, z: float) -> float:
 	return sqrt(en) * (1.0 if Geometry2D.is_point_in_polygon(q, _cokgen) else -1.0)
 
 
-## Doğal girinti çıkıntısıyla su çizgisine uzaklık (çizginin yakınında geçerli)
+## Doğal girinti çıkıntısıyla su çizgisine uzaklık: denizde artı, karada eksi; 0'ı görünen kıyı
 func _cizgi(x: float, z: float) -> float:
-	return uzaklik(x, z) + float(ayar["kivrim"]) * _nz.get_noise_2d(x * 1.6, z * 1.6) * 1.6
+	var d := uzaklik(x, z)
+	var sev := _sev(x, z)
+	return d + float(ayar["kivrim"]) * _nk.get_noise_2d(x, z) * 1.6 * smoothstep(-sev, -sev * 0.5, d)
 
 
-func _ham(x: float, z: float) -> float:
+func _sev(x: float, z: float) -> float:
+	return (ayar["sev"] as Callable).call(x, z) if ayar["sev"] is Callable else float(ayar["sev"])
+
+
+## Yüzey; d: _cizgi(x, z). Suyun üstünde mi altında mı olduğunu yalnız d söyler: tümsekler kumsalda üçgen su gölcükleri, suda
+## adacıklar bırakıyordu
+func _ham(x: float, z: float, d: float) -> float:
 	var sy: float = ayar["su_y"]
 	var kara: float = (ayar["kara"] as Callable).call(x, z) if ayar["kara"] is Callable else float(ayar["kara"])
-	var sev: float = (ayar["sev"] as Callable).call(x, z) if ayar["sev"] is Callable else float(ayar["sev"])
-	var d := uzaklik(x, z)
-	d += float(ayar["kivrim"]) * _nz.get_noise_2d(x * 1.6, z * 1.6) * 1.6 * smoothstep(-sev, -sev * 0.5, d)
+	var sev := _sev(x, z)
 	var y := kara
 	if d > 0.0:
 		y = sy - float(ayar["egim"]) * d * d / (d + 3.0)
 	elif d > -sev:
 		var t := (d + sev) / sev      # üstte toprak yar, altta yatık kumluk
 		y = lerpf(kara, sy, t * 0.32 + (1.0 - pow(1.0 - smoothstep(0.0, 1.0, t), 1.5)) * 0.68)
-	y += float(ayar["puruz"]) * _nz.get_noise_2d(x * 5.0 + 40.0, z * 5.0) * 2.0 * smoothstep(-sev, -sev * 0.6, d) * (1.0 - smoothstep(-0.6, 0.0, d) * 0.7)
+	y += float(ayar["puruz"]) * _nz.get_noise_2d(x * 5.0 + 40.0, z * 5.0) * 2.0 * smoothstep(-sev, -sev * 0.6, d) * (1.0 - smoothstep(-0.6, 0.0, d) * 0.7) * smoothstep(0.0, 1.8, absf(d))
 	var k0 := y - sy      # suyun yediği alçak eşik: çizgi ince ve belirgin (yatık kumlukta köpük bir iki metrelik beyaz leke oluyordu)
-	y += float(ayar["esik"]) * tanh(k0 / 0.12) * exp(-k0 * k0 / 0.7)
+	y += float(ayar["esik"]) * tanh(-d / 0.4) * exp(-k0 * k0 / 0.7)
+	y = sy + (minf(y - sy, -0.05 * minf(d, 1.0)) if d > 0.0 else maxf(y - sy, 0.05 * minf(-d, 1.0)))
 	y = maxf(y, float(ayar["dip"]))
 	if (ayar["kaynas"] as Callable).is_valid():
 		var k: float = (ayar["kaynas"] as Callable).call(x, z)
@@ -117,28 +128,96 @@ func _izgara(r: Rect2) -> void:
 	var nz := maxi(1, roundi(r.size.y / a))
 	var g := {"r": r, "nx": nx, "nz": nz, "dx": r.size.x / nx, "dz": r.size.y / nz}
 	var h := PackedFloat32Array()
+	var d := PackedFloat32Array()
 	h.resize((nx + 1) * (nz + 1))
+	d.resize(h.size())
 	for j in nz + 1:
 		for i in nx + 1:
-			h[j * (nx + 1) + i] = _ham(r.position.x + i * float(g["dx"]), r.position.y + j * float(g["dz"]))
-	# Su çizgisine en yakın köşe çizginin üstüne kayar: kıyı bir metrelik ızgaranın dişleriyle testere gibi çiziliyordu
-	var kay := {}
-	for j in range(1, nz):
-		for i in range(1, nx):
 			var o := j * (nx + 1) + i
-			if absf(h[o] - float(ayar["su_y"])) > 0.6:
-				continue
 			var x := r.position.x + i * float(g["dx"])
 			var z := r.position.y + j * float(g["dz"])
-			var u := _cizgi(x, z)
-			if absf(u) > 0.5 * a or ((ayar["kaynas"] as Callable).is_valid() and float((ayar["kaynas"] as Callable).call(x, z)) > 0.01):
-				continue
-			var yon := Vector2(_cizgi(x + 0.15, z) - u, _cizgi(x, z + 0.15) - u).normalized()
-			kay[o] = -yon * u
-			h[o] = float(ayar["su_y"])
-	g["kay"] = kay
+			d[o] = _cizgi(x, z)
+			h[o] = _ham(x, z, d[o])
 	g["h"] = h
+	g["d"] = d
+	_kes(g)
 	_izg.append(g)
+
+
+## Su çizgisinin geçtiği gözler çizgi boyunca kesilir (eşiğin üstü, orta çizgi, dibi): kıyı bir metrelik ızgaranın dişleriyle testere gibi
+## çiziliyordu. g["ek"]: yeni köşeler [konum, d, komşu köşe, komşu köşe, t]; g["kes"]: göz -> üçgenler (köşe numaraları); g["yuz"]: aynı üçgenlerin
+## konumları
+const KATLAR := [-0.95, -0.3, 0.0, 0.35]
+
+func _kes(g: Dictionary) -> void:
+	var nx: int = g["nx"]
+	var h: PackedFloat32Array = g["h"]
+	var d: PackedFloat32Array = g["d"]
+	var r: Rect2 = g["r"]
+	var ek: Array = []
+	var kes := {}
+	for j in int(g["nz"]):
+		for i in nx:
+			var o := j * (nx + 1) + i
+			var en := minf(minf(d[o], d[o + 1]), minf(d[o + nx + 1], d[o + nx + 2]))
+			var ust := maxf(maxf(d[o], d[o + 1]), maxf(d[o + nx + 1], d[o + nx + 2]))
+			if ust > KATLAR[0] and en < KATLAR[3]:
+				kes[j * nx + i] = [[o, o + 1, o + nx + 1], [o + 1, o + nx + 2, o + nx + 1]]
+	var son := h.size()
+	var dd := func(o: int) -> float: return d[o] if o < son else float(ek[o - son][1])
+	var yer := func(o: int) -> Vector3:
+		return ek[o - son][0] if o >= son else Vector3(r.position.x + (o % (nx + 1)) * float(g["dx"]), h[o], r.position.y + (o / (nx + 1)) * float(g["dz"]))
+	for L: float in KATLAR:
+		var kenar := {}
+		var orta := func(a: int, b: int) -> int:
+			var k := Vector2i(mini(a, b), maxi(a, b))
+			if not kenar.has(k):
+				var t: float = (L - float(dd.call(k.x))) / (float(dd.call(k.y)) - float(dd.call(k.x)))
+				var p: Vector3 = (yer.call(k.x) as Vector3).lerp(yer.call(k.y), t)
+				p.y = _ham(p.x, p.z, L)
+				kenar[k] = son + ek.size()
+				ek.append([p, L, k.x, k.y, t])
+			return kenar[k]
+		for goz: int in kes:
+			var yeni: Array = []
+			for u: Array in kes[goz]:
+				var s: Array = []
+				for o: int in u:
+					var f: float = float(dd.call(o)) - L
+					s.append(0 if absf(f) < 0.004 else signi(int(signf(f))))
+				var bas := -1      # öbür ikisinden ayrı yanda kalan köşe
+				for k in 3:
+					if s[k] != 0 and s[k] != s[(k + 1) % 3] and s[k] != s[(k + 2) % 3]:
+						bas = k
+				if bas < 0 or not (-int(s[bas]) in s):
+					yeni.append(u)
+					continue
+				var a: int = u[bas]
+				var b: int = u[(bas + 1) % 3]
+				var c: int = u[(bas + 2) % 3]
+				var sb: int = s[(bas + 1) % 3]
+				var sc: int = s[(bas + 2) % 3]
+				if sb == 0:
+					var q: int = orta.call(a, c)
+					yeni.append_array([[a, b, q], [b, c, q]])
+				elif sc == 0:
+					var q: int = orta.call(a, b)
+					yeni.append_array([[a, q, c], [q, b, c]])
+				else:
+					var q1: int = orta.call(a, b)
+					var q2: int = orta.call(a, c)
+					yeni.append_array([[a, q1, q2], [q1, b, c], [q1, c, q2]])
+			kes[goz] = yeni
+	var yuz := {}
+	for goz: int in kes:
+		var f := PackedVector3Array()
+		for u: Array in kes[goz]:
+			for o: int in u:
+				f.append(yer.call(o))
+		yuz[goz] = f
+	g["ek"] = ek
+	g["kes"] = kes
+	g["yuz"] = yuz
 
 
 ## Görünen ve katı yüzey (aynı üçgenler), ev sahibinin yerelinde; alanın dışında NAN
@@ -156,6 +235,24 @@ func y(x: float, z: float) -> float:
 		var u := fx - i
 		var v := fz - j
 		var o := j * (nx + 1) + i
+		if g["yuz"].has(j * nx + i):
+			var yuz: PackedVector3Array = g["yuz"][j * nx + i]
+			var en := -INF
+			var yy := NAN
+			for k in range(0, yuz.size(), 3):      # noktayı içeren üçgen (kenarda en içerdeki)
+				var a := yuz[k]
+				var e1 := yuz[k + 1] - a
+				var e2 := yuz[k + 2] - a
+				var al := e1.x * e2.z - e2.x * e1.z
+				if absf(al) < 1e-7:
+					continue
+				var s := ((x - a.x) * e2.z - e2.x * (z - a.z)) / al
+				var t := (e1.x * (z - a.z) - (x - a.x) * e1.z) / al
+				var ic := minf(minf(s, t), 1.0 - s - t)
+				if ic > en:
+					en = ic
+					yy = a.y + e1.y * s + e2.y * t
+			return yy
 		if u + v <= 1.0:
 			return h[o] + (h[o + 1] - h[o]) * u + (h[o + nx + 1] - h[o]) * v
 		var hd := h[o + nx + 2]
@@ -208,7 +305,8 @@ func _ag(g: Dictionary, mat: Material, govde: StaticBody3D) -> void:
 	var dx: float = g["dx"]
 	var dz: float = g["dz"]
 	var h: PackedFloat32Array = g["h"]
-	var kay: Dictionary = g["kay"]
+	var kes: Dictionary = g["kes"]
+	var son := h.size()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -220,13 +318,19 @@ func _ag(g: Dictionary, mat: Material, govde: StaticBody3D) -> void:
 			var gz := (h[i + mini(j + 1, nz) * (nx + 1)] - h[i + maxi(j - 1, 0) * (nx + 1)]) / (dz * (mini(j + 1, nz) - maxi(j - 1, 0)))
 			var nn := Vector3(-gx, 1.0, -gz).normalized()
 			var p := Vector3(r.position.x + i * dx, h[o], r.position.y + j * dz)
-			if o in kay:
-				p += Vector3((kay[o] as Vector2).x, 0, (kay[o] as Vector2).y)
 			v.append(p)
 			n.append(nn)
 			c.append(_renk(p.x, p.z, p.y, 1.0 - nn.y))
-			if i < nx and j < nz:
+			if i < nx and j < nz and not kes.has(j * nx + i):
 				ix.append_array([o, o + 1, o + nx + 1, o + 1, o + nx + 2, o + nx + 1])
+	for e: Array in g["ek"]:
+		var nn := n[e[2]].lerp(n[e[3]], e[4]).normalized()
+		v.append(e[0])
+		n.append(nn)
+		c.append(_renk(e[0].x, e[0].z, e[0].y, 1.0 - nn.y))
+	for goz: int in kes:
+		for u: Array in kes[goz]:
+			ix.append_array(u)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -447,10 +551,44 @@ static func temel(parent: Node3D, r: Rect2, y0: float, y1: float, mat: Material 
 	var mi: MeshInstance3D = ag.mesh_ekle(b, mat if mat else load("res://scripts/world/ist/sur_doku.gd").mat(1, Color("c9b89a"), false), "TasAyak")
 	if mi:
 		mi.set_meta("no_walk", true)
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(r.size.x + sev, y1 - y0, r.size.y + sev)
-	cs.shape = bs
-	cs.position = Vector3(r.get_center().x, (y0 + y1) * 0.5, r.get_center().y)
-	b.add_child(cs)
+	var alt := PackedVector2Array()
+	var ust := PackedVector2Array()
+	for i in 4:
+		alt.append(Vector2(a[i].x, a[i].z))
+		ust.append(Vector2(u[i].x, u[i].z))
+	_kat(b, alt, y0, ust, y1)
 	return b
+
+
+## Bir dışbükey kat: alt (x, z) çokgeni y0'da, ust y1'de
+static func _kat(b: StaticBody3D, alt: PackedVector2Array, y0: float, ust: PackedVector2Array, y1: float) -> void:
+	var p := PackedVector3Array()
+	for q in alt:
+		p.append(Vector3(q.x, y0, q.y))
+	for q in ust:
+		p.append(Vector3(q.x, y1, q.y))
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = p
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	b.add_child(cs)
+
+
+## Görünen taşın, kabuğun düz kutusundan taşan ayağı (kaide basamağı, şev) da katıdır: duvara yaslananın gözü ağın içine giriyor, sur bir
+## anda yok olup ardındaki saray görünüyordu. plan: gövdenin (x, z) çokgeni; profil: [[y, dışa taşma], …] aşağıdan yukarı, görünenin aynısı
+static func kaide_kati(parent: Node3D, plan: PackedVector2Array, profil: Array) -> StaticBody3D:
+	var SUR = load("res://scripts/world/ist/sur_kule.gd")
+	var b := StaticBody3D.new()
+	b.name = "KaideKati"
+	b.set_meta("wall", true)
+	b.set_meta("no_climb", true)
+	for i in profil.size() - 1:
+		if float(profil[i + 1][0]) - float(profil[i][0]) > 0.01:
+			_kat(b, SUR._otele(plan, profil[i][1]), profil[i][0], SUR._otele(plan, profil[i + 1][1]), profil[i + 1][0])
+	parent.add_child(b)
+	return b
+
+
+## Şehrin iç sur kulesi kaleminin (sur_kule.ic_kule) ayağı: kaide 0,65 m, üstünde sur yoluna (yf) dek eriyen 0,3 m şev
+static func kule_kaidesi(parent: Node3D, cx: float, w: float, zb: float, zf: float, yf: float, tur: int) -> StaticBody3D:
+	return kaide_kati(parent, load("res://scripts/world/ist/sur_kule.gd").plan_ic(cx, w, zb, zf, tur), [[-2.0, 0.65], [0.7, 0.65], [1.1, 0.3], [yf, 0.0]])

@@ -454,6 +454,7 @@ static func _kapi_onu(k: Node3D, cephe: float) -> void:
 		var s := _er(k, Color(String(q[2])), "helm", q[0], q[1], "")
 		s.set_meta("no_talk", true)
 		s.equip("spear")
+		s.add_to_group("kapi_nobet")      # gece hücumunda yerlerini iş başındaki figürler alır (blachernae._avlu_yasat)
 	Mutfak.demir_mangal(k, Vector3(1.0, 0, cephe + 2.1), 5, 0.9)
 	var a := Node3D.new()
 	a.name = "ErzakKagnisi"

@@ -1689,10 +1689,21 @@ static func water_exit(who: Node3D, ground := Callable(), seconds := 6.0, head: 
 		return
 	drip(who, seconds, head)
 	var root := _fx_root(who)
-	var gy := func(q: Vector3) -> float:
-		return float(ground.call(q.x, q.z)) if ground.is_valid() else q.y
+	# İz yalnız bastığı yerde kalır: ground çıkış anının yüksekliğidir; kenardan yeniden atlayanın, merdivene çıkanın izleri o
+	# yükseklikte gökte asılı kalıyordu (33o). Ayağın altındaki yüzey ışınla sorulur ([yer, eğim]); yoksa iz konmaz
+	var haric: Array[RID] = []
+	if who is CollisionObject3D:
+		haric.append((who as CollisionObject3D).get_rid())
+	var gy := func(q: Vector3) -> Array:
+		var h := who.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3(0, 0.45, 0), q - Vector3(0, 0.4, 0), 1, haric))
+		if not h.is_empty() and (h["normal"] as Vector3).y > 0.5:
+			return [(h["position"] as Vector3) + Vector3(0, 0.01, 0), h["normal"]]
+		var y := float(ground.call(q.x, q.z)) if ground.is_valid() else q.y
+		return [Vector3(q.x, y + 0.01, q.z), Vector3.UP] if not (who is CharacterBody3D) and absf(y - q.y) < 0.45 else []
 	var p0 := who.global_position
-	wet_mark(root, Vector3(p0.x, gy.call(p0) + 0.01, p0.z), who.global_rotation.y, false, seconds * 6.0, 0.8, true)
+	var iz: Array = gy.call(p0)
+	if not iz.is_empty():
+		wet_mark(root, iz[0], who.global_rotation.y, false, seconds * 6.0, 0.8, true, iz[1])
 	var st := {"last": p0, "left": false, "left_t": seconds}
 	var tw := who.create_tween().set_loops(int(seconds / 0.15) + 1)
 	tw.tween_interval(0.15)
@@ -1709,4 +1720,6 @@ static func water_exit(who: Node3D, ground := Callable(), seconds := 6.0, head: 
 		var yaw := atan2(d.x, d.z)
 		var off := Vector3(cos(yaw), 0, -sin(yaw)) * (0.1 if st["left"] else -0.1)
 		var fp := q + off
-		wet_mark(root, Vector3(fp.x, gy.call(fp) + 0.01, fp.z), yaw, st["left"], seconds * 4.0, 1.0))
+		var i2: Array = gy.call(fp)
+		if not i2.is_empty():
+			wet_mark(root, i2[0], yaw, st["left"], seconds * 4.0, 1.0, false, i2[1]))

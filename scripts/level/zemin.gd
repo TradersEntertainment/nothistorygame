@@ -155,6 +155,29 @@ static func kutu_zemin(sahip: Node, ipucu: Color, yore_ad := "kusatma", ek := {}
 	return sahip
 
 
+## kutu_zemin'in dışa bakan kenarı: aynı toprak, r'nin (yerel x, z) dış kenarında gürültüyle eriyip komşu zemine karışır (kutunun bittiği yerde
+## kahverengi toprak cetvelle çizilmiş gibi griye dönüyordu). m: köşe rengi olan ağ; disa: erimenin yönü, ör. (0, -1) güney, (1, -1) doğu ve güney
+static func kutu_etek(m: MeshInstance3D, r: Rect2, disa: Vector2, ipucu: Color, yore_ad := "kusatma") -> void:
+	var a: Array = m.mesh.surface_get_arrays(0)
+	var uv := PackedVector2Array()
+	for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+		var q := Vector2(p.x - r.position.x, p.z - r.position.y) / r.size
+		uv.append(Vector2(0.5 if disa.x == 0.0 else (q.x * 0.5 if disa.x < 0.0 else 0.5 + q.x * 0.5), 0.5 if disa.y == 0.0 else (q.y * 0.5 if disa.y < 0.0 else 0.5 + q.y * 0.5)))
+	a[Mesh.ARRAY_TEX_UV] = uv
+	var y := ArrayMesh.new()
+	y.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.mesh = y
+	var en := INF
+	for d: float in [r.size.x if disa.x != 0.0 else INF, r.size.y if disa.y != 0.0 else INF]:
+		en = minf(en, d)
+	var mt := yama_malzeme(ipucu, r.size * 2.0, en)
+	for k: String in (YORELER[yore_ad] as Dictionary):
+		mt.set_shader_parameter(k, YORELER[yore_ad][k])
+	mt.set_meta("yore", yore_ad)
+	mt.set_shader_parameter("yama_kenar", en * 0.85)
+	m.material_override = mt
+
+
 ## v2 dünyasının arazi malzemesi (IstDunya kullanır; tek örnek). Deniz seviyesi v2'nin kendi uzayında 0. Maske v2'nin
 ## kendi uzayında (asinma_yerel): ORDUGÂH/SUR-4 yolları ve çiğnenmiş alanları buraya boyar (bkz. v2_asinma).
 static var _v2: ShaderMaterial

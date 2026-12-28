@@ -9,14 +9,21 @@ extends Node
 ##   ["tirman", ad, süre?]                 W basılı, merdivenden inene dek
 ##   ["in", ad, süre?]                     tepede E, sonra W; dibe varana dek
 ##   ["bak", ad, Vector3 nokta]            kare alır · ["seri", ad, n, ara]  n kare, ara sn
-## Çıktı: YOLOYNA <ad> yer= sonuc= sn=
+## Yolda dövüş çıkarsa (SurNobeti) kendi tuşlarıyla dövüşür: kılıcı yakındakine çevirir, kalkan darbede siper alır, açıkta vurur; kareler
+## ["dovus"] adıyla dovus_ara sn'de bir. olmez: oyuncunun canı en az 1 kalır (yolun gerisi de görülsün)
+## Çıktı: YOLOYNA <ad> yer= sonuc= sn= · suda: en derin ayak ve başın su altında kaldığı süre · YOLOYNA DOVUS kisi= sn= can=
 var dizin := "C:/oyun/kare/kapak/yol"
 var ara := 1.0
+var dovus_ara := 0.5
+var olmez := true
+var dovusler := 0
 var _pl: Player
 var _t0 := 0
 var _n := 0
 var _ad := ""
 var _dur := false
+var _dip := INF
+var _alt_sn := 0.0
 
 
 func oyna(ch: Node, pl: Player, adimlar: Array) -> void:
@@ -28,6 +35,8 @@ func oyna(ch: Node, pl: Player, adimlar: Array) -> void:
 		_ad = String(a[1])
 		_t0 = Time.get_ticks_msec()
 		var s := ""
+		_dip = INF
+		_alt_sn = 0.0
 		match String(a[0]):
 			"git", "kos", "dal":
 				s = await _git(a[2], float(a[3]) if a.size() > 3 else 40.0, String(a[0]))
@@ -44,6 +53,8 @@ func oyna(ch: Node, pl: Player, adimlar: Array) -> void:
 					await kare("%s_%02d" % [_ad, i])
 					await _bekle(float(a[3]))
 		_birak()
+		if _alt_sn > 0.0:
+			s += " dip=%.2f basi_suda=%.1fsn" % [_dip, _alt_sn]
 		await kare(_ad + "_son")
 		print("YOLOYNA %s yer=%s sonuc=%s sn=%.1f istem=%s" % [_ad, pl.global_position.snapped(Vector3.ONE * 0.1), s, (Time.get_ticks_msec() - _t0) * 0.001, (get_tree().get_first_node_in_group("hud") as Hud).prompt_text()])
 	_dur = true
@@ -55,7 +66,7 @@ func _bekle(sn: float) -> void:
 
 
 func _birak() -> void:
-	for t in ["move_forward", "sprint", "dive", "crouch", "move_back"]:
+	for t in ["move_forward", "sprint", "dive", "crouch", "move_back", "sword_block", "move_left", "move_right"]:
 		if InputMap.has_action(t):
 			Input.action_release(t)
 
@@ -81,7 +92,17 @@ func _git(q: Vector3, sure: float, tur: String) -> String:
 	while t < sure:
 		await get_tree().physics_frame
 		var dt := get_physics_process_delta_time()
+		if _duel() != null:
+			var yer0 := _pl.global_position
+			await _dovus()
+			if tur != "donus" and _pl.global_position.distance_to(yer0) > 2.0:      # dövüş yoldan saptırdı: başladığı yere dönüp sürdürür
+				await _git(yer0, 9.0, "donus")
+			continue
 		t += dt
+		var su := _su()
+		if su and su.get("yuzuyor"):
+			_dip = minf(_dip, _pl.global_position.y)
+			_alt_sn += dt if _pl.camera.global_position.y < float(su.get("kot")) else 0.0
 		var to := q - _pl.global_position
 		if Vector2(to.x, to.z).length() < 1.3:
 			return "vardi"
@@ -105,11 +126,83 @@ func _git(q: Vector3, sure: float, tur: String) -> String:
 	return "sure"
 
 
+func _su() -> Node:
+	for n: Node in get_tree().root.find_children("*", "Node", true, false) if _su_n == null else []:
+		if n.get_script() and (n.get_script() as Script).resource_path == "res://scripts/player/su.gd":
+			_su_n = n
+			break
+	return _su_n
+
+var _su_n: Node
+
+
+func _duel() -> Duel:
+	for c in get_tree().get_first_node_in_group("hud").get_children():
+		if c is Duel and (c as Duel).active:
+			return c
+	return null
+
+
+## Oyuncunun tuşlarıyla dövüş: bakışı yakındakine döner; darbe gelirken siper (yönü rakibin yönüne), değilse vurur
+func _dovus() -> void:
+	_birak()
+	dovusler += 1
+	var d := _duel()
+	d.god = d.god or olmez
+	var n0 := d.alive_enemies().size()
+	var t := 0.0
+	var son := 0.0
+	var eski := [_ad, ara]
+	_ad = "%s_dovus%d" % [_ad, dovusler]
+	ara = dovus_ara
+	while is_instance_valid(d) and d.active and t < 120.0:
+		await get_tree().physics_frame
+		if not is_instance_valid(d):
+			break
+		var dt := get_physics_process_delta_time()
+		t += dt
+		var e: Duelist = null
+		var gelen: Duelist = null
+		for r: Duelist in d.alive_enemies():
+			if e == null or r.global_position.distance_to(_pl.global_position) < e.global_position.distance_to(_pl.global_position):
+				e = r
+			if r.state == Duelist.St.WINDUP and r.target == _pl and r.time_to_impact() < 0.4:
+				gelen = r
+		if e == null:
+			continue
+		var h := (gelen if gelen else e).global_position - _pl.global_position
+		_pl.rotation.y = lerp_angle(_pl.rotation.y, atan2(-h.x, -h.z), 0.16)
+		_pl.camera.rotation.x = lerp_angle(_pl.camera.rotation.x, -0.08, 0.08)
+		for k in ["move_left", "move_right", "move_forward"]:
+			Input.action_release(k)
+		if gelen:
+			Input.action_press("sword_block")
+			if gelen.dir == Duelist.DIR_LEFT:
+				Input.action_press("move_left")
+			elif gelen.dir == Duelist.DIR_RIGHT:
+				Input.action_press("move_right")
+			continue
+		Input.action_release("sword_block")
+		if h.length() > 2.2:
+			Input.action_press("move_forward")
+		elif t - son > 0.8:
+			son = t
+			d.attack([Duelist.DIR_LEFT, Duelist.DIR_RIGHT, Duelist.DIR_TOP][int(t * 1.3) % 3])
+	_birak()
+	print("YOLOYNA DOVUS %d kisi=%d sn=%.1f can=%s yer=%s" % [dovusler, n0, t, str(_pl.get("hp")), _pl.global_position.snapped(Vector3.ONE * 0.1)])
+	await _bekle(1.2)
+	_ad = eski[0]
+	ara = eski[1]
+
+
 func _tirman(sure: float) -> String:
 	var t := 0.0
 	var tuttu := false
 	while t < sure:
 		await get_tree().physics_frame
+		if _duel() != null:
+			await _dovus()
+			continue
 		t += get_physics_process_delta_time()
 		Input.action_press("move_forward")
 		if _pl.ladder != null:
