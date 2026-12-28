@@ -1444,10 +1444,31 @@ func spar(lose := false) -> bool:
 	if duel.active:
 		duel.stop()
 	hud.set_objective("")
-	player.frozen = true
+	player.frozen = GameState.autotest      # maçtan sonra oyuncu serbesttir, sözler mac_sonu'nda dinlenir (on saniye donuk duruluyordu)
 	if GameState.autotest:
 		print("DRILL spar won=%s hits=%d fin=%s taken=%d t=%.1f" % [spar_won, spar_hits, spar_fin, spar_taken, _spar_t])
 	return spar_won
+
+
+## Maçın ardındaki sözler: oyuncu serbest dinler, hedef o an konuşanı gösterir; yenilen arkadaş kalkıp gülerek yanına gelir
+## (6 m öteden konuşuyordu). satirlar: [[konuşan, anahtar], …]
+func mac_sonu(satirlar: Array) -> void:
+	player.frozen = false
+	if spar_won and is_instance_valid(partner):
+		_dinle(partner_spk)
+		await Stage.approach(partner, player.global_position, 2.0, 1.6)
+		if is_instance_valid(partner):
+			partner.body.emote("laugh")
+	for s: Array in satirlar:
+		_dinle(s[0])
+		await hud.say(s[0], s[1])
+	hud.set_objective("")
+
+
+func _dinle(spk: String) -> void:
+	var kim: Node3D = partner if spk == partner_spk else (teacher if spk == teacher_spk else null)
+	if is_instance_valid(kim):      # Tolga'nın kendi sözünde hedef değişmez
+		hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr(spk), kim, 1.9)
 
 
 var spar_sureyle := false      # talimi süre dolduğunda önde olduğu için kazandı

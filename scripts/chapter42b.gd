@@ -720,14 +720,8 @@ func _giust_onden() -> void:
 
 func _after_spar(won: bool) -> void:
 	phase = "after"
-	if won:
-		leon.body.emote("laugh")
-		await hud.say("SPK_LEON", "D42B_P_SPAR_WIN")
-		await hud.say("SPK_GIUST", "D42B_H_SPAR_WIN")
-	else:
-		await hud.say("SPK_GIUST", "D42B_H_SPAR_STOP")
-		await hud.say("SPK_LEON", "D42B_P_SPAR_LOSE")
-		await hud.say("SPK_TOLGA", "D42B_T_SPAR_LOSE")
+	await drill.mac_sonu([["SPK_LEON", "D42B_P_SPAR_WIN"], ["SPK_GIUST", "D42B_H_SPAR_WIN"]] if won else
+		[["SPK_GIUST", "D42B_H_SPAR_STOP"], ["SPK_LEON", "D42B_P_SPAR_LOSE"], ["SPK_TOLGA", "D42B_T_SPAR_LOSE"]])
 
 
 # ================================================================ merdiven itme
