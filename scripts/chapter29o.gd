@@ -503,6 +503,10 @@ func _azap_kos(a: Person, yer: Vector3) -> void:
 		await tw.finished
 
 
+const TIRMAN := preload("res://scripts/npc/climb_anim.gd")
+const AZAP_IPTE := ["climber", "no_ground", "no_audit"]
+
+
 ## Azap bir ipten çıkar; ip verilmezse önce kendi kancasını atar
 func _azap_tirman(i: int, ip: Node3D = null) -> void:
 	_azap_mesgul[i] = true
@@ -524,6 +528,18 @@ func _azap_tirman(i: int, ip: Node3D = null) -> void:
 	var tw := a.create_tween()
 	tw.tween_property(a, "rotation:y", a.rotation.y + wrapf(PI * 0.5 - a.rotation.y, -PI, PI), 0.15)
 	await tw.finished
+	if not is_instance_valid(ip):
+		_azap_mesgul[i] = false
+		return
+	# Eller ve ayaklar gerçek ipte (ortak tırmanma parçası; dar hat = ipin kendisi). Hazır pozda iki el ipin iki yanında boştaydı
+	for m: String in AZAP_IPTE:
+		a.set_meta(m, true)
+	var alt: Vector3 = ip.get_meta("bottom")
+	var ca: Node = TIRMAN.attach(a, null, 0.0, "29o")
+	ca.set_line(alt, ip.global_position, -carrack.global_basis.x.normalized(), 0.3, 0.3, 0.07)
+	ca.blend_from(a.global_position, 0.5)
+	var bas: float = ca.at_m()
+	var son: float = bas + 1.7
 	var t := 0.0
 	var ustte := 0.0
 	while is_instance_valid(ip) and not ip.has_meta("kesildi") and ustte < 1.0:
@@ -536,13 +552,12 @@ func _azap_tirman(i: int, ip: Node3D = null) -> void:
 			ustte += get_process_delta_time()
 			continue
 		t = minf(t + get_process_delta_time() / 3.0, 1.0)
-		Olay.is_ver(a, "climb_a" if fmod(t * 4.0, 1.0) < 0.5 else "climb_b")
-		a.position = Vector3(1.38, lerpf(dip, 1.75, t * 3.0), gz) if t < 0.333 else Vector3(1.38, 1.75, gz).lerp(Vector3(1.8, 3.1, gz), (t - 0.333) * 1.5)
+		ca.follow(lerpf(bas, son, t))
 	if is_instance_valid(ip):
 		_kes(ip)
-	var boy := a.position.y - DECK
+	ca.release(true, "fall" if t > 0.15 else "")
+	var boy := maxf(a.position.y - DECK, 0.0)
 	if t > 0.15:
-		Olay.is_ver(a, "fall")
 		tw = a.create_tween()
 		tw.tween_property(a, "position", Vector3(1.0, DECK, gz), clampf(sqrt(boy * 0.2), 0.15, 0.65)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await tw.finished
@@ -551,6 +566,8 @@ func _azap_tirman(i: int, ip: Node3D = null) -> void:
 		await get_tree().create_timer(1.8, false).timeout
 	if not is_inside_tree() or not is_instance_valid(a):
 		return
+	for m: String in AZAP_IPTE:
+		a.remove_meta(m)
 	Olay.is_ver(a, "")
 	await _azap_kos(a, AZAP_YER[i])
 	_azap_mesgul[i] = false

@@ -1093,7 +1093,7 @@ func _fire_step() -> void:
 		for k in 3:
 			Vfx.steam(self, fp + Vector3(-2.4 + k * 0.9, -0.5, 0.2 * (k - 1)), true, 3.0)
 		Audio.sfx_at("sondur", fp, 1.0)
-		hud._toast(tr("UI_17O_ISLAK"), Color("9fe08a"), 3.5)
+		hud._toast(tr("UI_17O_ISLAK").replace(": ", ":\n"), Color("9fe08a"), 3.5)      # iki satır: yangın süresinin yazısını örtmesin
 	DostTepki.tehdit(get_tree(), fp, "top")
 	_fire_light = OmniLight3D.new()
 	_fire_light.position = fp + Vector3(0, 1.0, 0)
