@@ -1386,7 +1386,7 @@ static func tezgah_kur(k: Node3D, renk: Color, tur: String, tohum := 1) -> void:
 	var y := GModel.yuzey_y("ordugah_tezgah", GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.1}), 0.0, 0.0, 3.0)
 	var b := Boya.new()
 	b.ertele = true
-	mal(b, k, Vector3(0, 0.86 if y == -INF else y - GModel.GOMME + 0.004, 0), tur, 1.0, tohum)
+	mal(b, k, Vector3(0, 0.86 if y == -INF else y + 0.004, 0), tur, 1.0, tohum)
 	dip(b, k, Vector3(1.4 if tohum % 2 else -1.4, 0, 0.3), tur, tohum + 3)
 	b.kur(k, "TezgahMali")
 	AgIs.kapat(true)

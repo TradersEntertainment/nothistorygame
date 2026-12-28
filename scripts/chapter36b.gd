@@ -1524,10 +1524,12 @@ func _photo_phase() -> void:
 	cam.max_dist = 45.0
 	cam.cone_deg = 22.0
 	cam.taken.connect(func(path: String): _photo = path)
+	if not GameState.autotest:
+		cam.sure = 40.0      # ordugâh uyanana dek: kalan süre hedefin yanında sayılır (fotoğraf işi habersizce bitiyordu)
 	cam.start()
 	var t := 0.0
 	var orada := false
-	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
+	while not cam.done and not cam.doldu and t < (3.0 if GameState.autotest else 45.0):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue

@@ -31,6 +31,7 @@ var _lag := 0.0
 var _phase := 0.0
 var _vel_prev := Vector3.ZERO
 var _cool := 0.0
+var _yas := 0.0                     # taşımaya başlayalı (sn)
 var _done := false
 
 
@@ -111,6 +112,15 @@ func _process(delta: float) -> void:
 
 func _balance_step(dt: float, rate: float, spd: float, hv: Vector3) -> void:
 	_cool = maxf(0.0, _cool - dt)
+	_yas += dt
+	# Kumanda oyuncuda değilken (sahne onu çevirir, taşır), eline aldığı ilk saniyede ve tek karede savrulan bakışta dökülmez
+	if player.frozen or _yas < 1.0 or absf(rate) * dt > 0.6:
+		_vel_prev = hv
+		wobble = move_toward(wobble, 0.0, 0.7 * dt)
+		_meter_show(absf(wobble) > 0.45)
+		if meter:
+			meter.value = wobble
+		return
 	if GameState.autotest and GameState.autotest_variant != "spill":
 		return
 	# Çalkalayanlar: koşu, keskin dönüş, ani duruş/çarpma (hız değişimi), havada olmak

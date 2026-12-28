@@ -26,6 +26,8 @@ const GECE_TABAN := 0.16
 const AY_RENGI := Color(0.62, 0.7, 0.95)
 ## Taban gömmesi (m): model tabanı döşemenin/zeminin altında (eş düzlem titreşmesi yok)
 const GOMME := 0.06
+## Üstüne eşya konan, ayakları yere basan modeller gömülmez: tezgâh 6 cm batıyor, üstündeki mallar havada kalıyordu
+const DUZDE := ["ordugah_tezgah"]
 const ModelKayit := preload("res://scripts/world/gmodel_kayit.gd")      # tarama ve pişmiş ağ diskten
 
 static var _bayrak_okundu := false
@@ -233,6 +235,8 @@ static func donusum(ad: String, hedef: Dictionary) -> Transform3D:
 ## (yalnız ölçek istisna tablosundaki ±%15 çeşit için).
 static func gercek_hedef(ad: String, ek := {}) -> Dictionary:
 	var h := {"uyum": "olcek", "olcek": 1.0}
+	if ad in DUZDE:
+		h["gomme"] = 0.0
 	var k: Dictionary = katalog().get(ad, {})
 	var g = k.get("gercek")
 	if g is Dictionary and not (g as Dictionary).is_empty():

@@ -32,6 +32,7 @@ static var AY0 := OS.has_environment("GDERI_AY0")
 const HALE := 7.0      # hale yarıçapı / çekirdek yarıçapı
 var _ay_mat: ShaderMaterial
 var _hale_mat: ShaderMaterial
+var _hale: MeshInstance3D
 
 const AY_KOD := """
 shader_type spatial;
@@ -108,9 +109,57 @@ static func _golgelendirici(kod: String) -> ShaderMaterial:
 	return m
 
 
+## GERÇEK EVRE: 1453'ün geceleri belli. Bölümün gününe ve saatine göre (acikdunya/gok_takvimi.gd BOLUM) ayın aydınlık yüzü
+## o geceki kadardır, o saatte batmış ya da doğmamışsa disk çizilmez (ışığın yönü ve gücü değişmez). Son hücum gecesinde
+## (29 Mayıs: yarıma inmiş, küçülen ay) gökte dolunay duruyordu. Sahnenin saati açılışından ayrıysa GECE yazar; günü
+## bilinmeyen ya da gündüz görünen sahnede (düş, düğün) ay olduğu gibi kalır.
+const TAKVIM := "res://scripts/acikdunya/gok_takvimi.gd"
+const GOK := "res://scripts/acikdunya/gun_gok.gd"
+const GECE := {"0": [29, 5, 1.5], "22": [18, 5, 3.0], "39o": [29, 5, 21.5]}
+var _evre := {}               # boş: dolunay. {"batik": bool, "c": ay-güneş açısının kosinüsü, "s": sinüsü, "yan": güneşin ekrandaki yanı}
+
+
+static func evre_hesapla(bolum: String) -> Dictionary:
+	var tk: GDScript = load(TAKVIM)
+	var v: Array = tk.call("bolum_vakti", bolum)
+	if GECE.has(bolum):
+		v = [tk.call("satir_gunu", GECE[bolum]), float(GECE[bolum][2])]
+	if v.is_empty():
+		return {}
+	var g: Dictionary = tk.call("gok", int(v[0]), float(v[1]))
+	if float(g["gunes_y"]) > -3.0 or float(g["evre"]) > 0.985:
+		return {}
+	var a: Vector3 = g["ay"]
+	var c := clampf(a.dot(g["gunes"]), -1.0, 1.0)
+	var t: Vector3 = ((g["gunes"] as Vector3) - a * c).normalized()
+	var sag := a.cross(Vector3.UP).normalized()
+	return {"batik": float(g["ay_y"]) < -2.0, "c": c, "s": sqrt(1.0 - c * c), "yan": Vector2(t.dot(sag), t.dot(sag.cross(a)))}
+
+
+func _evre_bul() -> void:
+	if not is_moon or light == null or light.has_meta("sky_body_only"):      # açık dünyanın ayını gun_gok.gd sürer
+		return
+	var n: Node = self
+	while n != null:
+		var ad := n.scene_file_path.get_file().get_basename()
+		if ad.begins_with("chapter"):
+			_evre = evre_hesapla(ad.trim_prefix("chapter"))
+			return
+		n = n.get_parent()
+
+
+## Güneşin (ufkun altında) sahnedeki yönü: aydınlık yüz ve hale ona bakar
+func _evre_yaz(dir: Vector3) -> void:
+	var sag := dir.cross(Vector3.UP).normalized()
+	var yan: Vector2 = _evre["yan"]
+	var gd := dir * float(_evre["c"]) + (sag * yan.x + sag.cross(dir) * yan.y) * float(_evre["s"])
+	_ay_mat.set_shader_parameter("gunes", gd)
+	_hale_mat.set_shader_parameter("yan", Vector2(yan.x, -yan.y).normalized())
+
+
 func _yeni(r: float) -> void:
 	if is_moon:
-		_ay_mat = _golgelendirici(AY_KOD)
+		_ay_mat = _golgelendirici(AY_KOD if _evre.is_empty() else String(load(GOK).call("ay_kodu")))
 		_core = _sphere(r, null)
 		(_core.mesh as SphereMesh).radial_segments = 64
 		(_core.mesh as SphereMesh).rings = 32
@@ -119,8 +168,13 @@ func _yeni(r: float) -> void:
 		_core_mat = _mat(Color.WHITE, 1.0)
 		_core = _sphere(r, _core_mat)
 		(_core.mesh as SphereMesh).radial_segments = 48
-	_hale_mat = _golgelendirici(HALE_KOD)
+	_hale_mat = _golgelendirici(HALE_KOD if _evre.is_empty() or not is_moon else String(load(GOK).call("hale_kodu")))
 	_hale_mat.set_shader_parameter("oran", HALE)
+	if is_moon and not _evre.is_empty():
+		var e: float = (1.0 - float(_evre["c"])) * 0.5
+		_ay_mat.render_priority = -99
+		_hale_mat.set_shader_parameter("pay", lerpf(0.25, 1.0, e))
+		_hale_mat.set_shader_parameter("evre", smoothstep(0.35, 0.95, e))
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2.ONE * r * HALE * 2.0
@@ -129,6 +183,7 @@ func _yeni(r: float) -> void:
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	q.position.z = -r * 1.05      # çekirdeğin önünde değil, kenarından başlar: disk üstünde de aynı ince parıltı
 	add_child(q)
+	_hale = q
 
 
 ## Gece ortamı gündüze çevrilince (ay ışığı sıcak güneş rengine döner) gökte lekeli ay yüzü asılı kalıyordu: disk güneş
@@ -155,6 +210,7 @@ func _gunduz_bak() -> void:
 func _ready() -> void:
 	var r := 28.0 if is_moon else 16.0
 	if not AY0:
+		_evre_bul()
 		_yeni(r)
 		_update()
 		return
@@ -227,6 +283,10 @@ func _update() -> void:
 		_hale_mat.set_shader_parameter("guc", (0.8 if ay else 1.0) * (1.0 - _eclipse * 0.55))
 		if ay:
 			_ay_mat.set_shader_parameter("tutulma", _eclipse)
+			if not _evre.is_empty():
+				_evre_yaz(dir)
+				_core.visible = not _evre["batik"]
+				_hale.visible = _core.visible
 		else:
 			var gc := Color(1.0, 0.97, 0.88).lerp(c, 0.35)
 			_core_mat.albedo_color = gc
