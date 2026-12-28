@@ -87,9 +87,11 @@ func man(i: int) -> Dictionary:
 static func _durus_agi(spec: Dictionary, pose: String) -> ArrayMesh:
 	match str(spec.get("side", "B")):
 		"C":
-			return Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose, str(spec.get("tip", "")))
+			return Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose, Crowd._sivil_tip(spec))
 		"O":
-			return Crowd.ottoman(spec.get("coat", Color.WHITE), str(spec.get("hat", "bork")), str(spec.get("arm", "")), pose, str(spec.get("model", "")))
+			# Modeli pozdan bağımsız: poz tohuma girince aynı asker her durumda başka giysiyle çıkıyordu
+			return Crowd.ottoman(spec.get("coat", Color.WHITE), str(spec.get("hat", "bork")), str(spec.get("arm", "")), pose,
+				preload("res://scripts/npc/kosu_agi.gd").model_sec({"side": "O", "coat": spec.get("coat", Color.WHITE), "hat": spec.get("hat", "bork"), "arm": spec.get("arm", ""), "model": spec.get("model", "")}))
 	return Crowd.byzantine(spec.get("coat", Color.WHITE), spec.get("arm", ""), pose)
 
 

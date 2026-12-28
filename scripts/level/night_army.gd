@@ -185,7 +185,6 @@ func _runners() -> void:
 		_run.append([from, to, rng.randf_range(3.0, 4.9), rng.randf(), 0.0, 1.0, atan2(to.x - from.x, to.z - from.z), 0.0])
 	agi = KosuAgi.new()
 	agi.name = "Kosanlar"
-	agi.sahibi = self
 	agi.alev = 1.4
 	add_child(agi)
 	for i in runners:
@@ -308,3 +307,4 @@ func _egim(p: Vector3, a: float) -> float:
 
 func _process(delta: float) -> void:
 	_t += delta
+	agi.isle()

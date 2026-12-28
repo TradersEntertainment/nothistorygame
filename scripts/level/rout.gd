@@ -14,6 +14,8 @@ var _flying: Array = []
 var _arrow_t := 0.6
 var _stone_t := 1.5
 var _rng := RandomNumberGenerator.new()
+var _vurulan := 0
+const YIG := preload("res://scripts/npc/yigilma.gd")
 const COATS := [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a"), Color("3a6b3a"), Color("a08050")]
 const HATS := ["azap", "bork", "turban", "azap", "bork", "turban"]
 
@@ -81,6 +83,16 @@ func _process(delta: float) -> void:
 		var p: Soldier = m["p"] as Soldier if is_instance_valid(m["p"]) else null
 		if not is_instance_valid(p) or bool(m.get("settled", false)):
 			continue
+		if m.has("vade"):      # oku yolda: varınca yığılır, yerde kalır
+			m["vade"] = float(m["vade"]) - delta
+			if float(m["vade"]) <= 0.0:
+				m["settled"] = true
+				m["done"] = true
+				var hz: Vector3 = m.get("hiz", Vector3.ZERO)
+				p.set_meta("corpse", true)
+				YIG.baslat(p, {"itme": hz.normalized() * 1.6, "h": 1.35, "v0": hz * 0.8, "diz": 0.6})
+				Audio.sfx_at("dus_govde", p, -9.0, _rng.randf_range(0.95, 1.08))
+				continue
 		if bool(m["done"]):
 			# Varan: iki üç saniye eğilip soluklanır, sonra doğrulup dönüp sura bakar. Eskiden eğik pozda olduğu gibi
 			# kalıyordu ("eğik donmuş asker")
@@ -131,6 +143,7 @@ func _process(delta: float) -> void:
 		if p.rig:
 			var running := float(m["speed"]) > 2.5
 			p.rig.activity = (["run_a", "run_m", "run_b", "run_m"][int(fmod(u * length * 0.9, 1.0) * 4.0) % 4]) if running else ""
+		m["hiz"] = mv / maxf(delta, 0.001)
 		if u >= 1.0:
 			m["done"] = true
 			m["rest_len"] = _rng.randf_range(1.8, 3.4)
@@ -165,7 +178,17 @@ func _arrows(delta: float) -> void:
 		if is_instance_valid(player) and _sura_uzak(player.global_position) < ATIS_MENZIL and _rng.randf() < 0.35:
 			near = player.global_position
 		else:
-			near = (kacan[_rng.randi() % kacan.size()]["p"] as Node3D).global_position
+			var hedef: Dictionary = kacan[_rng.randi() % kacan.size()]
+			near = (hedef["p"] as Node3D).global_position
+			# Kimi ok bulur: kaçanların altıda biri yolda düşer (yaralıyı koltuklayanlar hariç), oyuncunun burnunun dibinde değil
+			var hz: Vector3 = hedef.get("hiz", Vector3.ZERO)
+			if _vurulan * 6 < _men.size() and not hedef.has("vade") and float(hedef["speed"]) > 2.5 and hz.length() > 1.5 and float(hedef["u"]) > 0.15 \
+					and float(hedef["u"]) < 0.8 and (not is_instance_valid(player) or player.global_position.distance_to(near) > 3.0):
+				_vurulan += 1
+				var t := clampf(from.distance_to(near) / 24.0, 0.5, 1.8)
+				hedef["vade"] = t
+				_shoot(from, near + hz * t + Vector3(0, 1.2, 0), false, true)
+				return
 		var to := _on_ground(near + Vector3(_rng.randf_range(-2.5, 2.5), 0, _rng.randf_range(-2.5, 2.5)))
 		_shoot(from, to, false)
 	_stone_t -= delta
@@ -175,8 +198,8 @@ func _arrows(delta: float) -> void:
 		_shoot(top, _on_ground(top + Vector3(_rng.randf_range(-1.0, 1.0), 0, _rng.randf_range(1.5, 4.5))), true)
 
 
-func _shoot(from: Vector3, to: Vector3, stone: bool) -> void:
-	if _flying.size() >= 30:
+func _shoot(from: Vector3, to: Vector3, stone: bool, isabet := false) -> void:
+	if _flying.size() >= 30 and not isabet:
 		return
 	var t := clampf(from.distance_to(to) / (12.0 if stone else 24.0), 0.5, 1.8)
 	var v := (to - from) / t
@@ -192,7 +215,7 @@ func _shoot(from: Vector3, to: Vector3, stone: bool) -> void:
 		add_child(m)
 		mi = m
 	mi.global_position = from
-	_flying.append([mi, v, t, 9.0, stone])
+	_flying.append([mi, v, t, t if isabet else 9.0, stone])      # isabet eden ok vurulanla gider
 
 
 func _fly(delta: float) -> void:

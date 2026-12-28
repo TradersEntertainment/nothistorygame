@@ -1,7 +1,7 @@
 extends Node
 ## KOŞANLARI İZLER (npc/kosu_agi.gd): bölümün içinden, oyuncunun gözünden aynı askeri 0,1 sn arayla çeker.
 ##   bash C:/oyun/arac/kapak.sh 30o --bekle=1 --kodbekle=9999 '--kod=load("res://tests/_cevre/kosu_izle.gd").new().basla(ch, pl, "C:/oyun/kare/savas30/K1/30o", {"kac": "ch.walls.geri_cekil()"})'
-## motor --fixed-fps 30 ile açılır. seçenekler: bekle (sn), kare (12), yakin/uzak (m), kac (kaçışı başlatan söz), yer (Vector3: göz oraya gider), acik (görüş açısı), genis (tam kare de çeker)
+## motor --fixed-fps 30 ile açılır. seçenekler: bekle (sn), kare (12), yakin/uzak (m), kac (kaçışı başlatan söz), yer (Vector3: göz oraya gider) ya da yer_soz (ch, pl'li ifade), kimin ("Assault", "SiegeChaos"), yalniz_kac, acik (görüş açısı), genis (tam kare de çeker)
 const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
 var _k: Camera3D
 var _pl: Node3D
@@ -13,6 +13,8 @@ func basla(ch: Node, pl: Node3D, onek: String, o := {}) -> void:
 	_o = o
 	ch.get_tree().root.add_child(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if ch.get("hud") != null:
+		ch.hud.menu_kapali = true      # pencere odaksız: duraklatma menüsü açılmasın
 	await get_tree().create_timer(float(o.get("bekle", 9.0))).timeout
 	_k = Camera3D.new()
 	_k.far = 3000.0
@@ -23,7 +25,13 @@ func basla(ch: Node, pl: Node3D, onek: String, o := {}) -> void:
 	if o.has("once"):
 		_soyle(ch, str(o["once"]))
 		await get_tree().create_timer(float(o.get("once_sn", 1.0))).timeout
-	await _film(onek + "_hucum", "ileri")
+	if o.has("yer_soz"):
+		var e := Expression.new()
+		e.parse(str(o["yer_soz"]), ["ch", "pl"])
+		_o["yer"] = e.execute([ch, _pl], self)
+		print("IZLE göz ", _o["yer"])
+	if not o.has("yalniz_kac"):
+		await _film(onek + "_hucum", "ileri")
 	if o.has("kac"):
 		_soyle(ch, str(o["kac"]))
 		await get_tree().create_timer(float(o.get("kac_sn", 2.5))).timeout
@@ -45,7 +53,8 @@ func _goz() -> Vector3:
 
 
 func _agilar() -> Array:
-	return get_tree().root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.get_script() == KosuAgi)
+	return get_tree().root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.get_script() == KosuAgi \
+			and (not _o.has("kimin") or (n.get_parent().get_script() as Script).get_global_name() == StringName(_o["kimin"])))
 
 
 func _film(onek: String, yon: String) -> void:

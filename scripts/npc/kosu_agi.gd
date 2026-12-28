@@ -682,7 +682,7 @@ class Tur:                             # aynı figürü giyenler (model + silah)
 	var ilk := true
 
 var adimla: Callable                   # func(no: int, dt: float): kişinin yeni yerini `koy` ile verir
-var sahibi: Node                      # verilirse onun _process'i uyurken (EkranUykusu: ekranda değil) koşu da durur
+var _isle := -1                        # isle(): sahibinin son çalıştığı kare
 var golge := false                     # koşanların gölgesi (eski kopyalarda yoktu)
 var alev := 0.0                        # > 0: meşalelilerin (silahı "torch") ucunda bu parlaklıkta alev ve hale; düşenin meşalesi yerde söner
 var alev_mi: Array[Node3D] = []        # alevin ve halenin düğümü (gündüz kapatmak için)
@@ -857,6 +857,11 @@ func _ready() -> void:
 	process_priority = 90
 
 
+## Sahibi her karede çağırırsa koşu onunla birlikte durur (EkranUykusu: ordu ekranda değil; hücum bitti). Hiç çağrılmazsa hep yürür
+func isle() -> void:
+	_isle = Engine.get_process_frames()
+
+
 func sayi() -> int:
 	return _kisi.size()
 
@@ -1005,7 +1010,7 @@ func _faz(k: K, tr: Tur, ad: String, a: float) -> float:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or (sahibi != null and not sahibi.is_processing()):
+	if not is_visible_in_tree() or (_isle >= 0 and Engine.get_process_frames() - _isle > 1):
 		return
 	var kam := get_viewport().get_camera_3d()
 	var kp := kam.global_position if kam != null else Vector3.ZERO

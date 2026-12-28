@@ -5,7 +5,8 @@ extends Node3D
 ## kalanlar: yerde yatan yaralının başına çökmüş arkadaşı, kalkanın altına sinmiş bölük, dua eden rahip ve kadınlar,
 ## taş yığınının başındakiler. (Eskiden sur içi boştu: "savunan çok az, kaos kargaşa olması gerekmez mi")
 ##
-## Koşanlar donmuş model kopyalarıdır (Crowd; iki koşu pozu ve duruş, MultiMesh): yüzlercesi ucuzdur. Yolları kurulurken
+## Koşanlar npc/kosu_agi.gd figürleridir (gerçek koşu hareketi, herkes kendi adımında; eskiden iki donuk poz arasında zıplıyorlardı):
+## halk ve bozulan asker kaçarken arkasına bakar, tökezler, kimi düşüp kalır. Yolları kurulurken
 ## çarpışma gövdelerine (sandık, merdiven, kazan, barikat) ve sahnedeki insanlara karşı denenir; geçemeyen yol atılır.
 ## Oyuncuya yaklaşan yana açılır, olmazsa durup geri döner. Kök "garrison" grubunda: Garrison.clear ile kalkar.
 ##
@@ -13,7 +14,8 @@ extends Node3D
 ##   add_child(ch)          # kurulum iki fizik karesi sonra (çarpışma gövdeleri yerleşsin)
 ##   ch.rout()              # bozgun: herkes iç sura doğru kaçar, ucuna varan gözden kaybolur (kapıdan çıktı)
 
-const POSES := ["run_a", "run_b", ""]
+const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
+const DUSEN := 7              # bozgunda en çok bu kadar kişi düşüp yerde kalır
 const CIV_COATS := [Color("5a4a3a"), Color("6a5a4a"), Color("3a3430"), Color("7a6a5a"), Color("4a4038")]
 
 var area := Rect2(-44.0, 1.4, 88.0, 10.6)     # XZ: koşulan kuşak
@@ -36,13 +38,12 @@ var sur: SurSet = null
 
 var _rng := RandomNumberGenerator.new()
 var _segs: Array = []        # [a, b, ys (PackedFloat32Array), len]
-var _run: Array = []         # her koşan: {seg, t, dir, speed, pause, side, grp, j, gone}
-var _groups: Array = []      # [[MultiMesh (POSES sırasıyla)], koşan sayısı, [ağ düğümü (POSES sırasıyla)]]
-var _dolu: Array = []        # grup başına PackedInt32Array: bu karede her poz ağına yazılan koşan sayısı
+var _run: Array = []         # her koşan: {seg, t, dir, speed, pause, side, civ, gone, yaw, yat}
+var agi: Node3D              # koşanlar (kosu_agi.gd); numarası _run'daki sırası
+var _dusen := 0
 var _people: Array[Vector3] = []
 var _obst: Array = []        # yerinde kalanlar [yer, yarıçap]: koşu yolu bunların üstünden geçmez
 var _lanes: Array = []       # BattleExtras şeritleri [a, b, yarı en]: yerinde kalanlar onların yolunu kesmez
-var _hidden := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -200, 0))
 var _t := 0.0
 var _rout := false
 var _active := true
@@ -177,91 +178,51 @@ func _seg_point(s: Array, t: float) -> Vector3:
 func _make_runners() -> void:
 	if _segs.is_empty():
 		return
-	# Tür (renk/silah) başına bir MultiMesh ailesi: savunan altı kaftan rengi, halk iki tür
+	# Türler: savunan altı kaftan rengi, halk iki tür
 	var kinds: Array = []
 	for c: Color in Crowd.BYZ_COATS:
-		kinds.append(["B", c, ["spear", "spear_shield", ""][kinds.size() % 3]])
-	kinds.append(["C", CIV_COATS[0], ""])
-	kinds.append(["C", CIV_COATS[3], ""])
-	var members: Array = []
-	for k in kinds.size():
-		members.append([])
+		kinds.append({"side": "B", "coat": c, "arm": ["spear", "spear_shield", ""][kinds.size() % 3]})
+	kinds.append({"side": "C", "coat": CIV_COATS[0], "hat": "", "tip": "biz_erkek"})
+	kinds.append({"side": "C", "coat": CIV_COATS[3], "hat": "", "tip": "biz_kadin"})
+	agi = KosuAgi.new()
+	agi.name = "Kosanlar"
+	add_child(agi)
 	for i in n_run:
 		var civ := _rng.randf() < civ_ratio
 		var k := (kinds.size() - 1 - (i % 2)) if civ else (i % Crowd.BYZ_COATS.size())
 		var s := i % _segs.size()
 		var r := {"seg": s, "t": _rng.randf(), "dir": 1.0 if _rng.randf() < 0.5 else -1.0, "shown": start_active,
 			"speed": _rng.randf_range(2.6, 4.6) if not civ else _rng.randf_range(2.2, 3.6),
-			"pause": 0.0, "side": 0.0, "grp": k, "j": (members[k] as Array).size(), "gone": false, "yaw": 0.0}
-		(members[k] as Array).append(_run.size())
+			"pause": 0.0, "side": 0.0, "civ": civ, "gone": false, "yaw": 0.0, "yat": false}
+		var yon := _seg_yon(_segs[s], r["dir"])
+		r["yaw"] = atan2(yon.x, yon.z)
 		_run.append(r)
-	var pisecek: Array = []      # HIZ: topluca pişer (Crowd.toplu)
-	for k in kinds.size():
-		for pose: String in (POSES if (members[k] as Array).size() > 0 else []):
-			pisecek.append(Crowd.byzantine.bind(kinds[k][1], kinds[k][2], pose) if kinds[k][0] == "B"
-				else Crowd.civilian.bind(kinds[k][1], "", pose, "biz_erkek" if k % 2 == 0 else "biz_kadin"))
-	Crowd.toplu(pisecek)
-	for k in kinds.size():
-		var cnt := (members[k] as Array).size()
-		var mms: Array = []
-		var mis: Array = []
-		if cnt > 0:
-			for pose: String in POSES:
-				var mesh: ArrayMesh = Crowd.byzantine(kinds[k][1], kinds[k][2], pose) if kinds[k][0] == "B" \
-					else Crowd.civilian(kinds[k][1], "", pose, "biz_erkek" if k % 2 == 0 else "biz_kadin")
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.mesh = mesh
-				mm.instance_count = cnt
-				for j in cnt:
-					mm.set_instance_transform(j, _hidden)
-				var mi := MultiMeshInstance3D.new()
-				mi.multimesh = mm
-				mi.material_override = Crowd.mat_for(mesh)
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				# Dönüşümler her kare değişir: kırpma kutusu bütün kuşağı kapsasın
-				mm.custom_aabb = AABB(Vector3(area.position.x - 2.0, -3.0, area.position.y - 2.0), Vector3(area.size.x + 4.0, 8.0, area.size.y + 4.0))
-				add_child(mi)
-				mms.append(mm)
-				mis.append(mi)
-		_groups.append([mms, cnt, mis])
-		_dolu.append(PackedInt32Array([0, 0, 0]))
+		agi.gizle(agi.ekle(kinds[k]), not start_active)
+	agi.kur()
+	agi.adimla = _step
+
+
+static func _seg_yon(s: Array, dir: float) -> Vector3:
+	var v: Vector3 = (s[1] as Vector3) - (s[0] as Vector3)
+	v.y = 0.0
+	return v.normalized() * dir
 
 
 func _process(delta: float) -> void:
-	var cam := get_viewport().get_camera_3d()
-	# Oyuncu uzaktayken (açık dünya) koşanlar 4 karede bir ilerler; sesleri de yalnız yakından duyulur
-	_uzak = cam != null and _uzaklik(cam.global_position) > UZAK
-	_birik += delta
-	if _uzak and Engine.get_process_frames() % 4 != 0:
-		return
-	delta = _birik
-	_birik = 0.0
-	_t += delta
-	var pp := Vector3.INF
-	if player and is_instance_valid(player):
-		pp = player.global_position
-	# HIZ A6 sıkı yerleşim (Assault._update_runners gibi): her poz ağına yalnız o an o pozda olanlar art arda yazılır, ağ yalnız
-	# onları çizer. Eskiden her koşan üç ağın üçünde de vardı (ikisinde 1 mm'lik gizli kopya): üç kat yazım, üç kat köşe
-	for g in _groups.size():
-		_dolu[g] = PackedInt32Array([0, 0, 0])      # `as` kopya veriyor: .fill(0) kopyayı sıfırlıyordu, sayaç büyüyüp koşanlar kayboluyordu
-	for i in _run.size():
-		_step(i, delta, pp, cam)
-	for g in _groups.size():
-		var mms: Array = _groups[g][0]
-		for m in mms.size():
-			var c: int = _dolu[g][m]
-			var mm := mms[m] as MultiMesh
-			if mm.visible_instance_count != c:
-				mm.visible_instance_count = c
-				(_groups[g][2][m] as Node3D).visible = c > 0
+	_kam = get_viewport().get_camera_3d()
+	# Oyuncu uzaktayken (açık dünya) sesleri duyulmaz
+	_uzak = _kam != null and _uzaklik(_kam.global_position) > UZAK
+	_pp = player.global_position if player and is_instance_valid(player) else Vector3.INF
+	if agi:
+		agi.isle()
 	if _active and not _rout and not _uzak:
 		_sounds(delta)
 
 
 const UZAK := 150.0
 var _uzak := false
-var _birik := 0.0
+var _kam: Camera3D
+var _pp := Vector3.INF
 
 ## Kuşağa (area) yatay uzaklık
 func _uzaklik(p: Vector3) -> float:
@@ -328,27 +289,35 @@ func _sounds(delta: float) -> void:
 			Audio.sfx("church_bell", -21.0, _rng.randf_range(0.78, 0.92))
 
 
-func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
+## Koşanın bir adımı (kosu_agi.gd saniyede on kez sorar)
+func _step(i: int, delta: float) -> void:
 	var r: Dictionary = _run[i]
 	if r["gone"]:
 		return
-	if bool(r["shown"]) != _active:
+	var cam := _kam if is_instance_valid(_kam) else null
+	var pp := _pp
+	if bool(r["shown"]) != _active and not r["yat"]:
 		# Katılma/çekilme yalnız oyuncunun görmediği yerde (gözünün önünde belirip kaybolmasın)
-		var here := _seg_point(_segs[int(r["seg"])], float(r["t"])) + Vector3(0, 1.0, 0)
-		if cam == null or not cam.is_position_in_frustum(here) or cam.global_position.distance_to(here) > 70.0:
+		var here := _seg_point(_segs[int(r["seg"])], float(r["t"]))
+		var h := here + Vector3(0, 1.0, 0)
+		if cam == null or not cam.is_position_in_frustum(h) or cam.global_position.distance_to(h) > 70.0:
 			r["shown"] = _active
+			agi.gizle(i, not _active)
+			if _active:
+				agi.isinla(i, here, r["yaw"])
 	if not bool(r["shown"]):
 		r["t"] = fmod(float(r["t"]) + delta * 0.05, 1.0)
 		return
 	var s: Array = _segs[int(r["seg"])]
-	var a: Vector3 = s[0]
-	var b: Vector3 = s[1]
-	var len: float = s[3]
-	var pose := 2
+	if r["yat"]:      # düştü, kalkmıyor
+		agi.koy(i, r["yer"], r["yaw"], "dus")
+		return
+	var donuyor := false
 	if float(r["pause"]) > 0.0:
 		r["pause"] = float(r["pause"]) - delta
+		donuyor = true
 	else:
-		r["t"] = float(r["t"]) + float(r["dir"]) * float(r["speed"]) * delta / len
+		r["t"] = float(r["t"]) + float(r["dir"]) * float(r["speed"]) * delta / float(s[3])
 		if float(r["t"]) >= 1.0 or float(r["t"]) <= 0.0:
 			r["t"] = clampf(float(r["t"]), 0.0, 1.0)
 			if _rout:
@@ -356,16 +325,15 @@ func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 				var uc := _seg_point(s, float(r["t"]))
 				if uc.z <= area.position.y + 2.5 and _gorulmez(cam, uc):
 					r["gone"] = true
+					agi.gizle(i, true)
 					return
 				if _kac(r, uc, pp):
-					return      # yeni parçanın başı aynı nokta: sonraki karede oradan sürer
+					return      # yeni parçanın başı aynı nokta: sonraki adımda oradan sürer
 			r["dir"] = -float(r["dir"])
-			# Kimi ucunda bir an duraksar, etrafına bakınır (kargaşa: nereye koşacağını bilemeyen)
-			if _rng.randf() < 0.45 and not _rout:
-				r["pause"] = _rng.randf_range(0.3, 1.6)
-		pose = 0 if fmod(_t * float(r["speed"]) * 0.55 + i * 0.37, 1.0) < 0.5 else 1
+			# Ucunda durup döner; kimi bir an duraksar, etrafına bakınır (kargaşa: nereye koşacağını bilemeyen)
+			r["pause"] = _rng.randf_range(0.3, 1.6) if _rng.randf() < 0.45 and not _rout else 0.3
 	var p := _seg_point(s, float(r["t"]))
-	var fwd := (b - a).normalized() * float(r["dir"])
+	var fwd := _seg_yon(s, r["dir"])
 	var perp := Vector3(-fwd.z, 0, fwd.x)
 	# Oyuncuya yaklaşınca yana açılır (en çok 0,6 m); yine de dibindeyse durur ve geri döner
 	var side_want := 0.0
@@ -377,20 +345,17 @@ func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 			side_want = -signf(lat if absf(lat) > 0.01 else 1.0) * 0.6
 			if d.length() < 0.75 and float(r["pause"]) <= 0.0:
 				r["dir"] = -float(r["dir"])
-				r["pause"] = 0.25
+				r["pause"] = 0.3
 	r["side"] = move_toward(float(r["side"]), side_want, delta * 2.5)
 	p += perp * float(r["side"])
-	if pose < 2:
-		p.y += absf(sin(fmod(_t * float(r["speed"]) * 0.55 + i * 0.37, 1.0) * TAU)) * 0.07
-	var yaw := atan2(fwd.x, fwd.z)
-	if pose == 2:
-		# Duraksayan: başını çevirip bakınır
-		yaw += sin(_t * 1.7 + i) * 0.9
-	var xf := Transform3D(Basis(Vector3.UP, yaw), p)
-	var grp := int(r["grp"])
-	var n: int = _dolu[grp][pose]
-	(_groups[grp][0][pose] as MultiMesh).set_instance_transform(n, xf)
-	_dolu[grp][pose] = n + 1
+	r["yaw"] = rotate_toward(float(r["yaw"]), atan2(fwd.x, fwd.z), (11.0 if donuyor else 8.0) * delta)
+	var kacan: bool = _rout or r["civ"]
+	if _rout and not donuyor and _dusen < DUSEN and (pp.x == INF or pp.distance_to(p) > 4.0) and _rng.randf() < delta * 0.012:
+		_dusen += 1
+		r["yat"] = true
+		r["yer"] = p
+		agi.vur(i)
+	agi.koy(i, p, r["yaw"], "kac" if kacan else "kos")
 
 
 ## Koşanlar sahneye katılır (true) ya da çekilir (false): oyuncunun görmediği yerde, birer birer.

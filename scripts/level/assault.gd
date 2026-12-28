@@ -44,7 +44,8 @@ const Zemin := preload("res://scripts/level/zemin.gd")
 const WOOD := Color("6b4a2e")
 
 var _t := 0.0
-var _runners: Array = []          # [[MultiMeshInstance3D (RUN_POSES sırasıyla)], [indeks listesi _run içinde]]
+const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
+var agi: Node3D                   # sura koşanlar (gerçek koşu hareketi, herkes kendi adımında); numarası _run'daki sıra
 var _run: Array = []              # [from, to, speed, t]
 var _climb: Array = []            # {node, base, top, t, speed, fall}
 var _es: Array = []               # merdiven başına aynı kayıtlar, _climb sırasıyla (c["m"]: kaçıncı merdiven). HIZ A7: komşu
@@ -526,9 +527,11 @@ func _wave_runners() -> void:
 	var coats := [Color("d8cfb8"), Color("8a3a2e"), Color("6a5a48"), Color("3e4c68")]
 	if ilk_dalga:
 		coats = [Color("7a6448"), Color("8a5a3a"), Color("6a5a48"), Color("5a5448")]
-	var groups := {}
-	var idx := {}
 	var gedige := 0
+	agi = KosuAgi.new()
+	agi.name = "Kosanlar"
+	agi.alev = 1.5 if night else 0.0
+	add_child(agi)
 	for i in n:
 		var x := rng.randf_range(-wall_len * 0.45, wall_len * 0.45)
 		var from := Vector3(x + rng.randf_range(-3, 3), 0, rng.randf_range(40.0, 60.0))
@@ -580,45 +583,17 @@ func _wave_runners() -> void:
 			_run.append([from, to, sp, rng.randf(), path, _poly_len(path), _parca_boylari(path)])
 		else:
 			_run.append([from, to, sp, rng.randf()])
-		var key: String = (coats[i % coats.size()] as Color).to_html()
-		if not groups.has(key):
-			groups[key] = []
-			idx[key] = []
-		(groups[key] as Array).append(Transform3D(Basis.IDENTITY, from))
-		(idx[key] as Array).append(i)
-	# Her renk için üç poz (koşu adımının iki ucu ve sıçrayış): her asker o anki pozun ağında görünür, öbürlerinde gizli
-	var pisecek: Array = []      # HIZ: topluca pişer (Crowd.toplu)
-	for key in groups:
-		for pose: String in (RUN_POSES + ["dead"] if icten else RUN_POSES):
-			pisecek.append(Crowd.ottoman.bind(Color(key), "turban" if ilk_dalga else RUN_HATS.get(key, "bork"), "" if pose == "dead" else "spear", pose))
-	Crowd.toplu(pisecek)
-	for key in groups:
-		var xs: Array = groups[key]
-		var set_mm: Array = []
-		var hat: String = "turban" if ilk_dalga else RUN_HATS.get(key, "bork")
-		for pose in (RUN_POSES + ["dead"] if icten else RUN_POSES):
-			var om := Crowd.ottoman(Color(key), hat, "" if pose == "dead" else "spear", pose)
-			set_mm.append(Scenery.scatter(self, om, xs, [], Crowd.mat_for(om)))
-		_runners.append([set_mm, idx[key]])
-	# Gece hücumunda her beş koşandan birinin sol elinde meşale (alev koşanla birlikte gider)
-	if night:
-		var fx: Array = []
-		for i in n:
-			if i % 5 == 0:
-				_run_flame[i] = fx.size()
-				fx.append(_hidden)
-		# ASCI 44: alev altıgen turuncu toptu, sapı da yoktu: ortak alev dili, halesi ve zift sargılı saplı meşale
-		var mm := Flame.scatter_flames(self, fx, 1.5)
-		_run_hale = Flame.scatter_glows(self, fx, 0.5, Color("ffd890"), Color("ff7a20")).multimesh
-		_run_sap = Scenery.scatter(self, _mesale_sapi(), fx, [], Dressing._material()).multimesh
-		for m2: MultiMesh in [mm.multimesh, _run_hale, _run_sap]:
-			m2.custom_aabb = AABB(Vector3(-200, -8, -40), Vector3(400, 40, 240))
-		_run_flames = mm.multimesh
-		for c in get_children():
-			if c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh in [_run_flames, _run_hale, _run_sap]:
-				_gece_kosan.append(c)
-	if _yeni() and not eski_yol:
-		_kosan_kur()
+		var ci := i % coats.size()
+		var silah := "spear"
+		if night and i % 5 == 0:
+			silah = "torch"
+			ci = 1 + (i / 5) % 2      # meşale iki kıyafette: figür sayısı artmasın
+		elif ci == 0 and i % 12 != 0:
+			silah = "sword_shield"
+		agi.ekle({"side": "O", "coat": coats[ci], "hat": "turban" if ilk_dalga else RUN_HATS.get((coats[ci] as Color).to_html(), "bork"), "arm": silah})
+	agi.kur()
+	agi.adimla = _kosan_adim
+	_gece_kosan = agi.alev_mi      # gece hücumunda her beş koşandan birinin elinde meşale
 
 
 ## Koşanın t (0..1) evresindeki yeri: eski düz çizgi, yeni sette çoklu çizgi (r[4], boyu r[5])
@@ -724,46 +699,14 @@ static func _ground_y_eski(x: float, z: float) -> float:
 	return y
 
 
-## Sıkı yerleşim: her poz ağına yalnız o an o pozda olan koşanlar art arda yazılır ve ağ yalnız ilk
-## visible_instance_count örneği çizer. Eskiden her koşan üç poz ağının üçünde de vardı, o pozda olmayanlar 1 mm'ye
-## küçültülüp yerin 200 m altına konuyordu: görünmüyordu ama üç ağ da bütün koşanları tam ağla çiziyordu (köşe işi
-## üç kat). Görüntü aynı: her koşan yine yalnız kendi pozunun ağında, aynı dönüşümle. Ağın kutusu (custom_aabb) eskisi
-## gibi hesaplanır (o pozdakiler + başka pozdaki varsa -200'deki gizli örnek): kırpma ve ayrıntı katmanı (LOD) seçimi
-## değişmez.
-func _update_runners(delta: float) -> void:
+## Koşanların kendisi: _kosan_adim (npc/kosu_agi.gd çağırır)
+func _update_runners(_delta: float) -> void:
 	_kam = get_viewport().get_camera_3d()
-	if _k_hazir:
-		_kosanlar(delta)
-		return
-	for grp in _runners:
-		var mms: Array = []
-		var cnt: Array = []
-		var boxes: Array = []
-		var kutu: Array[AABB] = []      # poz ağının kutusu: koşan başına değil, bir kez sorulur
-		for mi in grp[0]:
-			var gm := (mi as MultiMeshInstance3D).multimesh
-			mms.append(gm)
-			cnt.append(0)
-			boxes.append(null)
-			kutu.append(gm.mesh.get_aabb())
-		var ids: Array = grp[1]
-		for j in ids.size():
-			_update_runner(mms, cnt, boxes, int(ids[j]), delta, kutu)
-		for m in mms.size():
-			var mm := mms[m] as MultiMesh
-			var c := int(cnt[m])
-			var box = boxes[m]
-			if c < ids.size():
-				var hb: AABB = _hidden * kutu[m]
-				box = hb if box == null else (box as AABB).merge(hb)
-			mm.visible_instance_count = c
-			mm.custom_aabb = box
-			(grp[0][m] as Node3D).visible = c > 0
+	if agi:
+		agi.isle()
 
 
-const RUN_POSES := ["run_a", "run_b", "leap"]
 const RUN_HATS := {"d8cfb8ff": "bork", "8a3a2eff": "bork", "6a5a48ff": "turban", "3e4c68ff": "helmet"}
-var _hidden := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -200, 0))
 var _down := {}           # vurulan koşan: indeks → yerde kalacağı süre
 const DOWN_TIME := 3.2
 const YATAN_EN := 24
@@ -788,610 +731,91 @@ func _goz_kare(p: Vector3, goz: Vector3, dunya: Transform3D, uzak := 40.0) -> bo
 	return u < 5.0 or (u < uzak and (_kam.is_position_in_frustum(g + Vector3(0, 0.3, 0)) or _kam.is_position_in_frustum(g + Vector3(0, 1.7, 0))))
 
 
-var _run_flame := {}      # koşan indeksi → meşale örneği
-var _run_flames: MultiMesh
-var _run_hale: MultiMesh
-var _run_sap: MultiMesh
-
-
-## Koşan: adım evresine göre iki koşu pozu arasında gidip gelir; hendeğe inişte, iç yamaçta ve korkulukta sıçrar.
-## Okla vurulan geriye devrilir, bir süre yerde yatar, sonra arkadan yeniden koşar.
-func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, kutu: Array[AABB]) -> void:
+## Koşanın bir adımı (kosu_agi.gd saniyede on kez sorar). Sura varan ya da okla vurulan düşer, bir süre yatar, sonra arkadan yeniden koşar.
+func _kosan_adim(i: int, delta: float) -> void:
 	var r: Array = _run[i]
-	var from: Vector3 = r[0]
-	var to: Vector3 = r[1]
-	var yaw := atan2(to.x - from.x, to.z - from.z)
-	var pose := 0
-	var xf: Transform3D
-	if _sirada.has(i):
-		if _goz_onunde(from):
-			if _run_flames and _run_flame.has(i):
-				for m2: MultiMesh in [_run_flames, _run_hale, _run_sap]:
-					m2.set_instance_transform(int(_run_flame[i]), _hidden)
-			return
-		_sirada.erase(i)
-	if _down.has(i):
-		# Yerde: devrilir (0.45 s), yatar, son 0.7 s'de toprağa/molozun arkasına gömülür; sonra arkadan yeniden koşar.
-		# (Eskiden sura varan koşan o anda yok olup başa ışınlanıyordu: surda beliren-kaybolan adamlar.)
-		var left: float = float(_down[i]) - delta
-		var p := _run_pos(r, float(r[3]))
-		if left < 0.7:      # oyuncunun gözü önünde gömülmez: bakış çevrilene dek yatar
-			if (_yatan.has(i) or _yatan.size() < YATAN_EN) and _goz_onunde(Vector3(p.x, ground_y(p.x, p.z), p.z)):
-				_yatan[i] = true
-				left = 0.7
-			elif _yatan.erase(i):
-				left = 0.0
-		var k := clampf((DOWN_TIME - left) / 0.45, 0.0, 1.0)
-		p.y = ground_y(p.x, p.z) + 0.12 * k - 0.45 * clampf(1.0 - left / 0.7, 0.0, 1.0)
-		var egim := 0.0
-		if mms.size() > 3:
-			# Kişiden kişiye değişen yön; gövde yamacın eğimine yaslanır
-			yaw += (fposmod(i * 0.618, 1.0) - 0.5) * 2.4 * k
-			var bas := p + Basis(Vector3.UP, yaw) * Vector3(0, 0, -1.7)
-			egim = clampf((ground_y(bas.x, bas.z) - ground_y(p.x, p.z)) / 1.7, -0.7, 0.7) * k
-		xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5 * k + egim), p)
-		pose = 3 if mms.size() > 3 and k > 0.6 else 1
-		if left <= 0.0:
-			_down.erase(i)
-			r[3] = 0.0
-			_sirada[i] = true
-		else:
-			_down[i] = left
-	else:
-		var d := _run_len(r)
-		r[3] = float(r[3]) + delta * float(r[2]) / maxf(d, 1.0)
-		if float(r[3]) >= 1.0:
-			# Sura/gediğe vardı: savunanlar düşürür (yok olmaz, yerde kalır)
-			r[3] = 1.0
-			_down[i] = DOWN_TIME
-		var p := _run_pos(r, float(r[3])) if r.size() <= 4 else _run_pos_ileri(r, float(r[3]), minf(float(r[3]) + 0.4 / maxf(d, 1.0), 1.0))
-		if r.size() > 4:
-			# yön: yolun o anki parçası
-			var ah := _run_ileri
-			if Vector2(ah.x - p.x, ah.z - p.z).length() > 0.01:
-				yaw = atan2(ah.x - p.x, ah.z - p.z)
-		var gy := ground_y(p.x, p.z)
-		var z := p.z
-		var jump := ((z > 18.3 and z < 20.9) or (z > 35.0 and z < 36.5)) and r.size() <= 4
-		var stride := fmod(_t * float(r[2]) * 0.55 + i * 0.37, 1.0)
-		pose = 2 if jump else (0 if stride < 0.5 else 1)
-		p.y = gy + (0.35 * sin(clampf((z - 18.3) / 2.6, 0.0, 1.0) * PI) if jump else absf(sin(stride * TAU)) * 0.08)
-		# Başlangıçta arkadaki toprak tabyanın/çukurların ardından yükselerek çıkar (birden belirmez)
-		p.y -= 1.8 * (1.0 - clampf(float(r[3]) * d / 2.2, 0.0, 1.0))
-		xf = Transform3D(Basis(Vector3.UP, yaw), p)
-	# Bu pozun ağında sıradaki boş yuvaya (öbür ağlarda bu koşan yok)
-	var mm := mms[pose] as MultiMesh
-	mm.set_instance_transform(int(cnt[pose]), xf)
-	cnt[pose] = int(cnt[pose]) + 1
-	var b: AABB = xf * kutu[pose]
-	boxes[pose] = b if boxes[pose] == null else (boxes[pose] as AABB).merge(b)
-	if _run_flames and _run_flame.has(i):
-		var up := not _down.has(i)
-		var fi := int(_run_flame[i])
-		var uc := xf * Vector3(-0.36, 2.02, 0.2)
-		var ti := 0.85 + 0.25 * fposmod(i * 0.618, 1.0)
-		_run_flames.set_instance_transform(fi, Transform3D(Basis.from_scale(Vector3(0.3, 0.56, 0.3) * ti), uc) if up else _hidden)
-		_run_hale.set_instance_transform(fi, Transform3D(Basis.from_scale(Vector3.ONE * 1.15), uc + Vector3(0, 0.2, 0)) if up else _hidden)
-		_run_sap.set_instance_transform(fi, xf * Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(-0.36, 1.1, 0.11)) if up else _hidden)
-
-# ---- koşanların paketli yolu
-## HIZ (28 Aralık): 250 koşan karede 4 ms tutuyordu. Yeni setin koşanları paketli dizilerde yürür: yolun o anki parçasının başı, yönü,
-## dönüşü ve kutu payı parça değişince bir kez hesaplanır; zemin açık ovada sabittir (SurSet.duz_ova_z0), yatanın yeri düştüğü an sorulur;
-## her poz ağının örnekleri tek dizide toplanıp bir kerede verilir. Yer, poz, sıra, kutu ve `rng` eskisiyle aynı (tests/_cevre/hucum_hiz.gd
-## --kip=esit iki yolu kare kare kıyaslar). Eski set ve HUCUM_ESKI=1: _update_runner.
-var eski_yol := OS.has_environment("HUCUM_ESKI")
-const ILERI := 0.4                       # yön, yolun bu kadar ilerisine bakar (m)
-var _k_hazir := false
-var _k_t := PackedFloat64Array()         # yoldaki ilerleme 0..1 (eski yolda r[3])
-var _k_hiz := PackedFloat64Array()       # m/sn
-var _k_boy := PackedFloat64Array()       # yolun boyu (m)
-var _k_faz := PackedFloat64Array()       # adım evresinin kayması
-var _k_bas := PackedFloat64Array()       # o anki parçanın başı (yol boyunca m)
-var _k_duz := PackedFloat64Array()       # buraya dek yön sabit: parçanın sonu - ILERI
-var _k_bit := PackedFloat64Array()       # parçanın sonu
-var _k_o := PackedVector3Array()         # parçanın başı (y 0)
-var _k_d := PackedVector3Array()         # metre başına yer değişimi (y 0)
-var _k_c := PackedFloat64Array()         # dönüşün kosinüsü ve sinüsü
-var _k_s := PackedFloat64Array()
-var _k_kn := PackedVector3Array()        # dönük kutunun ayağa göre iki köşesi: [koşan * 2 + poz]
-var _k_kx := PackedVector3Array()
-var _k_alev := PackedInt32Array()        # meşale örneği (yoksa -1)
-var _k_dur := PackedByteArray()          # bu karede yatan ya da çıkmayı bekleyen
-var _k_boy1 := PackedFloat64Array()      # yolun boyu, en az 1 m
-var _k_yat := PackedByteArray()          # yatanın 0: yeri sorulmadı, 1: yeri belli (devriliyor), 2: serildi (örneği hazır, değişmez)
-var _k_yp := PackedVector3Array()        # yattığı yer (zeminde)
-var _k_yxf: Array = []                   # serili dönüşümü
-var _k_yb := PackedFloat32Array()        # serili örneği (12 sayı) ve kutusunun iki köşesi
-var _k_yn := PackedVector3Array()
-var _k_yx := PackedVector3Array()
-var _k_yno := PackedInt32Array()         # kaçıncı serilme: aynı koşanın önceki düşüşünden kalan örnek yenisi sayılmasın
-var _k_yno_son := 0
-var _k_yuva: Array[PackedInt32Array] = []      # küme başına "dead" ağının her yuvasında yazılı duran serilme (_k_yno; -1: başka şey)
-var _k_kir: Array[PackedByteArray] = []        # küme başına "run_b" ağının yuvası: yatan yazıldı, beş sabit sayısı bozuk
-var _k_mm: Array = []                    # küme başına poz ağlarının MultiMesh'leri
-var _k_zemin := -1
-var _k_ids: Array[PackedInt32Array] = []
-var _k_kutu: Array = []                  # küme başına poz ağlarının kutusu
-var _k_giz: Array = []                   # küme başına _hidden örneğinin kutusu
-var _k_ornek: Array = []                 # küme başına poz ağlarının örnek dizisi (12 sayı)
-var _k_say: Array[PackedInt32Array] = [] # küme başına poz ağlarının son örnek sayısı
-var _k_alev_acik := PackedByteArray()
-var _k_fa := PackedFloat32Array()
-var _k_fh := PackedFloat32Array()
-var _k_fs := PackedFloat32Array()
-var _k_xf := Transform3D()
-
-
-func _kosan_kur() -> void:
-	var n := _run.size()
-	for a: PackedFloat64Array in [_k_t, _k_hiz, _k_boy, _k_boy1, _k_faz, _k_bas, _k_duz, _k_bit, _k_c, _k_s]:
-		a.resize(n)
-	_k_o.resize(n)
-	_k_d.resize(n)
-	_k_kn.resize(n * 2)
-	_k_kx.resize(n * 2)
-	_k_alev.resize(n)
-	_k_dur.resize(n)
-	_k_yat.resize(n)
-	_k_yno.resize(n)
-	_k_yp.resize(n)
-	_k_yxf.resize(n)
-	_k_yb.resize(n * 12)
-	_k_yn.resize(n)
-	_k_yx.resize(n)
-	for i in n:
-		var r: Array = _run[i]
-		_k_t[i] = r[3]
-		_k_hiz[i] = r[2]
-		_k_boy[i] = r[5]
-		_k_boy1[i] = maxf(r[5], 1.0)
-		_k_faz[i] = i * 0.37
-		_k_alev[i] = _run_flame.get(i, -1)
-	for g in _runners.size():
-		var ids := PackedInt32Array(_runners[g][1])
-		_k_ids.append(ids)
-		_k_kutu.append([])
-		_k_giz.append([])
-		var ornek: Array = []
-		var mm: Array[MultiMesh] = []
-		var say := PackedInt32Array()
-		for mi: MultiMeshInstance3D in _runners[g][0]:
-			var b := PackedFloat32Array()
-			b.resize(ids.size() * 12)
-			for k in ids.size():
-				b[k * 12 + 5] = 1.0
-			ornek.append(b)
-			say.append(-1)
-			mm.append(mi.multimesh)
-		_k_ornek.append(ornek)
-		_k_say.append(say)
-		var yuva := PackedInt32Array()
-		yuva.resize(ids.size())
-		yuva.fill(-1)
-		_k_yuva.append(yuva)
-		var kir := PackedByteArray()
-		kir.resize(ids.size())
-		_k_kir.append(kir)
-		_k_mm.append(mm)
-		_kutu_tazele(g)
-	var fn := _run_flame.size()
-	_k_alev_acik.resize(fn)
-	for a: PackedFloat32Array in [_k_fa, _k_fh, _k_fs]:
-		a.resize(fn * 12)
-		for k in fn:
-			_ornek_yaz(a, k * 12, _hidden)
-	_k_hazir = true
-
-
-## Poz ağlarının kutusu değiştiyse kümenin kutu payları yeniden kurulur (ağ sonradan değişebilir: her karede bir kez bakılır)
-func _kutu_tazele(g: int) -> void:
-	var kutu: Array[AABB] = []
-	for mi: MultiMeshInstance3D in _runners[g][0]:
-		kutu.append(mi.multimesh.mesh.get_aabb())
-	if kutu == _k_kutu[g]:
-		return
-	_k_kutu[g] = kutu
-	_k_giz[g] = kutu.map(func(q: AABB) -> AABB: return _hidden * q)
-	for i in _k_ids[g]:
-		_parca_kur(i, _k_t[i] * _k_boy[i], kutu)
-		_k_yat[i] = 0
-
-
-## Koşanın yolunun w metresindeki parçası (_run_pos'un tarayışıyla aynı)
-func _parca_kur(i: int, w: float, kutu: Array[AABB]) -> void:
-	var path: Array = _run[i][4]
-	var boy: PackedFloat64Array = _run[i][6]
-	var son := path.size() - 2
-	var k := 0
-	var bas := 0.0
-	while k < son and w > bas + boy[k]:
-		bas += boy[k]
-		k += 1
-	var a: Vector3 = path[k]
-	var v: Vector3 = (path[k + 1] as Vector3) - a
-	a.y = 0.0
-	v.y = 0.0
-	_k_bas[i] = bas
-	_k_bit[i] = bas + boy[k] if k < son else INF
-	_k_duz[i] = bas + boy[k] - ILERI * _k_boy[i] / maxf(_k_boy[i], 1.0)
-	_k_o[i] = a
-	_k_d[i] = v / maxf(boy[k], 0.001)
-	var don := Basis(Vector3.UP, atan2(v.x, v.z))
-	_k_c[i] = don.x.x
-	_k_s[i] = don.z.x
-	for m in 2:
-		var q: AABB = Transform3D(don, Vector3.ZERO) * kutu[m]
-		_k_kn[i * 2 + m] = q.position
-		_k_kx[i * 2 + m] = q.end
-
-
-## Dönüşümü örnek dizisine yazar (MultiMesh.buffer düzeni: üç satır, her satırın sonunda yer)
-static func _ornek_yaz(b: PackedFloat32Array, j: int, xf: Transform3D) -> void:
-	var x := xf.basis.x
-	var y := xf.basis.y
-	var z := xf.basis.z
-	var o := xf.origin
-	b[j] = x.x
-	b[j + 1] = y.x
-	b[j + 2] = z.x
-	b[j + 3] = o.x
-	b[j + 4] = x.y
-	b[j + 5] = y.y
-	b[j + 6] = z.y
-	b[j + 7] = o.y
-	b[j + 8] = x.z
-	b[j + 9] = y.z
-	b[j + 10] = z.z
-	b[j + 11] = o.z
-
-
-static func _satir_yaz(b: PackedFloat32Array, j: int, a: PackedFloat32Array, k: int) -> void:
-	for q in 12:
-		b[j + q] = a[k + q]
-
-
-func _kosanlar(delta: float) -> void:
-	var ss := SurSet.etkin
-	if YerSor.zemin.is_valid() or ss == null or ss.eski_mi:
-		ss = null
-		_k_yat.fill(0)
-	elif ss.zemin_no != _k_zemin:      # gedik açıldı, moloz değişti: yatanların altı yeniden sorulur
-		_k_zemin = ss.zemin_no
-		_k_yat.fill(0)
-	var duz := ss.duz_ova_z0() if ss else INF
-	var ova := ss.ova_y() if ss else 0.0
-	# Dolgunun sırtı ve terasın düzü: zemin orada da sabit
-	var dz0 := INF
-	var dz1 := INF
-	var dx := 0.0
-	var den := 0.0
-	var dy := 0.0
-	var tz0 := INF
-	var tz1 := INF
-	var tx := INF
-	var ty := 0.0
-	if ss:
-		var yr := ss.sabit_yerler()
-		dz0 = yr[0]
-		dz1 = yr[1]
-		dx = yr[2]
-		den = yr[3]
-		dy = yr[4]
-		tz0 = yr[5]
-		tz1 = yr[6]
-		tx = yr[7]
-		ty = yr[8]
-	var goz := _kam.global_position if _kam else Vector3.INF
-	var dunya := global_transform
-	var dur := _k_dur
-	dur.fill(0)
-	for i: int in _down:
-		dur[i] = 1
-	for i: int in _sirada:
-		dur[i] = 1
-	var kt := _k_t
-	var hiz := _k_hiz
-	var boy := _k_boy
-	var boy1 := _k_boy1
-	var yat := _k_yat
-	var yno := _k_yno
-	var yn := _k_yn
-	var yx := _k_yx
-	var faz := _k_faz
-	var bas := _k_bas
-	var son := _k_duz
-	var ko := _k_o
-	var kd := _k_d
-	var kc := _k_c
-	var ks := _k_s
-	var kn := _k_kn
-	var kx := _k_kx
-	var alev := _k_alev
-	var acik := _k_alev_acik
-	var fa := _k_fa
-	var fh := _k_fh
-	var fs := _k_fs
-	var c1 := cos(0.1)
-	var s1 := sin(0.1)
-	var saat := _t
-	for g in _runners.size():
-		_kutu_tazele(g)
-		var kutu: Array[AABB] = _k_kutu[g]
-		var ornek: Array = _k_ornek[g]
-		var b0: PackedFloat32Array = ornek[0]
-		var b1: PackedFloat32Array = ornek[1]
-		var pozlar := ornek.size()
-		var n0 := 0
-		var n1 := 0
-		var n3 := 0
-		var mn0 := Vector3.INF
-		var mx0 := -Vector3.INF
-		var mn1 := Vector3.INF
-		var mx1 := -Vector3.INF
-		var mn3 := Vector3.INF
-		var mx3 := -Vector3.INF
-		var yuva := _k_yuva[g]
-		var kir := _k_kir[g]
-		var taze := false      # "dead" ağında bir yuva değişti
-		for i in _k_ids[g]:
-			if dur[i]:
-				if yat[i] == 2:      # serili: örneği değişmez, yalnız süresi işler
-					var kalan: float = float(_down[i]) - delta
-					if kalan < 0.7 and (_yatan.has(i) or _yatan.size() < YATAN_EN) and _goz_kare(_k_yp[i], goz, dunya):
-						_yatan[i] = true
-						kalan = 0.7
-					if kalan >= 0.7:
-						_down[i] = kalan
-						if pozlar > 3:
-							if yuva[n3] != yno[i]:
-								yuva[n3] = yno[i]
-								taze = true
-								_ornek_yaz(ornek[3], n3 * 12, _k_yxf[i])
-							n3 += 1
-							mn3 = mn3.min(yn[i])
-							mx3 = mx3.max(yx[i])
-						else:
-							_satir_yaz(b1, n1 * 12, _k_yb, i * 12)
-							kir[n1] = 1
-							n1 += 1
-							mn1 = mn1.min(yn[i])
-							mx1 = mx1.max(yx[i])
-						continue
-				var m := _kosan_yerde(i, delta, kutu, ss)
-				if m != KALKTI:
-					if m >= 0:
-						var q := _k_xf * kutu[m]
-						if m == 1:
-							_ornek_yaz(b1, n1 * 12, _k_xf)
-							kir[n1] = 1
-							n1 += 1
-							mn1 = mn1.min(q.position)
-							mx1 = mx1.max(q.end)
-						else:
-							_ornek_yaz(ornek[m], n3 * 12, _k_xf)
-							yuva[n3] = -1
-							taze = true
-							n3 += 1
-							mn3 = mn3.min(q.position)
-							mx3 = mx3.max(q.end)
-					if alev[i] >= 0:
-						_mesale_gizle(alev[i])
-					continue
-			var l := boy[i]
-			var hz := hiz[i]
-			var t := kt[i] + delta * hz / boy1[i]
-			var ayakta := t < 1.0
-			if not ayakta:
-				# Sura/gediğe vardı: savunanlar düşürür (yok olmaz, yerde kalır)
-				t = 1.0
-				_down[i] = DOWN_TIME
-			kt[i] = t
-			var w := t * l
-			var p: Vector3
-			var c: float
-			var s: float
-			var kose := w > son[i]
-			if kose:      # köşede ve yolun sonunda yön her karede yeniden bulunur
-				var r: Array = _run[i]
-				p = _run_pos_ileri(r, t, minf(t + ILERI / boy1[i], 1.0))
-				var ah := _run_ileri
-				var yon := atan2(ah.x - p.x, ah.z - p.z) if Vector2(ah.x - p.x, ah.z - p.z).length() > 0.01 \
-						else atan2((r[1] as Vector3).x - (r[0] as Vector3).x, (r[1] as Vector3).z - (r[0] as Vector3).z)
-				c = cos(yon)
-				s = sin(yon)
-				if w > _k_bit[i]:
-					_parca_kur(i, w, kutu)
-			else:
-				p = ko[i] + kd[i] * (w - bas[i])
-				c = kc[i]
-				s = ks[i]
-			var adim := fmod(saat * hz * 0.55 + faz[i], 1.0)
-			var y := absf(sin(adim * TAU)) * 0.08
-			var z := p.z
-			if z > duz:
-				y += ova
-			elif z > dz0 and z <= dz1 and absf(p.x - dx) <= den:
-				y += dy
-			elif z >= tz0 and z < tz1 and absf(p.x) > tx:
-				y += ty
-			elif ss:
-				y += ss.zemin_y(p.x, p.z)
-			else:
-				y += ground_y(p.x, p.z)
-			if w < 2.2:      # başlangıçta arkadaki toprak tabyanın/çukurların ardından yükselerek çıkar (birden belirmez)
-				y -= 1.8 * (1.0 - clampf(w / 2.2, 0.0, 1.0))
-			p.y = y
-			var b := b0
-			var j: int
-			if adim < 0.5:
-				j = n0 * 12
-				n0 += 1
-				if kose:
-					var q := Transform3D(Basis(Vector3.UP, atan2(s, c)), p) * kutu[0]
-					mn0 = mn0.min(q.position)
-					mx0 = mx0.max(q.end)
-				else:
-					mn0 = mn0.min(p + kn[i * 2])
-					mx0 = mx0.max(p + kx[i * 2])
-			else:
-				b = b1
-				j = n1 * 12
-				if kir[n1]:      # bu yuvada yatan vardı
-					kir[n1] = 0
-					b[j + 1] = 0.0
-					b[j + 4] = 0.0
-					b[j + 5] = 1.0
-					b[j + 6] = 0.0
-					b[j + 9] = 0.0
-				n1 += 1
-				if kose:
-					var q := Transform3D(Basis(Vector3.UP, atan2(s, c)), p) * kutu[1]
-					mn1 = mn1.min(q.position)
-					mx1 = mx1.max(q.end)
-				else:
-					mn1 = mn1.min(p + kn[i * 2 + 1])
-					mx1 = mx1.max(p + kx[i * 2 + 1])
-			b[j] = c      # ayaktakinin öbür beş sayısı sabittir (_kosan_kur)
-			b[j + 2] = s
-			b[j + 3] = p.x
-			b[j + 7] = y
-			b[j + 8] = -s
-			b[j + 10] = c
-			b[j + 11] = z
-			var f := alev[i]
-			if f >= 0:
-				if not ayakta:
-					_mesale_gizle(f)
-					continue
-				j = f * 12
-				var ac := acik[f]
-				if ac == 0:
-					var ti := 0.85 + 0.25 * fposmod(i * 0.618, 1.0)
-					_ornek_yaz(fa, j, Transform3D(Basis.from_scale(Vector3(0.3, 0.56, 0.3) * ti), Vector3.ZERO))
-					_ornek_yaz(fh, j, Transform3D(Basis.from_scale(Vector3.ONE * 1.15), Vector3.ZERO))
-					_ornek_yaz(fs, j, Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3.ZERO))
-				# elin yeri: alevde (-0,36, 2,02, 0,2), sapın dibinde (-0,36, 1,1, 0,11)
-				var ex := p.x - 0.36 * c
-				var ez := z + 0.36 * s
-				var ax := ex + 0.2 * s
-				var az := ez + 0.2 * c
-				fa[j + 3] = ax
-				fa[j + 7] = y + 2.02
-				fa[j + 11] = az
-				fh[j + 3] = ax
-				fh[j + 7] = y + 2.22
-				fh[j + 11] = az
-				fs[j + 3] = ex + 0.11 * s
-				fs[j + 7] = y + 1.1
-				fs[j + 11] = ez + 0.11 * c
-				if ac != 2 or kose:      # sapın dönüşü yalnız yön değişince
-					acik[f] = 1 if kose else 2
-					fs[j] = c
-					fs[j + 1] = s * s1
-					fs[j + 2] = s * c1
-					fs[j + 8] = -s
-					fs[j + 9] = c * s1
-					fs[j + 10] = c * c1
-		_poz_ver(g, 0, n0, mn0, mx0)
-		_poz_ver(g, 1, n1, mn1, mx1)
-		_poz_ver(g, 2, 0, mn3, mx3)
-		if pozlar > 3:
-			_poz_ver(g, 3, n3, mn3, mx3, taze)
-	if _run_flames:
-		_run_flames.buffer = fa
-		_run_hale.buffer = fh
-		_run_sap.buffer = fs
-
-
-## Kümenin poz ağına karenin örneklerini, sayısını ve kutusunu verir (kutu eskisi gibi: başka pozda biri varsa _hidden de içinde)
-func _poz_ver(g: int, m: int, n: int, mn: Vector3, mx: Vector3, taze := true) -> void:
-	var eski := _k_say[g][m]
-	if (n == 0 or not taze) and eski == n:
-		return
-	var mm: MultiMesh = _k_mm[g][m]
-	if n > 0 and taze:
-		mm.buffer = _k_ornek[g][m]
-	if n != eski:
-		mm.visible_instance_count = n
-		(_runners[g][0][m] as MultiMeshInstance3D).visible = n > 0
-		_k_say[g][m] = n
-	var giz: AABB = _k_giz[g][m]
-	if n == 0:
-		mm.custom_aabb = giz
-	elif n < _k_ids[g].size():
-		mm.custom_aabb = AABB(mn, mx - mn).merge(giz)
-	else:
-		mm.custom_aabb = AABB(mn, mx - mn)
-
-
-func _mesale_gizle(f: int) -> void:
-	if _k_alev_acik[f]:
-		_k_alev_acik[f] = 0
-		_ornek_yaz(_k_fa, f * 12, _hidden)
-		_ornek_yaz(_k_fh, f * 12, _hidden)
-		_ornek_yaz(_k_fs, f * 12, _hidden)
-
-
-const KALKTI := -2
-## Yatan ya da yeniden çıkmayı bekleyen (kuralları _update_runner'daki gibi). Döner: pozu, dönüşümü _k_xf'te; -1: görünmez; KALKTI: koşsun
-func _kosan_yerde(i: int, delta: float, kutu: Array[AABB], ss: SurSet) -> int:
-	var r: Array = _run[i]
-	var pozlar := kutu.size()
 	if _sirada.has(i):
 		if _goz_onunde(r[0]):
-			return -1
+			return
 		_sirada.erase(i)
-	if not _down.has(i):
-		return KALKTI
-	var left: float = float(_down[i]) - delta
-	if _k_yat[i] == 0:
-		var q := _run_pos(r, _k_t[i])
-		q.y = ss.zemin_y(q.x, q.z) if ss else ground_y(q.x, q.z)
-		_k_yp[i] = q
-		_k_yat[i] = 1
-	var p := _k_yp[i]
+		agi.gizle(i, false)
+		r[3] = 0.0
+		var b := _run_pos(r, 0.0)
+		agi.isinla(i, to_global(Vector3(b.x, ground_y(b.x, b.z) - 1.8, b.z)), _kosan_yon(r, b, _run_pos(r, 0.01)))
+	if _down.has(i):
+		_kosan_yatan(i, r, delta)
+		return
+	var d := maxf(_run_len(r), 1.0)
+	var t := float(r[3]) + delta * float(r[2]) / d
+	if t >= 1.0:      # sura/gediğe vardı: savunanlar düşürür (yok olmaz, yerde kalır)
+		t = 1.0
+		_down[i] = DOWN_TIME
+	r[3] = t
+	var p: Vector3
+	var on: Vector3
+	if r.size() > 4:
+		p = _run_pos_ileri(r, t, minf(t + ILERI / d, 1.0))
+		on = _run_ileri
+	else:
+		p = _run_pos(r, t)
+		on = p + (r[1] as Vector3) - (r[0] as Vector3)
+	p.y = _kosan_y(r, p, t * d)
+	agi.koy(i, to_global(p), _kosan_yon(r, p, on))
+
+
+## Koşanın bastığı yükseklik. Başlangıçta arkadaki toprak tabyanın/çukurların ardından yükselerek çıkar (birden belirmez);
+## eski sette korkuluğun ve hendek kenarının üstünden sıçrar
+func _kosan_y(r: Array, p: Vector3, w: float) -> float:
+	var y := ground_y(p.x, p.z)
+	if r.size() <= 4 and ((p.z > 18.3 and p.z < 20.9) or (p.z > 35.0 and p.z < 36.5)):
+		y += 0.35 * sin(clampf((p.z - 18.3) / 2.6, 0.0, 1.0) * PI)
+	return y - 1.8 * (1.0 - clampf(w / 2.2, 0.0, 1.0))
+
+
+func _kosan_yon(r: Array, p: Vector3, on: Vector3) -> float:
+	var v := on - p
+	if Vector2(v.x, v.z).length() < 0.01:
+		v = (r[1] as Vector3) - (r[0] as Vector3)
+	return atan2(v.x, v.z) + global_rotation.y
+
+
+func _kosan_yatan(i: int, r: Array, delta: float) -> void:
+	var p := _run_pos(r, float(r[3]))
+	p.y = ground_y(p.x, p.z)
+	var yon := _kosan_yon(r, p, _run_pos(r, maxf(float(r[3]) - 0.02, 0.0)) * -1.0 + p * 2.0) + (fposmod(i * 0.618, 1.0) - 0.5) * 0.9
+	if not agi.dususuyor(i):
+		agi.vur(i, fposmod(i * 0.382 + float(r[3]), 1.0) < 0.45)      # kimi göğsünden yer, olduğu yere yıkılır; kimi hızıyla öne savrulur
+	var left := float(_down[i]) - delta
+	if not agi.yatti(i):
+		left = maxf(left, 1.2)
 	if left < 0.7:      # oyuncunun gözü önünde gömülmez: bakış çevrilene dek yatar
 		if (_yatan.has(i) or _yatan.size() < YATAN_EN) and _goz_onunde(p):
 			_yatan[i] = true
 			left = 0.7
 		elif _yatan.erase(i):
 			left = 0.0
-	var k := clampf((DOWN_TIME - left) / 0.45, 0.0, 1.0)
-	if _k_yat[i] == 2:
-		_k_xf = _k_yxf[i]
-	else:
-		var yaw := atan2((r[1] as Vector3).x - (r[0] as Vector3).x, (r[1] as Vector3).z - (r[0] as Vector3).z)
-		var egim := 0.0
-		if pozlar > 3:
-			# Kişiden kişiye değişen yön; gövde yamacın eğimine yaslanır
-			yaw += (fposmod(i * 0.618, 1.0) - 0.5) * 2.4 * k
-			var bas := p + Basis(Vector3.UP, yaw) * Vector3(0, 0, -1.7)
-			egim = clampf(((ss.zemin_y(bas.x, bas.z) if ss else ground_y(bas.x, bas.z)) - p.y) / 1.7, -0.7, 0.7) * k
-		_k_xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5 * k + egim), p + Vector3(0, 0.12, 0))
-		if k >= 1.0:
-			_k_yat[i] = 2
-			_k_yno_son += 1
-			_k_yno[i] = _k_yno_son
-			_k_yxf[i] = _k_xf
-			_ornek_yaz(_k_yb, i * 12, _k_xf)
-			var q := _k_xf * kutu[3 if pozlar > 3 else 1]
-			_k_yn[i] = q.position
-			_k_yx[i] = q.end
-	_k_xf.origin.y = p.y + 0.12 * k - 0.45 * clampf(1.0 - left / 0.7, 0.0, 1.0)
 	if left <= 0.0:
 		_down.erase(i)
-		_k_yat[i] = 0
-		_k_t[i] = 0.0
-		_parca_kur(i, 0.0, kutu)
 		_sirada[i] = true
-	else:
-		_down[i] = left
-	return 3 if pozlar > 3 and k > 0.6 else 1
+		agi.gizle(i, true)
+		return
+	_down[i] = left
+	p.y -= 0.45 * clampf(1.0 - left / 0.7, 0.0, 1.0)
+	agi.koy(i, to_global(p), yon, "dus", _kosan_egim(p, yon - global_rotation.y))
 
 
-## Koşanın t'si (iki yolda da)
+## Yatan, yamacın eğimine yaslanır
+func _kosan_egim(p: Vector3, a: float) -> float:
+	var y := Vector3(sin(a), 0, cos(a)) * 0.85
+	return clampf(atan2(ground_y(p.x - y.x, p.z - y.z) - ground_y(p.x + y.x, p.z + y.z), 1.7), -0.7, 0.7)
+
+
+const ILERI := 0.4                       # yön, yolun bu kadar ilerisine bakar (m)
+
+
+## Koşanın t'si
 func _ilerleme(i: int) -> float:
-	return _k_t[i] if _k_hazir else float(_run[i][3])
+	return float(_run[i][3])
 
 
 # ---------------------------------------------------------------- merdivenler
@@ -2710,9 +2134,8 @@ func victory() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_ucan.clear()
-	for grp in _runners:
-		for mi in grp[0]:
-			(mi as Node3D).visible = false
+	if agi:
+		agi.visible = false
 	for c: Dictionary in _climb:
 		if is_instance_valid(c["node"]):
 			(c["node"] as Node3D).visible = false
