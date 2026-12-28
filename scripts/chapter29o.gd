@@ -60,6 +60,7 @@ const CARMIH_Z := Vector2(-3.1, -1.2)
 const Olay := preload("res://scripts/level/deniz_olay.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const VarisIsi := preload("res://scripts/combat/varis_isi.gd")
 const DON := preload("res://scripts/level/donanma.gd")
 ## Kürekte iki kez kıç topu atar: yolun bu oranlarında. Gülle, kadırganın o hızla varacağı yere gider; küreği tutan altında kalmaz
 const TOP_ESIK := [0.34, 0.66]
@@ -287,7 +288,37 @@ func _savascilar() -> void:
 		for c: Node in g.get_meta("crew", []):
 			if c is Person and not sol.has(c):
 				(c as Person).equip(["spear", "bow", "spear_shield"][k % 3])
+				_gemici_isi(c as Person, k % 3)
 				k += 1
+
+
+var _gemici: Array[Person] = []
+
+## Öbür gemilerin küpeştesindekiler de savaşır: okçu çevredeki kadırgalara atar, mızraklı küpeştenin ardına siner bakar, kalkanlı
+## kalkanını kaldırır (ellerinde silahla kıpırdamadan dikiliyorlardı)
+func _gemici_isi(c: Person, tur: int) -> void:
+	if Stage.fast():
+		return
+	_gemici.append(c)
+	if tur == 1:
+		var ok := preload("res://scripts/npc/archer_loop.gd").new()
+		ok.name = "GemiciOk"
+		ok.set("su", true)
+		ok.set("reach", Vector2(13.0, 30.0))
+		c.add_child(ok)
+	else:
+		VarisIsi.ver(c, "kalkan" if tur == 2 else "siper", {"tepki": false, "siner": Vector2(1.6, 4.0), "bakar": Vector2(1.4, 3.6)})
+
+
+## Akşam: çarpışma bitti, küpeştedekiler doğrulur, okçular yayı indirir
+func _gemici_dinlen() -> void:
+	for c in _gemici:
+		if not is_instance_valid(c):
+			continue
+		var ok := c.get_node_or_null(^"GemiciOk")
+		if ok != null:
+			ok.set("sakin", true)
+		VarisIsi.birak(c)
 
 
 ## Kadırga yanaşırken baltacılar küpeştedeki yerlerine koşar
@@ -388,15 +419,18 @@ func _azap_kancasi() -> void:
 		await get_tree().create_timer((randf_range(2.5, 4.5) if phase == "hooks" else randf_range(5.0, 8.0)) if n > 0 else 1.2, false).timeout
 		if not is_inside_tree() or not phase in suren:
 			return
-		if _azap_ipte and n % 2 == 0:
+		if _azap_mesgul[n % 2]:
 			n += 1
 			continue
 		var a := _azap[n % 2]
+		_azap_mesgul[n % 2] = true
 		var z := clampf(carrack.to_local(a.global_position).z + randf_range(-1.0, 1.0), -7.2, 6.8)
 		var ust := _kup_yer(z)
 		await Olay.kanca_at(self, a, ust, 0.9, 2.4)
 		if not is_inside_tree():
 			return
+		_azap_mesgul[n % 2] = false
+		_ipe_bak()
 		if phase in suren:
 			Audio.sfx_at("kanca", a, -6.5, 1.18)
 			var h := SeaBattle.hook_line(self, ust, galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, galley.to_local(a.global_position).z)))
@@ -404,51 +438,123 @@ func _azap_kancasi() -> void:
 		n += 1
 
 
-var _azap_ipte := false
+var _azap_mesgul := [false, false]      # kanca atan, ipe koşan, tırmanan ya da düşüp toparlanan azap
+## İp bekledikleri yer (kadırganın yereli, ortadaki geçit): oyuncunun iplerine birkaç adım
+const AZAP_YER := [Vector3(0.1, DECK, -4.9), Vector3(0.1, DECK, 3.4)]
 
-## Tolga düşünce pruvadaki azap kendi ipinden dener, o da iner: "Çıkın, çıkın!" denince yalnız Tolga çıkıyordu
-func _azap_tirman() -> void:
+
+## Üç kanca tutunca (ve Tolga düştükten sonra) boştaki azap oyuncunun takılı ipine koşar, çıkar; ip kesilince vardığı yerden düşer.
+## Baltacıyı ürküten oyuncunun ipi uzun tutar, azap daha yükseğe varır (tutan ip yalnız bir sayıydı, düştükten sonra o da değildi)
+func _ipe_bak() -> void:
+	if Stage.fast() or not phase in ["hooks", "fell"] or (phase == "hooks" and hooks_caught < HOOK_GOAL - 1):
+		return
+	for i in _azap.size():
+		if _azap_mesgul[i] or not is_instance_valid(_azap[i]):
+			continue
+		var uzak := func(h: Node3D) -> float: return absf(galley.to_local(h.global_position).z - _azap[i].position.z)
+		var ip: Node3D = null
+		for h: Node3D in _takili():
+			if not h.has_meta("azapli") and not h.has_meta("kalsin") and (ip == null or uzak.call(h) < uzak.call(ip)):
+				ip = h
+		if ip != null and (phase == "fell" or hooks_caught >= HOOK_GOAL):
+			_azap_tirman(i, ip)
+		elif _azap[i].position.distance_to(AZAP_YER[i]) > 1.0:
+			_azap_yaklas(i)
+
+
+func _azap_yaklas(i: int) -> void:
+	_azap_mesgul[i] = true
+	await _azap_kos(_azap[i], AZAP_YER[i])
+	_azap_mesgul[i] = false
+	_ipe_bak()
+
+
+## Tolga düşünce azaplar da dener ("Çıkın, çıkın!" denince yalnız Tolga çıkıyordu): oyuncu yeni kanca takarsa onun ipinden,
+## takmazsa pruvadaki kendi kancasını atar
+func _azap_dene() -> void:
 	if Stage.fast():
 		return
-	_azap_ipte = true
-	var a := _azap[0]
-	var z := -6.4
-	var gz := galley.to_local(carrack.to_global(Vector3(0, 0, z))).z
-	var ust := _kup_yer(z)
-	var ev := a.position
-	await Olay.kanca_at(self, a, ust, 0.7, 2.4)
-	if not is_inside_tree():
-		return
-	Audio.sfx_at("kanca", a, -4.5, 1.18)
-	var ip := SeaBattle.hook_line(self, ust, galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, gz)), 0.0)
+	_ipe_bak()
+	await get_tree().create_timer(2.5, false).timeout
+	if is_inside_tree() and phase == "fell" and not _azap_mesgul[0]:
+		_azap_tirman(0)
+
+
+## Azap ortadaki geçitten yürür (iki yanda oturaklar), direği sancaktan dolanır; yandaki yere geçitten çıkar
+func _azap_kos(a: Person, yer: Vector3) -> void:
+	var yol: Array[Vector3] = []
+	var z0 := a.position.z
+	if absf(a.position.x) > 0.5:
+		yol.append(Vector3(0.1, DECK, z0))
+	if (z0 + 3.0) * (yer.z + 3.0) < 0.0:
+		yol.append(Vector3(0.46, DECK, -3.0))
+	if absf(yer.x) > 0.5:
+		yol.append(Vector3(0.2, DECK, yer.z))
+	yol.append(yer)
 	var tw := a.create_tween()
-	tw.tween_property(a, "position", Vector3(1.32, DECK, gz), 1.0)
-	tw.tween_property(a, "rotation:y", PI * 0.5, 0.25)
+	var son := a.position
+	for q in yol:
+		var v := q - son
+		if Vector2(v.x, v.z).length() > 0.05:
+			tw.tween_property(a, "rotation:y", a.rotation.y + wrapf(atan2(v.x, v.z) - a.rotation.y, -PI, PI), 0.08)
+			tw.parallel().tween_property(a, "position", q, v.length() / 3.2)
+		son = q
+	if tw.is_valid():
+		await tw.finished
+
+
+## Azap bir ipten çıkar; ip verilmezse önce kendi kancasını atar
+func _azap_tirman(i: int, ip: Node3D = null) -> void:
+	_azap_mesgul[i] = true
+	var a := _azap[i]
+	if ip == null:
+		var ust := _kup_yer(-6.4)
+		await Olay.kanca_at(self, a, ust, 0.7, 2.4)
+		if not is_inside_tree():
+			return
+		Audio.sfx_at("kanca", a, -4.5, 1.18)
+		ip = SeaBattle.hook_line(self, ust, galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, galley.to_local(ust).z)), 0.0)
+	ip.set_meta("azapli", true)
+	var gz := galley.to_local(ip.get_meta("bottom")).z
+	# Dip oturağa denk gelirse oturağın üstüne basar (sancağın çift sıraları; add_rowers)
+	var dip := DECK + (0.32 if absf(fposmod(gz + 6.91 + 1.5, 3.0) - 1.5) < 0.3 else 0.0)
+	await _azap_kos(a, Vector3(1.32, dip, gz))
+	if not is_inside_tree() or not is_instance_valid(a):
+		return
+	var tw := a.create_tween()
+	tw.tween_property(a, "rotation:y", a.rotation.y + wrapf(PI * 0.5 - a.rotation.y, -PI, PI), 0.15)
 	await tw.finished
 	var t := 0.0
-	while t < 1.0:
+	var ustte := 0.0
+	while is_instance_valid(ip) and not ip.has_meta("kesildi") and ustte < 1.0:
 		await get_tree().process_frame
 		if not is_inside_tree() or not is_instance_valid(a):
 			return
 		if get_tree().paused:
 			continue
+		if t >= 1.0:
+			ustte += get_process_delta_time()
+			continue
 		t = minf(t + get_process_delta_time() / 3.0, 1.0)
 		Olay.is_ver(a, "climb_a" if fmod(t * 4.0, 1.0) < 0.5 else "climb_b")
-		a.position = Vector3(1.38, lerpf(DECK, 1.75, t * 3.0), gz) if t < 0.333 else Vector3(1.38, 1.75, gz).lerp(Vector3(1.8, 3.1, gz), (t - 0.333) * 1.5)
-	_kes(ip)
-	Olay.is_ver(a, "fall")
-	tw = a.create_tween()
-	tw.tween_property(a, "position", Vector3(1.0, DECK, gz), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tw.finished
-	Audio.sfx_at("inis", a, -4.0, 0.96)
-	Olay.is_ver(a, "crouch")
-	await get_tree().create_timer(1.8, false).timeout
-	if is_instance_valid(a):
-		Olay.is_ver(a, "")
+		a.position = Vector3(1.38, lerpf(dip, 1.75, t * 3.0), gz) if t < 0.333 else Vector3(1.38, 1.75, gz).lerp(Vector3(1.8, 3.1, gz), (t - 0.333) * 1.5)
+	if is_instance_valid(ip):
+		_kes(ip)
+	var boy := a.position.y - DECK
+	if t > 0.15:
+		Olay.is_ver(a, "fall")
 		tw = a.create_tween()
-		tw.tween_property(a, "position", ev, 1.0)
-		tw.tween_property(a, "rotation:y", PI, 0.3)
-	_azap_ipte = false
+		tw.tween_property(a, "position", Vector3(1.0, DECK, gz), clampf(sqrt(boy * 0.2), 0.15, 0.65)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tw.finished
+		Audio.sfx_at("inis", a, -4.0, 0.96)
+		Olay.is_ver(a, "crouch")
+		await get_tree().create_timer(1.8, false).timeout
+	if not is_inside_tree() or not is_instance_valid(a):
+		return
+	Olay.is_ver(a, "")
+	await _azap_kos(a, AZAP_YER[i])
+	_azap_mesgul[i] = false
+	_ipe_bak()
 
 
 static func _length(path: Array) -> float:
@@ -582,8 +688,8 @@ func _kupesteye() -> void:
 	await _guvertede_yuru(Vector3(-1.0, DECK + 0.05, 0.4), carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.4, 0)))
 
 
-## 2. Kanca: küpeşteye nişan al, E. Üç ip birden 8 saniye tutacak; takılan kancanın ipi birkaç saniye sonra yukarıdan kesilir, yerine
-## yenisi atılır.
+## 2. Kanca: küpeşteye nişan al, E. İş üç kanca takmak; sonra azaplar o iplerden dener, oyuncu yeni ip yetiştirir. Üç ip birden 8 sn
+## tutarsa ya da süre dolarsa evre biter. Takılan kancanın ipi birkaç saniye sonra yukarıdan kesilir.
 func _hooks_phase() -> void:
 	phase = "hooks"
 	_el_kancasi_kur()
@@ -637,6 +743,8 @@ func _hooks_phase() -> void:
 	_tuttu = hooks_caught >= 3
 	if _tuttu:
 		for h in _takili():
+			if h.has_meta("azapli"):
+				continue
 			var kz := galley.to_local(h.global_position).z
 			if absf(kz) < 5.0 and (kz < CARMIH_Z.x or kz > CARMIH_Z.y):      # hepsi çarmıhın dibindeyse Baltaoğlu kendi kancasını atar
 				if is_instance_valid(_tirman):
@@ -659,7 +767,8 @@ func _takili() -> Array:
 func _update_hook_objective() -> void:
 	var y := ""
 	if phase == "hooks":
-		y = tr("UI_OBJ29O_HOOK2") % [mini(_takili().size(), HOOK_GOAL), HOOK_GOAL, ceili(TUT_SN - _tutma)]
+		# Sonucu toplam üç kanca belirler: yazı onu sayar ("üçü birden tutsun" diyor, üçü art arda takan da geçiyordu)
+		y = tr("UI_OBJ29O_HOOK") % [hooks_caught, HOOK_GOAL] if hooks_caught < HOOK_GOAL else tr("UI_OBJ29O_HOOK3")
 	elif phase == "fell":
 		y = tr("UI_OBJ29O_HOOK3")
 	if y != _hedef_yazi or phase == "fell":
@@ -702,6 +811,7 @@ func _throw() -> void:
 		Audio.sfx("kanca", -6.5, 1.21)
 		_update_hook_objective()
 		_cut_later(h, randf_range(3.5, 6.0))
+		_ipe_bak()
 		# Baltacının dibine düşen kanca onu ürkütür: kesmekte olduğu ip biraz daha tutar
 		for b in _baltali:
 			if is_instance_valid(b) and b.activity == "chop" and b.global_position.distance_to(top) < 1.9:
@@ -990,7 +1100,7 @@ func _climb() -> void:
 	# Savaş sürer: sözler oyuncu kanca atarken akar, yandaki azap da dener (12 sn donmuş savaşın içinde dinleniyordu)
 	phase = "fell"
 	_hook_cd = 0.0
-	_azap_tirman()
+	_azap_dene()
 	for n: Node in _tascilar:
 		if not GameState.autotest:
 			n.call("surdur")
@@ -1222,6 +1332,8 @@ func _sultan() -> void:
 		if suda < 0.0 and (horse.position.y < -0.6 or t > 8.0):      # suya inemezse 8. saniyede yine açılır
 			suda = t
 			hud.set_objective(tr("UI_OBJ29O_PHOTO"), sultan, 4.5)
+			if not GameState.autotest:
+				cam.sure = 40.0 - t      # at suda bu kadar kalır: kalan süre hedefin yanında sayılır
 			cam.start()
 		if not girdi and (SeaBattle.denizde(horse) or t > 8.0):      # atın ayağı suya değince
 			girdi = true
@@ -1303,6 +1415,7 @@ func _wind() -> void:
 	# Öğleden sonra ile akşam arası: kısa kart (0,3 sn'lik kararmayla gök kızarıyor, gemiler yer değiştiriyordu)
 	await hud.fade_to(1.0, 1.0)
 	ruzgar.kill()
+	_gemici_dinlen()
 	await hud.card([[tr("UI_CH29O_AKSAM"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	_ileri_hedef = 0.0
