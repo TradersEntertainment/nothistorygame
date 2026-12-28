@@ -12,6 +12,7 @@ const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
 const YerSor := preload("res://scripts/level/yer_sor.gd")
+const YamakYukle := preload("res://scripts/combat/yamak_yukle.gd")
 
 signal atildi(isabet: float)
 
@@ -44,6 +45,7 @@ const AYAR := {
 	"kutu": Vector2.ZERO,
 }
 const CEKIL_SN := 12.0         # usta oyuncuyu en çok bu kadar bekler
+const UZAK_M := 12.0           # toptan bundan uzaktaki oyuncu işi bırakmıştır
 const SIPER_SN := 0.7
 
 var a := {}
@@ -325,7 +327,59 @@ func _patladi() -> void:
 	DostTepki.tehdit(get_tree(), crew.muzzle.global_position, "top")
 
 
-## Nişan ustanın: topa yürür, oyuncunun namlu ağzından çekilmesini bekler (seslenir), sonra ateşler
+# ---------------------------------------------------------------- oyuncu topu bırakırsa
+
+var _yamak: Node               # malzemeyi getiren topçu (YamakYukle)
+var _kamera_ilk := false
+
+## Doldurma sürüyor mu (nişana ya da ateşe geçilmediyse): iş bu arada bırakılabilir, geri alınabilir
+func surer() -> bool:
+	return drill != null and drill.active and not crew._aiming and crew.state in ["powder", "wad", "ball", "ram", "aim"]
+
+
+## Oyuncunun işe el sürdüğünü gösteren değerler (değişmiyorsa boş duruyor)
+func iz() -> Array:
+	return [crew.state, crew.carrying, crew.ram_good]
+
+
+## Oyuncu topu bıraktı: barutu, tapayı, gülleyi bir topçu yürüyerek getirir, tokmağı öbürü vurur, nişanı ve ateşi usta alır.
+## yazi: hedef satırı (çevrilmiş). Döner: iş el değiştirdi mi
+func sensiz(yazi := "") -> bool:
+	if not surer() or not crew.devret(["ram"], yazi):
+		return false
+	_kamera_ilk = crew.ball_cam
+	crew.ball_cam = false      # oyuncu başka yerde: kamera onu güllenin peşine takmasın
+	while is_instance_valid(_yamak):      # iş kısa süre önce geri alındıysa topçu daha yerine yürüyor
+		await get_tree().process_frame
+	if crew.devredildi and crew.state in ["powder", "wad", "ball"] and not topcular.is_empty():
+		var adam: Node3D = topcular[0]
+		for i in topcular.size():      # eli boş olan taşır
+			if String((a["topcu"][i] as Dictionary).get("alet", "")) == "":
+				adam = topcular[i]
+		_yamak = YamakYukle.kur(self, crew, adam, {"adimlar": ["powder", "wad", "ball"], "zemin": _yf, "surer": func() -> bool: return crew.devredildi and drill.active})
+	return true
+
+
+## Oyuncu topun başına döndü: iş hangi adımdaysa oradan yine onun
+func geri_geldi() -> bool:
+	if not surer() or not crew.geri_al():
+		return false
+	crew.ball_cam = _kamera_ilk
+	return true
+
+
+func _otede() -> bool:
+	return player.global_position.distance_to(top.global_position) > UZAK_M and not _atis_yolunda()
+
+
+## Namlunun önünde, atış yolunda duran oyuncu
+func _atis_yolunda() -> bool:
+	var p := top.to_local(player.global_position)
+	return p.z < 0.0 and absf(p.x) < _kutu.x + 1.5
+
+
+## Nişan ustanın: topa yürür, oyuncunun namlu ağzından çekilmesini bekler (seslenir), sonra ateşler. Oyuncu topu bırakıp
+## uzaklaştıysa (UZAK_M) beklenmez, yürütülmez, başı çevrilmez
 func _usta_atisi() -> void:
 	if usta == null:
 		return
@@ -345,19 +399,23 @@ func _usta_atisi() -> void:
 		var dt := get_process_delta_time()
 		t += dt
 		ses -= dt
-		var uzak := top.to_local(player.global_position).z > sinir
+		var uzak := top.to_local(player.global_position).z > sinir or _otede()
 		if uzak and Vector2(usta.global_position.x - yer.x, usta.global_position.z - yer.z).length() < 0.4:
 			break
 		if not uzak and ses <= 0.0:
 			ses = 4.5
 			IsDurumu.seslen([usta], player)
 			usta.emote("wave")
-	if top.to_local(player.global_position).z <= sinir:
+	var otede := _otede()
+	if not otede and top.to_local(player.global_position).z <= sinir:
+		var py := top.to_local(player.global_position)
+		if _atis_yolunda() and py.z < -UZAK_M:      # ovada, namlunun önünde: topun yanına kadar değil, yana çekilir
+			kenar = Vector3((_kutu.x + 3.0) * (1.0 if py.x >= 0.0 else -1.0), 0.0, py.z)
 		await Stage.walk_player(player, top.to_global(kenar), 0.4, hedef(), 4.0)
 	crew.objective_head = ""
 	_hedef_yaz("")
 	usta.look_target = null
 	usta.face_toward(top.to_global(Vector3(0, 0, 1.0)))
 	usta.emote("point")
-	if not GameState.autotest:      # atış kadrajda
+	if not GameState.autotest and not otede:      # atış kadrajda
 		Stage.oyuncu_don(player, top.to_global(Vector3(1.0, 1.4, 1.5)), 0.7)

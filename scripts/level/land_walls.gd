@@ -1284,27 +1284,50 @@ func make_night() -> void:
 
 ## Urban'ın büyük topu yakından oynanacaksa (Bölüm 20o): döşemenin kenarlarına görünmez duvar, arkaya ip çit.
 ## Top her bölümde aynı modeldir (uzaktan da görünür); oyuncu bu alanda kalır, ovaya yürüyüp düşmez.
-func build_great_gun() -> Node3D:
+## serbest: görünmez duvar kurulmaz, arka çitin ortası açık kalır; oyuncu bataryadan çıkıp gezer (28o).
+func build_great_gun(serbest := false) -> Node3D:
 	var g := far_gun
-	if g.has_meta("yakin_top"):      # set önceki bölümden ayakta geldi: çit ve sınır ikilenmesin
-		return g
-	g.set_meta("yakin_top", true)
+	if not g.has_meta("yakin_top"):      # set önceki bölümden ayakta geldiyse çit ikilenmesin
+		g.set_meta("yakin_top", true)
+		# arka ip çit: kabuklu kazıklar, aralarında sarkan iki sıra halat (22 m'lik iki düz çıtaydı)
+		var ck: Array = []
+		for i in 9:
+			var cx := -11.0 + i * 2.75
+			ck.append([Vector3(cx, -0.25, 11.6), Vector3(cx + 0.03 * sin(i * 2.1), 1.2, 11.6 + 0.03 * cos(i * 1.7)), 0.065])
+			if i > 0 and i != CIT_KAPI:
+				_cit_ipi(g, i)
+		Mutfak.direkler(g, ck, C_WOOD.darkened(0.2), 283)
+	var sinir: Array = g.get_meta("sinir", [])
+	if serbest:
+		for n: Node in sinir:
+			n.queue_free()
+		g.remove_meta("sinir")
+	elif sinir.is_empty():
+		g.set_meta("sinir", _top_siniri(g))
+	return g
+
+
+const CIT_KAPI := 5            # arka çitin ortasındaki açıklık (4. ve 5. kazık arası, 2,75 m)
+
+static func _cit_ipi(g: Node3D, i: int) -> Array:
+	var o: Array = []
+	var cx := -11.0 + i * 2.75
+	for y: float in [0.55, 1.0]:
+		o.append(Stage.rope(g, Vector3(cx - 2.75, y, 11.6), Vector3(cx, y, 11.6), 0.09 + 0.05 * absf(sin(i * 1.3 + y)), 0.02, Color("9a7e54")))
+	return o
+
+
+## Bataryanın görünmez duvarları ve çitin ortasını kapatan ip
+static func _top_siniri(g: Node3D) -> Array:
+	var o := _cit_ipi(g, CIT_KAPI)
 	for spec in [[Vector3(0.3, 4.0, 20.0), Vector3(-12.0, 2.0, 2.0)], [Vector3(0.3, 4.0, 20.0), Vector3(12.0, 2.0, 2.0)],
 			[Vector3(24.0, 4.0, 0.3), Vector3(0, 2.0, -6.0)], [Vector3(24.0, 4.0, 0.3), Vector3(0, 2.0, 11.8)]]:
 		var b := Props.solid(g, spec[0], spec[1], Color.WHITE)
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)
 		b.set_meta("ball_through", true)
-	# arka ip çit: kabuklu kazıklar, aralarında sarkan iki sıra halat (22 m'lik iki düz çıtaydı)
-	var ck: Array = []
-	for i in 9:
-		var cx := -11.0 + i * 2.75
-		ck.append([Vector3(cx, -0.25, 11.6), Vector3(cx + 0.03 * sin(i * 2.1), 1.2, 11.6 + 0.03 * cos(i * 1.7)), 0.065])
-		if i > 0:
-			for y: float in [0.55, 1.0]:
-				Stage.rope(g, Vector3(cx - 2.75, y, 11.6), Vector3(cx, y, 11.6), 0.09 + 0.05 * absf(sin(i * 1.3 + y)), 0.02, Color("9a7e54"))
-	Mutfak.direkler(g, ck, C_WOOD.darkened(0.2), 283)
-	return g
+		o.append(b)
+	return o
 
 
 ## Ahşap damarlı kalas (düz renk kutu değil)

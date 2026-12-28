@@ -4,6 +4,7 @@ extends RefCounted
 ## Bölge verisi yer_bolgeleri.gd'de ("uzaktan": true); sahibi yer_kurali.gd (şüphe, göz ve kademe onundur, burası yürütür).
 
 const Yer := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
+const Yakalanma := preload("res://scripts/level/yakalanma.gd")
 const SAKIN := 0                 # YerKurali'nin kademeleri
 const BAKIS := 1
 const DUR := 2
@@ -209,6 +210,18 @@ func _yaylim(q: Vector3, p: Vector3) -> void:
 		return
 	Audio.sfx("ok_gec", 6.5, 0.93)
 	Fx.trauma(0.3)
+	if y.bolge.get("it", false):      # bölgenin "it" ayarı: ekran kararmaz, oyuncu taşınmaz, kendi ayağıyla birkaç adım geri çekilir
+		await Yakalanma.it(y.get_parent(), q, 6.0)
+		if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:
+			return
+		y.kusku = 0.0
+		y._af = 6.0
+		y._davranis_n = ""
+		y._kademe_ol(SAKIN)
+		y.player.frozen = false
+		y._busy = false
+		y.serbest.emit(id, y.player.global_position, false)
+		return
 	await y.hud.fade_to(1.0, 0.3)
 	if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:
 		return

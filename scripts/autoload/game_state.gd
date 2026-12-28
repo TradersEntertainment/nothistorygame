@@ -512,7 +512,9 @@ const ITEM_VARIANTS := ["_HUFEZ", "_HUCUBE", "_KTHERMOS", "_GLIGHTER", "_GBOOK",
 ##   _WARNED6B: 6b'de "29 Mayıs'ta yaralanacaksınız" dendi (yalnız 10H'de uyarılmadıysa; Bölüm 20 ve 26'da anar)
 ##   _H1453    : Hikmet 8.4'te makineye binip 1453'e gitti (Bölüm 10+ telsizleri 1453'ten konuşur)
 ##   _ARREST   : Tolga 11.1'de tutuklandı ve kuşatmaya Büro'dan öyle girdi (bureau_from "arrest"): dönüş Bekleme Salonu'na
-const FLAG_VARIANTS := ["_WARNED", "_WARNED6B", "_ARREST", "_H1453"]
+##   _28OKUZ   : 28o'da Şahi'nin son metrelerini oyuncunun çağırdığı öküzler çekti (41o'nun "Önceki bölümde" satırı)
+##   _28BIRAK  : 28o'da oyuncu işi bıraktı, bölük topu onsuz çekti
+const FLAG_VARIANTS := ["_WARNED", "_WARNED6B", "_ARREST", "_H1453", "_28OKUZ", "_28BIRAK"]
 
 
 func _flag_variant(suf: String) -> bool:
@@ -525,6 +527,10 @@ func _flag_variant(suf: String) -> bool:
 			return str(chapter_outcomes.get(8, "")) == "8.4"
 		"_ARREST":
 			return str(flags.get("bureau_from", "")) == "arrest"
+		"_28OKUZ":
+			return str(flags.get("ch28o_yol", "")) == "okuz"
+		"_28BIRAK":
+			return str(flags.get("ch28o_yol", "")) == "birak"
 	return false
 
 

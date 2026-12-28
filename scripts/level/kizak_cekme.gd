@@ -6,6 +6,8 @@ extends Node3D
 ## İşin kendisi: davul vurunca Space → bölük asılır, kızak bir adım yürür. Her "kutuk_ara" metrede en arkadaki kütük kızağın
 ## altından çıkar, kızağın burnu boşta kalır; kütük arkadan alınıp (E) öne konur (E). Kütüksüz çekilirse kızak burnunu gömer,
 ## geri kayar (`kaydi`). Oyuncu işi bırakırsa usta seslenir, yardımcı kütüğü kendisi taşır.
+## Kızağı başkası da çekebilir (bölüm isterse, kendiliğinden başlamaz): `cekici_tak(m/sn)` koşumlu hayvan (level/cekici_takim.gd), bölük
+## halatla dengede tutar · `bensiz(true)` bölük oyuncusuz çeker, bakılmayan ilk kütükte kızak bir kez kayar; oyuncu halata dönünce biter.
 ## Otomatik testte (GameState.autotest) kendi botu çeker; "bot_kayar": bir kez kütüksüz çeker.
 
 const PATH := "res://scripts/level/kizak_cekme.gd"
@@ -38,14 +40,22 @@ const AYAR := {
 	"yol_doseme": true,            # yağlı kalas yol
 	"kendiliginden": true,         # oyuncu halata asılınca iş başlar; false: basla() beklenir
 	"bot_kayar": false,
+	"bot_durur": false,            # test botu çekmez (kızağı başkası çekecek)
+	"once": Callable(),            # oyuncu halatı ya da kütüğü tutmadan hemen önce (bölüm elindekini bıraktırır)
 	"hedef_yaz": true,             # görev yazısını bu parça yazar
 	"ses": {"hey": "heave_shout", "cekis": "ship_haul", "gicirti": "wood_creak", "dusme": "land_thud", "davul": "drum_boom"},
 	"soz": {},                     # "kutuk", "kayma", "kondu" -> [konuşan, söz, sn]; kondu bir kez söylenir
 	"yazi": {"cek": "UI_KIZAK_CEK", "asil": "UI_KIZAK_ASIL", "kutuk": "UI_KIZAK_KUTUK", "kutuk_koy": "UI_KIZAK_KUTUK_KOY", "yardimci": "UI_KIZAK_YARDIMCI",
 		"e_asil": "UI_KIZAK_E_ASIL", "e_al": "UI_KIZAK_E_AL", "e_koy": "UI_KIZAK_E_KOY", "e_birak": "UI_KIZAK_E_BIRAK",
 		"iyi": "UI_HAUL_GOOD", "tam": "UI_HAUL_PERFECT", "erken": "UI_HAUL_EARLY", "gec": "UI_HAUL_LATE", "kaydi": "UI_HAUL_SLIP",
-		"cikiyor": "UI_HAUL_ROLLER_OUT", "kondu": "UI_HAUL_ROLLER_OK"},
+		"cikiyor": "UI_HAUL_ROLLER_OUT", "kondu": "UI_HAUL_ROLLER_OK",
+		"cekici": "", "cekici_kutuk": "", "bensiz": ""},      # kızağı hayvan ya da oyuncusuz bölük çekerken (boşsa "cek" ve "kutuk")
 }
+const BENSIZ_ARA := 2.6        # bölük oyuncusuz çekerken iki "hey-yap" arası (sn)
+const BENSIZ_UZAK := 12.0      # oyuncu bundan uzaksa çekişin yazısı çıkmaz, sarsıntısı duyulmaz (m)
+const KANGAL := Vector2(1.6, 2.4)
+const KANGAL_GERI := Vector2(-2.8, 2.9)      # öne koşulan hayvanın yolunda durmasın: son halatçının yanında
+const CEKICI_ADIM := 0.3       # kızak sürekli yürürken halatçı bu kadar geride kalınca adım atar (m)
 const KUTUK_YERI := [-3.0, 0.0, 3.0]      # kızağın altındaki kütükler (kızağa göre x)
 const KUTUK_R := 0.26
 const DAVUL_HEY := 0.47        # hazırlık vuruşu ("hey"), asıl vuruştan yarım saniye önce
@@ -100,6 +110,18 @@ var _gorunur := true
 var _kondu_soz := false
 var _istem_yazi := ""
 var _bot := 0.0
+# Kızağı oyuncudan başkası çekiyor
+var cekici := 0.0                     # m/sn: koşumlu hayvan çekiyor (0: hayır)
+var cekici_m := 0.0                   # onun çektiği yol
+var cekici_bekle := false             # hayvan yolda: halat verilmez, bölük bekler
+var bensiz_mi := false                # bölük oyuncusuz çekiyor
+var bensiz_kaydi := false             # oyuncu yokken kızak bir kez kaydı
+var _tw_yol: Tween                    # süren adım ya da kayma: bitmeden başka çekiş başlamaz (kızak geri sıçrar)
+var _bensiz_t := 0.0
+var _kutuk_bos := 0.0                 # kütük kaç sn'dir alınmadı
+var _cekici_ses := 0.0
+var _son_kalan := -1
+var _kangal := KANGAL                 # halatın boş ucundaki kangal (halat ucuna göre); hayvan gelince geri çekilir
 var _zemin_onbellek := {}
 var _yf := func(x: float, z: float) -> float: return zemin(x, z)
 
@@ -447,10 +469,14 @@ func basla() -> void:
 		"yuklu": func() -> bool: return roller_held,
 		"kademeler": [
 			[10.0, func() -> void:
+				if _hayvanda() or bensiz_mi:
+					return
 				IsDurumu.seslen([usta if usta else yardimci], player)
 				if need_roller and not yardimci_tasiyor:
 					_soz("kutuk", true)],
 			[20.0, func() -> void:
+				if _hayvanda() or bensiz_mi:
+					return
 				if kutuk_yerde():
 					_yardimci_kutuk()
 				elif not need_roller:
@@ -468,6 +494,9 @@ func basla() -> void:
 func _bitir() -> void:
 	calisiyor = false
 	bitti = true
+	cekici = 0.0
+	cekici_bekle = false
+	bensiz_mi = false
 	if is_instance_valid(_isi) and not _isi.bitti:
 		_isi.dur()
 	meter.enabled = false
@@ -499,9 +528,15 @@ func _process(delta: float) -> void:
 			if on_rope and player and not player.frozen and Input.is_action_just_pressed("jump"):
 				meter.press()
 		meter.bekle = need_roller      # kütük öne konana dek yeşil bölge söner
-		if usta:      # usta halatçı sırasının yanında yürür
-			usta.global_position = usta.global_position.move_toward(yerde(yol + 10.5, 3.6), delta * 2.4)
+		if usta:      # usta halatçı sırasının yanında yürür (öne koşulan hayvana ve sürücüsüne yer açar)
+			usta.global_position = usta.global_position.move_toward(yerde(yol + 10.5, 2.8 if _hayvanda() else 3.6), delta * 2.4)
 		_halatta(delta)
+		if _hayvanda():
+			_kangal = _kangal.move_toward(KANGAL_GERI, delta * 1.6)
+		if cekici > 0.0:
+			_cekici_yuru(delta)
+		elif bensiz_mi:
+			_bensiz_yuru(delta)
 	if (calisiyor or _hazir) or on_rope:
 		_halat_ser()
 	if calisiyor and yol >= float(a["mesafe"]) - 0.01:
@@ -510,6 +545,9 @@ func _process(delta: float) -> void:
 
 ## Bot: kütük gerekince ibreyi durdurur, kütüğü arkadan alıp öne koyar. "bot_kayar": ilk seferde halatı bırakmaz, çeker
 func _bot_oyna(delta: float) -> void:
+	if a["bot_durur"] or _hayvanda() or bensiz_mi:
+		meter.enabled = false
+		return
 	meter.enabled = on_rope if a["bot_kayar"] and slips == 0 else not need_roller
 	_bot -= delta
 	if _bot <= 0.0 and need_roller and not meter.enabled:
@@ -522,12 +560,128 @@ func _bot_oyna(delta: float) -> void:
 			_kutuk_birak()
 
 
+# ================================================================ kızağı başkası çekiyor
+
+func _hayvanda() -> bool:
+	return cekici > 0.0 or cekici_bekle
+
+
+## Koşumlu hayvan kızağı m/sn hızla çeker; bölük halatı bırakmaz, hafif asılır. Süren çekiş biter, sonra yürür
+func cekici_tak(hiz: float) -> void:
+	bensiz(false)
+	halat_birak()
+	cekici_bekle = true
+	while _tw_yol and _tw_yol.is_running():
+		await get_tree().process_frame
+	cekici_bekle = false
+	if bitti:
+		return
+	cekici = hiz
+	_kutuk_bos = 0.0
+	_cekici_ses = 0.0
+	_istem("")
+	_hedef_yaz()
+
+
+func cekici_birak() -> void:
+	cekici = 0.0
+	cekici_bekle = false
+	_hedef_yaz()
+
+
+func _cekici_yuru(delta: float) -> void:
+	if need_roller:      # hayvan durur; kütüğü oyuncu koymazsa yardımcı koyar
+		_kutuk_bos += delta
+		if _kutuk_bos > 3.0 and kutuk_yerde():
+			_yardimci_kutuk()
+		elif roller_held and _kutuk_bos > (15.0 if _oyuncu_uzak() else 60.0):      # kütüğü alıp giden işi durdurmasın
+			kutuk_dusur()
+		return
+	_kutuk_bos = 0.0
+	var son := float(a["mesafe"])
+	var to := minf(yol + cekici * delta, son)
+	cekici_m += to - yol
+	_ilerlet(to)
+	_cekici_ses -= delta
+	if _cekici_ses <= 0.0:
+		_cekici_ses = 2.2
+		_asil_hepsi(0.25)
+		_ses("cekis", -12.0, 0.9)
+		for z: float in [-1.1, 1.1]:
+			_toz(sled.to_global(Vector3(-4.2, 0.1, z)), 0.3)
+	if to >= _next_roller and to < son - 0.5:
+		_next_roller += float(a["kutuk_ara"])
+		need_roller = true
+		_kutuk_cik()
+		_hedef_yaz()
+	elif ceili(son - to) != _son_kalan:
+		_hedef_yaz()
+
+
+## Oyuncu işi bıraktı: bölük onsuz çeker. Halata dönünce (ya da false verilince) biter; kızak daha kaymadıysa kaymış sayılmaz
+func bensiz(acik: bool) -> void:
+	if acik == bensiz_mi or bitti or (acik and (not calisiyor or _hayvanda())):
+		return
+	bensiz_mi = acik
+	_bensiz_t = 1.4
+	_kutuk_bos = 0.0
+	if acik:
+		halat_birak()
+		kutuk_dusur()
+	_hedef_yaz()
+
+
+func _bensiz_yuru(delta: float) -> void:
+	if roller_held or (_tw_yol and _tw_yol.is_running()):
+		return
+	if need_roller:
+		_kutuk_bos += delta
+		if not kutuk_yerde():
+			return
+		if slips == 0 and _kutuk_bos > 1.3:      # kütüğe bakan yok: bölük yine asılır, kızak burnunu gömer
+			bensiz_kaydi = true
+			_kutuk_bos = 0.0
+			_cek(false)
+		elif slips > 0 and _kutuk_bos > 1.6:
+			_yardimci_kutuk()
+		return
+	_kutuk_bos = 0.0
+	_bensiz_t -= delta
+	if _bensiz_t <= 0.0:
+		_bensiz_t = BENSIZ_ARA
+		_cek(false)
+
+
+func _once() -> void:
+	var f: Callable = a["once"]
+	if f.is_valid():
+		f.call()
+
+
+func _oyuncu_uzak() -> bool:
+	return player != null and player.global_position.distance_to(sled.global_position) > BENSIZ_UZAK
+
+
+## Çekişin yazısı: bölük oyuncusuz çekerken övgü yazılmaz, uyarı yalnız yanında duranadır
+func _soyle(k: String, yazi: String, renk: Color, sn := 1.1) -> void:
+	if bensiz_mi and (k in ["iyi", "tam"] or _oyuncu_uzak()):
+		return
+	meter.say(yazi, renk, sn)
+
+
+func _sars(v: float) -> void:
+	if not (bensiz_mi and _oyuncu_uzak()):
+		Fx.trauma(v)
+
+
 # ================================================================ halat ve ritim
 
 ## Kızağın burnunun yanında, ilk halatçının önünde iki elle halata asılır; kızak yürüdükçe onunla geri geri adımlar
 func halata_asil() -> void:
-	if on_rope or roller_held or player == null:
+	if on_rope or roller_held or player == null or _hayvanda():
 		return
+	bensiz(false)
+	_once()
 	on_rope = true
 	_side = 1.0 if sled.to_local(player.global_position).z >= 0.0 else -1.0
 	_yuru = -0.6      # E'ye basarken basılı kalan yürüme tuşu sayılmaz
@@ -621,21 +775,23 @@ func _cek(tam: bool) -> void:
 	if need_roller:
 		slips += 1
 		var tw0 := create_tween()
+		_tw_yol = tw0
 		tw0.tween_method(_ilerlet, yol, maxf(0.0, yol - 1.0), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		Fx.trauma(0.45)
+		_sars(0.45)
 		_ses("dusme", -2.0, 0.7)
 		_ses("gicirti", -6.0, 0.55)
 		_toz(sled.to_global(Vector3(4.6, 0.1, 0)), 1.4)
-		meter.say(_y("kaydi"), Color("ff5a4a"), 1.6)
+		_soyle("kaydi", _y("kaydi"), Color("ff5a4a"), 1.6)
 		_soz("kayma")
 		halat_birak()      # kızak geri kayarken halat elden kurtulur: sıradaki iş kütük
 		kaydi.emit()
 		return
 	var to := minf(yol + float(a["adim"]) * (float(a["tam_carpan"]) if tam else 1.0), float(a["mesafe"]))
-	meter.say(_y("tam" if tam else "iyi") % (to - yol), IYI if tam else Color("fff3d6"))
+	_soyle("tam" if tam else "iyi", _y("tam" if tam else "iyi") % (to - yol), IYI if tam else Color("fff3d6"))
 	_ses("cekis", -8.0, randf_range(0.9, 1.1))
-	Fx.trauma(0.12)
+	_sars(0.12)
 	var tw := create_tween()
+	_tw_yol = tw
 	tw.tween_method(_ilerlet, yol, to, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	for z: float in [-1.1, 1.1]:      # kızağın kayakları, sonra halatçıların topukları toz kaldırır
 		_toz(sled.to_global(Vector3(-4.2, 0.1, z)), 0.5)
@@ -646,7 +802,7 @@ func _cek(tam: bool) -> void:
 	if to >= _next_roller and to < float(a["mesafe"]) - 0.5:
 		_next_roller += float(a["kutuk_ara"])
 		need_roller = true
-		meter.say(_y("cikiyor"), Color("ffb45a"), 2.0)
+		_soyle("cikiyor", _y("cikiyor"), Color("ffb45a"), 2.0)
 		tw.tween_callback(_kutuk_cik)
 	_hedef_yaz()
 	ilerledi.emit(to)
@@ -693,7 +849,7 @@ func _halat_ser() -> void:
 				if son > 0.0:
 					hb = ha.lerp(hb, clampf((son + Soldier.HALAT_SON - HALKA.x) / boy, 0.0, 1.0))
 			hb.y = zemin(hb.x, hb.z) + Soldier.HALAT_Y
-		var kangal := sled.to_global(Vector3(HALAT_SON.x + 1.6, 0, side * 2.4))
+		var kangal := sled.to_global(Vector3(HALAT_SON.x + _kangal.x, 0, side * _kangal.y))
 		kangal.y = zemin(kangal.x, kangal.z)
 		_coils[i].global_position = kangal
 		var bas: Array = [ha] if p1 != ha else []
@@ -748,7 +904,8 @@ func _halatcilar(delta: float) -> void:
 		if not is_instance_valid(s) or not s.visible:
 			continue
 		var fx: float = d["fx"]
-		if absf(yol - fx) > 0.004:
+		# Kızak durmadan yürürken (hayvan çekiyor) her karede santim santim değil, adım adım izlenir
+		if absf(yol - fx) > (CEKICI_ADIM if cekici > 0.0 and not need_roller and not d.get("moving", false) else 0.004):
 			if not d.get("moving", false):
 				if float(d["wait"]) < 0.0:
 					d["wait"] = randf_range(0.02, 0.3)
@@ -757,7 +914,7 @@ func _halatcilar(delta: float) -> void:
 					d["moving"] = true
 					s.heave = maxf(s.heave, 0.85)       # adım: bacaklar oynar
 			if d.get("moving", false):
-				fx = move_toward(fx, yol, delta * 2.6)
+				fx = move_toward(fx, yol, delta * (1.1 if cekici > 0.0 else 2.6))
 				d["fx"] = fx
 		else:
 			d["moving"] = false
@@ -782,7 +939,9 @@ func _davul_vur() -> void:
 		return
 	_davulcu_yeri()
 	var p := meter.phase
-	if not meter.enabled or need_roller:
+	if bensiz_mi and not need_roller:      # davul bölüğe vurur: asıl vuruş çekişin anında
+		p = fposmod(DAVUL_AN - _bensiz_t / BENSIZ_ARA, 1.0)
+	elif not meter.enabled or need_roller:
 		_davul._t = 1.25
 		_davul_evre = p
 		return
@@ -843,6 +1002,8 @@ func _kutuk_al() -> void:
 	if not kutuk_yerde():
 		return
 	halat_birak()
+	bensiz(false)
+	_once()
 	roller_held = true
 	_kutuk_kaldir()
 	_elde = YukTasi.al(player, "kutuk")
@@ -858,6 +1019,19 @@ func _yuk_birak() -> void:
 		_elde.birak()
 	_elde = null
 	roller_held = false
+
+
+## Oyuncu elindeki kütüğü önüne bırakır (kızağın önüne değil): yeniden alınabilir, yardımcı da alabilir
+func kutuk_dusur() -> void:
+	if not roller_held or not is_instance_valid(free_roller):
+		return
+	_yuk_birak()
+	var p := player.global_position - player.global_basis.z * 0.9
+	free_roller.global_position = Vector3(p.x, zemin(p.x, p.z) + KUTUK_R, p.z)
+	free_roller.visible = true
+	Props.interactable(free_roller, "kizak_kutuk" + _no, Vector3(1.0, 1.0, 3.2), Vector3.ZERO)
+	_ses("dusme", -10.0, 1.3)
+	_hedef_yaz()
 
 
 func _kutuk_birak() -> void:
@@ -882,7 +1056,7 @@ func _kutuk_koy(bas := Transform3D.IDENTITY) -> void:
 	_kutuk_gir(free_roller, bas)
 	free_roller = null
 	_ses("dusme", -8.0, 1.2)
-	meter.say(_y("kondu"), IYI, 1.4)
+	_soyle("kondu", _y("kondu"), IYI, 1.4)
 	_hedef_yaz()
 	kutuk_kondu.emit()
 
@@ -957,7 +1131,7 @@ func _odak(id: String) -> void:
 	elif id in ["kizak_on" + _no, "kizak_halat" + _no]:
 		if roller_held:
 			k = "e_koy"
-		elif not on_rope and not need_roller and not GameState.autotest:
+		elif not on_rope and not need_roller and not GameState.autotest and not _hayvanda():
 			k = "e_asil"      # kütük öne konmadan halat işe yaramaz: istem oyuncuyu kütükten ayırıyordu
 	# Bölümün kendi odak işleyicisi aynı anda istemi silebilir: yazı onlardan sonra konur
 	if k != "":
@@ -974,26 +1148,43 @@ func _kullan(id: String) -> void:
 	elif id in ["kizak_on" + _no, "kizak_halat" + _no]:
 		if roller_held:
 			_kutuk_birak()
-		elif not need_roller and not on_rope and not GameState.autotest:
+		elif not need_roller and not on_rope and not GameState.autotest and not _hayvanda():
 			basla()
 			halata_asil()
 
 
 ## Görev yazısı işin o anki hâlinden. Halat eldeyken gidilecek yer yok: işaret oyuncuyu halattan ayırıyordu
 func _hedef_yaz() -> void:
-	if not calisiyor:
+	if not calisiyor or (cekici_bekle and not need_roller):      # hayvan gelirken yazıyı bölüm koyar
 		return
+	_son_kalan = ceili(float(a["mesafe"]) - yol)
 	if need_roller and roller_held:
 		_hedef(_y("kutuk_koy"), sled.to_global(Vector3(5.3, 0.8, 0)))
 	elif yardimci_tasiyor:
 		_hedef(_y("yardimci"), sled.to_global(Vector3(5.3, 0.8, 0)))
+	elif bensiz_mi:
+		_hedef(_kalanli("bensiz", "cek"), sled.global_position + Vector3(0, 2.0, 0))
+	elif cekici > 0.0 and need_roller and is_instance_valid(free_roller):
+		_hedef(_y("cekici_kutuk") if _y("cekici_kutuk") != "" else _y("kutuk"), free_roller.global_position + Vector3(0, 0.6, 0))
+	elif cekici > 0.0:
+		_hedef(_kalanli("cekici", "cek"))
 	elif need_roller:
 		_hedef(_y("kutuk"), free_roller.global_position + Vector3(0, 0.6, 0) if is_instance_valid(free_roller) else sled.to_global(Vector3(-5.4, 0.8, 0)))
 	elif not on_rope and not GameState.autotest:
 		_hedef(_y("asil"), sled.to_global(Vector3(5.5, 1.2, 1.5 if player == null or sled.to_local(player.global_position).z >= 0.0 else -1.5)))
 	else:
-		var kalan := _y("cek")
-		_hedef(kalan % maxi(0, ceili(float(a["mesafe"]) - yol)) if kalan.contains("%d") else kalan, sled.global_position + Vector3(0, 2.0, 0) if GameState.autotest else null)
+		_hedef(_kalanli("cek", "cek"), sled.global_position + Vector3(0, 2.0, 0) if GameState.autotest else null)
+
+
+## Bölüm araya kendi yazısını koyduysa kızağın hedef satırını geri getirir
+func hedef_tazele() -> void:
+	_hedef_yaz()
+
+
+## Kalan metreyi yazan hedef satırı; k boşsa yedek
+func _kalanli(k: String, yedek: String) -> String:
+	var s := _y(k) if _y(k) != "" else _y(yedek)
+	return s % maxi(0, _son_kalan) if s.contains("%d") else s
 
 
 func _hedef(yazi: String, at: Variant = null) -> void:
@@ -1019,7 +1210,9 @@ func _soz(k: String, kes := false) -> void:
 
 func _ses(k: String, db: float, perde := 1.0) -> void:
 	var s: String = (a["ses"] as Dictionary).get(k, "")
-	if s != "":
+	if s != "" and bensiz_mi:      # bölük ötede çekiyor: ses kızaktan gelir
+		Audio.sfx_at(s, sled, db + 4.0, perde)
+	elif s != "":
 		Audio.sfx(s, db, perde)
 
 
