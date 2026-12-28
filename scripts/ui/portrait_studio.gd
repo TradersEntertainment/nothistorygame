@@ -170,7 +170,8 @@ func vesikalik(kim: String, zemin := Color("9aa4b4"), en_cok := 240) -> Texture2
 	return ImageTexture.create_from_image(im) if dolu > 0 else null
 
 
-## Önceden kur (bölüm başında boşta): ilk replikte kurulum takılması olmasın
+## Önceden kur: ilk replikte kurulum takılması olmasın. Yükleme perdesi açıksa hepsi onun altında kurulur: kareye bir kişi düşünce
+## üçüncüsü (Hikmet) perde kalkar kalkmaz kuruluyor, oyunun ilk saniyesi takılıyordu. Perde yoksa karede bir kişi
 func prewarm(keys: Array) -> void:
 	for k: String in keys:
 		var lk := PortraitLooks.look(k)
@@ -181,7 +182,10 @@ func prewarm(keys: Array) -> void:
 		if n:
 			_cache[sig] = n
 			_park(n)
-		await get_tree().process_frame
+		if LoadingScreen.current != null:
+			LoadingScreen.nabiz("portre")
+		else:
+			await get_tree().process_frame
 
 
 ## Kurulan kopya: dünyadaki kişiyle aynı sınıf (Person / Hikmet / Tavuk) ya da konuşan bir cihaz

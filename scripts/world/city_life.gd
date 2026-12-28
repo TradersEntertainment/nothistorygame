@@ -704,7 +704,7 @@ func _dress(ag: Agent) -> void:
 func _ensure_body(ag: Agent) -> bool:
 	if ag.body != null:
 		return true
-	if _built_this_frame >= 3:
+	if _built_this_frame >= (3 if _screen_masked() else 1):      # oyunda karede bir gövde (üçü birden kurulunca kare 58 ms uzuyordu: 30o, devriye)
 		return false
 	_built_this_frame += 1
 	var idx := ag.idx
