@@ -194,6 +194,7 @@ var _cek_t := 0.0
 
 func _process(delta: float) -> void:
 	if target == null:
+		_bosta(delta)
 		return
 	if not is_instance_valid(target) or not target.is_inside_tree() or (box and not box.visible):
 		stop()
@@ -478,29 +479,21 @@ static func _mesh_blocker(n: Node3D, cam: Vector3, head: Vector3) -> Node:
 	var w := n.get_world_3d()
 	if w == null:
 		return null
-	for id in RenderingServer.instances_cull_ray(head, cam, w.scenario):
+	var l := RenderingServer.instances_cull_ray(head, cam, w.scenario)
+	for id in l:      # önden istenmemiş büyük ağlar birlikte istenir: iş parçacıkları aynı anda çalışır, tek tek beklenmez
 		var mi := instance_from_id(id) as MeshInstance3D
-		# Gölgesi kapalı ağlar da sayılır (sur dibindeki kırık merdivenler, kalkan siperleri)
-		if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
-			continue
-		var mal: Material = mi.material_override if mi.material_override else (mi.get_active_material(0) if mi.mesh.get_surface_count() > 0 else null)
-		var m := mal as BaseMaterial3D
-		if m and (m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
-			continue
-		if mal is ShaderMaterial and _isik_agi((mal as ShaderMaterial).shader):
-			continue
-		var box := mi.get_aabb()
-		var gs := (mi.global_transform.basis.get_scale() * box.size).abs()
-		var en := maxf(gs.x, maxf(gs.y, gs.z))
-		# Birleşik mobilya da (salonun taht takımı: 9 m'lik kutuda taht, şamdanlar ve aradaki boş yer) üçgenleriyle denenir
-		if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")):
+		if mi != null and mi.mesh != null and not (_uc_dunya == w.get_instance_id() and _uc.has(mi.mesh.get_instance_id())) and _engel_turu(mi) == 2:
+			_uc_iste(mi.mesh, w)
+	for id in l:
+		var mi := instance_from_id(id) as MeshInstance3D
+		var tur := _engel_turu(mi)
+		if tur == 2:
 			if _buyuk_engel(mi, w, head, cam):
 				return mi
 			continue
-		if minf(gs.x, minf(gs.y, gs.z)) < 0.03:
+		if tur == 0 or not _occludes(mi):
 			continue
-		if not _occludes(mi):
-			continue
+		var box := mi.get_aabb()
 		var inv := mi.global_transform.affine_inverse()
 		var a := inv * head
 		if box.has_point(a):
@@ -526,52 +519,126 @@ static func _isik_agi(sh: Shader) -> bool:
 
 
 ## Büyük birleşik ağlar (yeni surların kesimleri, mazgallar: 12b'de İmparator'un kartında yalnız duvar görünüyordu). Kutuları
-## boşlukları da kapladığından üçgenleriyle denenir: ağ, oyunun fiziğine karışmayan ayrı bir uzaya bir kez konur.
-static var _uzay := RID()
-static var _uzay_sahne := 0
-static var _uzay_ag := {}                # ağ örneğinin kimliği -> [gövde, biçim] ya da [] (çok büyük: denenmez)
+## boşlukları da kapladığından üçgenleriyle denenir. Üçgen ağacı ağ başına bir kez, iş parçacığında kurulur; konuşabilecek kişinin
+## çevresindekiler söz gelmeden istenir (engel_onden, _bosta): ilk sözde 11 duvar tek karede hazırlanıyor, oyun 80 ms takılıyordu.
+const UcgenIzgara := preload("res://scripts/level/ucgen_izgara.gd")
+static var _uc := {}                     # ağın kimliği -> UcgenIzgara ya da null (çok büyük: denenmez)
+static var _uc_dunya := 0
 const BUYUK_UCGEN := 60000
 
 
+static func _uc_iste(me: Mesh, w: World3D) -> void:
+	if w.get_instance_id() != _uc_dunya:
+		for u: Variant in _uc.values():
+			if u != null:
+				u.bekle()
+		_uc.clear()
+		_uc_dunya = w.get_instance_id()
+	var id := me.get_instance_id()
+	if not _uc.has(id):
+		var n := UcgenIzgara.say(me)
+		_uc[id] = UcgenIzgara.iste(me) if n > 0 and n <= BUYUK_UCGEN else null
+
+
 static func _buyuk_engel(mi: MeshInstance3D, w: World3D, a: Vector3, b: Vector3) -> bool:
-	if w.get_instance_id() != _uzay_sahne:
-		for k in _uzay_ag:
-			if not (_uzay_ag[k] as Array).is_empty():
-				PhysicsServer3D.free_rid(_uzay_ag[k][0])
-		_uzay_ag.clear()
-		_uzay_sahne = w.get_instance_id()
-	if not _uzay.is_valid():
-		_uzay = PhysicsServer3D.space_create()
-	var id := mi.get_instance_id()
-	if not _uzay_ag.has(id):
-		_uzay_ag[id] = []
-		var n := 0
-		for si in mi.mesh.get_surface_count():
-			if mi.mesh is ArrayMesh:
-				var am := mi.mesh as ArrayMesh
-				n += maxi(am.surface_get_array_index_len(si), am.surface_get_array_len(si) if am.surface_get_array_index_len(si) <= 0 else 0) / 3
-		if n > 0 and n <= BUYUK_UCGEN:
-			var sh := mi.mesh.create_trimesh_shape()
-			if sh:
-				sh.backface_collision = true
-				var g := PhysicsServer3D.body_create()
-				PhysicsServer3D.body_set_mode(g, PhysicsServer3D.BODY_MODE_STATIC)
-				PhysicsServer3D.body_add_shape(g, sh.get_rid())
-				PhysicsServer3D.body_set_space(g, _uzay)
-				PhysicsServer3D.body_set_state(g, PhysicsServer3D.BODY_STATE_TRANSFORM, mi.global_transform)
-				_uzay_ag[id] = [g, sh, mi.global_transform]
-	var kayit: Array = _uzay_ag[id]
-	if kayit.is_empty():
+	_uc_iste(mi.mesh, w)
+	var u: Variant = _uc[mi.mesh.get_instance_id()]
+	if u == null or absf(mi.global_basis.determinant()) < 1e-9:
 		return false
-	if kayit[2] != mi.global_transform:      # yerinden oynayan (gemi, araba): gövdesi de taşınır
-		kayit[2] = mi.global_transform
-		PhysicsServer3D.body_set_state(kayit[0], PhysicsServer3D.BODY_STATE_TRANSFORM, kayit[2])
-	var st := PhysicsServer3D.space_get_direct_state(_uzay)
-	if st == null:
-		return false
-	var q := PhysicsRayQueryParameters3D.create(a, b)
-	q.hit_back_faces = true
-	return not st.intersect_ray(q).is_empty()
+	var inv := mi.global_transform.affine_inverse()
+	return u.carpar(inv * a, inv * b)
+
+
+## Kartın engel saydığı türden bir ağ mı: 0 değil, 1 kutusuyla denenir, 2 büyük (üçgenleriyle)
+static func _engel_turu(mi: MeshInstance3D) -> int:
+	# Gölgesi kapalı ağlar da sayılır (sur dibindeki kırık merdivenler, kalkan siperleri)
+	if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
+		return 0
+	var mal: Material = mi.material_override if mi.material_override else (mi.get_active_material(0) if mi.mesh.get_surface_count() > 0 else null)
+	var m := mal as BaseMaterial3D
+	if m and (m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+		return 0
+	if mal is ShaderMaterial and _isik_agi((mal as ShaderMaterial).shader):
+		return 0
+	var gs := (mi.global_transform.basis.get_scale() * mi.get_aabb().size).abs()
+	var en := maxf(gs.x, maxf(gs.y, gs.z))
+	# Birleşik mobilya da (salonun taht takımı: 9 m'lik kutuda taht, şamdanlar ve aradaki boş yer) üçgenleriyle denenir
+	if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")):
+		return 2
+	return 0 if minf(gs.x, minf(gs.y, gs.z)) < 0.03 else 1
+
+
+## n konuşursa kart kamerasının önüne girebilecek büyük ağlar (daha hazırlanmamış olanlar)
+static func _cevre_ag(n: Node3D) -> Array[Mesh]:
+	var out: Array[Mesh] = []
+	var w := n.get_world_3d()
+	if w == null:
+		return out
+	var r := DIST + FRAME
+	for id in RenderingServer.instances_cull_aabb(AABB(head_of(n) - Vector3.ONE * r, Vector3.ONE * r * 2.0), w.scenario):
+		var mi := instance_from_id(id) as MeshInstance3D
+		if mi != null and mi.mesh != null and not (_uc_dunya == w.get_instance_id() and _uc.has(mi.mesh.get_instance_id())) and not mi.mesh in out and _engel_turu(mi) == 2:
+			out.append(mi.mesh)
+	return out
+
+
+static func _konusanlar(agac: SceneTree) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for g: String in ["persons", "soldiers", "persons_hikmet"]:
+		for q in agac.get_nodes_in_group(g):
+			if q is Node3D and (q.has_meta("spk") or q.has_meta("speaker") or q is Hikmet) and (q as Node3D).is_visible_in_tree():
+				out.append(q)
+	return out
+
+
+## Bölüm açılırken, perde altında (npc/onden_liste.gd): sahnedeki konuşanların çevresi, yakından uzağa, en çok `sure` ms
+static func engel_onden(sahne: Node, sure := 250) -> void:
+	if DisplayServer.get_name() == "headless" or not sahne.is_inside_tree():
+		return
+	var t0 := Time.get_ticks_msec()
+	var kam := sahne.get_viewport().get_camera_3d()
+	var o := kam.global_position if kam else Vector3.ZERO
+	var l := _konusanlar(sahne.get_tree())
+	l.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(o) < b.global_position.distance_squared_to(o))
+	var say := 0
+	for n in l:
+		for me in _cevre_ag(n):
+			if Time.get_ticks_msec() - t0 > sure:
+				break
+			_uc_iste(me, n.get_world_3d())
+			say += 1
+	if LoadingScreen.olcum_kipi():
+		print("KART_ENGEL_ONDEN ms=%d kisi=%d ag=%d" % [Time.get_ticks_msec() - t0, l.size(), say])
+
+
+## Oyun sürerken, kimse konuşmazken: yakındaki konuşanların çevresi yavaş yavaş (saniyede üç kişiye bakılır, karede en çok bir ağ)
+const BOSTA_ARA := 0.33
+const BOSTA_UZAK := 15.0
+var _bos_t := 1.0
+var _bos_i := 0
+var _bos_sira: Array[Mesh] = []
+
+func _bosta(delta: float) -> void:
+	var ana := get_parent().get_viewport() if get_parent() else null
+	if ana == null or ana.world_3d == null or DisplayServer.get_name() == "headless":
+		return
+	if not _bos_sira.is_empty():
+		_uc_iste(_bos_sira.pop_back(), ana.world_3d)
+		return
+	_bos_t -= delta
+	if _bos_t > 0.0:
+		return
+	_bos_t = BOSTA_ARA
+	var kam := ana.get_camera_3d()
+	if kam == null:
+		return
+	var l: Array[Node3D] = []
+	for n in _konusanlar(get_tree()):
+		if n.global_position.distance_to(kam.global_position) < BOSTA_UZAK:
+			l.append(n)
+	if not l.is_empty():
+		_bos_i = (_bos_i + 1) % l.size()
+		_bos_sira = _cevre_ag(l[_bos_i])
 
 
 static func _occludes(c: Node) -> bool:

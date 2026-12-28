@@ -44,6 +44,7 @@ static func yukle(sahne: Node) -> void:
 	LipSync.hazirla()      # dudak verisi ilk konuşmada değil burada okunur (dil başına bir kez)
 	if sahne == null:
 		return
+	LivePortrait.engel_onden(sahne)      # konuşma kartının engel sınaması: ilk sözde çevredeki duvarlar tek karede hazırlanıyordu
 	Unclip.mz_onden(sahne)      # görünen zeminin listesi: ilk soran kişi oyun ortasında gelince takılıyordu
 	var ad := sahne.scene_file_path.get_file().get_basename()
 	GDERI.on_yukle(KISI.get(ad, []), [], false)

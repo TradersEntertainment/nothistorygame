@@ -245,6 +245,90 @@ func _ready() -> void:
 		_kos()).call_deferred()
 
 
+## YUK_ENGEL=1: konuşma kartının üçgenleriyle sınadığı büyük ağlar (ui/live_portrait.gd _buyuk_engel) kaç tane, hazırlanmaları ne sürüyor
+func _engel_olc() -> void:
+	var gor := {}
+	var ornek := 0
+	for mi: MeshInstance3D in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var gs := (mi.global_transform.basis.get_scale() * mi.get_aabb().size).abs()
+		var en := maxf(gs.x, maxf(gs.y, gs.z))
+		if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")):
+			ornek += 1
+			gor[mi.mesh] = int(gor.get(mi.mesh, 0)) + 1
+	var t := [0, 0, 0, 0]
+	var uz := [0, 0, 0, 0]
+	var uc := 0
+	var n := 0
+	for m: Mesh in gor:
+		if not m is ArrayMesh:
+			continue
+		var k := 0
+		for si in m.get_surface_count():
+			var am := m as ArrayMesh
+			k += maxi(am.surface_get_array_index_len(si), am.surface_get_array_len(si) if am.surface_get_array_index_len(si) <= 0 else 0) / 3
+		if k < 1 or k > 60000:
+			continue
+		n += 1
+		uc += k
+		await get_tree().process_frame
+		var z := [Time.get_ticks_usec()]
+		var y := m.get_faces()
+		z.append(Time.get_ticks_usec())
+		var tm := TriangleMesh.new()
+		tm.create_from_faces(y)
+		z.append(Time.get_ticks_usec())
+		m.get_faces()
+		z.append(Time.get_ticks_usec())
+		m.create_trimesh_shape()
+		z.append(Time.get_ticks_usec())
+		for i in 4:
+			t[i] += z[i + 1] - z[i]
+			uz[i] = maxi(uz[i], z[i + 1] - z[i])
+	print("ENGEL ornek=%d ag=%d denenen=%d ucgen=%d  ms toplam/en uzun: yuzler %.1f/%.1f  ucgen_agaci %.1f/%.1f  yuzler2 %.1f/%.1f  bicim %.1f/%.1f" % [ornek, gor.size(), n, uc,
+		t[0] / 1000.0, uz[0] / 1000.0, t[1] / 1000.0, uz[1] / 1000.0, t[2] / 1000.0, uz[2] / 1000.0, t[3] / 1000.0, uz[3] / 1000.0])
+	# Üçgen ağacıyla fizik gövdesi (28 Aralık'tan önceki yol) aynı cevabı veriyor mu: ağ başına köşelerin çevresinde 40 kısa çizgi
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 7
+	var uzay := PhysicsServer3D.space_create()
+	var ayni := 0
+	var farkli := 0
+	var kesisen := 0
+	var bakilan := 0
+	for mi: MeshInstance3D in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		if bakilan >= 60:
+			break
+		if LivePortrait._engel_turu(mi) != 2 or not mi.mesh is ArrayMesh or not gor.has(mi.mesh):
+			continue
+		gor.erase(mi.mesh)
+		var f := mi.mesh.get_faces()
+		if f.is_empty() or f.size() / 3 > 60000:
+			continue
+		bakilan += 1
+		var sh := mi.mesh.create_trimesh_shape()
+		sh.backface_collision = true
+		var g := PhysicsServer3D.body_create()
+		PhysicsServer3D.body_set_mode(g, PhysicsServer3D.BODY_MODE_STATIC)
+		PhysicsServer3D.body_add_shape(g, sh.get_rid())
+		PhysicsServer3D.body_set_space(g, uzay)
+		PhysicsServer3D.body_set_state(g, PhysicsServer3D.BODY_STATE_TRANSFORM, mi.global_transform)
+		await get_tree().physics_frame
+		for i in 40:
+			var a := mi.global_transform * f[rn.randi() % f.size()] + Vector3(rn.randf_range(-0.6, 0.6), rn.randf_range(-0.6, 0.6), rn.randf_range(-0.6, 0.6))
+			var b := a + Vector3(rn.randf_range(-1.0, 1.0), rn.randf_range(-0.4, 0.4), rn.randf_range(-1.0, 1.0)).normalized() * 1.3
+			var q := PhysicsRayQueryParameters3D.create(a, b)
+			q.hit_back_faces = true
+			var eski := not PhysicsServer3D.space_get_direct_state(uzay).intersect_ray(q).is_empty()
+			kesisen += int(eski)
+			if eski == LivePortrait._buyuk_engel(mi, mi.get_world_3d(), a, b):
+				ayni += 1
+			else:
+				farkli += 1
+		PhysicsServer3D.free_rid(g)
+	print("ENGEL sinama: ag=%d ayni=%d farkli=%d (kesisen %d)" % [bakilan, ayni, farkli, kesisen])
+
+
 ## YUK_KARE=<dosya başı>: ölçüm yok; perde kalkar kalkmaz ve sonra oyuncunun gözünden, çevreyi 45 derece adımlarla dönerek kare alır.
 ## Eski ve yeni hâl iki koşuyla yan yana karşılaştırılır (hız işinin görüntüyü değiştirmediğinin denetimi)
 func _kare_al(on: String) -> void:
@@ -268,6 +352,19 @@ func _kare_al(on: String) -> void:
 func _saf(sn: float) -> void:
 	while GameState._loader != null:
 		await get_tree().process_frame
+	if OS.has_environment("GDERI_ADIM"):      # kişi kurmanın (GDeri._kur) adımları: toplam ms, en uzun, kaç kez
+		var gd: GDScript = load("res://scripts/npc/g_deri.gd")
+		var ko := {}
+		for n in get_tree().root.find_children("*", "Node", true, false):
+			var sc := n.get_script() as GDScript
+			if sc != null and sc.resource_path.ends_with("g_deri.gd"):
+				ko[sc.get_instance_id()] = int(ko.get(sc.get_instance_id(), 0)) + 1
+		print("YUK gderi betik kopyalari=%s load=%d kurulan=%d kurulum_ms=%d" % [ko, gd.get_instance_id(), gd.kurulan, gd.kurulum_us / 1000])
+		var ad: Dictionary = gd.adimlar
+		var l := ad.keys()
+		l.sort_custom(func(x: String, y: String) -> bool: return ad[x][0] > ad[y][0])
+		for x: String in l:
+			print("YUK gderi adim %-22s %8.1f ms  en uzun %6.1f  %d kez" % [x, ad[x][0] / 1000.0, ad[x][1] / 1000.0, ad[x][2]])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
@@ -275,10 +372,13 @@ func _saf(sn: float) -> void:
 	var son := t0
 	var ilk: PackedInt32Array = []
 	var gerisi: PackedInt32Array = []
+	var uzun: Array = []      # [sn, ms]: 60 ms'yi aşan kareler ve zamanları
 	while son - t0 < sn * 1e6:
 		await get_tree().process_frame
 		var t := Time.get_ticks_usec()
 		(ilk if t - t0 < 5000000 else gerisi).append(t - son)
+		if t - son > 60000:
+			uzun.append([(t - t0) / 1e6, (t - son) / 1000.0])
 		if pl != null and is_instance_valid(pl):
 			pl.rotate_y(deg_to_rad(20.0) * (t - son) / 1e6)
 		son = t
@@ -297,6 +397,8 @@ func _saf(sn: float) -> void:
 			u100 += int(x > 100000)
 		print("YUK saf %s: %d kare, ortalama %.1f ms (%.0f kare/sn), ortanca %.1f, yuzde 95 %.1f, yuzde 99 %.1f, en uzun %.0f ms, 50 ms ustu %d, 100 ms ustu %d" % [
 			l[0], n, top / 1000.0 / n, n * 1e6 / top, k[n / 2] / 1000.0, k[n * 95 / 100] / 1000.0, k[n * 99 / 100] / 1000.0, k[-1] / 1000.0, u50, u100])
+	uzun.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	print("YUK saf uzun kareler (sn: ms): ", ", ".join(uzun.slice(0, 25).map(func(a: Array) -> String: return "%.1f: %.0f" % a)))
 
 
 func _perdeyle_ac() -> void:
@@ -320,19 +422,64 @@ func _perdeyle_ac() -> void:
 		await get_tree().process_frame
 	print("YUK evre saati: menude ortak betikler %d ms" % (Time.get_ticks_msec() - h0))
 	_ac_t = Time.get_ticks_msec()
+	if OS.has_environment("YUK_ILKIZ"):
+		_ilkiz_kur()
 	get_tree().root.child_entered_tree.connect(func(n: Node) -> void:
 		if n.scene_file_path == path:
 			print("YUK evre saati: +%d ms bolum dosyalari okundu, agaca girdi" % (Time.get_ticks_msec() - _ac_t))
 			n.ready.connect(func() -> void:
 				print("YUK evre saati: +%d ms kurulum (_ready) bitti" % (Time.get_ticks_msec() - _ac_t))
+				_kz("kurulum")
 				await get_tree().process_frame
 				await get_tree().process_frame
 				print("YUK evre saati: +%d ms ilk iki kare gecti (giydirme)" % (Time.get_ticks_msec() - _ac_t))
+				_kz("ilkkare")
 				_adim_yaz("ilk iki kare")
 				while GameState._loader != null:
 					await get_tree().process_frame
 				print("YUK evre saati: +%d ms perde kalkti" % (Time.get_ticks_msec() - _ac_t))))
 	GameState.change_scene(path, false)
+
+
+## YUK_ILKIZ=1: açılışın 150 ms'yi aşan karelerinde sürenin nerede geçtiği (fizik betikleri, fizik motoru, betikler, çizim)
+class IzDugum extends Node:
+	var ad := ""
+	var iz: Callable
+	func _process(_d: float) -> void:
+		iz.call("process " + ad)
+	func _physics_process(_d: float) -> void:
+		iz.call("fizik " + ad)
+
+var _iz_l: Array = []
+
+func _ilkiz(ne: String) -> void:
+	_iz_l.append([Time.get_ticks_usec(), ne])
+
+
+func _ilkiz_kur() -> void:
+	for x: Array in [["bas", -1000000], ["son", 1000000]]:
+		var n := IzDugum.new()
+		n.ad = x[0]
+		n.iz = _ilkiz
+		n.process_priority = x[1]
+		n.process_physics_priority = x[1]
+		n.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().root.add_child(n)
+	get_tree().physics_frame.connect(_ilkiz.bind("fizik sinyali"))
+	RenderingServer.frame_pre_draw.connect(_ilkiz.bind("cizim oncesi"))
+	RenderingServer.frame_post_draw.connect(_ilkiz.bind("cizim sonrasi"))
+	get_tree().process_frame.connect(func() -> void:
+		var t := Time.get_ticks_usec()
+		if not _iz_l.is_empty() and t - int(_iz_l[0][0]) > 150000:
+			var s := "ILKIZ +%d ms, kare %d ms: " % [Time.get_ticks_msec() - _ac_t, (t - int(_iz_l[0][0])) / 1000]
+			for i in range(1, _iz_l.size()):
+				var f: int = int(_iz_l[i][0]) - int(_iz_l[i - 1][0])
+				if f > 8000:
+					s += "[%s > %s %d] " % [_iz_l[i - 1][1], _iz_l[i][1], f / 1000]
+			if t - int(_iz_l[-1][0]) > 8000:
+				s += "[%s > kare basi %d]" % [_iz_l[-1][1], (t - int(_iz_l[-1][0])) / 1000]
+			print(s)
+		_iz_l = [[t, "kare basi"]])
 
 
 func _topla() -> void:
@@ -347,6 +494,12 @@ func _topla() -> void:
 func _sirala() -> void:
 	_pl.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	_fl.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+
+
+## İşlev süreleri (yalnız arac/yayin_prof.py'nin ölçüm kopyasında var)
+func _kz(ne: String) -> void:
+	if ResourceLoader.exists("res://scripts/veri/kz.gd"):
+		load("res://scripts/veri/kz.gd").yaz(ne)
 
 
 ## GDERI_ADIM=1: giydirme adımlarının bütün yüklemedeki toplamı
@@ -470,6 +623,11 @@ func _kos() -> void:
 	print("YUK sahne=%s yukleme_ms=%d sira=%s" % [get_tree().current_scene.scene_file_path.get_file(), Time.get_ticks_msec() - _ac_t, str(Sira.acik)])
 	if OS.has_environment("YUK_SAF"):
 		await _saf(OS.get_environment("YUK_SAF").to_float())
+		print("YUK bitti")
+		get_tree().quit()
+		return
+	if OS.has_environment("YUK_ENGEL"):
+		await _engel_olc()
 		print("YUK bitti")
 		get_tree().quit()
 		return
