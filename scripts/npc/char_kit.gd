@@ -4,6 +4,8 @@ extends RefCounted
 ## karikatür oranlı gövde. İskelet (kalça, omuz, baş, göz düğümleri) aynı kalır: Rig animasyonları değişmez.
 ## Mizah yüzde: büyük gözler (ak + bebek), iri burun, kalın kaşlar, kıvrık bıyık.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const SEG := 14
 static var _mats: Dictionary = {}
 
@@ -869,7 +871,7 @@ static func _lod_pump() -> void:
 				(mi as MeshInstance3D).mesh = _plain(it[1], lod)
 		_lod_wait.erase(key)
 	if _lod_worker >= 0 and WorkerThreadPool.is_task_completed(_lod_worker):
-		WorkerThreadPool.wait_for_task_completion(_lod_worker)
+		Bekle.gorev(_lod_worker)
 		_lod_worker = -1
 	if _lod_worker < 0 and queued:
 		_lod_worker = WorkerThreadPool.add_task(_lod_work, false, "CharKit LOD")

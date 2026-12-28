@@ -7,6 +7,8 @@ extends RefCounted
 ##   yol_ekle(noktalar, en) → bölümün kendi kurduğu sokak (31o'nun caddesi) v2 ağına katılır
 ## Veriyi üreten: yol_pisir.gd (koşu: tests/_cevre/acik_yol_ham.gd + D:/oyun_gecici/mini_yol/pisir.gd)
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const AG := preload("res://scripts/acikdunya/yol_agi.gd")
 const VERI := "res://scripts/acikdunya/yol_veri_%s.res"
 
@@ -30,7 +32,7 @@ static func hazir(d: String) -> RefCounted:
 	if _ag.has(d):
 		return _ag[d]
 	if _is.has(d) and WorkerThreadPool.is_task_completed(_is[d][0]):
-		WorkerThreadPool.wait_for_task_completion(_is[d][0])
+		Bekle.gorev(_is[d][0])
 		var kutu: Array = _is[d][1]
 		var eskidi: bool = d == "v2" and (_is[d][2] != _ek_say or _sokak != IstSehir.sokak)
 		_is.erase(d)
@@ -185,7 +187,7 @@ static func yol_kat(v: Dictionary, y: Dictionary) -> Dictionary:
 
 static func birak() -> void:
 	for d: String in _is:
-		WorkerThreadPool.wait_for_task_completion(_is[d][0])
+		Bekle.gorev(_is[d][0])
 	_is.clear()
 	_ag.clear()
 	_ek = []

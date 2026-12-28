@@ -6,6 +6,8 @@ extends RefCounted
 ##   KapakResmi.koy(pic, "res://assets/art/covers/ch20.jpg")          oyunun resmi
 ##   KapakResmi.fotograf(pic, "user://selfies/a.png")                 diskteki fotoğraf (albüm)
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
 const KUCUK := "res://assets/art/covers/kucuk/"
 const AYNI_ANDA := 4        # aynı anda açılan resim
@@ -73,7 +75,7 @@ static func _kare() -> void:
 		if konan >= KAREDE or not WorkerThreadPool.is_task_completed(f[0]):
 			continue
 		konan += 1
-		WorkerThreadPool.wait_for_task_completion(f[0])
+		Bekle.gorev(f[0])
 		_foto.erase(f)
 		if is_instance_id_valid(f[1]) and (f[2] as Dictionary).get("img") != null:
 			_goster(f[1], ImageTexture.create_from_image(f[2]["img"]))

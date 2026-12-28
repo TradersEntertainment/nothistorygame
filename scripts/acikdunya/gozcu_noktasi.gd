@@ -9,6 +9,8 @@ extends Vista
 ##   signal bakildi(id) / indi(id, tur)      tur: "saman" | "ip"
 ## Büyük harita katmanı: gozcu_harita.gd (ekle). Kare işi yok: düğüm başına seyrek bir Timer (uzakta 1 sn, yakında 0,15 sn).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 signal bakildi(yer: String)
 signal indi(yer: String, tur: String)
 
@@ -711,7 +713,7 @@ func _gorunen_bos(p: Vector3, kn: Vector3, y: Vector3, dugumler: Array = []) -> 
 	var is_ := WorkerThreadPool.add_task(_kesisir.bind(parca, cevap))
 	while not WorkerThreadPool.is_task_completed(is_):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(is_)
+	Bekle.gorev(is_)
 	return not cevap[0]
 
 

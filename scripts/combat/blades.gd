@@ -3,6 +3,8 @@ extends RefCounted
 ## Kılıç ve kalkan modelleri. Kabza orijinde, namlu +Y yönünde (el onu tutar).
 ##   kilij: Osmanlı kılıcı (ucu kıvrık, yelmanlı) · spathion: Bizans düz kılıcı (haç balçak) · shield: yuvarlak kalkan
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const STEEL := Color("c9ced6")
 
 ## Dövüş kılıçları: ad → kuşananın her şeyi. Yeni ordunun kılıcı buraya bir satırdır; dövüş kodu ada bakmaz.
@@ -215,7 +217,7 @@ static func _sap_dokusu() -> ImageTexture:
 
 static func _sap_bekle(doku: ImageTexture, kutu: Array[Image], is_no: int) -> void:
 	var agac := Engine.get_main_loop() as SceneTree
-	var bekle := func() -> void: WorkerThreadPool.wait_for_task_completion(is_no)
+	var bekle := func() -> void: Bekle.gorev(is_no)
 	agac.root.tree_exiting.connect(bekle)      # iş sürerken oyundan çıkılınca süreç çöküyordu (signal 11)
 	while not WorkerThreadPool.is_task_completed(is_no):
 		await agac.process_frame

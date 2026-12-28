@@ -12,6 +12,8 @@ extends RefCounted
 ## Ten izni: ışık betiği teni dokunun renginden tanır; devetüyü ceket, deri kemer de ten rengindedir. Baş, boyun, el ve ayak
 ## kemiklerine bağlı olmayan köşede ten sayılmaz.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const SURUM := 5
 const DIZIN := "user://isik_ao"
 const EN := 256                 # veri dokusunun eni
@@ -98,7 +100,7 @@ static func isle() -> String:
 	if _is >= 0:
 		if not WorkerThreadPool.is_task_completed(_is):
 			return ""
-		WorkerThreadPool.wait_for_task_completion(_is)
+		Bekle.gorev(_is)
 		_is = -1
 		var k: String = _is_v["k"]
 		var b: PackedByteArray = _is_v["b"]

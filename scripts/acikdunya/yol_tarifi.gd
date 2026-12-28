@@ -12,6 +12,8 @@ extends Node
 ##   sinyaller: yol_hazir(boy_m, sure_sn) · saptin · dondun(aci) · vardi · kapi_kapali(ad) · yol_yok
 ## Oyuncu ve hedef durunca yalnız 0,15 sn'de bir konum bakılır; çizim yenilenmez.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 signal yol_hazir(boy: float, sure: float)
 signal saptin
 signal dondun(aci: float)
@@ -252,7 +254,7 @@ func _denetle(gecen: float) -> void:
 	if _is >= 0:
 		if not WorkerThreadPool.is_task_completed(_is):
 			return
-		WorkerThreadPool.wait_for_task_completion(_is)
+		Bekle.gorev(_is)
 		_is = -1
 		sonuc = _kutu
 		_kutu = []
@@ -680,7 +682,7 @@ func _isaret_hazirla() -> void:
 func _isaret_al() -> void:
 	if _isaret_is < 0 or not WorkerThreadPool.is_task_completed(_isaret_is):
 		return
-	WorkerThreadPool.wait_for_task_completion(_isaret_is)
+	Bekle.gorev(_isaret_is)
 	_isaret_is = -1
 	for n: Node3D in _isaret_kutu:
 		n.visible = false
@@ -776,10 +778,10 @@ static func _tas_bezi(tas: Node3D, kose: PackedVector3Array) -> void:
 
 func _exit_tree() -> void:
 	if _is >= 0:
-		WorkerThreadPool.wait_for_task_completion(_is)
+		Bekle.gorev(_is)
 		_is = -1
 	if _isaret_is >= 0:
-		WorkerThreadPool.wait_for_task_completion(_isaret_is)
+		Bekle.gorev(_isaret_is)
 		_isaret_is = -1
 	for n: Variant in [_mini, _harita, _yon] + _isaret_kutu:      # işaretler tarifin çocuğu, onunla silinir
 		if is_instance_valid(n):

@@ -7,6 +7,8 @@ extends Node
 ## Uzaklık kutunun en yakın yerine ölçülür, motor ortasına bakar: parça görünmeden önce hazır olur, geç kalmaz. İlk bakışta zaten
 ## menzildeyse (bölüm orada açıldı, perde inik) beklemeden kurulur.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const PAY := 150.0      # menzilin dışında kalan hazırlık payı (at 10 m/sn: 15 sn)
 const ARA := 0.25       # sn: uzaklık ne sıklıkla sorulur
 
@@ -102,5 +104,5 @@ func _calis() -> void:
 func _exit_tree() -> void:
 	_dur = true      # süren parça biter, gerisi yapılmaz
 	if _is >= 0:
-		WorkerThreadPool.wait_for_task_completion(_is)
+		Bekle.gorev(_is)
 		_is = -1

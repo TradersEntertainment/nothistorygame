@@ -54,6 +54,7 @@ func _ready() -> void:
 
 var _hz: GDScript = null
 var _hz_soyle := 0
+var _od_bas := 0
 
 
 func _process(_d: float) -> void:
@@ -67,9 +68,19 @@ func _process(_d: float) -> void:
 	if _hz != null and _hz_soyle < 2 and int(_hz.get("durum")) == 2:
 		_hz_soyle = 2
 		print("MENUOLC arka_hazirlik bitti @%d sure_ms=%d" % [Time.get_ticks_msec(), int(_hz.get("sure_ms"))])
+	if _hz_soyle == 2:      # menü beklerken sıradaki bölümün dosyaları okunuyor mu (veri/onden_dosya.gd sessizce)
+		var od: GDScript = load("res://scripts/veri/onden_dosya.gd")
+		if _od_bas == 0 and not (od.get("_yolda") as PackedStringArray).is_empty():
+			_od_bas = Time.get_ticks_msec()
+		elif _od_bas > 0 and (od.get("_sira") as PackedStringArray).is_empty() and (od.get("_yolda") as PackedStringArray).is_empty():
+			print("MENUOLC onden_dosya okunan=%d sure_ms=%d" % [(od.get("_tut") as Dictionary).size(), Time.get_ticks_msec() - _od_bas])
+			_od_bas = -1
 	var now := Time.get_ticks_usec()
 	var ms := (now - _son) / 1000.0
 	_son = now
+	if ms > 45.0 and _hz_soyle == 2:
+		var o2: GDScript = load("res://scripts/veri/onden_dosya.gd")
+		print("MENUOLC takilma ms=%.0f adim=%s okunan=%d yolda=%s" % [ms, _adim, (o2.get("_tut") as Dictionary).size(), ", ".join(Array(o2.get("_yolda") as PackedStringArray).map(func(y: String) -> String: return y.get_file()))])
 	_en = maxf(_en, ms)
 	_top += ms
 	_n += 1

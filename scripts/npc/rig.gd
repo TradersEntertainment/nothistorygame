@@ -5,6 +5,8 @@ extends RefCounted
 ## de kendiliğinden yürür. Boşta nefes, bakınma, göz kırpma; konuşurken baş sallama ve kol jestleri.
 ## emote() tepki animasyonlarını oynatır; o sırada ve lock > 0 iken uzuvlara dokunulmaz.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 var owner: Node3D
 var body: Node3D
 var head: Node3D
@@ -744,7 +746,7 @@ static func _ses_coz_al(yol: String) -> Variant:
 		for y in _ses_coz.keys():
 			var e = _ses_coz[y]
 			if e is Dictionary and WorkerThreadPool.is_task_completed(int(e["id"])):
-				WorkerThreadPool.wait_for_task_completion(int(e["id"]))
+				Bekle.gorev(int(e["id"]))
 				_ses_coz[y] = e["kutu"]
 		var kutu := []
 		var karis := AudioServer.get_mix_rate()
@@ -754,7 +756,7 @@ static func _ses_coz_al(yol: String) -> Variant:
 	if v is Dictionary:
 		if not WorkerThreadPool.is_task_completed(int(v["id"])):
 			return null
-		WorkerThreadPool.wait_for_task_completion(int(v["id"]))
+		Bekle.gorev(int(v["id"]))
 		_ses_coz[yol] = v["kutu"]
 		return v["kutu"]
 	return v

@@ -5,6 +5,8 @@ extends Node3D
 ## Benzetim saniyede 10 adım, ayrı iş parçacığında; ekranda iki adımın arası doldurulur. Zemin ve engel çarpışmadan okunur.
 ## Oyuncuyla ilgisi iki sayıdır: OYUNCU_OK / OYUNCU_VURUS (can), "oyuncu": "dusman" denen birlikler için.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const C := preload("res://scripts/kum/birlik_cekirdek.gd")
 const Alan := preload("res://scripts/kum/birlik_alan.gd")
 const Gorunus := preload("res://scripts/kum/birlik_gorunus.gd")
@@ -245,14 +247,14 @@ static func _v2(p: Vector3) -> Vector2:
 
 func _bekle() -> void:
 	if _gorev >= 0:
-		WorkerThreadPool.wait_for_task_completion(_gorev)
+		Bekle.gorev(_gorev)
 		_gorev = -1
 		_sonuc()
 
 
 func _exit_tree() -> void:
 	if _gorev >= 0:
-		WorkerThreadPool.wait_for_task_completion(_gorev)
+		Bekle.gorev(_gorev)
 		_gorev = -1
 
 
@@ -271,7 +273,7 @@ func _process(dt: float) -> void:
 		_adim_at()
 	if _biriken >= C.DT:
 		if _gorev >= 0 and WorkerThreadPool.is_task_completed(_gorev):
-			WorkerThreadPool.wait_for_task_completion(_gorev)
+			Bekle.gorev(_gorev)
 			_gorev = -1
 			_hazir = true
 		if _hazir:

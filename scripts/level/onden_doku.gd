@@ -6,6 +6,8 @@ extends RefCounted
 ##   OndenDoku.hepsi()                              # RESSAM'daki betiklerin onden() işlevi: her biri elinde olmayanı ister
 ## cizen() -> Image: saf hesap (sahneye, ortak rastgele üretece, saklanan değişkene dokunmaz). Yalnız ana iş parçacığından çağrılır.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const RESSAM := ["res://scripts/world/ist/surlar_kapi.gd", "res://scripts/level/agac_kume.gd", "res://scripts/level/slipway.gd", "res://scripts/level/nature.gd"]
 
 const HazirResim := preload("res://scripts/veri/hazir_resim.gd")
@@ -34,5 +36,5 @@ static func al(ad: String, cizen: Callable, kod: Array = []) -> Image:
 		return cizen.call() if kod.is_empty() else HazirResim.al(HazirResim.yol(ad, kod), cizen)
 	var e: Array = _is[ad]
 	_is.erase(ad)
-	WorkerThreadPool.wait_for_task_completion(e[0])
+	Bekle.gorev(e[0])
 	return e[1][0]

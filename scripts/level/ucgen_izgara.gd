@@ -5,6 +5,8 @@ extends RefCounted
 ##   if u.carpar(a, b): …                     a, b ağın yerelinde; hazır değilse bitmesini bekler. Üçgenin iki yüzü de sayılır
 ## Mesh.create_trimesh_shape aynı ağda 4-120 ms'lik işi ana iş parçacığında yapıyordu (30o: 366 ağ, 2,8 sn).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const GOZ := 0.5              # m: ızgara gözü (ağın yerel birimi)
 const COK := 96               # bundan çok göze değen üçgen (duvar yüzü) ızgaraya dağıtılmaz, her çizgide denenir
 
@@ -43,7 +45,7 @@ func hazir() -> bool:
 
 func bekle() -> void:
 	if _is >= 0:
-		WorkerThreadPool.wait_for_task_completion(_is)
+		Bekle.gorev(_is)
 		_is = -1
 
 

@@ -6,6 +6,8 @@ extends RefCounted
 ## ve LandWalls); oyuncunun dünyadaki yeri o alanın dönüşümünün tersiyle bulunur. Sağ alttaki MiniMap ve M ile açılan
 ## WorldMap bu sınıfı kullanır.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const TEX_PATH := "res://assets/ui/map1453.png"
 const X0 := -1450.0     # kuzey kenar (Galata'nın ardı)
 const X1 := 950.0       # güney kenar (Marmara)
@@ -147,7 +149,7 @@ static func sokaklar() -> Array:
 		return []
 	var no := s.get_instance_id()
 	if not _ustu_is.is_empty() and WorkerThreadPool.is_task_completed(_ustu_is[0]):
-		WorkerThreadPool.wait_for_task_completion(_ustu_is[0])
+		Bekle.gorev(_ustu_is[0])
 		_ustu = ImageTexture.create_from_image(_ustu_is[1][0])
 		_ustu_no = _ustu_is[2]
 		_ustu_is = []

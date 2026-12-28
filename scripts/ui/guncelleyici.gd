@@ -16,6 +16,8 @@ extends Node
 ##   --guncelleme-yalniz-denetle bildirimi oku, "GUNCELLEME uzak=… yerel=… yeni=…" yaz, çık
 ##   --guncelleme-surum-yaz      (yeniden başlayan süreç) "GUNCELLEME surum=…" yaz, çık
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 signal degisti
 
 const Oyun := preload("res://scripts/veri/oyun.gd")      # kimlik ve adres
@@ -96,7 +98,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if _ozet_is != null and _ozet_is.is_started():
-		_ozet_is.wait_to_finish()
+		Bekle.is_parcasi(_ozet_is)
 
 
 # ---------------------------------------------------------------- saf yardımcılar (tests/guncelleme_check.gd)
@@ -493,7 +495,7 @@ func _process(_d: float) -> void:
 	elif durum == D.DOGRULANIYOR:
 		indirilen = _ozet_bayt
 		if _ozet_is != null and not _ozet_is.is_alive():
-			var h: String = _ozet_is.wait_to_finish()
+			var h: String = Bekle.is_parcasi(_ozet_is)
 			_ozet_is = null
 			_dogrulama_bitti(h)
 		elif simdi - _yayin_ms >= 250:

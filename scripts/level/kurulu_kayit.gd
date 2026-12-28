@@ -14,6 +14,8 @@ extends RefCounted
 ## kurucusu yazılır; serimde aynı durağan işlev(ust, …) yeniden çağrılır.
 ## Tek malzeme: Kayit.malzeme_al(m, adlar) → k, Kayit.malzeme_ver(k, adlar) (ağını ayrı saklayan önbellek için: evler.gd).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const Ben := preload("res://scripts/level/kurulu_kayit.gd")      # iç sınıflar dış işlevleri buradan çağırır
 static var DIR := OS.get_environment("KUR_KAYIT") if OS.has_environment("KUR_KAYIT") else "user://ist_onbellek/kur/"      # KUR_KAYIT: sınamada ortak klasör
 const HAZIR := "res://assets/onbellek/kur/"      # paketle gelen kayıtlar (varsa önce buraya bakılır)
@@ -340,7 +342,7 @@ class Okuma extends RefCounted:
 			LoadingScreen.nabiz("kurulu_kayit")
 			OS.delay_usec(200)
 		if _is >= 0:
-			WorkerThreadPool.wait_for_task_completion(_is)
+			Bekle.gorev(_is)
 			_is = -1
 			if not Ben.ag_isde and not (_kutu[0] as Dictionary).is_empty():
 				Ben._aglar(_kutu[0])
@@ -348,7 +350,7 @@ class Okuma extends RefCounted:
 
 	func _notification(ne: int) -> void:
 		if ne == NOTIFICATION_PREDELETE and _is >= 0:
-			WorkerThreadPool.wait_for_task_completion(_is)
+			Bekle.gorev(_is)
 
 
 ## Malzemesiz ağlar (iş parçacığında): yüzey verisi olduğu gibi yüklenir

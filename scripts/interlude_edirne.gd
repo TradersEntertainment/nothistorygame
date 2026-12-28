@@ -31,6 +31,8 @@ extends Node
 ##   edirne_legend    hizir, flat (yer), brutus, book, legend   (--bag=phone,book,selfie,cube)
 ##   edirne_none      time, dunno, veni, silent, none
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const KebapSisi := preload("res://scripts/level/kebap_sisi.gd")
 const Kovalayan := preload("res://scripts/npc/kovalayan.gd")
 const ORIGIN := Vector3(3000.0, 0.0, 0.0)
@@ -1786,7 +1788,7 @@ static func _bat_hazirla() -> void:
 
 static func _bat_bekle() -> void:
 	if _bat_is >= 0:
-		WorkerThreadPool.wait_for_task_completion(_bat_is)
+		Bekle.gorev(_bat_is)
 		_bat_is = -1
 
 

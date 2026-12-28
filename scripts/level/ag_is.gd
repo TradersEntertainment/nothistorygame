@@ -7,6 +7,8 @@ extends RefCounted
 ## hesap() -> Variant: iş parçacığında (sahne ağacına, çizime, ortak rastgele üretece dokunmaz) · koy(sonuc): ana iş parçacığında, verilen
 ## sırayla. Kapsam açık değilse ya da ana iş parçacığında değilse iş o anda, yerinde yapılır (eski davranış).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 static var _derin := 0
 static var _arka := 0
 static var _bek: Array = []          # [görev, kutu, koy]: kapsam kapanınca beklenir
@@ -78,8 +80,9 @@ static func bitir() -> void:
 		for e: Array in l:
 			while not WorkerThreadPool.is_task_completed(e[0]):
 				LoadingScreen.nabiz("ag_is")
+				Bekle.bosalt()      # iş ağ okuyorsa cevabı ana işten bekler (veri/bekle.gd)
 				OS.delay_usec(150)
-			WorkerThreadPool.wait_for_task_completion(e[0])
+			Bekle.gorev(e[0])
 			(e[2] as Callable).call(e[1][0])
 
 
@@ -87,7 +90,7 @@ static func bitir() -> void:
 static func hepsini_bitir() -> void:
 	while not _sonra.is_empty():
 		var e: Array = _sonra.pop_front()
-		WorkerThreadPool.wait_for_task_completion(e[0])
+		Bekle.gorev(e[0])
 		_gec = true
 		(e[2] as Callable).call(e[1][0])
 		_gec = false
@@ -120,7 +123,7 @@ static func _arkaya() -> void:
 static func _kare() -> void:
 	if not _sonra.is_empty() and WorkerThreadPool.is_task_completed(_sonra[0][0]):
 		var e: Array = _sonra.pop_front()
-		WorkerThreadPool.wait_for_task_completion(e[0])
+		Bekle.gorev(e[0])
 		_gec = true
 		(e[2] as Callable).call(e[1][0])
 		_gec = false

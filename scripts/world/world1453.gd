@@ -14,6 +14,8 @@ extends RefCounted
 ## Bölge dönüşümü (REGIONS): bölgenin yerel koordinatından dünyaya. Bölüm kendi bölgesini yerel koordinatta kurar;
 ## dünyanın geri kalanı bölge dönüşümünün tersiyle eklenir (build).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const HORN_S_X := -700.0          # Haliç'in şehir kıyısı
 const HORN_N_X := -920.0          # Haliç'in kuzey (Galata/Kasımpaşa) kıyısı
 const HORN_IN_Z := 40.0           # Blakherna köşesi (şehir suru burada Haliç'e iner)
@@ -659,8 +661,9 @@ static func ayri_tak(a: Dictionary, tak := true) -> void:
 		return
 	while tak and not WorkerThreadPool.is_task_completed(a["is"]):
 		LoadingScreen.nabiz("w1453_ayri")
+		Bekle.bosalt()
 		OS.delay_usec(200)
-	WorkerThreadPool.wait_for_task_completion(a["is"])
+	Bekle.gorev(a["is"])
 	a["is"] = -1
 	if tak:
 		(a["mi"] as MeshInstance3D).mesh = (a["kutu"][0] as ImporterMesh).get_mesh()
@@ -696,8 +699,9 @@ static func _ertelenen_tak() -> void:
 	var e: Array = _bekleyen.pop_front()
 	while not WorkerThreadPool.is_task_completed(e[1]):
 		LoadingScreen.nabiz("w1453_lod")
+		Bekle.bosalt()
 		OS.delay_usec(200)
-	WorkerThreadPool.wait_for_task_completion(e[1])
+	Bekle.gorev(e[1])
 	if is_instance_valid(e[0]):
 		(e[0] as MeshInstance3D).mesh = (e[2][0] as ImporterMesh).get_mesh()
 	_biten_us.append(e[2][1])

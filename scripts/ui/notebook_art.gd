@@ -9,6 +9,8 @@ extends RefCounted
 ## Kütüphane duvarındaki Batlamyus usulü dünya haritası da burada çizilir (map_texture). v0.99.17: sağ sayfada başlık,
 ## Galata, gemi taslağı ve fesli karikatür üst üste biniyordu; her biri kendi bölgesine çekildi.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const W := 256
 const H := 340
 const PAPER := Color("efe1bf")
@@ -35,7 +37,7 @@ static func warm() -> void:
 
 static func _images_for(tolga: bool) -> Array:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Bekle.gorev(_task)
 		_task = -1
 	var key := "t" if tolga else "n"
 	if not _images.has(key):
@@ -78,7 +80,7 @@ static func map_texture() -> Texture2D:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	if not root.has_meta("ptolemy_map"):
 		if _task >= 0:
-			WorkerThreadPool.wait_for_task_completion(_task)
+			Bekle.gorev(_task)
 			_task = -1
 		if not _images.has("map"):
 			_images["map"] = [_map()]

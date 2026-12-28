@@ -11,6 +11,8 @@ extends RefCounted
 ##   · Evler: sokağın iki yanına, cephesi sokağa bakan sıra hâlinde; aralarda bahçe boşlukları, blokların içi bostan.
 ## Kurulum: HornWorld (z < −700) ve SiegeField (z −700…−3) evleri houses_in ile alır; döşemeyi HornWorld kurar.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const MESE := 0
 const ROAD := 1
 const LANE := 2
@@ -966,8 +968,9 @@ static func doseme_bitir() -> void:
 static func _gorev_bekle(no: int) -> void:
 	while not WorkerThreadPool.is_task_completed(no):
 		LoadingScreen.nabiz("sehir_plani")
+		Bekle.bosalt()
 		OS.delay_msec(2)
-	WorkerThreadPool.wait_for_task_completion(no)
+	Bekle.gorev(no)
 
 
 ## Üç döşeme ağının dizileri (boş: o tür yok). İş parçacığında koşar: düğüme ve saklanan köşelere dokunmaz

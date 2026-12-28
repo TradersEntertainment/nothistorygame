@@ -17,6 +17,8 @@ extends RefCounted
 ## Oynanış: her sıranın ilk evi sokaktan çatıya yol taşır (dükkân: sandık → tente; teras/kule: dış merdiven;
 ## sundurmalı ev: sıra → sundurma). Avlunun kapı ağzı var (çukur değil).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const G := 2.0
 const SurHub := preload("res://scripts/world/ist/sur_set_hub.gd")
 const MESE_W := 15.0
@@ -399,8 +401,9 @@ static func onbellek_oku(ad: String, imza: String) -> Variant:
 		var tb := Time.get_ticks_msec()
 		while not WorkerThreadPool.is_task_completed(id):
 			LoadingScreen.nabiz("onbellek_oku_bekle")
+			Bekle.bosalt()
 			OS.delay_msec(2)
-		WorkerThreadPool.wait_for_task_completion(id)
+		Bekle.gorev(id)
 		var bekle := Time.get_ticks_msec() - tb
 		if bekle > 50:
 			print("ISTONBELLEK oku_bekle ad=%s ms=%d" % [ad, bekle])
@@ -449,7 +452,7 @@ static var _arka_isler: Array = []
 static func arka_topla() -> void:
 	for i in range(_arka_isler.size() - 1, -1, -1):
 		if WorkerThreadPool.is_task_completed(_arka_isler[i]):
-			WorkerThreadPool.wait_for_task_completion(_arka_isler[i])
+			Bekle.gorev(_arka_isler[i])
 			_arka_isler.remove_at(i)
 
 
@@ -472,7 +475,7 @@ static func _dosya_yaz(yol: String, veri: Variant) -> void:
 ## Bekleyen arka yazımlar (çıkışta ve testlerde: yarım kalmasın)
 static func onbellek_bekle() -> void:
 	for id: int in _arka_isler:
-		WorkerThreadPool.wait_for_task_completion(id)
+		Bekle.gorev(id)
 	_arka_isler.clear()
 
 

@@ -3,6 +3,8 @@ extends RefCounted
 ## İstanbul v2 yakın hayat: kişi gövdeleri (Person), roller, tezgâh ve küçük sahne eşyaları (docs/_ajan/gorev/istanbul_parcalar.md
 ## "hayat-yakin"). Yalnız kurar; davranış IstHayatYakin'de. Görünüş CityLife._civ_body ile aynı dil (Person parametreleri).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 ## Havuz: [rol, adet]. Gövde bir kez kurulur (6-17 ms), rol havuzda sabit kalır; davranışı doğuşta seçilir.
 ## Gece: tezgâh direklerine fener (pişirmeden önce IstHayatYakin ayarlar)
 static var gece_mod := false
@@ -393,7 +395,7 @@ static func adim_baslat(m: ArrayMesh, kol_salla := true) -> Array:
 
 
 static func adim_bitir(m: ArrayMesh, gorev: Array) -> Array:
-	WorkerThreadPool.wait_for_task_completion(int(gorev[0]))
+	Bekle.gorev(int(gorev[0]))
 	var out: Array = []
 	for k in 2:
 		var y := m.duplicate() as ArrayMesh

@@ -8,6 +8,8 @@ extends Node3D
 ## ArrayMesh'e çevirir ve çarpışma kutularını ekler (oyun donmaz). Aynı anda tek hücre üretilir; DROP_R'den
 ## uzaklaşan hücre silinir, uzak görünüm geri gelir. Gece: ışıklı evlerin camları yanar.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const CELL := 64.0
 const LOAD_R := 110.0
 const DROP_R := 210.0
@@ -133,7 +135,7 @@ func set_night(on: bool) -> void:
 
 func _exit_tree() -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Bekle.gorev(_task)
 		_task = -1
 
 
@@ -153,7 +155,7 @@ func _process(delta: float) -> void:
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task):
 			return
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Bekle.gorev(_task)
 		_task = -1
 		if cells.has(_task_key) and lp.distance_to(cells[_task_key].center) < DROP_R:
 			_attach(_task_key)
@@ -193,7 +195,7 @@ func _process(delta: float) -> void:
 ## kullanılmaz (takılmaya yol açar); --write-movie sabit kare hızında sorun olmaz.
 func force_load(world_pos: Vector3, r := LOAD_R) -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Bekle.gorev(_task)
 		_task = -1
 		if cells.has(_task_key) and cells[_task_key].detail == null:
 			_attach(_task_key)

@@ -4,6 +4,8 @@ extends RefCounted
 ##             zemin katta kemerli revak, üst katta balkon, kiremit kırma çatı, yan kuleler, şehir yanında avlu).
 ## Yerel düzen: sur iç yüzü z ≈ +2 (dış +z), saray gövdesi z −26…−16, avlu z −26…−44 (şehre bakar).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
 const STONE := Color("d8c8a8")
@@ -113,8 +115,9 @@ static func _tex_of(t: Texture2D) -> Texture2D:
 		parca.append(img.get_region(Rect2i(0, y, w, mini(SERIT, hgt - y))))
 	var is_no := WorkerThreadPool.add_group_task(func(i: int) -> void: _tex_serit(parca[i]), parca.size(), -1, true, "eser_doku")
 	while not WorkerThreadPool.is_group_task_completed(is_no):
+		Bekle.bosalt()
 		OS.delay_usec(100)
-	WorkerThreadPool.wait_for_group_task_completion(is_no)
+	Bekle.obek(is_no)
 	for i in parca.size():
 		var pi: Image = parca[i]
 		img.blit_rect(pi, Rect2i(0, 0, w, pi.get_height()), Vector2i(0, i * SERIT))

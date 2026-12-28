@@ -4,6 +4,8 @@ extends RefCounted
 ## inişi Jaw kemiğinden gelir. Malzeme: yamanın kendi dokusu, yüzün toon ışığıyla aynı ayar; ağız içi ve diş aydınlığı
 ## şekle göre (IC / DIS). Yamalı modelde eski uzak-ağız gölgelendiricisi (g_deri_yuz.gd uzak_malz) kullanılmaz.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 const DUGUM := "Agiz35"
@@ -323,7 +325,7 @@ static func _ao_yay(b: PackedByteArray, yv: PackedVector3Array, uv2: PackedVecto
 
 
 static func _ao_koy(v: Dictionary) -> void:
-	WorkerThreadPool.wait_for_task_completion(v["is"])
+	Bekle.gorev(v["is"])
 	for e: Array in v["koy"]:
 		var d: ImageTexture = e[0]
 		var b: PackedByteArray = e[1]

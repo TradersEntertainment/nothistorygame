@@ -10,6 +10,7 @@ extends RefCounted
 
 enum Durum { YOK, SURUYOR, HAZIR }
 const KUME := "res://scripts/veri/hazirlik_kume.gd"
+const OndenDosya := preload("res://scripts/veri/onden_dosya.gd")
 const TANIK := "res://scripts/ui/hud.gd"     # bu yüklüyse küme zaten derlenmiştir (bölüm menüden geçmeden açılmış)
 ## Kümeden sonra yine arkada açılanlar: ayarlar sayfasında laf eden Tolga'nın modeli (yoksa sayfa açılınca 3-4 sn donuyor)
 const SONRA := ["res://assets/models/g/kadro/tolga2.glb"]
@@ -51,6 +52,8 @@ static func _bak() -> void:
 			_kalan.erase(y)
 	if _kalan.is_empty():
 		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_bak)
+		if _sahne != "":
+			OndenDosya.sessizce(_sahne)      # o bölümün model, doku ve sesleri de menü beklerken okunur
 
 
 ## Oyuncunun büyük olasılıkla açacağı bölüm ("Devam Et" ya da yeni oyun): betiği ve sahnesi kümenin ardından arkada açılır.

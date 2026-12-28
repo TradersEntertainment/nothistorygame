@@ -5,6 +5,8 @@ extends Node
 ## Hiçbir şeyi düzeltmez ve kapatmaz, yalnız yazar. Bölümden ve yıldan bağımsızdır (kod: GameState başlatır).
 ## Bilgisayar uykuya geçerse iki sayaç birlikte durur; süre saatten değil bekleme adımından sayılır.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const ADIM_MS := 500
 const ESIK_ADIM := 120          # 120 x 0,5 sn
 const EN_BUYUK := 65536         # dosya bundan büyükse baştan başlar
@@ -35,7 +37,7 @@ func _process(_delta: float) -> void:
 func _exit_tree() -> void:
 	_bitti = true
 	if _is and _is.is_started():
-		_is.wait_to_finish()
+		Bekle.is_parcasi(_is)
 
 
 ## İş parçacığında: yalnız sayaca bakar, sahne ağacına dokunmaz

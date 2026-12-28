@@ -14,6 +14,8 @@ extends Node3D
 ## Bağlantı: IstMahalleDoku.attach(sehir, sokak) (IstSokak.build sonunda IstSehir.active'e kendiliğinden bağlanır;
 ## ŞEHİR oturumu açıkça çağırırsa ikinci kez kurulmaz).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const ZEMIN_HUCRE := 384.0
 const ZEMIN_UZAK := 1900.0
 const DUVAR_HUCRE := 192.0
@@ -222,7 +224,7 @@ func _zemin_akis(butce_us: int) -> void:
 	if _zemin_is >= 0:
 		if not WorkerThreadPool.is_task_completed(_zemin_is):
 			return
-		WorkerThreadPool.wait_for_task_completion(_zemin_is)
+		Bekle.gorev(_zemin_is)
 		_zemin_is = -1
 		if _zemin_ob is Dictionary and (_zemin_ob as Dictionary).has("gruplar"):
 			_zemin_gruplar = _zemin_ob["gruplar"]
@@ -1323,7 +1325,7 @@ var _prof := {"n": 0, "ust16": 0, "ust33": 0, "en_ms": 0.0}
 
 func _exit_tree() -> void:
 	if _zemin_is >= 0:      # okuma sürerken bölüm değişti: iş bu düğüme yazıyor, düğüm silinmeden bitmeli
-		WorkerThreadPool.wait_for_task_completion(_zemin_is)
+		Bekle.gorev(_zemin_is)
 		_zemin_is = -1
 	print("ISTPROF mahalle_doku ", _prof)
 	var ad := _prof_is.keys()

@@ -21,6 +21,8 @@ extends RefCounted
 ##   Ara yükseklik yok (0,66–0,95 ve 1,1–2,1 m'de üst yüzey kullanılmaz: yarım tutunma olmasın); teras korkuluğu 1,0 m.
 ## Şehirde toplu kullanım: mesh(v, tip, lod) ile pişmiş ağ, shapes(v, tip) ile çarpışma (IstSehir).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 # ---------------------------------------------------------------- palet (ISTANBUL_GORUNUS §2; görünen renkler)
 const SIVA := preload("res://scripts/level/kaldirim.gd")
 const P_TAS := [Color("868070"), Color("7b7566"), Color("8d8673"), Color("756f60")]          # kireçtaşı / kesme taş
@@ -1207,8 +1209,9 @@ static func hazirla(anahtarlar: Array, lodlar: Array) -> void:
 		var g := WorkerThreadPool.add_group_task(func(i: int) -> void: oku[i][5] = _ob_dosya(oku[i][4]), oku.size(), -1, true, "ev_oku")
 		while not WorkerThreadPool.is_group_task_completed(g):
 			LoadingScreen.nabiz("ev_oku")
+			Bekle.bosalt()
 			OS.delay_usec(200)
-		WorkerThreadPool.wait_for_group_task_completion(g)
+		Bekle.obek(g)
 	for o: Array in oku:
 		LoadingScreen.nabiz("ev_oku")
 		var om := _ob_giydir(o[5]) if o[5] != null else null

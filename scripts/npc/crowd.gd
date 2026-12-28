@@ -7,6 +7,8 @@ extends RefCounted
 ##
 ## Kullanım: Crowd.place(parent, [[Transform3D, {"side": "O", "coat": Color, "hat": "bork", "arm": "spear"}], ...])
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const NEAR := 150.0
 const CELL := 64.0
 const OTT_COATS := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a"), Color("8a6a4a"), Color("6a4a3a"), Color("c98a3a")]
@@ -208,7 +210,7 @@ static func toplu(isler: Array) -> void:
 		f.call()
 	_toplu = false
 	for b: Array in _bekleyen:
-		WorkerThreadPool.wait_for_task_completion(b[2])
+		Bekle.gorev(b[2])
 		_doldur(b[0], b[1])
 		LoadingScreen.nabiz("crowd_bake")
 	_bekleyen.clear()

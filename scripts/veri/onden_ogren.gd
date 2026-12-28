@@ -10,6 +10,7 @@ extends RefCounted
 ## bölüm açılırken bırakılır. Liste paketle de gelebilir (KodImza.oku_yolu). ONDENOGREN0=1 (ya da ONDEN0=1): kapalı. Ekransız koşuda okumaz, yalnız öğrenir.
 
 const KodImza := preload("res://scripts/veri/kod_imza.gd")
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const EN_COK := 800      # liste sınırı
 
 var say := PackedInt32Array([0, 0, 0])      # istenen, hazır alınan, listede olmadığı için burada okunan (ölçüm)
@@ -55,6 +56,14 @@ func al(yol: String) -> Resource:
 		say[2] += 1
 		return null
 	say[1] += 1
+	return _bitir(yol)
+
+
+## Süren okuma ağını kurarken çizim sunucusunu bekleyebilir: ana iş beklerken sırayı boşaltır (veri/bekle.gd)
+func _bitir(yol: String) -> Resource:
+	while ResourceLoader.load_threaded_get_status(yol) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		Bekle.bosalt()
+		OS.delay_usec(Bekle.ARA_HIZLI)
 	return ResourceLoader.load_threaded_get(yol)
 
 
@@ -70,7 +79,7 @@ func kuruldu() -> void:
 ## Bölüm bitti: kullanılmayan istek bırakılır, liste bu sefer okunanlarla yenilenir
 func birak() -> void:
 	for y: String in _istenen:
-		ResourceLoader.load_threaded_get(y)
+		_bitir(y)
 	_istenen.clear()
 	if _kuruldu:
 		_yaz(_okunan.keys())

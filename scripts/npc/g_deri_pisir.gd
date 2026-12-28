@@ -10,6 +10,8 @@ extends RefCounted
 ## (albedo = doku × köşe rengi): çizim çağrısı eski kalabalıkla aynı. Malzeme önbelleğe YAZILMAZ: ağ "gderi" metasıyla
 ## kaydedilir, malzeme her açılışta modelden kurulur (Crowd.mat_for).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
@@ -404,7 +406,7 @@ static func lod_dizinleri_kisi(arr: Array) -> Dictionary:
 		var s := [{}]
 		var is_ := WorkerThreadPool.add_task(func() -> void: s[0] = lod_dizinleri_uv(arr), true, "lod")
 		uvsiz = lod_dizinleri(arr)
-		WorkerThreadPool.wait_for_task_completion(is_)
+		Bekle.gorev(is_)
 		lods = s[0]
 	else:
 		lods = lod_dizinleri_uv(arr)

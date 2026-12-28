@@ -13,6 +13,8 @@ extends Node
 ##   · Su: oyuncu dünyanın suyuna (Haliç, Boğaz, Marmara; oynanış alanı dışı) girerse yüzer (ortak parça: player/su.gd),
 ##     kıyıya, iskeleye ya da merdivene kendi çıkar. Otomatik testte kıyıdaki son güvenli yerine döner.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const MM_MIN_W := 2.5       # çoklu ağ örneği: en az bu genişlik (yatay)
 const MM_MIN_H := 2.3       # ve bu yükseklik
 const MI_MIN := 1.2         # tek ağ: yatayda ya da düşeyde en az bu
@@ -218,7 +220,7 @@ func _adim(yakin: bool) -> bool:
 		return true
 	if not _hat.is_empty() and WorkerThreadPool.is_task_completed(_hat[0][1]):
 		var h: Array = _hat.pop_front()
-		WorkerThreadPool.wait_for_task_completion(h[1])
+		Bekle.gorev(h[1])
 		_cur = h[0]
 		_dilim = h[2]
 		_dilim_yakin = h[3] and not _dilim.is_empty()
@@ -310,7 +312,7 @@ static func _dizer(v: Dictionary) -> void:
 func _diz_bekle() -> void:
 	if _diz_is < 0:
 		return
-	WorkerThreadPool.wait_for_task_completion(_diz_is)
+	Bekle.gorev(_diz_is)
 	_diz_is = -1
 	_diz_koy()
 
@@ -733,10 +735,10 @@ func _floor_body() -> Node3D:
 
 func _exit_tree() -> void:
 	if _diz_is >= 0:
-		WorkerThreadPool.wait_for_task_completion(_diz_is)
+		Bekle.gorev(_diz_is)
 		_diz_is = -1
 	for h: Array in _hat:
-		WorkerThreadPool.wait_for_task_completion(h[1])
+		Bekle.gorev(h[1])
 	_hat.clear()
 	if preload("res://scripts/acikdunya/emanet.gd").tasinir(self):
 		return            # dünya sıradaki bölüme taşınıyor: katılar onunla gider

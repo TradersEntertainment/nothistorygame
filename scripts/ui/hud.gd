@@ -4,6 +4,8 @@ extends CanvasLayer
 ## kırmızı düğme, fes görünümü, karartma, başlık kartları, akış şeması, duraklatma.
 ## Sahneyi yöneten betik (chapter1.gd) buradaki async fonksiyonları `await` ile çağırır.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal _choice_made(index: int)
 ## Bir replik ekrana geldi (varyantı çözülmüş anahtar). Test ve görsel araçları dinler (tests/_tmp/line_shot.gd).
@@ -2320,7 +2322,7 @@ static func _foto_yaz(img: Image, path: String) -> void:
 
 static func foto_bekle() -> void:
 	for i in _foto_is:
-		WorkerThreadPool.wait_for_task_completion(i)
+		Bekle.gorev(i)
 	_foto_is.clear()
 
 

@@ -4,6 +4,8 @@ extends RefCounted
 ## build_patch_<tur>(host, alan: Vector2, k, lod, tohum): alan (x=doğu-batı, y=kuzey-güney) host merkezli.
 ## Zemin yamaları dokulu (köşe-renk + üretilmiş doku); lod 2'de yalnız doku. k yalnız kütleyi ölçekler.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const TURLER := {
 	"bag": ["Bağ (teraslı)", Vector2(24, 24)],
 	"bostan": ["Bostan tarhları", Vector2(20, 20)],
@@ -153,7 +155,7 @@ static func _tarla_doku(tur: String) -> Array:
 	if not _gtex.has(tur):
 		var res: Array = [null, null]
 		if _tarla_is.has(tur):
-			WorkerThreadPool.wait_for_task_completion(_tarla_is[tur][0])
+			Bekle.gorev(_tarla_is[tur][0])
 			res = _tarla_is[tur][1]
 			_tarla_is.erase(tur)
 		else:

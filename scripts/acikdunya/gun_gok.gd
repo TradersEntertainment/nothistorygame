@@ -4,6 +4,8 @@ extends Node3D
 ## alacada ufkun yalnız güneş tarafı kızarır. Arayüz: kur(kubbe) · yaz(gok, yıldız Basis'i, {yildiz, ay, kubbe, hale, renk}) · kamera(far)
 ## · yildiz_hazir(): yıldız ağı bir kez, iş parçacığında hesaplanır; gölgelendiriciler de bütün oyunda birer kez derlenir
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const Yildiz := preload("res://scripts/level/star_field.gd")
 const Takvim := preload("res://scripts/acikdunya/gok_takvimi.gd")
 
@@ -73,7 +75,7 @@ static func _malz(kod: String) -> ShaderMaterial:
 func yildiz_hazir() -> bool:
 	if _yildiz_mm == null:
 		if _yildiz_is >= 0 and WorkerThreadPool.is_task_completed(_yildiz_is):
-			WorkerThreadPool.wait_for_task_completion(_yildiz_is)
+			Bekle.gorev(_yildiz_is)
 			_yildiz_is = -1
 		if _yildiz_is < 0 and not _yildiz_buf.is_empty():
 			_yildiz_mm = MultiMesh.new()
@@ -94,7 +96,7 @@ func yildiz_hazir() -> bool:
 
 func _exit_tree() -> void:
 	if _yildiz_is >= 0:      # oyun kapanırken yarım iş kalmasın; hesabı sonraki kullanır
-		WorkerThreadPool.wait_for_task_completion(_yildiz_is)
+		Bekle.gorev(_yildiz_is)
 		_yildiz_is = -1
 
 

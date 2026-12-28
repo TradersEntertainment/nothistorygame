@@ -16,6 +16,8 @@ extends Node
 ##   * Çadır dili: IstHayat'ın çadır/sancak kayıtları sur kuşağından (12 m) ve hendekten kaldırılır, çadır gövdeleri
 ##     keten/devetüyü/boz tonlarına çekilir, kutu gövdeli çadır ağı yuvarlak alaçıkla değiştirilir (KUTU YASAĞI).
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
 const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
 
@@ -1087,7 +1089,7 @@ static func detay_doku(tur: String) -> Texture2D:
 	if _detay_is.has(tur):
 		var e: Array = _detay_is[tur]
 		_detay_is.erase(tur)
-		WorkerThreadPool.wait_for_task_completion(e[0])
+		Bekle.gorev(e[0])
 		img = e[1][0]
 	else:
 		img = HazirResim.al(HazirResim.yol("detay_" + tur, ["res://scripts/world/ist/gorsel_dil.gd"], "", "detay"), _detay_resmi.bind(tur))

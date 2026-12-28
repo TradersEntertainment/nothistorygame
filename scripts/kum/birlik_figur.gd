@@ -11,6 +11,8 @@ extends RefCounted
 ## (0: önceki adım, 1: şimdiki adım; gölgelendirici `b_ara` ile arasını bulur, böylece satırlar yalnız benzetim adımında yazılır).
 ## klipB'nin kesir kısmı boydur: boy = BOY_EN_AZ + kesir * BOY_PAY. karış 1: yalnız A.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
+
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
@@ -393,7 +395,7 @@ static func _yurut(isler: Array[Callable], bol: bool) -> void:
 	var no := WorkerThreadPool.add_task(hepsi)
 	while not WorkerThreadPool.is_task_completed(no):
 		await (Engine.get_main_loop() as SceneTree).process_frame
-	WorkerThreadPool.wait_for_task_completion(no)
+	Bekle.gorev(no)
 
 
 ## Kemikler: [modelin deri bağları…, eşya ağları…]; köşeler bir kez
