@@ -999,7 +999,9 @@ func _update_objective() -> void:
 		hud.set_objective(tr("UI_OBJ22O_DROP") % [baskets, 3], DROP + Vector3(0, 1.0, 0))
 	elif carrying == "bucket":
 		hud.set_objective(tr("UI_OBJ22O_WET"), TOWER + Vector3(0, 1.5, -2.9))
-	elif carrying == "hide" or _hide_set:
+	elif carrying == "hide":      # deri daha kucakta: istem "ustalara ver" derken hedef "çak (E basılı)" yazıyordu
+		hud.set_objective(tr("UI_OBJ22O_GIVE") % [hides, 3], TOWER + Vector3(0, 1.5, -2.9))
+	elif _hide_set:
 		if hides == 0:
 			hud.set_objective(tr("UI_OBJ22O_HIDE") % [hides, 3], TOWER + Vector3(0, 1.5, -2.9))
 		else:
@@ -1374,15 +1376,18 @@ func _tower_gun() -> void:
 	GameState.bump_stat("osm_tower_gun", gun_hits, true)
 	# Atışın gecenin dövüşüne ne kattığı söylenir (kimi vurduğu ve sonucu belli olmuyordu; 20o'daki gibi)
 	hud._toast(tr("UI_22O_MAZGAL_SUS") % gun_hits if gun_hits >= 2 else tr("UI_22O_MAZGAL_DOLU"), Color("9fe0a0") if gun_hits >= 2 else Color("ff9a6a"), 5.0)
+	if not Stage.fast():      # susan mazgallara tepeden bakar, bildirimi okur; sonra ekran bir kez kararır ve gece kartı gelir
+		player.frozen = false
+		await get_tree().create_timer(2.6, false).timeout
 	player.frozen = true
-	await hud.fade_to(1.0, 0.4)
+	await hud.fade_to(1.0, 0.6)
 	if is_instance_valid(yoldas_okcu):
 		yoldas_okcu.queue_free()
 	for w in rails:
 		w.queue_free()
 	sur_er.bosalt(-13.5, 13.5, false)
 	player.global_position = TOWER + Vector3(7.0, 0.05, 14.0)
-	await hud.fade_to(0.0, 0.4)
+	# Ekran kararmış kalır: _fire_night kartla sürdürür (yarım saniyelik boş kare gösterip yeniden kararıyordu)
 
 
 ## Ertesi gece: Bizanslıların fıçıları kuleyi tutuşturur. Üst kattaki üç marangoz merdivenden indirilir.
@@ -1446,7 +1451,7 @@ func _hasan_bagirir() -> void:
 
 
 func _fire_night() -> void:
-	await hud.fade_to(1.0, 0.8)
+	hud.set_fade(1.0)      # _tower_gun ekranı kararttı
 	await hud.card([[tr("UI_CH22O_NIGHT2"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	_make_night()
@@ -1648,6 +1653,8 @@ func _cokus() -> void:
 	# Hüseyin (ikizler dostsa, düello kazanıldıysa) yalnız SON ustayı indirir ("Sonuncusu bende"); daha çok kaldıysa iş Hasan'ın.
 	var hu_tasir := _duel_won and huseyin != null and saved == 2
 	var ha_tasir := _duel_won and saved < 3 and not hu_tasir
+	if ha_tasir and saved < 2:
+		await _kendileri_iner()
 	await hud.fade_to(1.0, 0.3)
 	player.global_position = TOWER + Vector3(3.0, 0.05, 10.0)
 	player.face(TOWER + Vector3(0, 5.0, 0))
@@ -1656,8 +1663,6 @@ func _cokus() -> void:
 	if hu_tasir:
 		huseyin.global_position = TOWER + Vector3(-1.6, 0, 3.2)      # tekerin ve döşemenin dışında
 	elif ha_tasir:
-		for i in range(saved, 2):
-			carpenters[i].global_position = TOWER + Vector3(2.4 + i * 0.8, 0, 6.0)
 		hasan.global_position = TOWER + Vector3(1.5, 0, 3.9)      # merdivenin sağ sırığının dışında
 	elif not _duel_won:
 		_yukarida_kalanlar()
@@ -1733,6 +1738,21 @@ func _kule_yatir(derece: float) -> void:
 			f.rotation.x = -deg_to_rad(derece)
 			if derece < -60.0:      # arka merdivenin alevi yatan kulenin 1 m üstünde, havada kalıyordu
 				f.position.z = minf(f.position.z, 1.9)
+
+
+## Merdiveni tutan olmadı: son usta dumanda kalır (onu Hasan indirir), öbürleri art arda kendileri kayar. Oyuncu yanan merdivenden
+## indiklerini görür (karartmada yerde beliriyorlardı)
+func _kendileri_iner() -> void:
+	Stage.oyuncu_don(player, TOWER + Vector3(0, 4.6, 2.6), 0.6, 1.5)
+	Audio.sfx("crowd_gasp", -6.0, 1.0)
+	for i in range(saved, 2):
+		_usta_iner(carpenters[i], i)
+		if not Stage.fast():
+			await get_tree().create_timer(1.5, false).timeout
+	while _inen > 0:
+		await get_tree().process_frame
+	if not Stage.fast():
+		await get_tree().create_timer(1.0, false).timeout      # merdivenden açılırlar
 
 
 ## Düello kaybedildi: yukarıda kalanlar birinci katın arka kenarına inmiş, merdiven yandığı için daha aşağı inemiyor
