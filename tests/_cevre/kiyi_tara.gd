@@ -149,7 +149,12 @@ func _olc(b: String, ch: Node, ww: Node) -> void:
 		_sy = kendi[0].kot
 		deniz = true
 	if not deniz:
-		print("KIYIOZET %s | a=0 | b=0 | c=%d | deniz yok (dünya kurulmuyor) | y=-" % [b, kal.size()])
+		# Yüzme düğümü yokluğu denizin yokluğu demek değil (17'nin deniz suru, 33o'nun rıhtımı): görünen su yüzeyi varsa ölçülmedi denir
+		var su := _gorunen_su(ch)
+		if su.is_empty():
+			print("KIYIOZET %s | a=0 | b=0 | c=%d | deniz yok (dünya kurulmuyor) | y=-" % [b, kal.size()])
+		else:
+			print("KIYIOZET %s | a=? | b=? | c=%d | SU GORUNUYOR AMA OLCULMEDI (yuzme dugumu yok): %s | y=-" % [b, kal.size(), ", ".join(su.slice(0, 4))])
 		return
 	_uz = pl.get_world_3d().direct_space_state
 	var o := pl.global_position
@@ -320,3 +325,16 @@ func _dok(b: String, tur: String, s: Dictionary) -> int:
 		var k: AABB = s[a]["k"]
 		print("KIYI %s %s %d × %s  (%.0f, %.1f, %.0f)…(%.0f, %.1f, %.0f)" % [b, tur, s[a]["n"], a, k.position.x, k.position.y, k.position.z, k.end.x, k.end.y, k.end.z])
 	return t
+
+
+## Su gölgelendiricisiyle çizilen, görünür yüzeyler: "ad boy yer" (yüzme düğümü olmayan bölümler için)
+func _gorunen_su(kok: Node) -> Array:
+	var o: Array = []
+	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var mt: Material = m.material_override if m.material_override else (m.get_active_material(0) if m.mesh.get_surface_count() > 0 else null)
+		if mt is ShaderMaterial and (mt as ShaderMaterial).shader and "water" in (mt as ShaderMaterial).shader.resource_path:
+			var k := m.global_transform * m.get_aabb()
+			o.append("%s %.0fx%.0f m y=%.1f" % [String(m.get_parent().name), k.size.x, k.size.z, k.position.y + k.size.y * 0.5])
+	return o
