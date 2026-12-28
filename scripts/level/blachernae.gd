@@ -346,13 +346,11 @@ func build_guards(gaps: Array, inner_open := true) -> void:
 		g.get_child(0).visible = false
 		g.set_meta("no_climb", true)
 	if not eski:
-		var bos: Array = [[-8.6, -4.4]]      # merdiven başı
-		for tx: float in TOWERS:
-			bos.append([tx - 4.7, tx + 4.7])
-		preload("res://scripts/level/savas_alani.gd").tirabzan(self, -58.0, 58.0, WALK_Y, WALL_Z0 + 0.14, bos)
+		# yalnız merdiven başı boş: kulelerin arkasında yol sürüyor, orada engel vardı da tırabzan görünmüyordu
+		preload("res://scripts/level/savas_alani.gd").tirabzan(self, -58.0, 58.0, WALK_Y, WALL_Z0 + 0.14, [[-7.7, -4.5]])
 	# İç kenar: taş merdivenin ağzı iki tarafta da açık (çıkan iner; Osmanlı bölümünde ağız görünmez duvarla kapalıydı). Gerisinde görünen
 	# tırabzanın boyunda engel: üstünden atlayan avluya düşer
-	for seg: Vector2 in [Vector2(-60.0, -7.4), Vector2(-4.6, 60.0)]:
+	for seg: Vector2 in [Vector2(-60.0, -7.8), Vector2(-4.6, 60.0)]:
 		var g2 := Props.solid(self, Vector3(seg.y - seg.x, 1.1, 0.2), Vector3((seg.x + seg.y) * 0.5, WALK_Y + 0.55, WALL_Z0 + 0.14), Color.WHITE)
 		g2.get_child(0).visible = false
 		g2.set_meta("no_climb", true)
@@ -1096,6 +1094,8 @@ func _climber_pose(p: Person, act: String) -> void:
 		p.rig.activity = act
 
 
+const YerAc := preload("res://scripts/npc/yer_ac.gd")
+var _yol_t := 0.0
 var _oy_mer: Ladder      # oyuncunun son çıktığı yan merdiven
 var _oy_t := 0.0
 
@@ -1130,6 +1130,12 @@ func _update_climbers(delta: float) -> void:
 				c["t"] = maxf(float(c["t"]) + 1.4 * delta, oy._ladder_t + 0.93 + 1.9)
 	elif _oy_t > 0.0:
 		_oy_t -= delta
+	# Merdivene yürüyenin önündeki sırada bekleyen kenara çekilir, yine sura döner
+	_yol_t -= delta
+	if _yol_t <= 0.0 and is_instance_valid(oy) and oy.ladder == null and not _bekleyen.is_empty():
+		_yol_t = 0.7
+		YerAc.bak(oy, _bekleyen, {"yakin": 1.6, "zemin": func(x: float, z: float) -> float: return zemin_y(x, z),
+			"sinir": func(q: Vector3) -> bool: return to_local(q).z > WALL_Z1 + 1.0, "sonra": func(w: Node3D) -> void: w.rotation.y = PI})
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	for c: Dictionary in _climbers:
 		var p: Person = c["p"]

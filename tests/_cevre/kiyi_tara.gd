@@ -1,6 +1,6 @@
 extends Node
 ## KIYI TARAMASI (ekransız): denize açılan her bölümde oyuncunun yapabileceği dört şeye bakar.
-##   a  altından yüzülen kara: su yüzünün 1 m altında açık denizden yüzerek varılan, üstünde basılan kara olan yer (duvarın, zeminin altı)
+##   a  altından yüzülen kara: açık denizden DALARAK (Ctrl) varılan, üstünde basılan kara olan yer (duvarın, zeminin altı; iskele ve gemi doğal)
 ##   b  yan yüzü olmayan kenar: denize bakan kara kenarında suyun hizasında, altında ya da üstünde duvar/yamaç yok (levha havada bitiyor)
 ##   c  çıkılıp inilemeyen merdiven (Ladder.inilir kapalı)
 ##   d  çıkışsız kıyı: yüzülen suyun yürünerek ya da kenarına tutunarak çıkılan yeri yok / en uzak noktasından çıkışa kaç m
@@ -76,30 +76,56 @@ func _isin(a: Vector3, c: Vector3, maske := 1) -> Dictionary:
 func _sutun(x: float, z: float, k: SphereShape3D) -> Array:
 	var ust := -INF
 	var ad := ""
+	var dip := -INF
 	var h := _isin(Vector3(x, _sy + 26.0, z), Vector3(x, _sy - 7.0, z))
 	if not h.is_empty():
 		var y: float = (h["position"] as Vector3).y
 		if y > _sy + 0.12:
 			ust = y
 			var o: Node = h["collider"]
-			ad = String(o.get_parent().name) + "/" + String(o.name)
+			ad = _adlandir(o)
+		else:      # yukarıdan inen ilk yüz dibin kendisi (altı oyuk kabuğun içine bakılmasın)
+			dip = y
 	var s := PhysicsShapeQueryParameters3D.new()
 	s.shape = k
 	s.collision_mask = 1
-	s.transform = Transform3D(Basis(), Vector3(x, _sy - 1.0, z))
-	var acik := _uz.intersect_shape(s, 1).is_empty()
-	var dip := -INF
-	var d := _isin(Vector3(x, _sy - 0.02, z), Vector3(x, _sy - 9.0, z))
-	if not d.is_empty():
-		dip = (d["position"] as Vector3).y
+	var acik := false
+	for d: float in ([-0.9] if ust == -INF else [-1.9]):      # açıkta yüzeyden, karanın altında dalarak
+		s.transform = Transform3D(Basis(), Vector3(x, _sy + d, z))
+		acik = _uz.intersect_shape(s, 1).is_empty()
+	if ust > -INF:
+		var d := _isin(Vector3(x, _sy - 0.02, z), Vector3(x, _sy - 9.0, z))
+		if not d.is_empty():
+			dip = (d["position"] as Vector3).y
 	return [ust, ad, dip, acik]
+
+
+## Çarpışanın kimliği: atalarının verilmiş adları ve betikleri (kendiliğinden "@Node3D@12" adları atlanır), biçiminin boyu
+func _adlandir(o: Node) -> String:
+	var l: Array = []
+	var e := o
+	while e != null and e != get_tree().root and l.size() < 5:
+		var ad := String(e.name)
+		var bt: Script = e.get_script()
+		if not ad.begins_with("@"):
+			l.push_front(ad if bt == null else "%s(%s)" % [ad, bt.resource_path.get_file().get_basename()])
+		elif bt != null:
+			l.push_front("(%s)" % bt.resource_path.get_file().get_basename())
+		e = e.get_parent()
+	var ek := ""
+	for c in o.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape != null:
+			var sh := (c as CollisionShape3D).shape
+			ek = " %s%s" % [sh.get_class().trim_suffix("Shape3D"), " %.0f×%.0f×%.0f" % [sh.size.x, sh.size.y, sh.size.z] if sh is BoxShape3D else ""]
+			break
+	return "/".join(l) + ek
 
 
 func _olc(b: String, ch: Node, ww: Node) -> void:
 	var pl := get_tree().get_first_node_in_group("player") as Player
 	var kal: Array = []
 	for l in get_tree().get_nodes_in_group("ladder"):
-		if not (l as Ladder).inilir:
+		if not (l as Ladder).inilir and (l as Ladder).top_exit().y - (l as Node3D).global_position.y > 1.5:      # yerde yatan merdiven sayılmaz
 			kal.append("%s y=%.1f boy=%.1f%s" % [(l as Node3D).global_position.snapped(Vector3.ONE * 0.1), (l as Ladder).top_exit().y, (l as Ladder).height, "" if (l as Node3D).is_visible_in_tree() else " gizli"])
 	for s: String in kal:
 		print("KIYI %s c %s" % [b, s])
@@ -153,7 +179,7 @@ func _olc(b: String, ch: Node, ww: Node) -> void:
 			var ks := kendi.any(func(e) -> bool: return e.ayar["kendi"] and not (e.ayar["alan"] as Array).is_empty() and e._alanda(Vector3(x, _sy, z)))
 			if not c[3] or not (dunya_su or ks or (icte and c[2] < _sy - 1.2 and ust[q] == -INF)):
 				continue
-			if float(c[2]) > _sy - 1.1:
+			if float(c[2]) > _sy - (1.1 if ust[q] == -INF else 2.6):
 				continue
 			suda[q] = 1
 			alan_su += 1
@@ -173,7 +199,7 @@ func _olc(b: String, ch: Node, ww: Node) -> void:
 		var q := sira[bas]
 		bas += 1
 		for y: int in _komsu(q, g):
-			if gor[y] == 0 and suda[y] == 1:
+			if gor[y] == 0 and suda[y] == 1 and _gecer(o + Vector3((q % g - n) * ADIM, _sy - o.y, (q / g - n) * ADIM), o + Vector3((y % g - n) * ADIM, _sy - o.y, (y / g - n) * ADIM), ust[y] > -INF or ust[q] > -INF):
 				gor[y] = 1
 				sira.append(y)
 	var alt := {}
@@ -241,6 +267,14 @@ func _olc(b: String, ch: Node, ww: Node) -> void:
 	var b_top := _dok(b, "b", b_say)
 	var cx := "yok" if cikis.is_empty() else "%d yer, en uzağı %d m" % [cikis.size(), int(en * ADIM)]
 	print("KIYIOZET %s | a=%d | b=%d | c=%d | su=%d kare, çıkış %s | y=%s" % [b, a_top, b_top, kal.size(), alan_su, cx, "var" if yuzme_yok == 0 else "YOK (%d kare)" % yuzme_yok])
+
+
+## İki kare arasında yüzen gövde geçer mi: yüzeyde (ayaktan göze) ya da dalarak (karanın altı: dalış 1,35 m, gövde 1,5 m)
+func _gecer(a: Vector3, c: Vector3, dalarak: bool) -> bool:
+	for d: float in ([-1.35, -2.0, -2.6] if dalarak else [-1.05, -0.5, 0.1]):
+		if not _isin(a + Vector3(0, d, 0), c + Vector3(0, d, 0)).is_empty():
+			return false
+	return true
 
 
 func _komsu(q: int, g: int) -> Array:

@@ -263,6 +263,8 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	f.keep = keep
 	f.keep_own = keep.duplicate()
 	SiegeField.flat_rects = keep.duplicate()
+	if DUZ.has(region_name):
+		SiegeField.flat_rects = (DUZ[region_name] as Array).map(func(r: Rect2) -> Rect2: return world_rect(xf, r))
 	# Bölgenin kendi zemini dünya zemininin üstünde kalsın: dünya, bölgenin altına iner
 	SiegeField.flat_y = xf.origin.y - 0.8 if xf.origin.y < -0.1 else -0.03
 	if FLAT_Y.has(region_name):
@@ -330,6 +332,10 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	ShaderWarmup.after_world(f)
 	olc.call("w1453_isinma")
 	return f
+
+
+## Düz zemini oynanış alanından dar bölge (yerel x, z): kıyısı kendi arazisiyle suya iner (level/kiyi.gd), dünyanın düz levhası üstünü örtmesin
+const DUZ := {"blachernae": [Rect2(-36.5, -62.0, 111.5, 130.0)]}
 
 
 ## Eski ad (Blakherna bölümleri)

@@ -550,6 +550,7 @@ static func _kur_merdiven(g: Node3D, _kimlik: String, a: Dictionary, _tohum: int
 	var egim := float(a.get("egim", 90.0))
 	var l := Ladder.new(boy, egim)
 	l.name = "merdiven"
+	l.inilir = egim < 85.0      # duvara yaslanan merdivenden çıkan iner
 	g.add_child(l)
 	# Ladder kendi ince gövdesini kurar (çarpışma). Yere yatıkta merkez boyun yarısına kayar; yaslanmışta ayağı kökte
 	if egim >= 80.0:

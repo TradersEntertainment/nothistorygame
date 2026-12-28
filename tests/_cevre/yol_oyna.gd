@@ -122,9 +122,19 @@ func _tirman(sure: float) -> String:
 func _in(sure: float) -> String:
 	await _bekle(0.6)
 	await kare(_ad + "_istem")
-	var ok: bool = _pl.merdiven_inis()
+	var ok := false
+	for i in 40:      # söz sürerken E sözü geçer: bitince yeniden dener
+		ok = _pl.merdiven_inis()
+		if ok:
+			break
+		await _bekle(0.5)
 	if not ok:
-		return "TUTUNAMADI"
+		var h := get_tree().get_first_node_in_group("hud") as Hud
+		var l: Ladder = null
+		for n in get_tree().get_nodes_in_group("ladder"):
+			if l == null or (n as Ladder).top_exit().distance_to(_pl.global_position) < l.top_exit().distance_to(_pl.global_position):
+				l = n
+		return "TUTUNAMADI soz=%s zincir=%s yer=%s float=%s en=%s inilir=%s uzak=%.2f" % [h.line_open, h.chain_busy(), _pl.is_on_floor(), _pl.floating, l.top_exit(), l.inilir, l.top_exit().distance_to(_pl.global_position)]
 	var t := 0.0
 	while t < sure:
 		await get_tree().physics_frame

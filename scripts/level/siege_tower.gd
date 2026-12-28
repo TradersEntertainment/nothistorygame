@@ -70,6 +70,7 @@ static func dip_katisi(tower: Node3D) -> StaticBody3D:
 static func arka_merdiven(tower: Node3D) -> Ladder:
 	var ld := Ladder.new(9.3, 6.0)
 	ld.position = Vector3(0, 0, 2.5 + 9.3 * sin(deg_to_rad(6.0)) - 0.1)
+	ld.inilir = true      # çıkan iner
 	tower.add_child(ld)
 	return ld
 

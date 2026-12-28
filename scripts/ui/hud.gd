@@ -2497,9 +2497,11 @@ func soz_akisi(lines: Array, opts := {}) -> void:
 			# Uzaklaşan oyuncu sözün onu beklediğini bilmiyordu (34o, 35o: hedef boş, bölüm sessizce duruyordu).
 			# Başka hedef yoksa konuşanı gösterir, oyuncu dönünce kaldırır.
 			bekledi += get_process_delta_time()
+			_soz_oyuncuyu_bekler = bekledi > 0.6
 			if bekledi > 2.5 and cagri == "" and _hedef_ham == "" and is_instance_valid(opts.get("konusan")):
 				cagri = tr("UI_OBJ_LISTEN_TO") % _konusan_adi(opts["konusan"], lines)
 				set_objective(cagri, opts["konusan"], 1.9)
+		_soz_oyuncuyu_bekler = false
 		if cagri != "" and _hedef_ham == cagri:
 			set_objective("")
 		if _zincir_son and not _zincir_kes:      # kisiyle_konus: başlamamış sözler düşer, neyin düştüğü bilinir
@@ -2718,6 +2720,15 @@ func _kisi_don(kisi: Node3D) -> void:
 ## Arka plandaki konuşma sürüyor mu (bölümler bir sonraki ana sahneden önce bekleyebilir)
 func chain_busy() -> bool:
 	return _chain_running > 0
+
+
+## Akış oyuncunun dönmesini bekliyor (menzil dışı, "bekle"): söz yok, E'nin geçeceği bir şey de yok
+var _soz_oyuncuyu_bekler := false
+
+## E şu an sözün mü: satır açık ya da iki satırın arasındayız. Oyuncuyu bekleyen akış E'yi tutmaz (uzaklaşıp sura çıkan oyuncu
+## merdivenden inemiyordu: akış onun dönmesini, o akışın bitmesini bekliyordu)
+func e_sozde() -> bool:
+	return (line_open or (_chain_running > 0 and not _soz_oyuncuyu_bekler)) and not konusurken_is
 
 
 ## İç ses (v0.99.13): Tolga'nın düşündüğü, karşısındakinin duymadığı satır. Seslendirilmez (eskiden kütüphanede

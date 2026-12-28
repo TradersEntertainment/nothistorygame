@@ -980,7 +980,7 @@ func merdiven_inis() -> bool:
 	if ladder != null or merdiven_yok or is_down or frozen or pinned or floating or not is_on_floor():
 		return false
 	var hk := get_tree().get_first_node_in_group("hud") as Hud
-	if hk and (hk.line_open or hk.chain_busy()) and not hk.konusurken_is:
+	if hk and hk.e_sozde():
 		return false      # E sözü geçiyor (soz_akisi "is" kipinde E işindir: söz sürerken de inilir)
 	for n in get_tree().get_nodes_in_group("ladder"):
 		var l := n as Ladder

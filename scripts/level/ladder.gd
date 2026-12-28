@@ -114,7 +114,7 @@ func _process(_delta: float) -> void:
 	var h := get_tree().get_first_node_in_group("hud") as Hud
 	if h == null:
 		return
-	if ac and h.prompt_text() == "" and not h.line_open and not h.is_faded() and (h.konusurken_is or not h.chain_busy()):
+	if ac and h.prompt_text() == "" and not h.line_open and not h.is_faded() and not h.e_sozde():
 		h.set_prompt(tr("UI_PROMPT26_DOWN"))
 		_istem = h.prompt_text()
 	elif _istem != "" and (not ac or h.prompt_text() != _istem):
