@@ -1190,10 +1190,15 @@ func _ovaya_bak() -> void:
 	await Stage.oyuncu_don(player, Vector3(0.0, sur.ova_y() + 1.0, sur.hendek_z1()), 1.1)
 
 
+var _tepe_yer := Vector3.INF     # hücumda koşulacak yer (hedef işareti)
+
 ## Tolga azaplarla dolgudan gediğe koşar. Açıkta oyalanana surdakiler daha çok nişan alır, on saniyede bir çevresine yaylım iner.
 ## Hendeğe düşen (dipten çıkış yok) kısa kararmayla dolgunun başına alınır.
 func _gedige_kos(at: Vector3) -> void:
 	phase = "rush"
+	_tepe_yer = at
+	if GameState.autotest:
+		print("YURU20O hedef=%s" % at.snapped(Vector3.ONE * 0.1))
 	_dip.bak = sur.gedik() + Vector3(0, 1.6, 0)
 	hud.set_objective(tr("UI_OBJ20O_RUSH"), at + Vector3(0, 1.6, 0))
 	var en := INF
@@ -1648,7 +1653,7 @@ func _yuru_surucu() -> void:
 		await get_tree().process_frame
 	await _yb("dolgu_basi", Vector3(0, 0, sur.hendek_z1() + 1.0))
 	await _yb("dolgu_sonu", Vector3(0, 0, sur.hendek_z0() - 1.0))
-	await _yb("tepe", Vector3(0, 0, sur.dis_sur_z0() + 1.5), func() -> bool: return phase != "rush")
+	await _yb("tepe", _tepe_yer, func() -> bool: return phase != "rush")      # oyuncu gibi işarete: boş yer aranırken yana kayabilir
 	while phase != "geri" or player.frozen:
 		await get_tree().process_frame
 	await _yb("yarali", _yarali.global_position + Vector3(0, 0, -1.2))
