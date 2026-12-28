@@ -680,9 +680,15 @@ static func raw_height(x: float, z: float) -> float:
 	if edge <= 0.0:
 		return 0.0
 	if world_mode:
-		# Dünyanın arazisi (düz alana rampayla iner): ızgaranın kenarında dünyayla aynı yükseklik
+		# Dünyanın arazisi (düz alana rampayla iner): ızgaranın kenarında dünyanın görünen yüzeyiyle aynı yükseklik, içeride
+		# hep onun üstünde (dünyanın kenar gözleri ordugâhın altına uzanır, toprağı delmesin)
 		var w := World1453.to_world("camp", Vector3(x, 0.0, z))
-		return SiegeField.ground(w.x, w.z, true) - World1453.region("camp").origin.y
+		var oy := World1453.region("camp").origin.y
+		var dunya := SiegeField.surf(w.x, w.z) - oy
+		var son := GRID_N * GRID_STEP
+		if minf(minf(x - GRID_X0, GRID_X0 + son - x), minf(z - GRID_Z0, GRID_Z0 + son - z)) < 0.01:
+			return dunya
+		return maxf(SiegeField.ground(w.x, w.z, true) - oy, dunya + 0.16)
 	return _noise.get_noise_2d(x, z) * clampf(edge / 14.0, 0.0, 1.0) * 5.0 + edge * 0.12
 
 

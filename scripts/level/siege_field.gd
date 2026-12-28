@@ -231,9 +231,14 @@ static func flat_sink() -> float:
 ## raw: bölgenin düz alanlarını yok say (bölgenin arazisi kenarında dünyayla buluşsun diye)
 static func ground(x: float, z: float, raw := false) -> float:
 	if not raw:
-		for r in flat_rects:
-			if (r as Rect2).has_point(Vector2(x, z)):
-				return flat_y - (flat_sink() if blend_rects.size() > 0 else 0.0)
+		for r: Rect2 in flat_rects:
+			if blend_rects.is_empty():
+				if r.has_point(Vector2(x, z)):
+					return flat_y
+			# Bölgenin kendi arazisinin altına yalnız dört gözü de bölgenin içinde kalan köşe batar. Kenardaki köşe de batınca
+			# dışarıdaki 24 m'lik göz çukura iniyordu: ordugâhın çıkışında 5,3 m'lik uçurum vardı, düşen geri çıkamıyordu
+			elif r.grow_individual(-SURF_DX, -SURF_DZ, -SURF_DX, -SURF_DZ).has_point(Vector2(x, z)):
+				return flat_y - flat_sink()
 	var ax := absf(x)
 	var r := smoothstep(135.0, 330.0, z)
 	var h := r * (4.0 + 3.0 * sin(x * 0.019 + 0.6) + 2.2 * cos(z * 0.017 + x * 0.011))
