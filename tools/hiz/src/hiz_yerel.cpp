@@ -43,10 +43,10 @@ static void ac(ModuleInitializationLevel l) {
 	if (l == MODULE_INITIALIZATION_LEVEL_SCENE) GDREGISTER_CLASS(HizYerel);
 }
 static void kapat(ModuleInitializationLevel l) {
-	if (l == MODULE_INITIALIZATION_LEVEL_SCENE && kuruldu) {
-		uretilen_sil();
-		kuruldu = false;
-	}
+	if (l != MODULE_INITIALIZATION_LEVEL_SCENE) return;
+	if (kuruldu) uretilen_sil();
+	kuruldu = false;
+	betikleri_birak();
 }
 } // namespace hiz
 

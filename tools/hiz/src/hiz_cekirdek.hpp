@@ -678,6 +678,7 @@ _FORCE_INLINE_ bool es_v(const Variant &a, const Variant &b) { // a == b
 bool betikten_mi(N o, N betik);
 bool sinif_mi(N o, const char *ad);
 N betik_al(const char *yol);
+void betikleri_birak(); // kapanışta, bütün betik göstericileri bırakıldıktan sonra
 N oto_al(const char *ad);
 
 _FORCE_INLINE_ bool nil(const Variant &v) { return vt(v) == Variant::NIL || (vt(v) == Variant::OBJECT && !ham(v)); }

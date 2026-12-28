@@ -6,11 +6,13 @@ extends Node3D
 ## godot --headless --fixed-fps 60 --path . res://tests/_hiz44/hiz.tscn -- sen=konus n=16 mod=sure kare=300
 ##   sen: dur | yuru | kos | don | konus | yurukon | esya | oku | tasi | otur | is | tirman | karma (her kişi başka iş, sırayla)
 ##   butce=1e9: KISI_SIRA=1 ile koşarken kişi sırasının süre bütçesi (ms)
+##   cizim=1: aktarım (GDeri._tum) pencereli oyundaki gibi kişilerin adımından SONRA koşar. Ekransızda process_frame'dedir (adımdan önce);
+##            KISI_SIRA=1 sırayı adımda dağıttığından o düzende tam hesap hiç bitmez: kişi sırası yalnız cizim=1 ile sınanır
 ##   modeller=a,b,...  ya da  modeller=hepsi parca=k/m (158 modelin k. dilimi)   uzak=5   isin=90 (ısınma karesi)
 const VARS := ["nihat2", "fatih", "hikmet", "asker_yeniceri", "biz_erkek4", "buro_riza", "hacli_sovalye", "biz_kesis"]
 const ESYA := ["hammer", "sword", "spear", "bow", "shovel", "torch", "lamp", "axe", "bucket", "shield", "broom", "knife"]
 const IS := ["sit", "write", "hammer", "stir", "whittle", "sit_ground", "chop", "row", "arms_folded", "hands_behind", "clap", "doze"]
-var _arg := {"sen": "dur", "n": "16", "mod": "sure", "kare": "300", "isin": "90", "uzak": "5", "modeller": "", "parca": "", "dosya": "", "autotest": "0", "tohum": "7", "esya": "", "is": "", "adim": "60", "butce": ""}
+var _arg := {"sen": "dur", "n": "16", "mod": "sure", "kare": "300", "isin": "90", "uzak": "5", "modeller": "", "parca": "", "dosya": "", "autotest": "0", "tohum": "7", "esya": "", "is": "", "adim": "60", "butce": "", "cizim": "0"}
 var _ps: Array = []
 var _bas: Array = []
 var _f := 0
@@ -279,6 +281,11 @@ func _karma(i: int, dt: float) -> void:
 
 
 func _kare_sonu() -> void:
+	if str(_arg["cizim"]) == "1":
+		var gd := preload("res://scripts/npc/g_deri.gd")
+		if get_tree().process_frame.is_connected(gd._tum):
+			get_tree().process_frame.disconnect(gd._tum)
+		gd._tum()
 	if _bitti or _f <= int(_arg["isin"]):
 		return
 	_sureler.append(float(Time.get_ticks_usec() - _t0) / 1000.0)

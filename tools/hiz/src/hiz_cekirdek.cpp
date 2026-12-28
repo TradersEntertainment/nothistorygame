@@ -413,11 +413,18 @@ bool sinif_mi(N o, const char *ad) {
 }
 static MB m_load("ResourceLoader", "load", 3358495409);
 static TK t_loader("ResourceLoader");
+static std::vector<RO> *betikler = nullptr; // betikler kitaplık kapanana dek yaşar
 N betik_al(const char *yol) {
 	RO r = cg<RO>(m_load, t_loader, String(yol), String(""), (int64_t)1);
-	static std::vector<RO> *tut = new std::vector<RO>(); // betikler süreç boyunca yaşar
-	tut->push_back(r);
+	if (!betikler) betikler = new std::vector<RO>();
+	betikler->push_back(r);
 	return r.p;
+}
+// Bırakılmazsa betikler motor kapandıktan sonra da durur: "resources still in use at exit" ve Windows'ta çıkışta çökme
+void betikleri_birak() {
+	std::vector<RO> *b = betikler;
+	betikler = nullptr;
+	delete b;
 }
 static MB m_main("Engine", "get_main_loop", 1016888095);
 static MB m_root("SceneTree", "get_root", 1757182445);
