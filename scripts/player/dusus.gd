@@ -255,7 +255,8 @@ func _duellocu(d: Duelist, y: Yarali) -> void:
 			d.global_position += ad
 			d.global_position.y = d._ground_y()
 			d.global_rotation.y = lerp_angle(d.global_rotation.y, atan2(-g.x, -g.z), clampf(dt * 9.0, 0.0, 1.0))
-			d.body.discount_move(ad)
+			if d.body.has_method("discount_move"):      # askerde bu işlev yok
+				d.body.discount_move(ad)
 			var fy := Unclip.floor_y(oyuncu, y.global_position + ad, 0.7, 1.2)
 			ad.y = 0.0 if is_nan(fy) else fy - y.global_position.y
 			y.global_position += ad

@@ -117,7 +117,7 @@ func _sure_isle(delta: float) -> void:
 		return      # hedef yazısı yok: sayı ekranın üstünde (_draw)
 	if hud._hedef_ham != _sayac_yazi:      # bölüm hedefi (yeniden) yazdı
 		_sayac_kok = hud._hedef_cagri.duplicate()
-	var yeni := "%s  ·  %d" % [_sayac_kok[0], ceili(kalan())]
+	var yeni := "%s  ·  %s" % [_sayac_kok[0], tr("UI_KALAN_SN") % ceili(kalan())]
 	if yeni != hud._hedef_ham:
 		_sayac_yazi = yeni
 		var h := _sayac_kok.duplicate()
@@ -531,7 +531,7 @@ func _shoot() -> void:
 func _sayi_ciz(sag_ust: Vector2) -> void:
 	var font := ThemeDB.fallback_font
 	var az := kalan() <= 5.0
-	var yazi := "%d" % ceili(kalan())
+	var yazi := tr("UI_KALAN_SN") % ceili(kalan())
 	var en := maxf(48.0, font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 20.0)
 	draw_rect(Rect2(sag_ust - Vector2(en, 0), Vector2(en, 34)), Color(0.45, 0.05, 0.03, 0.75) if az else Color(0, 0, 0, 0.5))
 	draw_string(font, sag_ust + Vector2(-en, 26), yazi, HORIZONTAL_ALIGNMENT_CENTER, en, 26, Color(1, 0.9, 0.8, 0.75 + 0.25 * sin(_t * 8.0)) if az else Color.WHITE)

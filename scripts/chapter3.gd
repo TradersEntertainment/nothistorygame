@@ -365,15 +365,37 @@ func _yol_sozu() -> void:
 
 ## Saniye duyuruyu masasındaki mikrofondan yapar (hoparlörden duyulur; karşısına varan oyuncu mikrofonun ışığını görür)
 func _anons(acik: bool) -> void:
-	_duyuruldu = _duyuruldu or acik
+	if acik:
+		_anons_izle()
 	if is_instance_valid(_mikrofon):
 		(_mikrofon.get_node("Isik") as Node3D).visible = acik
 	if not acik and _clock < 0.0 and phase != "garage":
 		_clock = 150.0 if not GameState.autotest else 999.0
 
 
+## Duyuru ancak gerçekten duyulunca duyurulmuş sayılır: sırada beklerken oyuncu Saniye'ye E basınca söz düşüyor, süreyi
+## söyleyen tek cümle hiç duyulmadan 2,5 dakika işlemeye başlıyordu
+func _anons_izle() -> void:
+	while is_inside_tree() and not _duyuruldu:
+		_duyuruldu = GameState.autotest or (hud.line_open and hud.acik_anahtar == "D3_M_ALARM")
+		if _duyuruldu or not hud.chain_busy():
+			return
+		await get_tree().process_frame
+
+
 func _briefing() -> void:
 	_busy = true
+	# Söz sırası E'ye basılınca istenir, yürüyüş konuşmanın içindedir: önce masaya yürüyüp sonra istendiği için bu arada
+	# başlayan yol sözünün bitmesi de bekleniyor, Saniye 11 sn sonra cevap veriyordu
+	await hud.kisiyle_konus(bureau.mufide, func() -> void:
+		await _masaya_yanas()
+		await _brifing_sozu(), {"ad": "SPK_MUFIDE", "hedef": func() -> void:
+		_objective("UI_OBJ3_DEPOT", hud.spot("riza"), 0.9)})      # eski hedef bir an geri görünmesin
+	_busy = false
+	_on_focus(player.focus_id)
+
+
+func _masaya_yanas() -> void:
 	# Yandan yanaşan oyuncu kâğıt dağlarının arkasında kalıyor, Saniye'yi brifing boyunca görmüyordu: masanın önüne bir iki adım
 	var yer := bureau.to_global(Bureau.VISITOR_POS)
 	yer.y = player.global_position.y
@@ -389,11 +411,6 @@ func _briefing() -> void:
 		await tw.finished
 		await _yavas_bak(bureau.mufide.global_position + Vector3(0, 1.4, 0), 0.35)
 		player.frozen = false
-	# Yoldaki sözün yalnız açık cümlesi beklenir (E'den sonra 28 sn cevap gelmiyordu); uzaklaşan oyuncu yeniden E'ye basar
-	await hud.kisiyle_konus(bureau.mufide, _brifing_sozu, {"ad": "SPK_MUFIDE", "hedef": func() -> void:
-		_objective("UI_OBJ3_DEPOT", hud.spot("riza"), 0.9)})      # eski hedef bir an geri görünmesin
-	_busy = false
-	_on_focus(player.focus_id)
 
 
 func _brifing_sozu() -> void:
@@ -405,6 +422,7 @@ func _brifing_sozu() -> void:
 		if _alarm_lights.is_empty():
 			_alarm_yak()
 		_anons(true)
+		_duyuruldu = true
 		await _m("D3_M_ALARM")
 		_anons(false)
 	await _m("D3_M_05")

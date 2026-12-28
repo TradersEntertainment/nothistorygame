@@ -269,13 +269,16 @@ func _run() -> void:
 		if not _panel_busy:
 			_panel_ac()
 			hud.bark("SPK_HIKMET", "D1_H_22", 3.5)
+		_tus_yazdi = true
 		hud.show_controls(true, "UI_RED_HINT")
 		_hatirlat("panel", "D1_H_22", 24.0)
 	if GameState.autotest:
 		await _use_panel()
+	var satir_burada := phase == "panel"
 	while phase == "panel":
 		await get_tree().process_frame
-	hud.show_controls(false)      # tuş satırı panel başına gelinene dek durur (10 sn'de kendiliğinden siliniyordu)
+	if satir_burada:
+		hud.show_controls(false)      # tuş satırı panel başına gelinene dek durur (10 sn'de kendiliğinden siliniyordu)
 	if phase == "done":
 		return
 
@@ -303,6 +306,8 @@ func _panel_sozu() -> void:
 
 
 var _uyarida := false         # Hikmet'in kırmızı düğme uyarısı sürüyor: düğme henüz etkisiz (yanlışlıkla erken dönüş olmaz)
+
+var _tus_yazdi := false      # kırmızı düğmenin tuş satırı bir kez gösterildi
 
 func _panel_ac(hedef := true) -> void:
 	phase = "panel"
@@ -2024,6 +2029,12 @@ func _use_panel() -> void:
 		_panel_busy = false
 		if phase == "panel":
 			phase = "platform"
+			# Yılı uyarılar sürerken giren: hedef 9 sn daha "1453 yılını gir" diyordu, kırmızı düğmenin tuş satırı da hiç çıkmıyordu
+			hud.set_objective(tr("UI_OBJ_PLATFORM"), Garage.PLATFORM_POS + Vector3(0, 0.3, 0))
+			if not _tus_yazdi:
+				_tus_yazdi = true
+				hud.show_controls(true, "UI_RED_HINT")
+				get_tree().create_timer(9.0, false).timeout.connect(func() -> void: hud.show_controls(false))
 		return
 	hud.set_objective("")
 	player.face(garage.panel_screen.global_position)

@@ -1704,8 +1704,8 @@ func _ride() -> void:
 			var u := _yatay(player.global_position, Garage.PLATFORM_POS) <= Garage.PLATFORM_BIN
 			if u != ustunde:
 				ustunde = u
-				if u:
-					hud.set_objective("")
+				if u:      # erken varan neyi beklediğini görür (12 sn hedef boştu)
+					hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_HIKMET"))
 				else:
 					hud.set_objective(tr("UI_OBJ8_BOARD"), Garage.PLATFORM_POS + Vector3(0, 0.4, 0), 0.5)
 			await get_tree().process_frame

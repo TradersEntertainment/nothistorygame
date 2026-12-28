@@ -1011,8 +1011,12 @@ static func banka_lambasi(b: Node3D, p: Vector3, yaw := 0.0) -> void:
 		return Vector3((u - 0.5) * 0.235, 0.228 + sin(a) * 0.047, 0.014 + cos(a) * 0.066)
 	o.kabuk(t, f, 4, 16, func(_u: float, _v: float) -> Color: return cam, false, true, "parlak")      # dış yüz yeşil, astarı sütlü
 	o.kabuk(t * Transform3D(Basis.from_scale(Vector3(0.985, 0.985, 0.97)), Vector3.ZERO), f, 2, 16, func(_u: float, _v: float) -> Color: return Color("f3ecd2"), false, false, "parlak")
-	for s: float in [-1.0, 1.0]:      # yan kapaklar
-		o.kutu(t * _t(Vector3(s * 0.118, 0.246, 0.014)), Vector3(0.006, 0.046, 0.100), 0.0025, cam.darkened(0.25), "parlak")
+	for s: float in [-1.0, 1.0]:      # yan kapaklar: camın yayını izler (düz dikdörtgendi, köşeleri dışarı taşıyordu)
+		var kap := func(u: float, v: float) -> Vector3:
+			var a := lerpf(-0.10, PI + 0.10, v)
+			return Vector3(s * 0.1165, lerpf(0.2233, 0.228 + sin(a) * 0.046, u), 0.014 + cos(a) * 0.065 * u)
+		for yuz: bool in [true, false]:
+			o.kabuk(t * _t(Vector3(0.0004 if yuz else -0.0004, 0, 0)), kap, 3, 16, func(_u: float, _v: float) -> Color: return cam.darkened(0.12), false, yuz, "parlak")
 	o.boru(t * Vector3(0.060, 0.236, 0.046), t * Vector3(0.060, 0.150, 0.046), 0.0014, PIRINC, "parlak", 6)
 	o.torna(t * _t(Vector3(0.060, 0.140, 0.046)), [[0.0, 0.0], [0.005, 0.003], [0.005, 0.009], [0.0, 0.012]], PIRINC, 10, "parlak")
 	o.kur(b)

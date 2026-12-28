@@ -118,6 +118,22 @@ static func _duz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
+## Yolun kalanı (m). Yalnız sıradaki dönemece bakılınca birkaç dönemeç öne geçen oyuncu "geride" sanılıyor, kişi onu
+## sonsuza dek bekliyordu: oyuncu, yakınında durduğu durağa göre ölçülür
+const DURAK_YAKIN := 9.0
+
+func _kalan(p: Vector3, sirada := false) -> float:
+	var son := 0.0
+	var en := INF
+	for j in range(yol.size() - 1, _i - 1, -1):
+		var u := _duz(p, yol[j])
+		if j == _i or (not sirada and u < DURAK_YAKIN):
+			en = minf(en, u + son)
+		if j > _i:
+			son += _duz(yol[j], yol[j - 1])
+	return en
+
+
 func _physics_process(delta: float) -> void:
 	if bitti:
 		return
@@ -140,7 +156,7 @@ func _physics_process(delta: float) -> void:
 		_var()
 		return
 	var d := _duz(k, o)
-	var onde := _duz(o, yol[_i]) < _duz(k, yol[_i]) - 0.4      # oyuncu öne geçti: beklenmez, yetişilir
+	var onde := _kalan(o) < _kalan(k, true) - 0.4      # oyuncu öne geçti: beklenmez, yetişilir
 	if bekliyor:
 		_bek += delta
 		if d < yakin or onde:

@@ -370,7 +370,7 @@ func _yol_sozu(yol: Array) -> void:
 			await get_tree().process_frame
 		if not is_inside_tree() or _outcome != "":
 			break
-		await hud.say_chain([l])
+		await hud.soz_akisi([l], {"is": true})      # E yanındaki kişinindir: söz akarken basınca yalnız söz geçiliyordu
 	_yol_bitti = true
 
 

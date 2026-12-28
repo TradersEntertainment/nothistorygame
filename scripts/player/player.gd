@@ -1686,7 +1686,8 @@ func _sol_tutus(holding: bool, cam_held: bool) -> Array:
 
 
 func _sol_esya_tutar() -> bool:
-	return is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _both_r == Vector3.INF \
+	# Başkasının eline geçen eşya artık bizim değildir (sol kol ona uzanıp ekranı kapatıyordu)
+	return is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and camera.is_ancestor_of(_prop_item) and _both_r == Vector3.INF \
 			and (_sag_kip == "" or String(_prop_item.get_meta("tur", "")) in SagTut.IKI)
 
 
@@ -3925,6 +3926,8 @@ func _on_bag_changed(_item: String, event: String, _use: String) -> void:
 		select_item(0, false)      # eşya elden gitti: kumanda cepte kalır, el çantadaki başka bir eşyayı alır
 		return
 	held = GameState.bag.find(_held_id) + 1
+	if not is_inside_tree():
+		return
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
 	if hud:
 		hud.set_held(held, held_item())
@@ -4447,7 +4450,7 @@ func _start_minigame(id: String) -> void:
 	frozen = false
 	var score: int = res[0]
 	var won: bool = res[1]
-	match id:
+	match "" if mg.vazgecti else id:      # yarıda bırakana kazandın/kaybettin sözü söylenmez
 		"cauldron":
 			GameState.bump_stat("cauldron_best", score, true)
 			if (mg as MiniGameCauldron).duel:

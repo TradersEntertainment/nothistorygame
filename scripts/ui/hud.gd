@@ -1167,7 +1167,11 @@ func _istem_ciz() -> void:
 	var a := _istem_t * _prompt.modulate.a
 	var i := t.find(" · ")
 	var ara := 3
-	if i <= 0 or i > 9:
+	var kose := t.find("] ")
+	if t.begins_with("[") and kose > 0 and kose <= 8:      # "[E] Al: hançer": fiil tuş kapağının içine giriyordu
+		i = kose + 1
+		ara = 1
+	elif i <= 0 or i > 9:
 		i = t.find(": ")      # iki yazım da var: "E · Konuş", "E: Kapıyı aç"
 		ara = 2
 	# Tuşlu tek satır: kapak ve yazı burada çizilir (nokta kapağın kenarına yapışıyordu); yazının kendisi saklanır
@@ -2458,6 +2462,7 @@ func is_bag_open() -> bool:
 ## Engelleyen replik: oyuncu devam tuşuna basana kadar bekler.
 ## Replik ekrandayken true: oyuncu yürüyemese de etrafa bakabilir (Player._look_ok).
 var line_open := false
+var acik_anahtar := ""      # ekranda açık (ya da en son açılan) repliğin anahtarı
 
 ## Yürürken konuşma: replik dizisini oyuncu serbestken arka planda söyler (çağıran beklemez). Bu sırada gelen başka
 ## bir say() dizinin bitmesini bekler (sözler üst üste binmez, sıra bozulmaz). lines: [[konuşan, anahtar], ...]
@@ -2835,6 +2840,7 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 		return
 	_bark_busy = false
 	line_open = true
+	acik_anahtar = text_key
 	# Durum varyantı (fessiz, gün batımı penceresi): eşya/jest tabloları asıl anahtarla bakılır
 	var base_key := text_key
 	text_key = GameState.line_variant(text_key)
