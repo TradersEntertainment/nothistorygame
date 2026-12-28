@@ -15,7 +15,7 @@ extends Node
 const GRUP := &"uzak_obek"
 const GRUP_HALK := &"uzak_obek_halk"
 
-## ince: birlikte çizilen yakın hücre · kaba: büyük hücre (büyürse çizim azalır, kadraj dışında kalan üçgen artar; 26 ve 30o'da ölçüldü) ·
+## ince: birlikte çizilen yakın hücre · kaba: büyük hücre (büyürse çizim azalır, kadraj dışında kalan üçgen artar; 26'da beş ayar ölçülüp seçildi) ·
 ## yakin: kaba çizim, en yakın kopyası kameraya bundan yakınken kullanılmaz · pay: geçişte titremesin
 static var ayar := {"ince": 32.0, "kaba": 192.0, "yakin": 80.0, "pay": 6.0}
 const PERDE_US := 9000             # yükleme perdesi açıkken kare başına iş
@@ -36,6 +36,8 @@ var _is_i := 0
 var _ham := {}                     # öbek anahtarı -> [[düğüm, orta, yarıçap]…]
 var _kur_sira: Array = []
 var _kumeler: Array[Dictionary] = []
+var _no := 0
+var _canli := {}                   # kurulu öbeklerin numarası
 var _gorulen := {}                 # bakılmış düğümler (kimlik)
 var _kusur := {}                   # kimlik -> kaç kez dağıldı
 var _ust := {}                     # üst düğüm kimliği -> {n, xf, uygun}
@@ -216,6 +218,16 @@ func _ust_gitti(id: int) -> void:
 	_sayi = -1      # bölüm yeniden başlarsa düğüm sayısı aynı çıkabilir: yine de yeniden bakılsın
 
 
+## Üye silinmeden ÖNCE öbeği çözülür: çizim sunucusunda silinmiş çocuğa bakan üst nesne kalmasın
+func _uye_gitti(no: int) -> void:
+	if not _canli.has(no):
+		return
+	for i in _kumeler.size():
+		if _kumeler[i]["no"] == no:
+			_dagit(i, true)
+			return
+
+
 func _goster(k: Dictionary) -> void:
 	var u = _ust[k["ust"]]["n"]
 	var g: bool = _ac and is_instance_valid(u) and (u as Node3D).is_inside_tree() and (u as Node3D).is_visible_in_tree()
@@ -305,6 +317,11 @@ func _kume_kur(l: Array) -> void:
 			k["mm"].append((t[0] as MultiMeshInstance3D).multimesh)
 			k["tampon"].append(t[1])
 	say["uye"] += (k["uye"] as Array).size()
+	_no += 1
+	k["no"] = _no
+	_canli[_no] = true
+	for n: Node in k["uye"]:
+		n.tree_exiting.connect(_uye_gitti.bind(_no), CONNECT_ONE_SHOT)
 	_kumeler.append(k)
 	if not _ac or not (_ust[k["ust"]]["n"] as Node3D).is_visible_in_tree():
 		_goster(k)
@@ -388,9 +405,12 @@ func _ciz(n0: MultiMeshInstance3D, mm: MultiMesh) -> RID:
 func _dagit(sira: int, yeniden: bool) -> void:
 	var k := _kumeler[sira]
 	_kumeler.remove_at(sira)
+	_canli.erase(k["no"])
 	for n in k["uye"]:
 		if not is_instance_valid(n):
 			continue
+		if (n as Node).tree_exiting.is_connected(_uye_gitti.bind(k["no"])):
+			(n as Node).tree_exiting.disconnect(_uye_gitti.bind(k["no"]))
 		RenderingServer.instance_set_visibility_parent((n as VisualInstance3D).get_instance(), RID())
 		if yeniden:
 			var id := (n as Node).get_instance_id()

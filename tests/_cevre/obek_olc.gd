@@ -132,34 +132,53 @@ func _cek(ac: bool) -> Array:
 	return [get_viewport().get_texture().get_image(), RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)]
 
 
-## Bölüm değişince (ya da aynısı yeniden açılınca) eskinin öbeği kalmaz, yenisininki kurulur
+## Bölüm oyunun kendi geçişiyle değişince (ya da aynısı yeniden açılınca) eskinin öbeği kalmaz, yenisininki kurulur
 func _gecis(g: String, kam: Camera3D) -> void:
+	var var_mi: bool = UO.ornek != null
 	UO.goster(true)
 	kam.clear_current()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	var eski := {}
-	for k: Dictionary in UO.ornek._kumeler:
-		for r: RID in k["ciz"]:
-			eski[r] = true
-	get_tree().change_scene_to_file("res://scenes/chapter%s.tscn" % g)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var ara: int = UO.ornek._kumeler.size()
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 30000:
+	var eski: Array = []
+	if var_mi:
+		for k: Dictionary in UO.ornek._kumeler:
+			eski.append(k["ust"])
+	if var_mi and UO.ornek._kumeler.size() > 60:      # tek üye silinince öbeği hemen çözülür, kalanı yeniden kurulur
+		var once_n: int = UO.ornek._kumeler.size()
+		var sil: Array = [UO.ornek._kumeler[0]["uye"][0], UO.ornek._kumeler[20]["uye"][0], UO.ornek._kumeler[40]["uye"][0]]
+		for n: Node in sil:
+			n.free()
+		var sonra_n: int = UO.ornek._kumeler.size()
+		for i in 400:
+			await get_tree().process_frame
+		print("OBEK silme: kume %d -> %d -> %d bitti %s" % [once_n, sonra_n, UO.ornek._kumeler.size(), UO.bitti()])
+	var once := get_tree().current_scene.get_instance_id()
+	print("OBEK gecis %s basliyor" % g)
+	GameState.change_scene("res://scenes/chapter%s.tscn" % g, false)
+	while is_instance_id_valid(once):
 		await get_tree().process_frame
-	var bozuk := 0
-	for k: Dictionary in UO.ornek._kumeler:
-		var u = UO.ornek._ust[k["ust"]]["n"]
-		if not is_instance_valid(u) or not (u as Node).is_inside_tree() or not get_tree().current_scene.is_ancestor_of(u):
-			bozuk += 1
+	await get_tree().process_frame
+	var ara: int = UO.ornek._kumeler.size() if var_mi else -1
+	print("OBEK gecis %s eski sahne bosaldi, kume %d -> %d" % [g, eski.size(), ara])
+	while get_tree().current_scene == null or not get_tree().current_scene.is_node_ready() or LoadingScreen.current != null:
+		await get_tree().process_frame
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 12000:
+		await get_tree().process_frame
 	get_tree().paused = true
 	Engine.time_scale = 0.0
-	var a: Array = await _cek(true)
-	var e: Array = await _cek(false)
-	print("OBEK gecis %s: eski cizim %d, degisince kume %d, simdi kume %d (sahipsiz %d) bitti %s, cizim %d / %d fark %s, %s" % [g, eski.size(), ara,
-		UO.ornek._kumeler.size(), bozuk, UO.bitti(), a[1], e[1], _fark(a[0], e[0], ""), str(UO.say)])
+	if var_mi:
+		var bozuk := 0
+		for k: Dictionary in UO.ornek._kumeler:
+			var u = UO.ornek._ust[k["ust"]]["n"] if UO.ornek._ust.has(k["ust"]) else null
+			if not is_instance_valid(u) or not (u as Node).is_inside_tree() or k["ust"] in eski:
+				bozuk += 1
+		var a: Array = await _cek(true)
+		var e: Array = await _cek(false)
+		print("OBEK gecis %s: simdi kume %d (sahipsiz %d) bitti %s, cizim %d / %d fark %s, %s" % [g, UO.ornek._kumeler.size(), bozuk, UO.bitti(),
+			a[1], e[1], _fark(a[0], e[0], ""), str(UO.say)])
+	else:
+		print("OBEK gecis %s tamam (parca kapali)" % g)
 
 
 ## Geçiş uzaklığının iki yanından, sonra bir üye gizlenip bir kopya oynatılınca: açık ile kapalı aynı görünmeli
