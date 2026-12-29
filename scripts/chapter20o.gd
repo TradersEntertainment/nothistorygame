@@ -1108,9 +1108,10 @@ func _akin_kur() -> void:
 	add_child(_akin)
 	_akin.hit_every = 0.0
 	_akin.populate(Vector3(0, 0, sur.hendek_z1() + AKIN_GERI), Vector3(0, 0, sur.hendek_z0() - 0.6), 5.0, 6, 0, 0, 2077)
-	var boy := AKIN_GERI + sur.hendek_z1() - sur.hendek_z0() + 0.6
 	for i in _akin._runners.size():
 		var r: Dictionary = _akin._runners[i]
+		var boy := _akin_boy(i)
+		r["b"] = Vector3(AKIN_YER[i].x, (r["b"] as Vector3).y, sur.hendek_z0() - AKIN_YER[i].y)
 		r["dir"] = 1.0
 		r["t"] = 0.005 + 0.03 * i
 		if i < 3:      # üçü dolgunun başında, Tolga'nın iki yanında: gece boş ovada iki kişi değil, hücum bölüğü bekliyor
@@ -1127,12 +1128,18 @@ func _akin_kur() -> void:
 const HucumAni := preload("res://scripts/level/hucum_ani.gd")
 var hucum: Node3D
 const AKIN_GERI := 26.0          # bölük şeridinin ova ucu: hendek kıyısından bu kadar geride
+## Altı azabın gediğin dibinde kalkan altında beklediği yer (x, hendekten içeri m): molozun iki yanı. Dolgunun çıkışına yan yana dizilince
+## arkadan gelen bütün akın orada tıkanıyordu
+const AKIN_YER := [Vector2(-3.7, 5.0), Vector2(3.7, 5.0), Vector2(-5.2, 5.6), Vector2(-3.6, 6.9), Vector2(5.2, 5.8), Vector2(-5.0, 7.2)]
+
+func _akin_boy(i: int) -> float:
+	return AKIN_GERI + sur.hendek_z1() - sur.hendek_z0() + AKIN_YER[i].y
+
 
 ## Gece sipere yürüyüş: gerideki üç azap oyuncunun yanından öne geçer, siperin başında çöker
 func _akin_ileri() -> void:
 	if not is_instance_valid(_akin):
 		return
-	var boy := AKIN_GERI + sur.hendek_z1() - sur.hendek_z0() + 0.6
 	var l: Array = _akin._runners.slice(3)
 	while is_inside_tree() and phase == "assault" and player.global_position.z > sur.hendek_z1() + AKIN_GERI + 3.5:      # yanlarına gelince kalkarlar
 		await get_tree().process_frame
@@ -1147,7 +1154,7 @@ func _akin_ileri() -> void:
 			if not is_instance_valid(r["p"]) or float(r.get("siper", 0.0)) > 1e6:
 				continue
 			kalan += 1
-			if float(r["t"]) > (AKIN_GERI - 5.0 - 1.4 * i) / boy:
+			if float(r["t"]) > (AKIN_GERI - 5.0 - 1.4 * i) / _akin_boy(3 + i):
 				_akin_cok(r)
 		if kalan == 0:
 			return
@@ -1181,7 +1188,7 @@ func _akin_kos() -> void:
 			if not is_instance_valid(r["p"]) or float(r.get("siper", 0.0)) > 1e6:
 				continue
 			kalan += 1
-			if float(r["t"]) > 0.95 or float(r["dir"]) < 0.0:      # gediğin dibine vardı: kalkan altına çöker
+			if float(r["t"]) > 0.98 or float(r["dir"]) < 0.0:      # gediğin dibine vardı: kalkan altına çöker
 				r["dir"] = 1.0
 				_akin_cok(r)
 		if kalan == 0:

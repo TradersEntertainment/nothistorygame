@@ -217,9 +217,9 @@ const HUCUM_ARKA := [Vector2(5.0, 6.2), Vector2(14.7, 6.2), Vector2(6.6, 9.3), V
 
 func _hucum_kur() -> void:
 	var ordu: Node3D = walls._ordu
-	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 33.6, "adet": 6, "dip": HUCUM_ON})
-	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 39.2, "adet": 6, "dip": HUCUM_ARKA})
-	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 44.8, "adet": 6, "dip": HUCUM_SON})
+	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 31.0, "adet": 6, "dip": HUCUM_ON})
+	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 36.6, "adet": 6, "dip": HUCUM_ARKA})
+	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 42.2, "adet": 6, "dip": HUCUM_SON})
 	hucum = HucumAni.kur(self, {"ordu": ordu, "oyuncu": player, "komutan": zaganos, "komutan_yer": Vector3(8.3, _zemin_y(8.3, 31.6), 31.6), "zemin": _zemin_y,
 		"saflar": [walls], "muzik": "walls_night", "duzey": 2, "dalga": [2, 2, 3], "merdiven": _yan_merdivenler(), "merdiven_vurus": 3, "tirman": _yan_tirman,
 		"ok": Vector3(CLIMB_X, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.8)})

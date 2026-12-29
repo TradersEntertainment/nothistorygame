@@ -591,7 +591,7 @@ func _wave_runners() -> void:
 				yan = -signf(sx) * rng.randf_range(-1.1, 3.0)
 			from = Vector3(sx + yan, 0, rng.randf_range(44.5, float(sr["z"])) + _oz())
 			if not saf.is_empty():
-				from = _saf_al(x, acik != null, yeni_takim)
+				from = _saf_al(x, acik != null and absf(x) >= 18.0, yeni_takim)
 				sx = from.x
 			from.y = ground_y(from.x, from.z)
 			to.y = ground_y(to.x, to.z)
@@ -603,8 +603,11 @@ func _wave_runners() -> void:
 						for k: int in [1, 2]:
 							var q: Vector3 = path[k]
 							# Sağdan gelen dolgunun sağından; gediğe gidenler ortadan, sur dibine sapacaklar dıştan (dolgunun ucunda çaprazlaşıp tıkanıyorlardı)
-							var ser := fposmod(i * 0.618 + k * 0.17, 1.0)
+							# ve şeridini dolgu boyunca korur; dıştaki erken, içteki geç döner ki dönerken de birbirlerinin yolunu kesmesinler
+							var ser := clampf(fposmod(i * 0.618, 1.0) + (k - 1.5) * 0.12 * sin(i * 2.1), 0.0, 1.0)
 							q.x = float(g["x"]) + signf(sx) * yari * (lerpf(0.5, 1.0, ser) if absf(x) >= 18.0 else lerpf(0.06, 0.45, ser))
+							if k == 2 and absf(x) >= 18.0:
+								q.z += 1.7 * ser
 							q.y = ground_y(q.x, q.z)
 							path[k] = q
 			var ara: Array = []
