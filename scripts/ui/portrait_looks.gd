@@ -61,6 +61,11 @@ static func _tolga(uzakta := false) -> Dictionary:
 	var f := GameState.flags
 	var tree := Engine.get_main_loop() as SceneTree
 	var hud: Hud = tree.get_first_node_in_group("hud") as Hud if tree else null
+	# Pijamalıyken (Bölüm 1'in başı) kartta ceketli duruyordu, aynada pijamalı
+	var pl := tree.get_first_node_in_group("player") as Player if tree and not uzakta else null
+	if pl != null and pl.pyjama and pl.hand_style == "tolga":
+		return {"kind": "person", "p": {"face": "tolga", "coat": Player.PJ_SLEEVE, "pants": Player.PJ_SLEEVE, "skin": Color("e6ad88"),
+			"hat": "none", "hair": Color("2a1e14"), "hair_style": "messy", "pyjama": true}, "sig": "SPK_TOLGApijama"}
 	var fez: bool = hud.tolga_wears_fez() if hud and not uzakta else bool(f.get("fez", true))
 	var kaftan: bool = hud.tolga_wears_kaftan() if hud and not uzakta else bool(f.get("has_kaftan", false))
 	var p := {"face": "tolga", "coat": Color("7a3a2a") if kaftan else Color("23262d"), "pants": Color("23262d"),

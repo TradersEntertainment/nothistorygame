@@ -2066,6 +2066,8 @@ func _dress_up() -> void:
 	garage.set_item_visible("phone", true)      # pijamanın cebinden çıkanlar tezgâhta
 	_set_fez(true)
 	fez_unlocked = true
+	if hud._studio != null:
+		hud._studio.prewarm(["SPK_TOLGA"])      # kart da ekran karanlıkken takım ve fese geçer (ilk sözde kurulup takılmasın)
 
 
 func _set_fez(on: bool) -> void:
