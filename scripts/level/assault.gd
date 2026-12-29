@@ -1218,8 +1218,10 @@ func _kosan_adim(i: int, delta: float) -> void:
 		_kos_geri(i, r, delta)
 		return
 	var d := maxf(_run_len(r), 1.0)
-	var t := float(r[3]) + delta * float(r[2]) / d * float(agi.serbest(i))
-	if t >= 1.0:      # sura/gediğe vardı: savunanlar düşürür (yok olmaz, yerde kalır)
+	var acik := float(agi.serbest(i))
+	var t := float(r[3]) + delta * float(r[2]) / d * acik
+	# sura/gediğe vardı: savunanlar düşürür (yok olmaz, yerde kalır). Ağızdaki kalabalığa dayanıp kalan da: orada dikilip beklemez
+	if t >= 1.0 or acik < 0.05 and (1.0 - t) * d < 2.5:
 		t = 1.0
 		_down[i] = DOWN_TIME
 	r[3] = t
