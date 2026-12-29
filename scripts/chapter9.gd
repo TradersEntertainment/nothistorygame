@@ -97,6 +97,7 @@ func _ready() -> void:
 	if day.ring_node:
 		day.ring_node.queue_free()
 	_build_extras()
+	preload("res://scripts/acikdunya/yer_kurali.gd").ordugah(self, player, hud, [], {"kapi_z": GATE_POS.z - KAPI_GERI - 0.6})
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":

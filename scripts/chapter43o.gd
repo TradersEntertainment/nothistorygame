@@ -120,6 +120,7 @@ func _ready() -> void:
 		day.nokta_ac("urban", false)
 		day.nokta_ac("mg:haggle_urban", false)
 	_build()
+	preload("res://scripts/acikdunya/yer_kurali.gd").ordugah(self, player, hud, [], {"kapi_z": FATIH_KAPI.z - 1.5})
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":

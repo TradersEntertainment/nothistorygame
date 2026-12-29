@@ -73,6 +73,8 @@ var _bowls: Array[Node3D] = []
 var _yardim: Array = [null, null, null]      # çadır başına Person ya da null
 var _yardim_ip: Array = [null, null, null]
 const YARDIM_YON := Vector3(0.35, 0.0, -0.937)
+var _tutan: Array = [null, null, null]       # ipi tutmaya çağrılan asker (üçüncü yol; ötekiler: kazığa sarmak, bantlamak)
+var _tut_kutu: Array[Node] = []
 var _son_ip := -1                            # E basılıyken sarılan ip (bırakılınca gevşer)
 var _dervis_yolda := false
 var _kase_dolu := 0                          # Kadri anlatırken doldurulan kâseler
@@ -118,6 +120,7 @@ func _ready() -> void:
 	# (eskiden oyuncu bir çadırın kenarının içinde başlıyordu, kazıkların önü çadırlarla kapanıyordu)
 	day = CampDay.al(self, {"avoid": [Rect2(-40.0, -18.0, 16.0, 25.0)], "gece": true})
 	_build()
+	preload("res://scripts/acikdunya/yer_kurali.gd").ordugah(self, player, hud)
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":
@@ -1000,6 +1003,7 @@ func _kosanlar() -> void:
 			_eli_bos(s)
 			s.look_target = null
 			s.set_activity("")
+			_tut_kutu.append(Props.is_kutusu(s, "tut_%d" % (i * 2 + k), Vector3(1.1, 1.9, 1.1), Vector3(0, 0.95, 0)))
 			if bezde < 2:
 				s.global_position = _gy(Vector3(-24.9 + bezde * 0.9, 0, -8.6 - bezde * 1.6))
 				_beze_asil(s, _gy(orta + [Vector3(1.0, 0, 2.3), Vector3(-0.9, 0, 2.4)][bezde]), _gy(orta))
@@ -1013,7 +1017,10 @@ func _beze_asil(s: Person, yer: Vector3, orta: Vector3) -> void:
 	if not is_instance_valid(s) or phase != "storm":
 		return
 	await Stage.approach(s, yer, 0.0, 3.2, Vector3.ZERO, _ground_y)
-	if is_instance_valid(s) and phase == "storm":
+	if is_instance_valid(s) and s.has_meta("ipte"):
+		_ipe_gec(s)
+	elif is_instance_valid(s) and phase == "storm":
+		s.set_meta("bos", true)
 		_turn(s, orta)
 		s.set_activity("haul")
 
@@ -1025,6 +1032,9 @@ func _cuval_tasi(s: Person, n: int) -> void:
 	s.global_position = koy
 	while is_instance_valid(s) and phase == "storm":
 		await Stage.approach(s, al, 0.0, 3.1, Vector3.ZERO, _ground_y)
+		if is_instance_valid(s) and s.has_meta("ipte"):
+			_ipe_gec(s)
+			return
 		await get_tree().create_timer(0.5, false).timeout
 		if not is_instance_valid(s) or phase != "storm":
 			return
@@ -1033,6 +1043,55 @@ func _cuval_tasi(s: Person, n: int) -> void:
 		await get_tree().create_timer(0.4, false).timeout
 		if is_instance_valid(s):
 			_yuk_birak(s)
+			if s.has_meta("ipte"):
+				_ipe_gec(s)
+				return
+
+
+## Boşta duran en yakın ip (asker ya da oyuncu tutmuyor)
+func _bos_ip(p: Vector3) -> int:
+	var en := -1
+	var u0 := INF
+	for i in 3:
+		if tent_state[i] == 0 and _tutan[i] == null and _son_ip != i and _yat(p, _rope_peg[i]) < u0:
+			u0 = _yat(p, _rope_peg[i])
+			en = i
+	return en
+
+
+## Üçüncü yol: çuval taşıyan ya da devrilen beze asılan asker ipe çağrılır; elindeki işi bitirir, koşar, ipe asılır
+func _asker_cagir(k: int) -> void:
+	var s: Person = groups[k / 2][k % 2]
+	var i := _bos_ip(s.global_position)
+	if i < 0 or s.has_meta("ipte") or phase != "storm":
+		return
+	_tutan[i] = s
+	s.set_meta("ipte", i)
+	player.hand_gesture("show")
+	if s.has_meta("bos"):
+		s.set_activity("")
+		s.emote("nod")
+		_ipe_gec(s)
+	else:
+		s.look_target = player
+	_on_focus(player.focus_id)
+
+
+func _ipe_gec(s: Person) -> void:
+	var i: int = s.get_meta("ipte")
+	var disa := (_rope_peg[i] - _rope_top[i]) * Vector3(1, 0, 1)
+	s.look_target = null
+	await Stage.approach(s, _gy(_rope_peg[i] + disa.normalized() * 0.55), 0.0, 3.4, Vector3.ZERO, _ground_y)
+	if not is_instance_valid(s):
+		return
+	if phase != "storm" or tent_state[i] != 0:      # geç kaldı: çadır uçtu ya da oyuncu sardı
+		_tutan[i] = null
+		s.look_target = tents[i] if tent_state[i] == -1 else null
+		return
+	_turn(s, _gy(TENTS[i]))
+	s.set_activity("haul")
+	Audio.sfx_at("ip_ger", s, -3.0, 1.1)
+	_tutuldu(i)
 
 
 func _yuk_birak(s: Person) -> void:
@@ -1082,16 +1141,26 @@ func _storm() -> void:
 	phase = "after_storm"
 	_ip_birak()
 	for i in 3:
-		if tent_state[i] == 0:
-			tent_state[i] = 1   # süre dolarken kalanlar dayanır
+		if tent_state[i] == 0:      # bağlanmamış çadır kendiliğinden ayakta kalmaz: son esintide olduğu yere çöker
+			tent_state[i] = -2
+			_bez[tents[i]].devril()
+			_rope_taut[i].visible = false
+			if _yardim_ip[i]:
+				(_yardim_ip[i] as Node3D).visible = false
+	for b in _tut_kutu:
+		if is_instance_valid(b):
+			b.queue_free()
+	_tut_kutu.clear()
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
 	_yagis_diner(4.5)
-	var lost := tent_state.count(-1)
+	var lost := 3 - tent_state.count(1)
+	if lost == 2 and tent_state.count(-1) == 0:      # ikisi de çöktü, uçan yok: "ikisi uçtu" denmez
+		lost = 3
 	# Rüzgâr diner: bezler durulur, ipi tutanlar doğrulur; Kadri konuşurken ortalıkta gezilir
-	for t: Node3D in tents:
-		_bez[t].siddet(0.25)
+	for i in 3:
+		_bez[tents[i]].siddet(0.25 if tent_state[i] != -2 else 0.7)
 	if is_instance_valid(_yikilan):
 		_bez[_yikilan].siddet(0.4)
 	for g: Array in groups:
@@ -1209,7 +1278,9 @@ func _rope(i: int, k: float) -> void:
 	var r := _rope_taut[i] as MeshInstance3D
 	r.visible = k > 0.0
 	var b: Vector3
-	if tent_state[i] == 1 or k >= 1.0:
+	if _tutan[i] != null and tent_state[i] == 1:      # askerin ellerinde
+		b = (_tutan[i] as Person).global_transform * Vector3(0, 1.05, 0.42)
+	elif tent_state[i] == 1 or k >= 1.0:
 		b = _rope_knot[i].to_global(_rope_knot[i].get_meta("end", Vector3.ZERO))
 	else:
 		b = _hand_point()
@@ -1276,10 +1347,8 @@ func _loose_rope_pts(i: int, w: float) -> void:
 func _tie(i: int) -> void:
 	if tent_state[i] != 0:
 		return
-	tent_state[i] = 1
-	_gust[i] = 0.0
-	_bez[tents[i]].siddet(0.45)
-	_rope(i, 1.0)
+	_tutan[i] = null
+	_tutuldu(i)
 	_rope_knot[i].visible = true
 	for tr_: Node3D in _rope_tur[i]:
 		tr_.visible = false
@@ -1289,6 +1358,14 @@ func _tie(i: int) -> void:
 	tw.tween_property(_stakes[i], "position:y", _stakes[i].position.y - 0.18, 0.25).set_trans(Tween.TRANS_BACK)
 	Audio.sfx("tokmak", -7.0, 0.96)
 	Audio.sfx("tokmak", -14.0, 1.14)
+
+
+## Çadır kurtuldu (kazığa sarıldı, bantlandı ya da bir asker asıldı)
+func _tutuldu(i: int) -> void:
+	tent_state[i] = 1
+	_gust[i] = 0.0
+	_bez[tents[i]].siddet(0.45)
+	_rope(i, 1.0)
 	hud.bark("SPK_TOLGA", "D24O_T_TIED_%d" % (tent_state.count(1)), 2.0)
 	_update_objective()
 	_on_focus(player.focus_id)
@@ -1361,6 +1438,10 @@ func _sabah_kisileri() -> void:
 		k.set_activity("")
 		_cadir_say(k)
 	for i in 3:
+		if _tutan[i] != null and tent_state[i] == 1:      # askerin tuttuğu ip fırtınadan sonra kazığa sarılmıştır
+			_tutan[i] = null
+			_rope(i, 1.0)
+			_rope_knot[i].visible = true
 		if _yardim[i]:
 			(_yardim[i] as Person).set_activity("")
 			(_yardim[i] as Person).visible = false
@@ -1569,7 +1650,12 @@ func _on_focus(id: String) -> void:
 	elif id == "servis" and phase == "tepsi":
 		hud.set_prompt(tr("UI_PROMPT24O_TRAY"))
 	elif phase == "storm" and id.begins_with("rope_") and tent_state[int(id.trim_prefix("rope_"))] == 0:
-		hud.set_prompt(tr("UI_PROMPT24O_ROPE"))
+		var bant := GameState.bag.find("tape") + 1      # çantada bant varsa kısa yolu da yazar (çalışıyordu, bilinmiyordu)
+		var t := GameState.tr_pad("UI_PROMPT24O_BANT") if bant > 0 and GameState.has_item("tape") else tr("UI_PROMPT24O_ROPE")
+		hud.set_prompt(t % bant if "%d" in t else t)
+	elif phase == "storm" and id.begins_with("tut_") and not (groups[int(id.trim_prefix("tut_")) / 2][int(id.trim_prefix("tut_")) % 2] as Person).has_meta("ipte") \
+			and _bos_ip(player.global_position) >= 0:
+		hud.set_prompt(tr("UI_PROMPT24O_TUT"))
 	else:
 		hud.set_prompt("")
 
@@ -1577,6 +1663,8 @@ func _on_focus(id: String) -> void:
 func _on_interact(id: String) -> void:
 	if phase == "calm" and id.begins_with("fire_") and not player.frozen:
 		_talk(int(id.trim_prefix("fire_")))
+	elif phase == "storm" and id.begins_with("tut_") and not player.frozen:
+		_asker_cagir(int(id.trim_prefix("tut_")))
 	elif id == "servis" and not player.frozen:
 		if phase == "kase":
 			_kase_doldur()
