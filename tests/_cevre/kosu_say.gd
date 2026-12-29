@@ -20,7 +20,14 @@ func basla(ch: Node, pl: Node3D, o := {}) -> void:
 	if o.has("once"):
 		soyle(str(o["once"]))
 		await get_tree().create_timer(float(o.get("once_sn", 1.0))).timeout
-	if o.get("onune", false):
+	if o.has("donus"):
+		await _donus(str(o["donus"]))
+	elif o.has("olc"):
+		await _olc(float(o["olc"]))
+	elif o.has("genis"):      # [[göz, baktığı yer], ...] (Vector3 ya da ch, pl'li söz): her birinden kare
+		for i in (o["genis"] as Array).size():
+			await _genis(i, o["genis"][i])
+	elif o.get("onune", false):
 		for deneme in int(o.get("deneme", 3)):
 			await _onune(deneme)
 	else:
@@ -39,6 +46,101 @@ func soyle(soz: String) -> Variant:
 
 func agilar() -> Array:
 	return get_tree().root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.get_script() == KosuAgi and (n as Node3D).is_visible_in_tree())
+
+
+## Hücum eden bir askeri oyuncunun gözünden izler; 4. karede söz (geri çekilme borusu) söylenir: dönüşü 0,1 sn arayla, bakışı ve gidişi arasındaki açıyla
+func _donus(soz: String) -> void:
+	var kam: Camera3D = _pl.camera
+	var sec: Array = []
+	for tur in 200:
+		var iyi := INF
+		for a in agilar():
+			for i in a.sayi():
+				var k = a._kisi[i]
+				if k.gizli or k.taze or a.dususuyor(i) or k.hal == KosuAgi.KAC or k.v < 3.5:
+					continue
+				var u: float = kam.global_position.distance_to(k.y1)
+				if u > 6.0 and u < iyi and u < 40.0:
+					iyi = u
+					sec = [a, i]
+		if not sec.is_empty():
+			break
+		await get_tree().create_timer(0.1).timeout
+	if sec.is_empty():
+		print("SAYIM dönüş: koşan yok")
+		return
+	var a: Node3D = sec[0]
+	var no: int = sec[1]
+	var g := Camera3D.new()
+	g.far = 3000.0
+	g.cull_mask = kam.cull_mask
+	g.attributes = kam.attributes
+	add_child(g)
+	g.global_position = kam.global_position
+	g.current = true
+	var oy: Vector3 = a.yer(no)
+	for f in int(_o.get("kare", 20)):
+		if f == 4:
+			soyle(soz)
+		var y: Vector3 = a.yer(no)
+		g.look_at(y + Vector3(0, 1.0, 0))
+		g.fov = clampf(rad_to_deg(2.0 * atan(2.4 / g.global_position.distance_to(y))), 5.0, 70.0)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s_donus_%02d.jpg" % [_o["onek"], f], 0.88)
+		var k = a._kisi[no]
+		var gd := y - oy
+		var hiz := Vector2(gd.x, gd.z).length() / 0.1
+		print("SAYIM dönüş %02d hız %.1f bakış-gidiş farkı %s hal %s" % [f, hiz, "-" if hiz < 0.5 else "%.0f°" % rad_to_deg(absf(wrapf(atan2(gd.x, gd.z) - lerp_angle(k.d0, k.d1, a._ara(k)), -PI, PI))), KosuAgi.KLIP[k.hal]])
+		oy = y
+		for w in 3:
+			await get_tree().process_frame
+
+
+## Koşanların işlemci bedeli, bölümün içinde: kare başına ms (ortalama, ortanca, en uzun)
+func _olc(sn: float) -> void:
+	var l := agilar()
+	for a in l:
+		a.set_process(false)
+	var s: Array = []
+	for a in l:
+		s.append([])
+	var t := 0.0
+	while t < sn:
+		await get_tree().process_frame
+		var d := get_process_delta_time()
+		t += d
+		for i in l.size():
+			var t0 := Time.get_ticks_usec()
+			l[i]._process(d)
+			(s[i] as Array).append((Time.get_ticks_usec() - t0) / 1000.0)
+	for i in l.size():
+		var top := 0.0
+		for v: float in s[i]:
+			top += v
+		(s[i] as Array).sort()
+		print("SAYIM bedel %s kişi %d: %.0f sn, %d kare, ortalama %.2f ms, ortanca %.2f, en uzun %.2f" % [l[i].get_parent().get_script().resource_path.get_file(), l[i].sayi(), sn,
+			s[i].size(), top / s[i].size(), s[i][s[i].size() / 2], s[i][-1]])
+
+
+## Oyuncunun gözü bir yere konur (ova, sur yolu), geniş açıyla sıralı kare
+func _genis(no: int, yb: Array) -> void:
+	var k := Camera3D.new()
+	k.far = 3000.0
+	k.cull_mask = _pl.camera.cull_mask
+	k.attributes = _pl.camera.attributes
+	k.fov = float(_o.get("acik", 70.0))
+	add_child(k)
+	k.global_position = soyle(yb[0]) if yb[0] is String else yb[0]
+	k.look_at(soyle(yb[1]) if yb[1] is String else yb[1])
+	k.current = true
+	await get_tree().create_timer(float(_o.get("isin", 2.0))).timeout
+	for f in int(_o.get("kare", 8)):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s_genis%d_%02d.jpg" % [_o["onek"], no, f], 0.88)
+		print("SAYIM genis%d %02d göz %s" % [no, f, k.global_position])
+		await get_tree().create_timer(float(_o.get("ara", 0.5))).timeout
+	k.queue_free()
+	_pl.camera.current = true
 
 
 ## Bir koşanın 7-12 m önüne geçer, ona bakarak durur; 2,4 sn izler

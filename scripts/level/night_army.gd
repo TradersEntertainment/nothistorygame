@@ -30,7 +30,6 @@ const TOWER_HALF := 4.6
 ## Koşanların ve bölüklerin girmeyeceği yerler (x, z dikdörtgenleri): çağıran kendi siperlerini, okçularını verir; bölükler ve
 ## mehter halkası eklenir
 var engel: Array = []
-const YOL_PAY := 0.55
 const GORUS := 40.0          # bundan uzakta karanlık: orada belirip kaybolmak görülmez
 
 const COATS := [Color("d8cfb8"), Color("8a3a2e"), Color("6a5a48"), Color("3e4c68"), Color("b3262d"), Color("2e6a3a")]
@@ -124,28 +123,6 @@ func _engelde(r: Rect2) -> bool:
 	return false
 
 
-## a → b düz yolu engellere değmiyor mu
-func _yol_acik(a: Vector3, b: Vector3) -> bool:
-	var p := Vector2(a.x, a.z)
-	var v := Vector2(b.x, b.z) - p
-	for e0: Rect2 in engel:
-		var e := e0.grow(YOL_PAY)
-		var t0 := 0.0
-		var t1 := 1.0
-		for k in 2:
-			if absf(v[k]) < 0.0001:
-				if p[k] < e.position[k] or p[k] > e.end[k]:
-					t1 = -1.0
-				continue
-			var u0: float = (e.position[k] - p[k]) / v[k]
-			var u1: float = (e.end[k] - p[k]) / v[k]
-			t0 = maxf(t0, minf(u0, u1))
-			t1 = minf(t1, maxf(u0, u1))
-		if t0 <= t1:
-			return false
-	return true
-
-
 func _free_x(x: float, w := 0.0) -> bool:
 	for sx: float in skip:
 		if absf(x - sx) < skip_w + w:
@@ -217,7 +194,7 @@ func _dalga_yerleri(kisi: int) -> void:
 	var yollar := PackedFloat32Array()
 	var x := field.position.x + 1.0
 	while x < field.end.x - 1.0:
-		var serit := Rect2(x - 0.5, wall_z + 1.0, 1.0, field.position.y + 26.0 - wall_z)
+		var serit := Rect2(x - 0.5, wall_z + 1.0, 1.0, field.position.y + 38.0 - wall_z)
 		if _free_x(x) and not engel.any(func(e: Rect2) -> bool: return e.intersects(serit)):
 			yollar.append(x)
 			x += rng.randf_range(1.0, 1.4)
@@ -228,7 +205,7 @@ func _dalga_yerleri(kisi: int) -> void:
 	for i in n:
 		var d := Dalga.new()
 		var ilk := int(float(i) * yollar.size() / n)
-		var z := field.position.y + rng.randf_range(8.0, 15.0) + (7.0 if i % 2 else 0.0)
+		var z := field.position.y + rng.randf_range(12.0, 18.0) + (9.0 if i % 2 else 0.0)      # ovada duran oyuncunun gerisinden: hücum iki yanından geçer
 		var sag := yollar[mini(ilk + en, yollar.size()) - 1]
 		d.orta = Vector3((yollar[ilk] + sag) * 0.5, 0, z + 3.0)
 		_koridor.append(Rect2(yollar[ilk] - 1.0, wall_z + 1.0, sag - yollar[ilk] + 2.0, z + 11.0 - wall_z))
@@ -446,7 +423,7 @@ func _kosan_adim(i: int, delta: float) -> void:
 	elif r.ph > 0.0:
 		r.ph = maxf(r.ph - delta * r.hiz * 0.95 / r.boy * float(agi.serbest(i)), 0.0)
 		hal = "kac"
-	if hal == "dur" and (r.ph >= 1.0 or _cekiliyor and i % 3 != 0):
+	if hal == "dur" and (r.ph >= 1.0 or i % 5 == 2 or _cekiliyor and i % 3 != 0):      # toplanırken kimi diz üstünde bekler
 		hal = "comel"
 	var p := r.bas.lerp(r.dip, r.ph)
 	if hal != "dur" and hal != "comel" and p.z < wall_z + OK_ALANI and r.ph > 0.1 and _yatan < YATAN and rng.randf() < delta * 0.022:
