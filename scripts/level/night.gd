@@ -125,10 +125,11 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0, tas := true) -> 
 	var fcs := CollisionShape3D.new()
 	var fsh := CylinderShape3D.new()
 	fsh.radius = 0.62 * size
-	fsh.height = 0.8 * size
+	fsh.height = maxf(0.95, 0.8 * size)      # bel boyu: düellocu da görsün (Unclip dizden yukarısına bakar)
 	fcs.shape = fsh
-	fcs.position = Vector3(0, 0.4 * size, 0)
+	fcs.position = Vector3(0, fsh.height * 0.5, 0)
 	fb.add_child(fcs)
+	fb.set_meta("wall", true)
 	fb.set_meta("no_climb", true)
 	f.add_child(fb)
 	var light := OmniLight3D.new()

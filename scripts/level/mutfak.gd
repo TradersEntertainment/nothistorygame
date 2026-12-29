@@ -1944,6 +1944,23 @@ static func yer_ocagi(kok: Node3D, r: float, tohum := 1, yanik := true) -> void:
 	yanan_odun(kok, od, yanik)
 	if yanik:
 		ates_kume(kok, 0.05, r * 0.62, r * 1.7, 1.4)
+		ates_kati(kok, r)
+
+
+## Yanan ateşin içine girilmez: oyuncu, yürüyen kişi ve düellocu ("wall": Unclip görünür katı sayar) taş halkada durur
+static func ates_kati(kok: Node3D, r: float) -> void:
+	var b := StaticBody3D.new()
+	b.name = "AtesKati"
+	b.set_meta("wall", true)
+	b.set_meta("no_climb", true)
+	var sh := CylinderShape3D.new()
+	sh.radius = r
+	sh.height = 0.95
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	cs.position.y = 0.475
+	b.add_child(cs)
+	kok.add_child(b)
 
 
 ## Köz yatağı: kül lekesi, kararmış kömürler, aralarında kızaran közler (düz turuncu küre ya da disk yerine)
