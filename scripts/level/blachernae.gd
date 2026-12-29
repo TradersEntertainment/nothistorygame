@@ -807,6 +807,7 @@ func _avlu_yasat() -> void:
 			var q := to_local(c.global_position)
 			return q.z < WALL_Z0 + 2.4 or q.y > WALK_Y}
 	_ardi = sa.kur(self, yer)
+	_ardi.esle(get_node_or_null("SarayOnu"))
 	_gorevli.append_array(sa.gorevli(yer))
 	# Saray kapısının iki nöbetçisi de iş başında: gündüz hâlinin donuk kişileri içeri girene dönüp bakmıyordu bile
 	for n: Node in get_tree().get_nodes_in_group("kapi_nobet"):

@@ -24,6 +24,7 @@ const KONUSAN := [{"k": "dur", "sn": [1.5, 4.0]}, {"k": "goster", "p": 0.5}, {"k
 var _gor := Callable()
 var _t := 0.0
 var _gorev: Node                # npc/sur_gorevi.gd
+var _es: Array = []             # avluyla birlikte çizilen, başka parçanın kurduğu düğümler (esle)
 var _bakan: Array = []          # nefes arasında gözünü oyuncudan ayırmayanlar
 
 
@@ -83,6 +84,13 @@ func isleri_ver(g: Node, liste: Array) -> void:
 			g.kisiler[i].adim = i % (liste[i]["adim"] as Array).size() - 1
 
 
+## Avludaki başka bir düğüm de (saray önünün eşyası, patikası) yalnız avlu görülebilirken çizilir; çarpışması ve işi sürer
+func esle(n: Node3D) -> void:
+	if n and _gor.is_valid():
+		_es.append(n)
+		n.visible = visible
+
+
 func _process(d: float) -> void:
 	_t -= d
 	if _t > 0.0:
@@ -93,6 +101,9 @@ func _process(d: float) -> void:
 		visible = a
 		for c in get_children():
 			c.process_mode = Node.PROCESS_MODE_INHERIT if a else Node.PROCESS_MODE_DISABLED
+		for n: Variant in _es:
+			if is_instance_valid(n):
+				n.visible = a
 	if a:
 		_goz()
 
