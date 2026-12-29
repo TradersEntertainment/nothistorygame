@@ -371,15 +371,17 @@ func _halat_ciz() -> void:
 		p.append(gemi.to_global(e + dis * 0.17 + Vector3(0, 0.03, 0)))
 	var kd := gemi.to_global(kenar)
 	var uc := dip()
-	if _atis >= 1.0:
+	# Atılırken önce küpeştenin üstünden dışarı, sonra suya (düz gidince ip gövdenin içinden geçiyordu)
+	var o := gemi.to_global(kenar + dis * 0.6 + Vector3(0, 0.35, 0))
+	var b := o.lerp(uc, pow(clampf((_atis - 0.35) / 0.65, 0.0, 1.0), 1.4))
+	if _atis >= 0.35 and b.y < kd.y - 0.1:
 		p.append(gemi.to_global(kenar - dis * 0.12))
 		p.append(kd)
 		p.append(gemi.to_global(kenar + dis * 0.08 + Vector3(0, -0.07, 0)))
-		p.append(uc)
+		p.append(b)
 	else:
 		var a: Vector3 = p[p.size() - 1] if not p.is_empty() else kd
-		var b := a.lerp(uc, _atis) + Vector3(0, 1.6 * _atis * (1.0 - _atis), 0)
-		p.append_array(Stage.sag_points(a, b, -0.25 * _atis, 6).slice(1))
+		p.append_array(Stage.sag_points(a, a.lerp(b, clampf(_atis / 0.35, 0.0, 1.0)), -0.2, 6).slice(1))
 	Stage.rope_to(_halat, p)
 
 

@@ -560,8 +560,9 @@ func _spawn_hook() -> void:
 	var n := SeaBattle.hook_line(self, top, bottom, 0.06, carrack.global_transform.basis.x * 0.22)
 	Props.interactable(n, id, Vector3(1.0, 1.4, 1.0), Vector3(0.6, -0.4, 0)).global_position = top + carrack.global_transform.basis.x * 0.6 - Vector3(0, 0.4, 0)
 	# Aynı ip aşağıdan da kesilir: kadırganın güvertesinden ya da iki geminin arasındaki sudan
-	Props.interactable(n, id, Vector3(0.7, 1.3, 0.7), Vector3.ZERO).global_position = bottom.lerp(top, 0.2)
-	_hooks[id] = {"node": n, "life": HOOK_LIFE, "z": z, "stand": _deck(Vector3(-SeaBattle.RAIL_X + 1.0, 0.05, z)),
+	var alt := Props.interactable(n, id, Vector3(0.7, 1.3, 0.7), Vector3.ZERO)
+	alt.global_position = bottom.lerp(top, 0.2)
+	_hooks[id] = {"node": n, "alt": alt, "life": HOOK_LIFE, "z": z, "stand": _deck(Vector3(-SeaBattle.RAIL_X + 1.0, 0.05, z)),
 		"tirman": TIRMAN_SON if sira > 4 else TIRMAN_T}
 	Audio.sfx("kanca", -4.5, 1.18)
 	_ipe_bak(n, z)
@@ -851,6 +852,8 @@ func _halatci_don(p: Person) -> void:
 
 
 func _asagi_bak(dt: float) -> void:
+	for id: String in _hooks:
+		Olay.erim(player, _hooks[id]["alt"], _alt_ip(id))
 	if GameState.autotest or not is_instance_valid(_borda) or phase == "wind" or _dus.get("hal") != "" or player.pinned:
 		return
 	var l := carrack.to_local(player.global_position)
@@ -2111,13 +2114,18 @@ func _bicak_kes() -> void:
 	Olay.bicak_surt(player, _bicak_kok, _ip_yeri(), _hold)
 
 
+## Kanca ipinin, ona aşağıdan bakanın göz hizasındaki yeri
+func _alt_ip(id: String) -> Vector3:
+	var ust := (_hooks[id]["node"] as Node3D).global_position
+	var alt: Vector3 = (_hooks[id]["node"] as Node3D).get_meta("bottom")
+	return alt.lerp(ust, clampf((player.camera.global_position.y - 0.12 - alt.y) / (ust.y - alt.y), 0.04, 0.6))
+
+
 ## Kesilen ipin göründüğü yer: kancada küpeştenin iç yüzünden sarkan uç, halatta babanın üstü
 func _ip_yeri() -> Vector3:
 	var x := carrack.global_transform.basis.x.normalized()
-	if _hooks.has(_focus) and bool(_dus.call("_disarida")):      # aşağıdan: ipin göz hizasındaki yeri
-		var ust := (_hooks[_focus]["node"] as Node3D).global_position
-		var alt: Vector3 = (_hooks[_focus]["node"] as Node3D).get_meta("bottom")
-		return alt.lerp(ust, clampf((player.camera.global_position.y - 0.12 - alt.y) / (ust.y - alt.y), 0.04, 0.6))
+	if _hooks.has(_focus) and bool(_dus.call("_disarida")):
+		return _alt_ip(_focus)
 	if _hooks.has(_focus):
 		return (_hooks[_focus]["node"] as Node3D).global_position + x * 0.27 + x.cross(Vector3.UP) * 0.165 - Vector3(0, 0.2, 0)
 	if _halat_acik.has(_focus):
