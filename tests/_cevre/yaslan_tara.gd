@@ -51,28 +51,37 @@ func _aglar(kok: Node, o: Vector3) -> int:
 	return n
 
 
-func _gorunen(p: Vector3, q: Vector3, o: Vector3) -> Array:
-	var h := Vector2i(floori((p.x - o.x) / 8.0), floori((p.z - o.z) / 8.0))
-	var en := []
-	for e: Array in _hucre.get(h, []):
-		if not (e[0] as AABB).intersects_segment(p, q):
-			continue
-		var mi: MeshInstance3D = e[1]
-		if not is_instance_valid(mi) or not mi.is_visible_in_tree():
-			continue
-		if not _tm.has(mi.mesh):
-			_tm[mi.mesh] = mi.mesh.generate_triangle_mesh()
-		var tm: TriangleMesh = _tm[mi.mesh]
-		if tm == null:
-			continue
-		var t := mi.global_transform.affine_inverse()
-		var r: Dictionary = tm.intersect_segment(t * p, t * q)
-		if r.is_empty():
-			continue
-		var y: Vector3 = mi.global_transform * (r["position"] as Vector3)
-		if en.is_empty() or y.distance_to(p) < float(en[0]):
-			en = [y.distance_to(p), mi, y]
-	return en
+## Aday çizgilerin geçtiği ağlar, görünen üçgenleriyle ayrı bir katmanda (31) geçici katı olur: ışın görüneni ölçer
+func _agla(cizgi: Array, o: Vector3) -> Node3D:
+	var kok := Node3D.new()
+	get_tree().root.add_child(kok)
+	for c: Array in cizgi:
+		var p: Vector3 = c[0]
+		for e: Array in _hucre.get(Vector2i(floori((p.x - o.x) / 8.0), floori((p.z - o.z) / 8.0)), []):
+			var mi: MeshInstance3D = e[1]
+			if _tm.has(mi) or not (e[0] as AABB).intersects_segment(p, c[1]):
+				continue
+			_tm[mi] = true
+			if not mi.is_visible_in_tree():
+				continue
+			var f := mi.mesh.get_faces()
+			if f.is_empty():
+				continue
+			var t := mi.global_transform
+			for i in f.size():
+				f[i] = t * f[i]
+			var sh := ConcavePolygonShape3D.new()
+			sh.backface_collision = true
+			sh.set_faces(f)
+			var cs := CollisionShape3D.new()
+			cs.shape = sh
+			var b := StaticBody3D.new()
+			b.collision_layer = 1 << 30
+			b.collision_mask = 0
+			b.set_meta("ag", mi)
+			b.add_child(cs)
+			kok.add_child(b)
+	return kok
 
 
 func _olc(b: String, ch: Node, _ww: Node) -> void:
@@ -85,6 +94,7 @@ func _olc(b: String, ch: Node, _ww: Node) -> void:
 	var na := _aglar(get_tree().root, o)
 	var haric: Array[RID] = [_pl.get_rid()]
 	var kusur := {}
+	var cizgi: Array = []
 	var bas := 0
 	var bak := 0
 	var n := int(R / ARA)
@@ -118,23 +128,32 @@ func _olc(b: String, ch: Node, _ww: Node) -> void:
 					if not _uz.intersect_shape(s, 1).is_empty():
 						continue
 					bak += 1
-					var r := _gorunen(goz + nn * 0.75, goz - nn * NEAR, o)
-					if r.is_empty():
-						continue
-					var mi: MeshInstance3D = r[1]
-					var ad := str(ch.get_path_to(mi)) if ch.is_ancestor_of(mi) else str(mi.get_path())
-					var ta := (r[2] as Vector3).distance_to(h["position"])
-					if not kusur.has(ad):
-						kusur[ad] = [0, 0.0, Vector3.ZERO, {}]
-					kusur[ad][0] += 1
-					if ta > float(kusur[ad][1]):
-						kusur[ad][1] = ta
-						kusur[ad][2] = goz
-					kusur[ad][3][Vector2i(roundi(goz.x / 4.0), roundi(goz.z / 4.0))] = true
+					cizgi.append([goz + nn * 0.75, goz - nn * NEAR, h["position"], goz, h["collider"]])
 				if ky == 1.4 and f["position"].y > o.y + 1.0:
 					break
+	var kok := _agla(cizgi, o)
+	for i in 3:
+		await get_tree().physics_frame
+	for c: Array in cizgi:
+		var r := _uz.intersect_ray(PhysicsRayQueryParameters3D.create(c[0], c[1], 1 << 30))
+		if r.is_empty():
+			continue
+		var mi: MeshInstance3D = (r["collider"] as Node).get_meta("ag")
+		var ad := str(ch.get_path_to(mi)) if ch.is_ancestor_of(mi) else str(mi.get_path())
+		var ta := (r["position"] as Vector3).distance_to(c[2])
+		if not kusur.has(ad):
+			kusur[ad] = [0, 0.0, Vector3.ZERO, "", {}, mi]
+		kusur[ad][0] += 1
+		if ta > float(kusur[ad][1]):
+			kusur[ad][1] = ta
+			kusur[ad][2] = c[3]
+			var kt := c[4] as Node3D
+			kusur[ad][3] = "gorunen=%s kati=%s %s@%s" % [(r["position"] as Vector3).snapped(Vector3.ONE * 0.01), (c[2] as Vector3).snapped(Vector3.ONE * 0.01), str(kt.name), kt.global_position.snapped(Vector3.ONE * 0.1)]
+		kusur[ad][4][Vector3i((c[3] as Vector3) / 3.0)] = (c[3] as Vector3).snapped(Vector3.ONE * 0.1)
+	kok.queue_free()
 	var ad_l := kusur.keys()
 	ad_l.sort_custom(func(a: String, c: String) -> bool: return kusur[a][0] > kusur[c][0])
 	for a: String in ad_l.slice(0, 25):
-		print("YASLAN %s %s yer=%s tasma=%.2f kac=%d" % [b, a.right(90), (kusur[a][2] as Vector3).snapped(Vector3.ONE * 0.1), kusur[a][1], kusur[a][0]])
+		print("YASLAN %s %s yer=%s tasma=%.2f kac=%d %s kutu=%s yerler=%s" % [b, a.right(90), (kusur[a][2] as Vector3).snapped(Vector3.ONE * 0.1), kusur[a][1], kusur[a][0], kusur[a][3],
+			(kusur[a][5] as MeshInstance3D).global_transform * (kusur[a][5] as MeshInstance3D).get_aabb() if is_instance_valid(kusur[a][5]) else "", (kusur[a][4] as Dictionary).values().slice(0, 9)])
 	print("YASLANOZET %s | basilan=%d bakilan=%d kusur=%d ag=%d/%d" % [b, bas, bak, ad_l.size(), _tm.size(), na])

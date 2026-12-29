@@ -15,9 +15,10 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 
-## İş sıraları (npc/sur_gorevi.gd adımları). Ateş başında ısınan çömelir, kalkar, yanındakine anlatır; yaralıya bakan üstüne eğilir
-const ISINAN := [{"k": "comel", "h": 0.16}, {"k": "dur", "sn": [2.0, 5.0]}, {"k": "goster", "p": 0.3}, {"k": "comel", "h": 0.2, "p": 0.6}]
-const BAKAN := [{"k": "comel", "h": 0.15}, {"k": "bak"}, {"k": "comel", "h": 0.22, "p": 0.6}, {"k": "dur", "sn": [0.5, 1.5]}]
+## İş sıraları (npc/sur_gorevi.gd adımları). Ateş başında ısınan ellerini ateşe uzatıp ovuşturur, çömelir, yanındakine anlatır; yaralıya bakan
+## yanına diz çöker, üstüne eğilip sargısını düzeltir. Uzun çömelme taş kesilmiş gibi duruyordu: en çok üç saniye
+const ISINAN := [{"k": "kar", "sn": [3.0, 7.0], "h": 0.8}, {"k": "comel", "h": 0.4}, {"k": "kar", "sn": [2.0, 5.0], "h": 0.7}, {"k": "goster", "p": 0.35}, {"k": "dur", "sn": [0.8, 2.4]}]
+const BAKAN := [{"k": "comel", "h": 0.4}, {"k": "istif", "h": 0.75, "p": 0.7}, {"k": "comel", "h": 0.45, "p": 0.6}, {"k": "bak", "p": 0.5}, {"k": "dur", "sn": [0.5, 1.5]}]
 const KONUSAN := [{"k": "dur", "sn": [1.5, 4.0]}, {"k": "goster", "p": 0.5}, {"k": "dur", "sn": [1.0, 3.0]}, {"k": "bak", "p": 0.3}]
 
 var _gor := Callable()
@@ -96,27 +97,31 @@ func _process(d: float) -> void:
 		_goz()
 
 
-## İki dövüş arasındaki kısa nefeste (SurNobeti "nefes") kılıcıyla avluda gezen oyuncunun yanındakiler arkasını dönüp işine dalmasın: döner,
-## gözünü ayırmaz; uzaklaşınca işine döner. Yeni karşılıkta SurNobeti devralır
+## Avluda dövüş ya da iki dövüş arasındaki nefes (SurNobeti "dovus", "nefes") sürerken yakındakiler arkasını dönüp işine dalmaz: ateşin
+## başındaki ayağa kalkar, döner, gözünü oyuncudan ayırmaz (ilk karşılık başka yerde başladıysa SurNobeti avludakileri tanımıyordu);
+## uzaklaşınca, ortalık yatışınca işine döner
 func _goz() -> void:
 	var n := get_tree().get_first_node_in_group("sur_nobeti")
 	var p := get_tree().get_first_node_in_group("player") as Node3D
-	if n == null or p == null or not is_instance_valid(_gorev) or str(n.get("hal")) != "nefes" or p.global_position.y - global_position.y > 3.0:
-		if n and str(n.get("hal")) == "dis" and is_instance_valid(_gorev):
+	if n == null or p == null or not is_instance_valid(_gorev):
+		return
+	var h := str(n.get("hal"))
+	if not h in ["dovus", "nefes"] or p.global_position.y - global_position.y > 3.0:
+		if h != "fark":
 			for i: int in _bakan:
 				_gorev.ise_don(i)
 		_bakan.clear()
 		return
 	var y := p.global_position
 	for i: int in _bakan.duplicate():
-		if not _gorev.saglam(i) or _gorev.yer(i).distance_to(y) > 11.0:
+		if not _gorev.saglam(i) or _gorev.yer(i).distance_to(y) > 13.0:
 			_gorev.ise_don(i)
 			_bakan.erase(i)
 		else:
 			_gorev.bak(i, y)
-	for i: int in _gorev.yakin(y, 8.0, "B"):
+	for i: int in _gorev.yakin(y, 10.0, "B"):
 		if not _bakan.has(i):
-			_gorev.dikkat(i, y, _bakan.is_empty())
+			_gorev.dikkat(i, y, _bakan.size() % 3 == 0)
 			_bakan.append(i)
 
 

@@ -592,3 +592,30 @@ static func kaide_kati(parent: Node3D, plan: PackedVector2Array, profil: Array) 
 ## Şehrin iç sur kulesi kaleminin (sur_kule.ic_kule) ayağı: kaide 0,65 m, üstünde sur yoluna (yf) dek eriyen 0,3 m şev
 static func kule_kaidesi(parent: Node3D, cx: float, w: float, zb: float, zf: float, yf: float, tur: int) -> StaticBody3D:
 	return kaide_kati(parent, load("res://scripts/world/ist/sur_kule.gd").plan_ic(cx, w, zb, zf, tur), [[-2.0, 0.65], [0.7, 0.65], [1.1, 0.3], [yf, 0.0]])
+
+
+## Deniz suru kulesinin (deniz_set.kule; k, g oradaki sözlükler) ayağı: su üstünde 0,3 m kaide, üstünde sur yoluna dek eriyen şev (bat)
+static func deniz_kaidesi(parent: Node3D, k: Dictionary, g: Dictionary) -> StaticBody3D:
+	var bat: float = k.get("bat", 0.0)
+	var kd := float(g.get("kaide", 0.3)) + bat
+	var ky := float(g["su"]) + float(g.get("kaide_y", 0.45))
+	var pr := [[g["dip"], kd], [ky, kd], [ky + 0.22, bat], [k["yb"], 0.0]]
+	return kaide_kati(parent, load("res://scripts/world/ist/deniz_set.gd")._plan(k["cx"], k["w"], k["zi"], k["zo"], k.get("pah", 0.45)), pr)
+
+
+## Deniz surunun (deniz_set.govde; g oradaki sözlük) su üstündeki ayağı, x0…x1: yalnız suya bakan yüze taşar
+static func deniz_ayagi(parent: Node3D, x0: float, x1: float, g: Dictionary) -> StaticBody3D:
+	var kd := float(g.get("kaide", 0.3))
+	var ky := float(g["su"]) + float(g.get("kaide_y", 0.45))
+	var zf := float(g["zf"])
+	var yon := float(g["s"])
+	var b := StaticBody3D.new()
+	b.name = "KaideKati"
+	b.set_meta("wall", true)
+	b.set_meta("no_climb", true)
+	var kat := func(d: float) -> PackedVector2Array:
+		return PackedVector2Array([Vector2(x0, zf - yon), Vector2(x1, zf - yon), Vector2(x1, zf + yon * d), Vector2(x0, zf + yon * d)])
+	_kat(b, kat.call(kd), g["dip"], kat.call(kd), ky)
+	_kat(b, kat.call(kd), ky, kat.call(0.0), ky + 0.22)
+	parent.add_child(b)
+	return b

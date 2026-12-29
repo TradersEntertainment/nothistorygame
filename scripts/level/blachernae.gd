@@ -296,6 +296,9 @@ func _merdiven_dolgu() -> void:
 		var h := WALK_Y * s / yat.length() - 0.3      # rampanın alt yüzünden aşağıda
 		var orta := MERDIVEN_ALT + yat.normalized() * (s + boy * 0.5) + Vector3(0, h * 0.5, 0)
 		_gizle(Props.solid(self, Vector3(MERDIVEN_EN - 0.1, h, boy), orta, Color.WHITE, Vector3(0, rad_to_deg(atan2(yat.x, yat.z)), 0)), "wall")
+	# Son basamağın sur gövdesine giren 2,5 m'lik ucu (blak_set.merdiven): merdivenle sur arasındaki köşede ağın içine giriliyordu
+	_gizle(Props.solid(self, Vector3(MERDIVEN_EN, WALK_Y - 0.15, 2.5), MERDIVEN_ALT + yat + yat.normalized() * 1.25 + Vector3(0, (WALK_Y - 0.15) * 0.5, 0), Color.WHITE,
+		Vector3(0, rad_to_deg(atan2(yat.x, yat.z)), 0)), "wall")
 
 
 ## Yeni set: yürüyüş yolunun dış korkuluğu ve dişleri. Oyuncunun çıktığı merdivenlerde (ladder_gaps) mazgal aralığında
@@ -320,14 +323,13 @@ func _korkuluk() -> void:
 		if m.get_aabb().size.y < 0.2 and m.get_aabb().size.x > 100.0:
 			preload("res://scripts/level/zemin.gd").kutu_zemin(m, Color("9a8c70"))
 	if _kiyili():      # avlunun toprağı güneyde ve doğuda şehrin zeminine karışarak biter
-		for e: Array in [[Rect2(AVLU_X, -76.0, 86.0 - AVLU_X, 16.0), Vector2(1, -1)], [Rect2(70.0, -60.0, 16.0, 60.0), Vector2(1, 0)]]:
-			var r: Rect2 = e[0]
-			load(BLAK_YOL).zemin(self, r.position.x, r.end.x, r.position.y, r.end.y, 0.0, [WALL_Z0], "AvluEtek")
-			for m: Node in find_children("AvluEtek*", "MeshInstance3D", false, false):
-				if not m.has_meta("etek"):
-					m.set_meta("etek", true)
-					m.set_meta("no_bake", true)
-					preload("res://scripts/level/zemin.gd").kutu_etek(m, r, e[1], Color("9a8c70"))
+		for e: Array in [["AvluEtekG", Rect2(AVLU_X, -76.0, 86.0 - AVLU_X, 16.0), Vector2(1, -1)], ["AvluEtekD", Rect2(70.0, -60.0, 16.0, 60.0), Vector2(1, 0)]]:
+			var r: Rect2 = e[1]
+			load(BLAK_YOL).zemin(self, r.position.x, r.end.x, r.position.y, r.end.y, 0.0, [WALL_Z0], e[0])
+			var m: MeshInstance3D = get_node_or_null(str(e[0]))
+			if m:
+				m.set_meta("no_bake", true)
+				preload("res://scripts/level/zemin.gd").kutu_etek(m, r, e[2], Color("9a8c70"))
 	if get_node_or_null("BlakSaray"):
 		preload("res://scripts/level/savas_alani.gd").saray_onu(self, WALL_Z0, -16.0, [MERDIVEN_ALT, MERDIVEN_UST, MERDIVEN_EN])
 
@@ -379,6 +381,18 @@ func _saray_kur(gece: bool) -> void:
 	saray.name = "BlakSaray"
 	add_child(saray)
 	load(ESER_YOL).palace(saray, 0, gece)
+	var b := StaticBody3D.new()      # revak sütunları (iki cephede yedişer): içlerinden geçiliyordu
+	b.name = "SutunKati"
+	b.set_meta("wall", true)
+	b.set_meta("no_climb", true)
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(0.58, 3.0, 0.66)
+	for k in 14:
+		var cs := CollisionShape3D.new()
+		cs.shape = sh
+		cs.position = Vector3(-12.0 + (k % 7) * 4.0, 1.5, -15.69 if k < 7 else -26.31)
+		b.add_child(cs)
+	saray.add_child(b)
 
 
 ## Tekfur Sarayı: üç katlı, tuğla-taş bantlı cephe; kemerli pencereler (ışıklı), arkada yamaca tırmanan saray
@@ -451,6 +465,8 @@ func _join_tower() -> void:
 			"yc": WALL_H + 6.5, "tur": 1, "tohum": 1451 + i * 17, "hasar": 0.5, "kapi_z0": WALL_Z0 + 0.4, "kapi_z1": WALL_Z1 - 0.4,
 			"cati": false, "yazit": false, "tas": C_STONE, "zi0": zc - 5.5}, 0)      # zi0: şehir yanı kutuyla bir (sur yolunun altı 1,15 m içerideydi, görünmez duvar)
 		KIYI.kule_kaidesi(self, tx, 9.0, zc - 4.5, zc + 4.5, WALK_Y, 1)
+		KIYI.kaide_kati(self, PackedVector2Array([Vector2(tx - 4.5, zc - 5.5), Vector2(tx + 4.5, zc - 5.5), Vector2(tx + 4.5, zc - 4.0), Vector2(tx - 4.5, zc - 4.0)]),
+			[[-2.0, 0.22], [1.1, 0.22], [WALK_Y, 0.0]])      # şehir yüzünde kaide yok, yalnız şev
 	load("res://scripts/world/ist/sur_doku.gd").uygula(_gor, 0)
 	_kule_kapilari([62.0, -62.0], 4.5, WALL_Z0 + 0.4, WALL_Z1 - 0.4)
 

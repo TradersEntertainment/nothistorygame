@@ -32,6 +32,8 @@ func oyna(ch: Node, pl: Player, adimlar: Array) -> void:
 	DirAccess.make_dir_recursive_absolute(dizin)
 	_film()
 	for a: Array in adimlar:
+		if String(a[1]) in atla:
+			continue
 		_ad = String(a[1])
 		_t0 = Time.get_ticks_msec()
 		var s := ""
@@ -88,6 +90,7 @@ func _don(q: Vector3, sn := 0.0) -> void:
 func _git(q: Vector3, sure: float, tur: String) -> String:
 	var t := 0.0
 	var takil := 0.0
+	var yan := 0
 	var son := _pl.global_position
 	while t < sure:
 		await get_tree().physics_frame
@@ -96,6 +99,9 @@ func _git(q: Vector3, sure: float, tur: String) -> String:
 			var yer0 := _pl.global_position
 			await _dovus()
 			if tur != "donus" and _pl.global_position.distance_to(yer0) > 2.0:      # dövüş yoldan saptırdı: başladığı yere dönüp sürdürür
+				if yer0.y - _pl.global_position.y > 4.0:      # merdivende gerilerken aşağı indi: yeniden çıkar
+					for q2: Vector3 in yukari:
+						await _git(q2, 14.0, "donus")
 				await _git(yer0, 9.0, "donus")
 			continue
 		t += dt
@@ -121,8 +127,20 @@ func _git(q: Vector3, sure: float, tur: String) -> String:
 				Input.action_release("dive")
 		takil = takil + dt if _pl.global_position.distance_to(son) < 0.012 else maxf(0.0, takil - dt)
 		son = _pl.global_position
-		if takil > 4.0 and tur != "dal":
-			return "takildi"
+		if takil > 1.6 and tur != "dal":      # duvar köşesine dayandı: oyuncu gibi yana açılıp dolanır, dört denemede olmazsa takıldı
+			yan += 1
+			if yan > 4:
+				return "takildi"
+			takil = 0.0
+			Input.action_release("move_forward")
+			var tus := "move_right" if yan % 2 == 1 else "move_left"
+			Input.action_press(tus)
+			for i in 40 * (1 + yan / 3):
+				await get_tree().physics_frame
+				if _duel() != null:
+					break
+			Input.action_release(tus)
+			son = _pl.global_position
 	return "sure"
 
 
@@ -134,6 +152,8 @@ func _su() -> Node:
 	return _su_n
 
 var _su_n: Node
+var atla: Array = []        # oynanmayacak adımların adları
+var yukari: Array = []      # aşağıda kalınca yukarı çıkan yolun noktaları (senaryo verir)
 
 
 func _duel() -> Duel:

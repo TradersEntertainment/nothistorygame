@@ -63,7 +63,7 @@ func _bolum(b: String) -> void:
 		await get_tree().create_timer(0.5).timeout
 		t += 0.5
 	await get_tree().physics_frame
-	_olc(b, ch, ww)
+	await _olc(b, ch, ww)
 	ch.queue_free()
 	for i in 6:
 		await get_tree().process_frame
