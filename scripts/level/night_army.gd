@@ -613,6 +613,9 @@ func yakin_dalga(a: Dictionary) -> int:
 	var dip: Array = a["dip"]
 	var z0 := float(a["z"])
 	var o := Vector3.ZERO
+	var orta := 0.0
+	for y: Array in yollar:
+		orta += float(y[1]) / yollar.size()
 	for i in d.siper.size():
 		var g := d.siper[i]
 		var s := _siper[g]
@@ -622,6 +625,7 @@ func yakin_dalga(a: Dictionary) -> int:
 		s.cx = float(yol[1])
 		var y: Vector2 = dip[mini(i, dip.size() - 1)]
 		s.yer = Vector3(y.x, 0, y.y)
+		_yer_ac(g, orta, func(h: int) -> bool: return _dalga[_siper[h].dalga].once > 0)
 		s.evre = TOPLAN
 		tasi.siper_yeri(g, _dunya(s.yer), s.yer.z < wall_z + 2.6)
 		tasi.dik(g, false)
@@ -636,8 +640,46 @@ func yakin_dalga(a: Dictionary) -> int:
 				k.kay = -1.1 if k.yan < s.cx else 1.1
 			k.boy = maxf(k.bas.distance_to(k.dip), 1.0)
 			o += k.bas
+		# Ordunun kendi dalgalarından birinin siperi bu üçlünün üstüne düşüyorsa o yana çekilir (üçlü başkasının siperinin önünde açıkta çömeliyordu)
+		for h in _siper.size():
+			var t := _siper[h]
+			if _dalga[t.dalga].once == 0 and _binmis(t.yer, s.yer) and _yer_ac(h, orta, func(_j: int) -> bool: return true):
+				tasi.siper_yeri(h, _dunya(t.yer), t.yer.z < wall_z + 2.6)
+				for m in t.kisi.size():
+					var k := _run[t.kisi[m]]
+					k.dip = t.yer + Vector3((m - 1) * 0.72, 0, 0.78 + rng.randf_range(-0.06, 0.1))
+					k.boy = maxf(k.bas.distance_to(k.dip), 1.0)
 	d.orta = o / d.kisi.size()
 	return en
+
+
+## İki siperin üçlüleri birbirinin yerine düşüyor mu
+static func _binmis(a: Vector3, b: Vector3) -> bool:
+	return absf(a.x - b.x) < 1.9 and absf(a.z - b.z) < 1.7
+
+
+## Siper g başka bir üçlünün yerindeyse (bak: hangi siperler sayılsın) en yakın boş yere çekilir; orta: yaklaşmayacağı çizgi (oyuncunun yolu, x)
+func _yer_ac(g: int, orta: float, bak: Callable) -> bool:
+	var y0 := _siper[g].yer
+	var dolu := func(y: Vector3) -> bool:
+		for h in _siper.size():
+			var q := _siper[h].yer
+			if h != g and _binmis(q, y) and bak.call(h):
+				return true
+		return false
+	if not dolu.call(y0):
+		return false
+	for r in range(1, 9):
+		for a in 12:
+			var y := y0 + Vector3(sin(a * TAU / 12.0), 0, cos(a * TAU / 12.0)) * r * 0.5
+			if y.z < wall_z + 1.2 or absf(y.x - orta) < absf(y0.x - orta) - 0.01 or dolu.call(y):
+				continue
+			var w := _dunya(y)
+			if _yasak(w.x - 0.85, w.z) or _yasak(w.x + 0.85, w.z) or _yasak(w.x, w.z + 0.9):
+				continue
+			_siper[g].yer = y
+			return true
+	return false
 
 
 ## Merdiven taşıtılır: ayak (dünya) hizasına en yakın dalganın iki üçlüsü omuzlar; siperlerini üçüncüleri taşır. bitis: sura dayanmış duruşu.

@@ -30,8 +30,25 @@ func basla(ch: Node, pl: Node3D, o := {}) -> void:
 		await _izle()
 	else:
 		await _say(float(o.get("sn", 60.0)))
+	_ust_uste()
 	print("SAYIM bitti")
 	get_tree().quit()
+
+
+## Yeri başka üçlünün yerine düşen siperler
+func _ust_uste() -> void:
+	for a in agilar():
+		var t: Variant = a.get_parent().get("tasi")
+		if not is_instance_valid(t):
+			continue
+		var n := 0
+		for i in t._s.size():
+			for j in i:
+				var d: Vector3 = t._s[i].yer - t._s[j].yer
+				if absf(d.x) < 1.6 and absf(d.z) < 1.5:
+					n += 1
+					print("SAYIM üst üste siper %d %d: %s %s" % [i, j, t._s[i].yer, t._s[j].yer])
+		print("SAYIM %s: siper %d, üst üste çift %d" % [a.get_parent().name, t._s.size(), n])
 
 
 ## once: "betik('res://tests/_cevre/x.gd')" → sahneyi hücum anına getiren küçük betik: kur(ch, pl)
