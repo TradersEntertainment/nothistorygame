@@ -20,6 +20,8 @@ const BAS_PAY := 0.113
 const KES := 0.5
 const EL_PAY := 0.3              # m: kişinin yüzünün önüne uzattığı kendi eli ve elindeki şey kesilmez, kesim onun önüne alınır
 const YAKIN := 0.05
+const MERCEK := 24.0             # derece
+const YUZ_YARI := 0.19           # m: karenin yarısı yüzde en az bu kadarını görür (mercek)
 ## Kartta çizilmeyen katmanlar: oyuncunun elleri (Player.VM_LAYER) ve aynadaki yansıması (Mirror.REFLECT_LAYER)
 const KATMAN := 0xFFFFF & ~(1 << 18) & ~(1 << 19)
 
@@ -114,7 +116,7 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	msaa_3d = Viewport.MSAA_2X
 	_cam = Camera3D.new()
-	_cam.fov = 24.0
+	_cam.fov = MERCEK
 	_cam.near = YAKIN
 	_cam.far = 400.0
 	_cam.cull_mask = KATMAN
@@ -139,6 +141,7 @@ func _son() -> void:
 	_gecen = 0.0
 	_cam.global_position = swung(p, _swing)
 	_cam.look_at(p[1], p[2])
+	_cam.fov = mercek(_cam.global_position.distance_to(p[1]))
 	_kes_uygula(p[1])
 	_cam.force_update_transform()
 
@@ -247,7 +250,13 @@ func _place(delta: float) -> void:
 				_kapali = 0
 	_cam.global_position = swung(p, _swing)
 	_cam.look_at(p[1], p[2])
+	_cam.fov = mercek(_cam.global_position.distance_to(p[1]))
 	_kes_uygula(p[1])
+
+
+## Yüze sokulan kamera genişler: yüzün bütünü karede kalır (0,4-0,6 m'den 24 derecede yalnız alın ve gözlük görünüyordu)
+static func mercek(uzak: float) -> float:
+	return clampf(rad_to_deg(2.0 * atan(YUZ_YARI / maxf(uzak, 0.1))), MERCEK, 60.0)
 
 
 ## Yakın düzlemi yüzün KES kadar önüne koyar
@@ -593,6 +602,9 @@ static func _buyuk_engel(mi: MeshInstance3D, w: World3D, a: Vector3, b: Vector3)
 static func _engel_turu(mi: MeshInstance3D) -> int:
 	# Gölgesi kapalı ağlar da sayılır (sur dibindeki kırık merdivenler, kalkan siperleri)
 	if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
+		return 0
+	# Kartta çizilmeyen (oyuncunun elleri, aynadaki gövdesi, yalnız gölgesi) yüzü örtmez
+	if mi.layers & KATMAN == 0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		return 0
 	var mal: Material = mi.material_override if mi.material_override else (mi.get_active_material(0) if mi.mesh.get_surface_count() > 0 else null)
 	var m := mal as BaseMaterial3D

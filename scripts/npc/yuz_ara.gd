@@ -46,7 +46,7 @@ static func kur(p: Player) -> Node:
 
 ## Kişi oyuncudan ara kadar açılana dek (en çok SURE_EN) geri çekilir
 func cek(kisi: Node3D, ara: float) -> void:
-	if not ACIK or Stage.fast() or not is_instance_valid(kisi) or not _ayakta(kisi):
+	if not ACIK or Stage.fast() or not is_instance_valid(kisi) or not _ayakta(kisi, true):
 		return
 	_birak()
 	_basla(kisi, ara, true)
@@ -64,7 +64,7 @@ func _physics_process(delta: float) -> void:
 		if k != null:
 			_basla(k, DUR, false)
 		return
-	if not is_instance_valid(_kisi) or not _ayakta(_kisi) or not (_zorla or _oyuncuyla(_kisi)):
+	if not is_instance_valid(_kisi) or not _ayakta(_kisi, true) or not (_zorla or _oyuncuyla(_kisi)):
 		_birak()
 		return
 	_adim(delta)
@@ -106,11 +106,12 @@ func _sec() -> Node3D:
 	return sec
 
 
-## Ayakta, boşta ve kendi ayağıyla çekilebilir mi
-func _ayakta(k: Node3D) -> bool:
+## Ayakta, boşta ve kendi ayağıyla çekilebilir mi. surer: çekilmesi başlamış ya da istenmiş kişi; adımı sönmemiş ya da elinde eşya
+## varken de sürer (yürüyüp yeni duran kişinin hızı sönmeden çağrılınca hiç çekilmiyordu)
+func _ayakta(k: Node3D, surer := false) -> bool:
 	if k.is_queued_for_deletion() or k == _p or k.is_ancestor_of(_p) or _p.is_ancestor_of(k) or Stage.dovuste(k):
 		return false
-	if Dinle.tur(k, true) != 2 and not (k == _kisi and Dinle.tur(k, true) == 1 and (k.get("rig") as Rig).activity in Dinle.AGIR_AKT):
+	if Dinle.tur(k, true) != 2 and not (surer and Dinle.tur(k, true) == 1 and (k.get("rig") as Rig).activity in Dinle.AGIR_AKT):
 		return false
 	var uz = k.get("_uzan_w")
 	if (uz is float and uz > 0.02) or (_p._both_target != null and _p._both_target.get_ref() == k):

@@ -1389,7 +1389,12 @@ func _hikmet_git(yer: Vector3, dur: float) -> void:
 	var a := Vector3(hikmet.global_position.x, y, hikmet.global_position.z)
 	var p := Geometry3D.get_closest_point_to_segment(Garage.PLATFORM_POS, a, Vector3(yer.x, y, yer.z))
 	if p.distance_to(Garage.PLATFORM_POS) < MAKINE_ACIK:
-		await Stage.approach(hikmet, MAKINE_ONU, 0.0, HIKMET_HIZ)
+		var v := Vector3(MAKINE_ONU.x - yer.x, 0, MAKINE_ONU.z - yer.z)
+		if v.length() < dur and v.length() > 0.05:      # makinenin önü oyuncunun dibi: oraya girip geri çekilmez, varacağı yere yürür
+			yer = Vector3(yer.x, 0, yer.z) + v.normalized() * dur
+			dur = 0.0
+		else:
+			await Stage.approach(hikmet, MAKINE_ONU, 0.0, HIKMET_HIZ)
 	await Stage.approach(hikmet, yer, dur, HIKMET_HIZ)
 	hikmet.look_target = player
 

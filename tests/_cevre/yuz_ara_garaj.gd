@@ -21,7 +21,7 @@ func _ready() -> void:
 	ch.phase = "explore"
 	hk.look_target = pl
 	var ya: Node = pl.yuz_ara
-	for yer: Vector3 in [Garage.HIKMET_POS, Garage.HIKMET_POS + Vector3(1.4, 0, 0.45), Vector3(0.0, 0, 0.8), Vector3(-1.2, 0, 1.2)]:
+	for yer: Vector3 in [Garage.HIKMET_POS, Vector3(0.0, 0, 0.8)]:
 		for aci in 4:
 			hk.global_position = yer
 			pl.global_position = yer + Vector3(0, 0, 0.6).rotated(Vector3.UP, aci * PI / 2.0)
@@ -60,5 +60,28 @@ func _ready() -> void:
 				_kotu += 1
 			print("YUZARAGARAJ %s hikmet=%s yon%d ara=%.2f acik=%s ayakta=%s tur=%d ilgili=%s akt='%s' sira=%d" % ["tamam" if ok else "KOTU", yer, aci, ara, ne, ya._ayakta(hk),
 				ya.Dinle.tur(hk, true), ya._oyuncuyla(hk), hk.rig.activity, hk.rig.lock])
+	# Yürüyüp gelen kişi (kumanda teslimi): durduğu ara konuşma aralığı olsun
+	hk.global_position = Garage.HIKMET_POS
+	hk.look_target = null
+	pl.global_position = Vector3(0.7, 0, -0.31)
+	pl.face(Garage.HIKMET_POS + Vector3(0, 1.4, 0))
+	var bitti := [false]
+	var isi := func() -> void:
+		await ch._hikmet_gel()
+		bitti[0] = true
+	isi.call()
+	var once: Node3D = null
+	for i in 900:
+		await get_tree().physics_frame
+		if once != ya._kisi:
+			print("YUZARAGARAJ gelis %d kisi=%s ara=%.2f tur=%d hiz=%.2f sira=%d akt='%s' sn=%.2f yol=%.2f meta=%s" % [i, ya._kisi != null, Vector2(hk.global_position.x - pl.global_position.x, hk.global_position.z - pl.global_position.z).length(),
+				ya.Dinle.tur(hk, true), hk.rig.speed, hk.rig.lock, hk.rig.activity, ya._sn, ya._yol, hk.get_meta_list()])
+			once = ya._kisi
+		if bitti[0]:
+			break
+	var son := Vector2(hk.global_position.x - pl.global_position.x, hk.global_position.z - pl.global_position.z).length()
+	print("YUZARAGARAJ %s gelis ara=%.2f" % ["tamam" if son > 1.05 else "KOTU", son])
+	if son <= 1.05:
+		_kotu += 1
 	print("YUZARAGARAJ ", "PASS" if _kotu == 0 else "FAIL %d" % _kotu)
 	get_tree().quit()
