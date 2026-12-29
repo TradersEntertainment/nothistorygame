@@ -74,6 +74,7 @@ class Kosan:
 	var siper := 0
 	var sira := 0               # yolunda kaçıncı (0 en önde)
 	var yan := 0.0              # dönüşte kullandığı açık yolun x'i (gerideki siperlerin yanından)
+	var kay := 0.0              # eğik yolda dönüş: geldiği çizginin bu kadar yanından (0: yan'dan)
 
 
 class Siper:                    # üç kişi, bir siper: birlikte kalkar, varır, döner
@@ -579,7 +580,7 @@ func vurul(p: Vector3, yaricap: float, n: int) -> int:
 
 
 ## Bölümün kendi yolunun iki yanından, oyuncunun yanından geçen dalga: en uzaktaki dalga buraya taşınır (kişi sayısı aynı). a (yerel): "yol":
-## [[x, x, x], …] üçlü yolları · "z": en öndeki safın yeri · "adet": dalganın kaç siperi (yoksa hepsi; kalanı başka çağrı alır) · "dip": [Vector2(x, z), …] siperlerin dikileceği yerler (üçlü yollarına sırayla).
+## [[x, x, x], …] üçlü yolları · "z": en öndeki safın yeri · "adet": dalganın kaç siperi (yoksa hepsi; kalanı başka çağrı alır) · "dip": [Vector2(x, z), …] siperlerin dikileceği yerler (üçlü yollarına sırayla). · "egik": yollar sura eğik iner (dip x'i yolun x'inden başka), dönüş de aynı çizgiden
 ## Sahne açılmadan çağrılır. Dönen: dalganın sırası (-1: dalga yok)
 func yakin_dalga(a: Dictionary) -> int:
 	var en := -1
@@ -631,6 +632,8 @@ func yakin_dalga(a: Dictionary) -> int:
 			k.bas = Vector3(float(yol[m]) + rng.randf_range(-0.12, 0.12), 0, z0 + s.sira * SIRA_ARA + rng.randf_range(-0.2, 0.2))
 			k.dip = s.yer + Vector3((m - 1) * 0.72, 0, 0.78 + rng.randf_range(-0.06, 0.1))
 			k.yan = float(yol[0]) if m == 0 or (m == 1 and s.sira % 2 == 0) else float(yol[2])
+			if a.get("egik", false):
+				k.kay = -1.1 if k.yan < s.cx else 1.1
 			k.boy = maxf(k.bas.distance_to(k.dip), 1.0)
 			o += k.bas
 	d.orta = o / d.kisi.size()
@@ -715,6 +718,9 @@ func _yolda(r: Kosan, donus: bool) -> Vector3:
 	if donus:
 		var u := p.z - r.dip.z      # siperinden uzaklığı
 		var cik := smoothstep(0.0, 1.6, u)
+		if r.kay != 0.0:
+			p.x += r.kay * cik * smoothstep(0.0, 0.2, r.ph)
+			return p
 		p.x = lerpf(lerpf(r.dip.x, r.yan, cik), r.bas.x, smoothstep(0.55, 0.0, r.ph))
 	return p
 

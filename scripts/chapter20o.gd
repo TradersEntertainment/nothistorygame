@@ -1088,6 +1088,19 @@ var _akin: Node3D = null
 var _onaran: WallFight = null
 
 func _akin_kur() -> void:
+	# Akının asıl kalabalığı: emirle birlikte ovadan kalkar, marşın vuruşlarında dalga dalga dolgudan geçip gediğin eteğine ve sur dibine
+	# yüklenir (yüz kişilik hücum altı kişiydi). Dövüşe karışmaz: rakip ve dost sayısı aynı
+	if not Stage.fast():
+		var k := Assault.new()
+		k.sur = sur
+		k.icten = true
+		k.ilk_dalga = true
+		k.intensity = 0.32
+		k.keep = Rect2(-7.0, sur.hendek_z1(), 14.0, 10.0)
+		add_child(k)
+		k.build_akin()
+		hucum = HucumAni.kur(self, {"ordu": k, "oyuncu": player, "zemin": sur.dis_zemin_y, "muzik": "walls_night", "dalga": [3, 4]})
+		hucum.bekle()
 	_akin = BattleExtras.new()
 	_akin.side = "osm"
 	_akin.set_meta("no_rally", true)
@@ -1110,6 +1123,8 @@ func _akin_kur() -> void:
 		_akin_cok(r)
 
 
+const HucumAni := preload("res://scripts/level/hucum_ani.gd")
+var hucum: Node3D
 const AKIN_GERI := 26.0          # bölük şeridinin ova ucu: hendek kıyısından bu kadar geride
 
 ## Gece sipere yürüyüş: gerideki üç azap oyuncunun yanından öne geçer, siperin başında çöker
@@ -1147,6 +1162,9 @@ func _akin_cok(r: Dictionary) -> void:
 
 
 func _akin_kos() -> void:
+	if hucum:
+		hucum.basla()
+	await HucumAni.vurus_bekle(self, 2.5)      # bölük marşın büyük vuruşunda kalkar
 	if not is_instance_valid(_akin):
 		return
 	var l: Array = _akin._runners
@@ -1171,6 +1189,8 @@ var _akin_geri := false
 
 func _geri_cekil() -> void:
 	_akin_geri = true
+	if hucum:
+		hucum.sondur()
 	if sur.eski_mi:
 		return
 	if is_instance_valid(_akin):
@@ -1230,7 +1250,7 @@ func _gedige_kos(at: Vector3) -> void:
 			if _ok_payi > 0.3 and not yagdi and p.z < sur.hendek_z1() - 2.0:      # mazgallar susmadıysa dolguda bir yaylım
 				yagdi = true
 				sur_er.yaylim(p + Vector3(0, 0, -4.0), 8, 3.5, 1.4)
-		elif not get_tree().paused:
+		elif not get_tree().paused and not Trespass.SurNobeti.mesgul(self):      # savunanların içinde dövüşen oyalanmıyor
 			bos += get_process_delta_time()
 			if bos > 10.0:
 				bos = 0.0
@@ -1295,7 +1315,7 @@ func _geri_don() -> void:
 		var p := player.global_position
 		if p.z > ev.z - 2.5 and absf(p.y - ev.y) < 1.5:
 			break
-		if not get_tree().paused and not player.is_down:
+		if not get_tree().paused and not player.is_down and not Trespass.SurNobeti.mesgul(self):
 			ok_t -= get_process_delta_time()
 			if ok_t <= 0.0:      # yaylım koşanın önüne ve ardına iner
 				ok_t = randf_range(3.2, 4.6)

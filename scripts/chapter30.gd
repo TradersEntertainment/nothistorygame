@@ -22,6 +22,7 @@ const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const RAMPA_DIP := Vector3(-18.9, 0.05, Blachernae.WALL_Z0 - 9.55)      # sura çıkan taş merdivenin ayağı, 1,6 m önü (ilk basamağın içinde başlıyordu)
 const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 const MesaleYak := preload("res://scripts/npc/mesale_yak.gd")
+const HucumAni := preload("res://scripts/level/hucum_ani.gd")
 const MAZGAL := Vector3(1.0, WALK, Blachernae.WALL_Z1 - 1.0)
 
 var walls: Blachernae
@@ -31,6 +32,13 @@ var cam: TespitCam
 var emperor: Person
 var phase := "intro"
 var _outcome := ""
+var hucum: Node3D
+## Mazgalın önünden inen üç dalga: merdiven bölüklerinin arasındaki boşluklardan, onların izine koşut (önü bomboştu, hücum ovanın iki ucundaydı).
+## Siperler sur dibinde merdiven ayaklarının arasına dikilir; oradaki üç örme çitin (z 16-17,6) ardı ve yanan yığının yeri boş kalır
+const HUCUM_YOL := [[-3.2, -2.1, -1.0], [5.8, 6.9, 8.0], [14.8, 15.9, 17.0]]
+const HUCUM_SAF := [[41.0, [Vector2(-7.7, 9.6), Vector2(3.6, 10.6), Vector2(10.3, 9.0), Vector2(-7.9, 13.0), Vector2(2.8, 14.0), Vector2(9.6, 13.6)]],
+	[47.0, [Vector2(-7.6, 20.0), Vector2(2.2, 21.2), Vector2(10.4, 20.2), Vector2(-7.9, 24.0), Vector2(1.5, 24.8), Vector2(10.2, 24.2)]],
+	[53.0, [Vector2(-7.7, 28.0), Vector2(1.2, 28.6), Vector2(10.4, 28.2), Vector2(-7.4, 32.0), Vector2(1.7, 32.4), Vector2(10.6, 32.2)]]]
 var gun_shots := 0
 var gun_hits := 0
 var _rifle_shots := 4         # 18b'nin izi: köprüyü vuran topçuya beş, gülleleri suya düşene üç
@@ -68,6 +76,13 @@ func _ready() -> void:
 	preload("res://scripts/level/savas_alani.gd").sur_yolu.call_deferred(self, WALK, Blachernae.WALL_Z0, Blachernae.WALL_Z1 - 0.6, 0.0)
 	preload("res://scripts/level/savas_alani.gd").sur_dibi.call_deferred(self, 0.0, Blachernae.WALL_Z1, -19.0, 19.0, LADDERS)
 	walls.night_assault(LADDERS + [6.0, -6.0], false)
+	# Ova saf saf bekler; Tolga mazgala varınca boru çalar, dalgalar marşın vuruşlarında kopar (kimse bakmazken koşuyorlardı)
+	for r: Array in HUCUM_SAF:
+		walls._ordu.yakin_dalga({"yol": HUCUM_YOL, "z": r[0], "adet": 6, "dip": r[1], "egik": true})
+	hucum = HucumAni.kur(self, {"ordu": walls._ordu, "saflar": [walls], "oyuncu": player, "zemin": Blachernae.zemin_y, "muzik": "walls_night", "dalga": [2, 2, 3],
+		"ok": Vector3(1.0, WALK, Blachernae.WALL_Z1 - 0.8), "ok_en": 18.0,
+		"ses_yer": Vector3(0, Blachernae.zemin_y(0.0, 34.0), 34.0), "sarsinti": 0.35})
+	hucum.bekle()
 	# Surdan ovaya inen savunucu: azaplar üstüne yürür, dövüşür; yenilirse adamları onu surdaki son yerine çeker
 	preload("res://scripts/combat/sur_nobeti.gd").tak(self, player, hud, {"taraf": "O", "gorev": walls.gorev,
 		"icerde": func(p: Vector3) -> bool: return p.z > Blachernae.WALL_Z1 + 0.8 and p.y < Blachernae.WALK_Y - 4.0,
@@ -187,6 +202,7 @@ func _run() -> void:
 			varis[0] = burada
 			if burada:
 				hud.set_objective("")
+				hucum.basla()
 			else:
 				hud.set_objective(tr("UI_OBJ30_MAZGAL"), MAZGAL + Vector3(0, 1.2, 0))
 		await get_tree().process_frame
@@ -857,6 +873,7 @@ func _on_focus(id: String) -> void:
 ## 3. Sur yoluna çıkanlar (en az biri kuleden iner)
 func _fight() -> void:
 	phase = "duel"
+	hucum.carp()
 	_nisan_dur()
 	player.hp = Player.MAX_HP      # okla yenen çizik dövüşün dengesini değiştirmesin
 	var n := clampi(1 + boarders, 1, 3)
@@ -954,6 +971,7 @@ func _rakip_atilir(d: Duelist) -> void:
 ## herkes sura koşmayı sürdürüyordu)
 func _hucum_biter() -> void:
 	Audio.sfx("horn", -7.0)
+	hucum.sondur()
 	walls.geri_cekil()
 	for i in _okcular.size():
 		var o: Soldier = _okcular[i]
