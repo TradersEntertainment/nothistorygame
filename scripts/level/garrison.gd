@@ -6,6 +6,7 @@ extends RefCounted
 
 const COATS := [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96"), Color("4a3a2e"), Color("6a5a48"), Color("3a4a6a")]
 const ARMS := ["spear", "bow", "spear_shield", "spear", "bow", ""]
+const OkToplu := preload("res://scripts/level/ok_toplu.gd")
 
 
 ## Tek savunucu. yaw: +Z'den (karakterin önü) dönüş. su: surun önü deniz (18b): okçu uzağa, suya atar; mızraklı aşağı dürtüp
@@ -94,6 +95,7 @@ static func land_walls(parent: Node3D, skip: Array, near: Array, inner_near: Arr
 	var crew: PoseCrew = null
 	if busy:
 		crew = PoseCrew.new(seed + 11)
+		OkToplu.kur(crew, OkToplu.TEK)      # attıkları oklar birlikte çizilir
 		root.add_child(crew)
 	var i := 0
 	var half := LandWalls.BREACH_W * 0.5 + LandWalls.EDGE_W + 1.0
@@ -211,6 +213,7 @@ static func _land_walls_sur(parent: Node3D, sur: SurSet, skip: Array, near: Arra
 	var crew: PoseCrew = null
 	if busy:
 		crew = PoseCrew.new(seed + 11)
+		OkToplu.kur(crew, OkToplu.TEK)      # attıkları oklar birlikte çizilir
 		root.add_child(crew)
 	var i := 0
 	var half := sur.gedik_bosluk() + 1.0

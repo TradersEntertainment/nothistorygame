@@ -6,6 +6,7 @@ extends Node3D
 ##   b.assault = assault   (varsa koşanların çevresine de ok iner)
 
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
+const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
 const LOOKS := [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96"), Color("6a4a30"), Color("4a5a3a")]
 
 var assault: Assault
@@ -551,12 +552,12 @@ func _process(delta: float) -> void:
 		var here := pa.lerp(pb, t) + perp * off
 		var steer := 0.0
 		for k: float in [1.5, 3.0]:
-			var ahead := _it(p, here + fwd * k, 1.0)
+			var ahead := _it(p, here + fwd * k, 1.0) + KosuAgi.itis(get_tree(), here + fwd * k, 1.0)      # koşan kalabalık da engeldir
 			ahead.y = 0.0
 			if ahead.length() > 0.01:
 				var lat := ahead.dot(right)
 				steer += (signf(lat) if absf(lat) > ahead.length() * 0.25 else 1.0) * (2.0 if k < 2.0 else 1.0)
-		var near := _it(p, here, 0.6)
+		var near := _it(p, here, 0.6) + KosuAgi.itis(get_tree(), here, 0.7)
 		steer += near.dot(right) * 4.0
 		var lim: float = float(r.get("w", 0.7)) + 0.6
 		var want := off
@@ -594,7 +595,8 @@ func _process(delta: float) -> void:
 				r["dir"] = -dsg
 				continue
 		# Son denetim: yeni yer ayakta birinin içindeyse ilerlemez (önündekini bekler); uzun sürerse geri döner
-		if Unclip.blocks_step(p, p.global_position, np, 0.5) or _runner_near(p, p.global_position, np):
+		if Unclip.blocks_step(p, p.global_position, np, 0.5) or _runner_near(p, p.global_position, np) \
+				or KosuAgi.itis(get_tree(), np, 0.55).dot(np - p.global_position) < 0.0:      # koşanın dibine doğru adım atmaz
 			r["t"] = t_old
 			r["v"] = 0.0
 			r["blk"] = float(r.get("blk", 0.0)) + delta

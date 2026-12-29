@@ -2,13 +2,14 @@ extends Node
 ## ÖNÜNE GEÇEN: girilmeyecek bir yere (tahtın dibi, kapalı kapının eşiği) yaklaşanın önüne nöbetçiler adım atar, yazı ne
 ## olduğunu söyler, biri geri duracağı yeri gösterir; oyuncu çekilince yerlerine dönerler. Kararma, ışınlanma, donma yok.
 ##   const OnuneGec := preload("res://scripts/npc/onune_gec.gd")
-##   var o := OnuneGec.kur(self, player, hud, {"kisi": [m1, m2], "yer": [Vector3…, Vector3…], "yon": PI * 0.5,
+##   var o := OnuneGec.kur(self, player, hud, {"kisi": [m1, m2], "yer": [Vector3…, Vector3…],
 ##       "gir": func(p: Vector3, onde: bool) -> bool: return p.x < (2.4 if onde else 2.0), "yazi": tr("UI_…")})
 ## gir: oyuncu orada mı (onde: önü kesilmiş hâli; çıkış eşiği biraz geniş tutulsun ki gidip gelmesinler)
 ## engel: {"yer", "boy"}: nöbetçiler geçtiğinde kapanan, yalnız oyuncuya çarpan kutu (ön yüzü nöbetçinin yerinden en az 0.5 m ileride:
 ##   oyuncu dibine girince nöbetçi yerine varamıyordu) · acik: func() -> bool: iş bitti, kendini siler
 
-const AYAR := {"kisi": [], "yer": [], "yon": 0.0, "gir": Callable(), "acik": Callable(), "yazi": "", "hiz": 1.8, "engel": {}, "goster": false}
+const Donus := preload("res://scripts/npc/donus.gd")
+const AYAR := {"kisi": [], "yer": [], "gir": Callable(), "acik": Callable(), "yazi": "", "hiz": 1.8, "engel": {}, "goster": false}
 
 signal kesti
 signal cekildi
@@ -54,6 +55,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_yazi_t -= delta
+	if onde and is_instance_valid(_p):      # yol kesen gözünü ayırmaz (boş bakış arası başını yana çeviriyordu)
+		for k: Node3D in a["kisi"]:
+			if is_instance_valid(k):
+				Donus.bak(k, _p, true)
 	if _is or not is_instance_valid(_p):
 		return
 	var bitti: bool = (a["acik"] as Callable).is_valid() and (a["acik"] as Callable).call()
@@ -79,7 +84,7 @@ func _degis(v: bool) -> void:
 	var say := [0]
 	for i in kisi.size():
 		var y: Vector3 = (a["yer"] as Array)[i] if v else _ev[i][0]
-		_yuru(kisi[i], y, float(a["yon"]) if v else float(_ev[i][1]), say)
+		_yuru(kisi[i], y, float(_ev[i][1]), say)
 	while is_inside_tree() and say[0] < kisi.size():
 		await get_tree().process_frame
 	if not is_inside_tree():
@@ -96,6 +101,6 @@ func _yuru(k: Node3D, yer: Vector3, don: float, say: Array) -> void:
 	if is_instance_valid(k):
 		k.set("look_target", _p if onde else null)
 		await Stage.approach(k, yer, 0.0, float(a["hiz"]) if onde else 1.5)
-	if is_instance_valid(k) and is_inside_tree():
-		create_tween().tween_property(k, "global_rotation:y", k.global_rotation.y + angle_difference(k.global_rotation.y, don), 0.25)
+	if is_instance_valid(k) and is_inside_tree() and not onde:      # öndeyken bakışı döndürür; yerine dönünce eski yönüne
+		Donus.cevir(k, k.rotation.y + angle_difference(k.global_rotation.y, don))
 	say[0] += 1

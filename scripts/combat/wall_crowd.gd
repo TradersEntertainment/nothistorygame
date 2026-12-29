@@ -14,6 +14,7 @@ const GUN_HIT := 0.22
 const MIN_HP := 30.0           # karşılık ateşi oyuncuyu bu canın altına indirmez (sahne yenilgiyle bitmez)
 
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const AyniKisi := preload("res://scripts/npc/ayni_kisi.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const BOS_SES := 8.0           # sn: hiç ateş etmeyen oyuncuya dost bağırır
 const BOS_DUSER := 14.0        # karşı ateş yanındaki dostu bulur; sonra BOS_TEKRAR sn'de bir
@@ -96,6 +97,7 @@ func _convert(scene: Node3D, box: AABB, side: String, cap: int, avoid: Array) ->
 		var s := Soldier.new(spec.get("coat", Color("5a6a7a")), "stand", "helm")
 		s.set_meta("no_talk", true)
 		s.set_meta("climber", true)
+		AyniKisi.kopya_giysisi(s, AyniKisi.modeli(c[1]), s.coat)
 		add_child(s)
 		s.global_position = gx.origin
 		var f := gx.basis.z

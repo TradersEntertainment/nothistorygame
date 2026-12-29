@@ -205,10 +205,11 @@ const GECIS_SN := 2.5
 var _akis_i := 0
 
 
-## Parçanın bölümleri; dosyası yoksa boş (yedek parça düz döngüde çalar)
+## Parçanın bölümleri; dosyası yoksa boş (yedek parça düz döngüde çalar). HIZ: her karede sorulur; dosyanın varlığı diske değil listeye
+## sorulur (Audio._process'in 0,36 ms'sinin 0,32'si buydu)
 func _bolumler(track: String) -> Array:
 	var l: Array = AKIS.get(_parca(track), [])
-	return l if not l.is_empty() and ResourceLoader.exists(KUSATMA_DIR + String(l[0][0]) + ".res") else []
+	return l if not l.is_empty() and DosyaVar.var_mi(KUSATMA_DIR + String(l[0][0]) + ".res") else []
 
 
 func _akis_bak() -> void:
@@ -424,6 +425,7 @@ func held() -> bool:
 ## Havuz öncelikli: doluysa en önemsiz, en eski ses yerini verir (eskiden 6 çalar doluyken yeni ses sessizce düşüyordu).
 ## Aynı ses 60 ms içinde aynı yerden ikinci kez gelirse üst üste binmez, yüksek olanı kalır.
 const Tablo := preload("res://scripts/ses/efekt_tablo.gd")
+const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
 const HAVUZ := 20
 const HAVUZ_3D := 28
 const BINME_MS := 60

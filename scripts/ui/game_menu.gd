@@ -10,6 +10,8 @@ const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
 const KapakResmi := preload("res://scripts/ui/kapak_resmi.gd")
 const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
+const Tema := preload("res://scripts/ui/tema.gd")
+const Cilt := preload("res://scripts/ui/menu_cilt.gd")
 signal picked(action: String, arg: int)
 
 const C_CREAM := Color("f2e6c9")
@@ -22,6 +24,8 @@ var mode := "main"
 var title_font: Font
 var _panel: PanelContainer
 var _box: VBoxContainer
+var _cilt: Cilt            # duraklatmada: sayfanın arkasındaki kitap (ana menüde yok)
+var _cilt_en := 0.0        # açılmış kapağın eni; 0: bu sayfada kapak görünmez
 var _on_root := true
 ## Kök sayfalar (ana menü, duraklatma) 720p'ye sığsın diye sıkı düzen: küçük düğme yazısı/dolgusu ve dar aralık.
 ## Diğer sayfalar eski ölçülerde kalır; _clear her sayfa değişiminde bunu kapatır, show_root açar.
@@ -112,7 +116,14 @@ func _ready() -> void:
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(28)
 	_panel.add_theme_stylebox_override("panel", sb)
+	if mode == "pause":      # yerin kitabı: kapak açılır, sayfası kâğıt (ui/tema.gd, ui/menu_cilt.gd)
+		_cilt = Cilt.new()
+		add_child(_cilt)
+		_panel.add_theme_stylebox_override("panel", Tema.kutu("menu_ic"))
+		_panel.item_rect_changed.connect(_kitap_izle)
 	add_child(_panel)
+	if _cilt != null:
+		add_child(_cilt.ust)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 10)
 	_panel.add_child(_box)
@@ -165,6 +176,9 @@ func _portre_isit() -> void:
 func _quips_kur() -> void:
 	_quips = load("res://scripts/ui/tolga_quips.gd").new()
 	add_child(_quips)
+	if _cilt != null:
+		_quips.add_theme_stylebox_override("panel", Tema.kutu("kose"))
+		Tema.kagida(_quips)
 
 
 ## Duraklatmada arkadaki oyun kıpırdamaz ama her karede bütün 3B sahnesi yeniden çiziliyor, işlemci oyundaki kadar çalışıyordu.
@@ -223,6 +237,8 @@ func _exit_tree() -> void:
 
 func _layout() -> void:
 	var vs := get_viewport().get_visible_rect().size
+	if _cilt != null:
+		Tema.kagida(_box)      # sayfaların koyu zemine göre seçilmiş renkleri mürekkebe döner
 	# Kök sayfadaki düğme listesi önce kendi doğal boyunda açılır; sığmıyorsa aşağıda kısalıp kaydırılır
 	# (en büyük arayüz ölçeğinde de düğmeler kesilmez, odak kaydırır)
 	for c in _box.get_children():
@@ -243,11 +259,30 @@ func _layout() -> void:
 	var x := 80.0 if (mode == "main" and _on_root) else (vs.x - ps.x) * 0.5
 	if _yana:      # Tolga'nın lafı sağda durur: ayarlar paneli ona yer açar
 		x = clampf(vs.x - ps.x - 276.0, 20.0, x)
+	if _cilt != null:
+		if _cilt_en > 0.0:
+			_cilt_en = clampf(vs.x - ps.x - 60.0, 0.0, ps.x)
+			x = _cilt.sayfa_x(vs.x, ps.x, _cilt_en)
+		_kitap_boy = ps.y
+		_panel.position = Vector2(x, maxf(20.0, (vs.y - ps.y) * 0.5)).round()
+		_cilt.yerles(Rect2(_panel.position, _panel.size), _cilt_en)
+		return
 	var sb := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	var duz: bool = mode == "main" and _on_root
 	sb.bg_color.a = 0.0 if duz else 0.94
 	sb.set_border_width_all(0 if duz else 2)
 	_panel.position = Vector2(x, maxf(20.0, (vs.y - ps.y) * 0.5))
+
+
+## Sayfa sonradan uzarsa (alt satıra kayan yazı) kitabın kapağı da onunla büyür; ekrana sığmayan sayfa yeniden yerleşir
+var _kitap_boy := 0.0
+
+
+func _kitap_izle() -> void:
+	_cilt.yerles(Rect2(_panel.position, _panel.size), _cilt_en)
+	if _panel.size.y > _kitap_boy + 1.0:
+		_kitap_boy = _panel.size.y
+		_layout.call_deferred()
 
 
 ## Alttaki tuş satırı; menü açıkken kola ya da klavyeye geçilince yenilenir
@@ -313,13 +348,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B and not _on_root:
 		get_viewport().set_input_as_handled()
-		Audio.sfx("ui_select", -10.0)
+		_ses("geri")
 		show_root()
 		return
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		if not _on_root:
-			Audio.sfx("ui_select", -10.0)
+			_ses("geri")
 			show_root()
 		elif mode == "pause":
 			picked.emit("resume", 0)
@@ -358,7 +393,9 @@ func _clear(root: bool) -> void:
 	_waiting_button = null
 	_compact = false
 	_box.add_theme_constant_override("separation", 10)
-	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(28)
+	_cilt_en = 0.0
+	if _cilt == null:
+		(_panel.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(28)
 	if root and _quips:
 		_quips.hush()
 	if is_instance_valid(_bant):
@@ -422,14 +459,22 @@ func _button(text: String, cb: Callable, enabled := true, parent: Control = null
 	b.add_theme_stylebox_override("disabled", _style(Color(1, 1, 1, 0.02), Color(0, 0, 0, 0)))
 	b.disabled = not enabled
 	b.pressed.connect(func():
-		Audio.sfx("ui_confirm", -8.0)
+		_ses("sec")
 		cb.call())
 	b.mouse_entered.connect(func():
 		if not b.disabled:
 			b.grab_focus())
-	b.focus_entered.connect(func(): Audio.sfx("ui_select", -16.0))
+	b.focus_entered.connect(func(): _ses("gez"))
 	(parent if parent != null else _box).add_child(b)
 	return b
+
+
+## Duraklatmada yerin kendi menü sesi (Tema.ses); ana menü şimdilik eski sesiyle
+func _ses(olay: String) -> void:
+	if _cilt != null:
+		Tema.ses(olay)
+	else:
+		Audio.sfx(Tema.ESKI_SES[olay][0], Tema.ESKI_SES[olay][1])
 
 
 func _spacer(h: float) -> void:
@@ -504,7 +549,8 @@ func show_root() -> void:
 	_clear(true)
 	_compact = true
 	_box.add_theme_constant_override("separation", 4)
-	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(16)
+	if _cilt == null:
+		(_panel.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(16)
 	var first_btn := -1       # düğme listesinin başladığı çocuk sırası (kaydırılan listeye taşınır)
 	if mode == "main":
 		var logo := TextureRect.new()
@@ -541,7 +587,6 @@ func show_root() -> void:
 			_bant = GameState.guncelleyici.bant()
 			add_child(_bant)
 	else:
-		_label(tr("UI_PAUSE"), 36, C_ACCENT, title_font)
 		var yol := GameState.yol_gd()
 		# Kayıtsız sahnede (Sonsuz Kuşatma, açılıştaki gedik) current_chapter 1'dir: garajın adı yazılmaz
 		var kayitsiz := GameState.kayitsiz_sahne()
@@ -554,7 +599,12 @@ func show_root() -> void:
 			yer = tr("UI_CH0_PLACE").get_slice("\n", 0)
 		elif kayitsiz != "":
 			yer = ""
-		_label((yer + "   ·   " if yer != "" else "") + _time_text(GameState.play_time), 16, C_DIM)
+		if get_viewport().get_visible_rect().size.x >= 800.0:      # başlık ve bölüm adı açılmış kapağın içinde yazar
+			_cilt_en = 1.0      # gerçek en _layout'ta sayfaya göre
+			_cilt.yaz(tr("UI_PAUSE"), (yer + "\n" if yer != "" else "") + _time_text(GameState.play_time))
+		else:
+			_label(tr("UI_PAUSE"), 36, C_ACCENT, title_font)
+			_label((yer + "   ·   " if yer != "" else "") + _time_text(GameState.play_time), 16, C_DIM)
 		_spacer(2)
 		first_btn = _box.get_child_count()
 		_button(tr("UI_MENU_RESUME"), func(): picked.emit("resume", 0))
@@ -625,7 +675,10 @@ func _settings_row() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_box.add_child(row)
-	_button(tr("UI_MENU_SETTINGS"), show_settings, true, row)
+	var ab := _button(tr("UI_MENU_SETTINGS"), show_settings, true, row)
+	if _cilt != null:      # sayfa "Künye" kadar genişlemesin: iki düğme bir satıra sığar
+		ab.custom_minimum_size.x = 260.0
+		ab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var b := _button(tr("UI_MENU_CREDITS"), show_credits, true, row, 18)
 	b.custom_minimum_size = Vector2(0, 0)
 	b.size_flags_vertical = Control.SIZE_FILL
@@ -832,8 +885,17 @@ func show_chapters(data: Dictionary) -> void:
 			var g := Gradient.new()
 			g.set_color(0, Color("2a2f3c") if open else Color("15171c"))
 			g.set_color(1, Color("1a1d26") if open else Color("0e0f12"))
+			if _cilt != null and not open:      # henüz yazılmamış yaprak: boş kâğıt, ortasında soluk gül
+				g.set_color(0, Tema.renk("kagit").darkened(0.1))
+				g.set_color(1, Tema.renk("kagit").darkened(0.2))
+				pic.draw.connect(func():
+					var gul := Tema.simge("satir_gul", 1.5)
+					if gul != null:
+						pic.draw_texture(gul, ((pic.size - gul.get_size()) * 0.5).round(), Color(1, 1, 1, 0.3)))
 			ph.gradient = g
 			pic.texture = ph
+		if _cilt != null:
+			pic.draw.connect(func(): Tema.cetvel(pic, Rect2(Vector2.ZERO, pic.size)))
 		card.add_child(pic)
 		var title := chapter_title(n, _scene_of(data, n))
 		var sn := BolumSirasi.number_of(n, taraf)
@@ -1116,7 +1178,7 @@ func show_settings() -> void:
 	_set_slider(col, "UI_SET_MOUSE", "mouse", 0.3, 2.5, 0.05)
 	_set_slider(col, "UI_SET_PAD", "pad_sens", 0.3, 2.5, 0.05)
 	_set_check(col, "UI_SET_INVERT", "invert_y")
-	_button(tr("UI_SET_KEYS"), show_keys, true, col, 20)
+	_button(tr("UI_SET_KEYS"), show_keys, true, col, 20).set_meta("tema_duz", true)
 	_set_header(col, "UI_SET_H_DISPLAY")
 	_set_check(col, "UI_SET_FULLSCREEN", "fullscreen")
 	_set_check(col, "UI_SET_VSYNC", "vsync")
@@ -1128,6 +1190,7 @@ func show_settings() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(620, 0)
 	col.add_child(note)
+	_set_slider(col, "UI_SET_UI_SCALE", "ui_scale", 0.7, 1.25, 0.05, "%d%%", 100.0)      # kutular, yazılar ve menüler birlikte
 	_set_slider(col, "UI_SET_FOV", "fov", 60.0, 100.0, 1.0, "%d°")
 	_set_slider(col, "UI_SET_FX", "fx", 0.0, 1.0, 0.25, "%d%%", 100.0)
 	_set_cycle(col, "UI_SET_DIFF", "difficulty", ["UI_SET_DIFF0", "UI_SET_DIFF1", "UI_SET_DIFF2"])
@@ -1139,7 +1202,6 @@ func show_settings() -> void:
 	_set_check(col, "UI_SET_TIMED", "timed_choices")
 	_set_check(col, "UI_SET_FPS", "fps")
 	_set_header(col, "UI_SET_H_A11Y")
-	_set_slider(col, "UI_SET_UI_SCALE", "ui_scale", 0.85, 1.25, 0.05, "%d%%", 100.0)
 	_set_check(col, "UI_SET_SWAY", "sway")
 	_set_check(col, "UI_SET_MOVE_CAM", "hareket_kamera")      # HareketHis.AYAR (koşu/iniş kamera efektleri)
 	_set_check(col, "UI_SET_TOGGLE", "toggle_hold")
@@ -1156,13 +1218,13 @@ func show_settings() -> void:
 	pnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pnote.custom_minimum_size = Vector2(620, 0)
 	col.add_child(pnote)
-	_button(tr("UI_SET_PLAYTEST_OPEN"), GameState.playtest_folder, true, col, 20)
+	_button(tr("UI_SET_PLAYTEST_OPEN"), GameState.playtest_folder, true, col, 20).set_meta("tema_duz", true)
 	_set_check(col, "UI_GUNC_AYAR", Guncelleyici.AYAR)
 	_set_header(col, "UI_SET_H_LANG")
 	_button(tr("UI_SET_LANG"), func():
 		GameState.toggle_locale()
 		show_settings()
-		_quip("lang", TranslationServer.get_locale()), true, col, 20)
+		_quip("lang", TranslationServer.get_locale()), true, col, 20).set_meta("tema_duz", true)
 	_spacer(6)
 	_button(tr("UI_MENU_BACK"), show_root)
 	_finish_page()

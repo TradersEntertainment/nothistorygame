@@ -224,6 +224,7 @@ func _ready() -> void:
 				achievement_toast(aid))
 	add_child(qt)
 	_apply_fonts()
+	Tema.sahne(self)      # kutular bölümün geçtiği yerin eşyası: Osmanlı kâğıdı, Bizans parşömeni… (ui/tema.gd)
 	mumble = Mumble.new()
 	mumble.bus = "Voice"
 	add_child(mumble)
@@ -270,7 +271,7 @@ func _ready() -> void:
 	add_child(_istem_zemin)
 	# Uzun istemler (garajda eşyanın yan görev açıklaması) satıra bölünür; genişlik _relayout'ta ekrana göre
 	_prompt = _label("", 22, Color.WHITE)
-	_outline(_prompt, 7)      # parlak makine, ışık, açık sandık önünde de okunsun
+	Tema.boya(_prompt, "yazi")      # kâğıt şeridin üstünde mürekkep (_istem_ciz)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -280,11 +281,17 @@ func _ready() -> void:
 
 	# Hedef (sol üst)
 	_objective_box = _panel()
+	_objective_box.add_theme_stylebox_override("panel", Tema.kutu("hedef"))
 	_objective_box.position = Vector2(24, 70)
 	var ov := VBoxContainer.new()
 	_objective_box.add_child(ov)
-	ov.add_child(_label("", 14, G.ALTIN))
+	ov.add_theme_constant_override("separation", 0)
+	var hb := _label("", 14, G.ALTIN)
+	hb.add_theme_font_override("font", Tema.yazi("kalin"))
+	Tema.boya(hb, "baslik")
+	ov.add_child(hb)
 	_objective = _label("", 20, Color.WHITE)
+	Tema.boya(_objective, "yazi")
 	ov.add_child(_objective)
 	_legend = HFlowContainer.new()
 	_legend.add_theme_constant_override("h_separation", 18)
@@ -297,8 +304,7 @@ func _ready() -> void:
 
 	# Altyazı (alt orta)
 	_sub_box = _panel()
-	# Altyazı kutusu daha koyu: alttaki el ve telsiz yazının ve "devam" ipucunun içinden görünmesin
-	(_sub_box.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a = 0.92
+	_sub_box.add_theme_stylebox_override("panel", Tema.kutu("konusma"))
 	_sub_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_sub_box.custom_minimum_size = Vector2(900, 0)
 	var sh := HBoxContainer.new()
@@ -309,6 +315,7 @@ func _ready() -> void:
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_portrait.draw.connect(func(): Tema.cetvel(_portrait, Rect2(Vector2.ZERO, _portrait.size)))      # yazmadaki minyatür gibi çerçeveli
 	sh.add_child(_portrait)
 	_live = LivePortrait.new()
 	_live.box = _sub_box
@@ -325,13 +332,21 @@ func _ready() -> void:
 	sv.add_theme_constant_override("separation", 4)
 	sh.add_child(sv)
 	_sub_speaker = _label("", 18, Color.WHITE)
+	_sub_speaker.add_theme_font_override("font", Tema.yazi("kalin"))
+	Tema.boya(_sub_speaker, "ad")
+	var durak_yeri := StyleBoxEmpty.new()      # adın başında altın durak: ortası konuşanın rengi
+	durak_yeri.content_margin_left = 22
+	_sub_speaker.add_theme_stylebox_override("normal", durak_yeri)
+	_sub_speaker.draw.connect(func(): Tema.durak(_sub_speaker, Vector2(8, _sub_speaker.size.y * 0.5), 6.5, _ad_rengi))
 	sv.add_child(_sub_speaker)
 	_sub_text = _label("", 24, Color.WHITE)
+	Tema.boya(_sub_text, "yazi")
 	_sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING      # yazılan sözcük satır sonunda alta atlamasın
 	_sub_text.custom_minimum_size = Vector2(730, 0)
 	sv.add_child(_sub_text)
 	_sub_hint = _label("", 13, Color(1, 1, 1, 0.5))
+	Tema.boya(_sub_hint, "soluk")
 	_sub_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	sv.add_child(_sub_hint)
 	_sub_box.visible = false
@@ -635,6 +650,7 @@ func _relayout() -> void:
 	if not is_inside_tree():
 		return
 	var vs := get_viewport().get_visible_rect().size
+	_sub_eni()
 	# Kutu metne göre küçülür (önceki uzun replikten kalan boyda kalmasın) ve ekranın altından taşmaz
 	_sub_box.reset_size()
 	_sub_box.position = Vector2((vs.x - _sub_box.size.x) * 0.5, minf(vs.y - 190.0, vs.y - _sub_box.size.y - 16.0) - alt_pay)
@@ -784,6 +800,7 @@ func line_gap(voiced: bool) -> float:
 
 
 const SozTempo := preload("res://scripts/ui/soz_tempo.gd")
+const SozOnden := preload("res://scripts/ses/soz_onden.gd")      # sözün sesi iş parçacığında okunur
 const Dinle := preload("res://scripts/npc/dinle.gd")
 const ElOrtmez := preload("res://scripts/player/el_ortmez.gd")
 const Donus := preload("res://scripts/npc/donus.gd")
@@ -899,6 +916,8 @@ func set_objective(text: String, target: Variant = null, h := 1.6, choices: Arra
 	if _hedef_tutan != 0 and is_instance_id_valid(_hedef_tutan):      # araya giren iş sürüyor: bölümün yazdığı saklanır, iş bitince o konur
 		_hedef_sakli = [text, target, h, choices, main_label]
 		return
+	if text != "" and text != _hedef_ham and _sayisiz(text) != _sayisiz(_hedef_ham):      # yeni hedef yazıldı (sayaç ya da uzaklık değişince ses çıkmaz)
+		Tema.ses("hedef_yeni")
 	_hedef_ham = text
 	_hedef_cagri = [text, target, h, choices, main_label]
 	text = GameState.pad_text(text)        # kolda tuş adları kol düğmesiyle
@@ -917,21 +936,38 @@ func set_objective(text: String, target: Variant = null, h := 1.6, choices: Arra
 			if key.begins_with(main_label + "#") and main_label != "":
 				var mrow := HBoxContainer.new()
 				mrow.add_theme_constant_override("separation", 6)
-				mrow.add_child(_label("◆", 18, ObjectiveMarker.GOLD))
-				mrow.add_child(_label(main_label, 17, ObjectiveMarker.GOLD.lerp(Color.WHITE, 0.35)))
+				mrow.add_child(_hedef_yazisi("◆", 18, ObjectiveMarker.GOLD))
+				mrow.add_child(_hedef_yazisi(main_label, 17))
 				_legend.add_child(mrow)
 			for i in choices.size():
 				if text == "" or str(choices[i][1]) == "":
 					continue
 				var row := HBoxContainer.new()
 				row.add_theme_constant_override("separation", 6)
-				row.add_child(_label("◆", 18, cols[i]))
-				row.add_child(_label(str(choices[i][1]), 17, (cols[i] as Color).lerp(Color.WHITE, 0.35)))
+				row.add_child(_hedef_yazisi("◆", 18, cols[i]))
+				row.add_child(_hedef_yazisi(str(choices[i][1]), 17))
 				_legend.add_child(row)
 		_legend.visible = key != ""
 	_objective_box.visible = text != ""
 	(_objective_box.get_child(0).get_child(0) as Label).text = tr("UI_OBJECTIVE")
 	_hedef_yaz(text)
+
+
+## Hedef kâğıdındaki seçenek satırı: işaret dünyadaki işaretin rengi (kâğıtta okunacak koyulukta), yazı mürekkep
+func _hedef_yazisi(yazi: String, boy: int, renk := Color.TRANSPARENT) -> Label:
+	var l := _label(yazi, boy, renk)
+	if renk.a > 0.0:
+		l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+		l.add_theme_color_override("font_color", Tema.kagitta(renk, 3.2))
+	else:
+		Tema.boya(l, "yazi")
+	return l
+
+
+static func _sayisiz(t: String) -> String:
+	for r in "0123456789":
+		t = t.replace(r, "")
+	return t
 
 
 var _hedef_cagri: Array = ["", null, 1.6, [], ""]      # son set_objective'in bütün değerleri: kisiyle_konus sonradan geri koyar
@@ -1171,6 +1207,8 @@ func hatirlatici(hatirla: Variant = null, sn := 12.0) -> Callable:
 
 
 const G := preload("res://scripts/ui/gosterge.gd")
+const Tema := preload("res://scripts/ui/tema.gd")
+var _ad_rengi := Color.WHITE      # konuşanın rengi: adının başındaki durakta
 var _istem_zemin: Control
 var _istem_t := 0.0          # istem açılışı 0..1 (yazı ve zemin birlikte belirir)
 var _istem_son := ""
@@ -1188,7 +1226,7 @@ func _nisangah_ciz() -> void:
 	_crosshair.draw_circle(c, 2.4, Color(1, 1, 1, 0.8))
 
 
-## İstemin arkasındaki koyu şerit; baştaki tuş pirinç kapağa oturur
+## İstemin arkasındaki kâğıt şerit; baştaki tuş, şeridin ucuna konmuş taş (Osmanlı: çini, Bizans: mermer karo)
 func _istem_ciz() -> void:
 	var t := _prompt.text
 	if t == "" or not _prompt.visible:
@@ -1206,31 +1244,30 @@ func _istem_ciz() -> void:
 	var i := t.find(" · ")
 	var ara := 3
 	var kose := t.find("] ")
-	if t.begins_with("[") and kose > 0 and kose <= 8:      # "[E] Al: hançer": fiil tuş kapağının içine giriyordu
+	if t.begins_with("[") and kose > 0 and kose <= 12:      # "[E] Al: hançer": fiil tuş kapağının içine giriyordu
 		i = kose + 1
 		ara = 1
 	elif i <= 0 or i > 9:
 		i = t.find(": ")      # iki yazım da var: "E · Konuş", "E: Kapıyı aç"
 		ara = 2
 	# Tuşlu tek satır: kapak ve yazı burada çizilir (nokta kapağın kenarına yapışıyordu); yazının kendisi saklanır
-	_istem_tuslu = satir == 1 and i > 0 and i <= 9
+	_istem_tuslu = satir == 1 and i > 0 and (i <= 9 or ara == 1)
 	_prompt.self_modulate.a = 0.0 if _istem_tuslu else _istem_t
+	_istem_zemin.modulate.a = a      # kutular paylaşılan resim: belirme bütün düğümle olur
+	var serit := Tema.kutu("istem")
 	if not _istem_tuslu:
-		_istem_zemin.draw_style_box(G.kutu(Color(0.05, 0.04, 0.035, 0.62 * a), Color(G.PIRINC, 0.5 * a), 10, 1),
-			Rect2(orta - en * 0.5 - 16.0, _prompt.position.y - 5.0, en + 32.0, sh * satir + 10.0))
+		_istem_zemin.draw_style_box(serit, Rect2(orta - en * 0.5 - 16.0, _prompt.position.y - 7.0, en + 32.0, sh * satir + 13.0))
 		return
-	var tk := t.substr(0, i)
+	var tk := t.substr(0, i).trim_prefix("[").trim_suffix("]")
 	var kalan := t.substr(i + ara)
-	var tw := maxf(sh - 1.0, f.get_string_size(tk, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x + 14.0)
+	var tw := Tema.tus_boyu(tk).x
 	var kw := f.get_string_size(kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
-	var x := orta - (tw + 11.0 + kw) * 0.5
+	var x := orta - (tw + 9.0 + kw) * 0.5
 	var y := _prompt.position.y
 	var taban := y + f.get_ascent(boy)
-	_istem_zemin.draw_style_box(G.kutu(Color(0.05, 0.04, 0.035, 0.62 * a), Color(G.PIRINC, 0.5 * a), 10, 1), Rect2(x - 8.0, y - 5.0, tw + 11.0 + kw + 24.0, sh + 10.0))
-	_istem_zemin.draw_style_box(G.kutu(Color(0.42, 0.31, 0.12, 0.95 * a), Color(G.PIRINC.lightened(0.15), a), 6, 2), Rect2(x, y + 0.5, tw, sh - 1.0))
-	_istem_zemin.draw_string(f, Vector2(x, taban), tk, HORIZONTAL_ALIGNMENT_CENTER, tw, boy, Color(1, 1, 1, a))
-	_istem_zemin.draw_string_outline(f, Vector2(x + tw + 11.0, taban), kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 5, Color(0, 0, 0, 0.75 * a))
-	_istem_zemin.draw_string(f, Vector2(x + tw + 11.0, taban), kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, Color(1, 1, 1, a))
+	_istem_zemin.draw_style_box(serit, Rect2(x + tw * 0.5, y - 7.0, tw * 0.5 + 9.0 + kw + 20.0, sh + 14.0))
+	Tema.tus(_istem_zemin, Vector2(x + tw * 0.5, y + sh * 0.5), tk)
+	_istem_zemin.draw_string(f, Vector2(x + tw + 9.0, taban), kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, Tema.renk("yazi"))
 
 
 var _istem_tuslu := false
@@ -1257,7 +1294,7 @@ func _istem_tick(delta: float) -> void:
 	if _istem_zemin.visible:
 		# HIZ: _istem_ciz'in okuduğu bir şey değişince çizilir (istem dururken her karede yeniden çiziliyordu)
 		var k := [_prompt.text, _istem_t, _prompt.modulate.a, _prompt.position, _prompt.size, _prompt.get_line_count(), _prompt.get_line_height(),
-			_prompt.get_theme_font("font"), _prompt.get_theme_font_size("font_size"), get_viewport().get_screen_transform(), get_viewport().get_visible_rect().size]
+			_prompt.get_theme_font("font"), _prompt.get_theme_font_size("font_size"), get_viewport().get_screen_transform(), get_viewport().get_visible_rect().size, Tema.simdi()]
 		if k != _istem_k:
 			_istem_k = k
 			_istem_zemin.queue_redraw()
@@ -1276,7 +1313,15 @@ func _apply_sub_size() -> void:
 	var k := float(GameState.settings.get("subs", 1.0))
 	_sub_speaker.add_theme_font_size_override("font_size", int(18 * k))
 	_sub_text.add_theme_font_size_override("font_size", int(24 * k))
-	_sub_text.custom_minimum_size.x = 730.0 * clampf(k, 1.0, 1.3)
+	_sub_eni()
+
+
+## Sözün satır eni: yazı boyuyla genişler ama kutu ekrana sığar (büyük yazı + büyük arayüz ölçeğinde iki yandan taşıyordu)
+func _sub_eni() -> void:
+	var k := float(GameState.settings.get("subs", 1.0))
+	var ekran := get_viewport().get_visible_rect().size.x if is_inside_tree() else 1280.0
+	_sub_box.custom_minimum_size.x = minf(900.0, ekran - 48.0)
+	_sub_text.custom_minimum_size.x = minf(730.0 * clampf(k, 1.0, 1.3), ekran - 232.0)
 
 
 var _controls_key := "UI_CONTROLS"
@@ -1825,10 +1870,7 @@ func street_bark(who: Node3D, role: String, text_key: String, seconds := 4.0, in
 	_street_who = who
 	_street_name = SideEvents.role_label(role)
 	_street_tk = GameState.line_variant(text_key)
-	_street_secs = seconds
-	var vs := voice_stream(_street_tk)
-	if vs:
-		_street_secs = maxf(seconds, GameState.voice_len(vs) + 0.3)
+	_street_secs = seconds          # sesi uzunsa bark uzatır
 	_bark_srcs[_street_tk] = who          # ses konuşan kişinin olduğu yerden gelir (uzaklık, sağ/sol)
 	bark(SideEvents.street_speaker(text_key), text_key, seconds, interrupt)
 
@@ -1842,9 +1884,6 @@ func witness_bark(who: Node3D, name_key: String, speaker_key: String, text_key: 
 	_street_name = name_key
 	_street_tk = GameState.line_variant(text_key)
 	_street_secs = seconds
-	var vs := voice_stream(_street_tk)
-	if vs:
-		_street_secs = maxf(seconds, GameState.voice_len(vs) + 0.3)
 	_bark_srcs[_street_tk] = who
 	bark(speaker_key, text_key, seconds)
 
@@ -2591,6 +2630,9 @@ func soz_akisi(lines: Array, opts := {}) -> void:
 		if mouth:
 			who.set("talking", true)
 		_akan_is_sozu = str(l[1]) in opts.get("is_sozu", [])
+		_ses_iste(l[1])
+		if sira + 1 < lines.size():
+			_ses_iste(lines[sira + 1][1])
 		await say(l[0], l[1], true)
 		if mouth and is_instance_valid(who):
 			who.set("talking", false)
@@ -2871,6 +2913,7 @@ func ile(soz: Callable, is_yap: Callable, gec := 0.25) -> void:
 
 
 func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
+	var ses := _ses_iste(text_key)
 	if not _from_chain:
 		_zincir_beklenen += 1
 		while _chain_running > 0:
@@ -2909,6 +2952,7 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	_bark_busy = false
 	line_open = true
 	acik_anahtar = text_key
+	await _ses_okunsun(ses)
 	# Durum varyantı (fessiz, gün batımı penceresi): eşya/jest tabloları asıl anahtarla bakılır
 	var base_key := text_key
 	text_key = GameState.line_variant(text_key)
@@ -4438,10 +4482,41 @@ func _dinleyen_sec(speaker_key: String, text_key: String, eski: Array) -> Array:
 func voice_stream(text_key: String) -> AudioStream:
 	if text_key == "" or " " in text_key:
 		return null
-	var path := "res://assets/audio/voice/%s/%s.mp3" % [TranslationServer.get_locale().substr(0, 2), text_key]
-	if ResourceLoader.exists(path):
-		return load(path) as AudioStream
-	return null
+	return SozOnden.al(_ses_yolu(text_key))
+
+
+static func _ses_yolu(text_key: String) -> String:
+	return "res://assets/audio/voice/%s/%s.mp3" % [TranslationServer.get_locale().substr(0, 2), text_key]
+
+
+## HIZ: söz istenir istenmez sesi iş parçacığında okunmaya başlar; dosyanın yolunu döndürür (beklenecek ses yoksa ""). Sözü açan karede diskten
+## okumak 21-26 ms tutuyordu, her sözde oyun bir an takılıyordu
+const SES_BEKLE := 0.25               # sn: okuma bundan uzun sürerse söz daha çok beklemez, kalanı eskisi gibi o karede okunur
+static var _bos_ses: AudioStreamWAV
+
+## Ayak üstü sözün sesi daha okunuyorken çalan boş ses: bölümler sözün sürdüğünü _voice.playing'den anlar, bir iki karelik boşluk olmasın
+static func _bosluk() -> AudioStreamWAV:
+	if _bos_ses == null:
+		_bos_ses = AudioStreamWAV.new()
+		_bos_ses.mix_rate = 8000
+		var b := PackedByteArray()
+		b.resize(4000)
+		_bos_ses.data = b      # 0,5 sn, SES_BEKLE'den uzun
+	return _bos_ses
+
+
+func _ses_iste(text_key: String) -> String:
+	if _fast() or text_key == "" or " " in text_key:
+		return ""
+	var yol := _ses_yolu(GameState.line_variant(text_key))
+	SozOnden.iste(yol)
+	return yol
+
+
+func _ses_okunsun(yol: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	while yol != "" and not SozOnden.hazir(yol) and Time.get_ticks_msec() - t0 < SES_BEKLE * 1000.0 and is_inside_tree():
+		await get_tree().process_frame
 
 
 ## Söylenmeden atılan ayak üstü söz ses denetiminde yazılır (--audioaudit): hikâyenin tek açıklaması olan söz kaybolmasın
@@ -4543,6 +4618,7 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 	if not sokak:
 		_bark_sira += 1
 	var sira := _bark_sira
+	var ses := _ses_iste(text_key)
 	var sinir := 9.0 if interrupt else (6.0 if sokak else 20.0)      # seslendirilmiş bir satır 7-8 sn sürebiliyor
 	var waited := 0.0
 	var acil := false
@@ -4589,9 +4665,21 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 	line_shown.emit(text_key)
 	GameState.note_line(text_key)
 	if not _fast():
+		if not SozOnden.hazir(ses):
+			_bark_busy = true
+			_voice.stream = _bosluk()
+			_voice.play()
+			await _ses_okunsun(ses)
+			if not is_inside_tree():
+				return
+			if my_id != _bark_id or line_open:      # bu iki karede söz kesildi ya da yenisi geldi
+				return
 		var vs := voice_stream(text_key)
 		_bark_busy = vs != null
 		if vs:
+			var sn := GameState.voice_len(vs) + 0.3
+			if _street_held != null and sn > _street_secs:      # sokaktaki, sesi bitene dek konuşur gibi durur
+				SideEvents.street_hold(_street_held, sn)
 			_voice.stream = vs
 			_voice.volume_db = VoiceGain.db(text_key)
 			_voice.pitch_scale = GameState.voice_speed()
@@ -4681,7 +4769,7 @@ func _show_line(speaker_key: String, text: String, blocking: bool) -> void:
 	if street:
 		_street_who = null
 		SideEvents.street_hold(st_who, _street_secs)
-	_sub_text.modulate = Color(0.78, 0.86, 1.0, 0.88) if _inner else Color.WHITE
+	Tema.boya(_sub_text, "ic_ses" if _inner else "yazi")
 	# Kartta her zaman canlı bir kafa: konuşan sahnedeyse (ve oyuncunun kendisi değilse) onun oyundaki yüzü
 	# (LivePortrait); değilse aynı görünüşle stüdyoda kurulan kopyası (PortraitStudio: oyuncunun kendisi, telsiz,
 	# uzak ses). İkisinde de ağız sesle oynar. Otomatik testte portre çekilmez.
@@ -4720,7 +4808,8 @@ func _show_line(speaker_key: String, text: String, blocking: bool) -> void:
 	_portrait.texture = tex
 	_portrait.material = _radio_mat if radio else null
 	_portrait.visible = tex != null
-	_sub_speaker.add_theme_color_override("font_color", SPEAKER_COLORS.get(speaker_key, Color.WHITE))
+	_ad_rengi = SPEAKER_COLORS.get(speaker_key, Color.WHITE)
+	_sub_speaker.queue_redraw()
 	_sub_text.text = text
 	_ipucu_sayfa = ""
 	_sub_hint.text = _devam_yazisi() if blocking else ""
@@ -5752,7 +5841,7 @@ func _set_paused(on: bool) -> void:
 		# Ağır çekimde açılan menü olağan hızda çalışır, kapanınca ağır çekim kaldığı yerden sürer (hız 1'e dönüyordu)
 		var hiz := Engine.time_scale
 		Engine.time_scale = 1.0
-		Audio.sfx("menu_open", -8.0)
+		Tema.ses("ac")
 		var m := GameMenu.new("pause")
 		m.title_font = _title_font
 		_menu = m
@@ -5770,7 +5859,7 @@ func _set_paused(on: bool) -> void:
 		_menu = null
 		m.queue_free()
 		_odak_ver(odak)
-		Audio.sfx("menu_close", -8.0)
+		Tema.ses("kapa")
 		get_tree().paused = false
 		_unpaused_frame = Engine.get_process_frames()
 		Audio.hold(false)

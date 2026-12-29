@@ -1,0 +1,388 @@
+{
+ "_okuma": "Bütün sayılar DOKU pikseli; ekrandaki boy = sayı / olcek (1280x720 tuval birimi). pay = dokuz parça payı [sol,üst,sağ,alt] (gölge taşması dahil); tasma = gölge için kutunun dışına taşan pay (StyleBox expand_margin); yazi_payi = yazının kenardan uzaklığı (dokunun kenarından, tasma dahil); uzatma = [yatay,dikey] StyleBoxTexture.axis_stretch. Payları küçültmek için: ImageTexture.create_from_image(...).set_size_override(boy/olcek). Uzatılan parçalarda MIPMAP KAPALI (açık olursa halka sınırında ince çizgi çıkar), süzgeç LINEAR; mipmap:true olan tek süslerde açık. otur = kutunun sol üst köşesinden ekran birimi kayma.",
+ "tema": "osmanli",
+ "parca": {
+  "levha": {
+   "dosya": "levha.png",
+   "boy": [
+    467,
+    418
+   ],
+   "olcek": 2.5,
+   "pay": [
+    41,
+    107,
+    46,
+    47
+   ],
+   "yazi_payi": [
+    63,
+    121,
+    68,
+    61
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#2b1a10",
+   "karsitlik": 11.3,
+   "baslik_murekkebi": "#8e1f16",
+   "yer": "büyük kart ve menü içi: üstte tezhip başlık"
+  },
+  "levha_ince": {
+   "dosya": "levha_ince.png",
+   "boy": [
+    459,
+    212
+   ],
+   "olcek": 2.5,
+   "pay": [
+    37,
+    37,
+    42,
+    43
+   ],
+   "yazi_payi": [
+    53,
+    47,
+    58,
+    51
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#2b1a10",
+   "karsitlik": 11.4,
+   "baslik_murekkebi": "#8e1f16",
+   "yer": "altyazı, ipucu, küçük not: yalnız cetvel"
+  },
+  "kapak": {
+   "dosya": "kapak.png",
+   "boy": [
+    696,
+    632
+   ],
+   "olcek": 2.5,
+   "pay": [
+    219,
+    184,
+    197,
+    198
+   ],
+   "yazi_payi": [
+    121,
+    82,
+    99,
+    92
+   ],
+   "tasma": [
+    6,
+    5,
+    12,
+    14
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#f3dfae",
+   "karsitlik": 9.0,
+   "yer": "menü/duraklatma kapağı; şemse ayrı dosya, ortaya konur"
+  },
+  "kapak_semse": {
+   "dosya": "kapak_semse.png",
+   "boy": [
+    136,
+    354
+   ],
+   "olcek": 2.5,
+   "yer": "kapağın ortası (yazı yokken) ya da boş menü ayracı",
+   "mipmap": true
+  },
+  "hedef_muhur": {
+   "dosya": "hedef_muhur.png",
+   "boy": [
+    94,
+    154
+   ],
+   "olcek": 2.5,
+   "yer": "hedef bitince kâğıdın sağ ucuna basılan mürekkep mühür (hafif eğik)",
+   "mipmap": true
+  },
+  "uyari": {
+   "dosya": "uyari.png",
+   "boy": [
+    297,
+    238
+   ],
+   "olcek": 2.5,
+   "pay": [
+    81,
+    31,
+    80,
+    97
+   ],
+   "yazi_payi": [
+    95,
+    25,
+    94,
+    99
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "tile_fit",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#fff1cf",
+   "karsitlik": 8.3,
+   "yer": "uyarı/tehlike: kırmızı ipek sancak; alem ayrı dosya, üst ortaya konur"
+  },
+  "uyari_alem": {
+   "dosya": "uyari_alem.png",
+   "boy": [
+    46,
+    68
+   ],
+   "olcek": 2.5,
+   "yer": "sancağın üst ortası: resmin alt kenarı sancağın üstünden (doku pikseli) aşağıda",
+   "otur": [
+    23,
+    54
+   ],
+   "mipmap": true
+  },
+  "hedef": {
+   "dosya": "hedef.png",
+   "boy": [
+    281,
+    198
+   ],
+   "olcek": 2.5,
+   "pay": [
+    69,
+    52,
+    72,
+    58
+   ],
+   "yazi_payi": [
+    71,
+    50,
+    74,
+    36
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "tile_fit",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#2b1a10",
+   "karsitlik": 11.4,
+   "baslik_murekkebi": "#8e1f16",
+   "yer": "hedef: küçük tomar; bitince hedef_muhur basılır"
+  },
+  "tus": {
+   "dosya": "tus.png",
+   "boy": [
+    154,
+    135
+   ],
+   "olcek": 3.0,
+   "pay": [
+    51,
+    63,
+    52,
+    68
+   ],
+   "yazi_payi": [
+    34,
+    26,
+    36,
+    31
+   ],
+   "tasma": [
+    4,
+    3,
+    6,
+    8
+   ],
+   "uzatma": [
+    "tile_fit",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#142a66",
+   "karsitlik": 13.4,
+   "yer": "tuş: altıgen çini; tek harfte kendi boyunda, uzun tuşta yana uzar",
+   "en_az": [
+    154,
+    135
+   ],
+   "boy_sabit": true
+  },
+  "satir_gul": {
+   "dosya": "satir_gul.png",
+   "boy": [
+    73,
+    73
+   ],
+   "olcek": 2.7,
+   "yer": "seçili satırın başı: hizip gülü",
+   "mipmap": true
+  },
+  "kabara": {
+   "dosya": "kabara.png",
+   "boy": [
+    85,
+    85
+   ],
+   "olcek": 2.7,
+   "yer": "kaydırıcı başı, açık düğme",
+   "mipmap": true
+  },
+  "kabara_bos": {
+   "dosya": "kabara_bos.png",
+   "boy": [
+    85,
+    85
+   ],
+   "olcek": 2.7,
+   "yer": "kapalı düğme",
+   "mipmap": true
+  },
+  "orta": {
+   "dosya": "orta.png",
+   "boy": [
+    260,
+    679
+   ],
+   "olcek": 2.5,
+   "yer": "menü kapağının ortası: şemse",
+   "mipmap": true
+  },
+  "satir": {
+   "dosya": "satir.png",
+   "boy": [
+    230,
+    70
+   ],
+   "olcek": 2.5,
+   "pay": [
+    22,
+    22,
+    22,
+    22
+   ],
+   "yazi_payi": [
+    82,
+    14,
+    30,
+    14
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "seçili satırın ıslak izi; satir_gul solunda durur"
+  },
+  "oluk": {
+   "dosya": "oluk.png",
+   "boy": [
+    60,
+    22
+   ],
+   "olcek": 2.5,
+   "pay": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "yazi_payi": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "kaydırıcı ve sayaç: oluk"
+  },
+  "dolu": {
+   "dosya": "dolu.png",
+   "boy": [
+    60,
+    22
+   ],
+   "olcek": 2.5,
+   "pay": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "yazi_payi": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "kaydırıcı ve sayaç: dolu"
+  }
+ }
+}

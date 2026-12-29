@@ -6316,6 +6316,15 @@ func hold_yokla() -> void:
 					_holding[side] = false
 
 
+## Ön koldaki eşyayı gösterir ya da gizler (nöbetçi yayını bırakıp kılıcını çeker, sonra yayına döner): el aynı karede haberdar olur.
+## Gösterilen eşya kolun son çocuğu olur: GDeri tuttuğunu son çocuk değişince arıyor, görünürlük değişince eski eşyanın kabzasında kalıyordu
+func elde_goster(e: Node3D, acik: bool) -> void:
+	e.visible = acik
+	if acik and e.get_parent() != null and (e.get_parent() == elbow_l or e.get_parent() == elbow_r):
+		e.get_parent().move_child(e, -1)
+	hold_yokla()
+
+
 ## GÖNDER DİK: asa, sancak, mızrak, meşale ön kola bağlıdır; kol jestle ya da tepkiyle kalkınca gönder baş aşağı dönüyordu (10h
 ## elçisinin beyaz bayrağı ayağının dibindeydi). Yalnız hold_item eşyası (_held) dolu sayılıyordu. Eli dolu kol konuşma jestine,
 ## dik eşya tutan kol tepkiye ve sohbet duruşuna katılmaz; öbür el anlatır. GDERI_DOLUEL0=1: eskisi

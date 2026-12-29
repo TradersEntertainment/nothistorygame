@@ -142,7 +142,7 @@ func _gecis(g: String, kam: Camera3D) -> void:
 	var eski: Array = []
 	if var_mi:
 		for k: Dictionary in UO.ornek._kumeler:
-			eski.append(k["ust"])
+			eski.append_array((k["ust"] as Dictionary).keys())
 	if var_mi and UO.ornek._kumeler.size() > 60:      # tek üye silinince öbeği hemen çözülür, kalanı yeniden kurulur
 		var once_n: int = UO.ornek._kumeler.size()
 		var sil: Array = [UO.ornek._kumeler[0]["uye"][0], UO.ornek._kumeler[20]["uye"][0], UO.ornek._kumeler[40]["uye"][0]]
@@ -173,9 +173,10 @@ func _gecis(g: String, kam: Camera3D) -> void:
 	if var_mi:
 		var bozuk := 0
 		for k: Dictionary in UO.ornek._kumeler:
-			var u = UO.ornek._ust[k["ust"]]["n"] if UO.ornek._ust.has(k["ust"]) else null
-			if not is_instance_valid(u) or not (u as Node).is_inside_tree() or k["ust"] in eski:
-				bozuk += 1
+			for id: int in k["ust"]:
+				var u = UO.ornek._ust[id]["n"] if UO.ornek._ust.has(id) else null
+				if not is_instance_valid(u) or not (u as Node).is_inside_tree() or id in eski:
+					bozuk += 1
 		var a: Array = await _cek(true)
 		var e: Array = await _cek(false)
 		print("OBEK gecis %s: simdi kume %d (sahipsiz %d) bitti %s, cizim %d / %d fark %s, %s" % [g, UO.ornek._kumeler.size(), bozuk, UO.bitti(),

@@ -22,6 +22,8 @@ extends Node3D
 const Omuz := preload("res://scripts/npc/omuz.gd")
 const OkYarasi := preload("res://scripts/npc/ok_yarasi.gd")
 const Tutustur := preload("res://scripts/level/tutustur.gd")
+const IpliPerde := preload("res://scripts/level/ipli_perde.gd")
+const KilicDarbe := preload("res://scripts/combat/kilic_darbe.gd")
 const LANE_X_E := -24.0
 const POSTERN := Vector3(LANE_X_E, 0.0, LandWalls.OUTER_Z1)     # dış surun ova yüzündeki gizli kapı (eski set)
 const RETURN_E := Vector3(LANE_X_E, 0.0, 17.2)                  # kapının önü (sur dibindeki set)
@@ -54,6 +56,7 @@ var men: Array[Person] = []
 var diggers: Array[Person] = []
 var riders: Array[Node3D] = []
 var _mantlets: Array[Node3D] = []
+var _ipler: Array[Node] = []       # kalkanların dayak ipleri (IpliPerde)
 var _burned: Array[bool] = [false, false, false]
 var burned := 0
 var phase := "intro"
@@ -512,6 +515,10 @@ func _mantlet(p: Vector3, i: int) -> Node3D:
 	var s := Props.solid(m, Vector3(2.6, 2.3, 0.4), Vector3(0, 1.15, 0.0), Color.WHITE)
 	s.get_child(0).visible = false
 	Props.interactable(m, "mantlet_%d" % i, Vector3(3.0, 2.4, 2.2), Vector3(0, 1.2, -0.9))
+	# İkinci yol: siper tarafındaki iki dayak ipi kılıçla kesilir, kalkan öne devrilir
+	var ip := IpliPerde.kur(m, 2.55, 2.1, i, "dayak_%d" % i, s)
+	ip.dustu.connect(_kalkan_dustu.bind(i))
+	_ipler.append(ip)
 	return m
 
 
@@ -1307,12 +1314,12 @@ func _adam_yakar() -> void:
 			i = k
 	var a: Person = null
 	for m in men:
-		if m != leon and is_instance_valid(m) and m.visible and not _mesgul(m) and (a == null or _yatay(m.global_position, MANTLETS[i]) < _yatay(a.global_position, MANTLETS[i])):
+		if m != leon and is_instance_valid(m) and m.visible and not _mesgul(m) and (a == null or _mesale_sirasi(m, MANTLETS[i]) < _mesale_sirasi(a, MANTLETS[i])):
 			a = m
 	if a == null:
 		return
 	_yurume_dur(a)
-	a.hold_item(_mesale_yap(), false, false)
+	_mesale_tut(a)
 	var ev := a.global_position
 	for q: Vector3 in [MANTLETS[i] + Vector3(0.5, 0, -1.7), ev]:
 		q.y = _walk_y(q)
@@ -1330,10 +1337,37 @@ func _adam_yakar() -> void:
 			await get_tree().create_timer(0.8, false).timeout
 	if is_instance_valid(a):
 		a.release_item()
+		await get_tree().create_timer(0.6, false).timeout
+		_kilic_geri(a)
+
+
+## Meşaleyi kılıçlı taşır (kılıç kınına girer); mızraklının boş eli yok, ancak başka kimse yoksa. Küçük olan gider
+func _mesale_sirasi(m: Person, yer: Vector3) -> float:
+	return _yatay(m.global_position, yer) + (0.0 if m in [men[1], men[3]] else 100.0)
+
+
+## Meşale sağ ele gelir: kılıç önce kınına (ikisi birden aynı elde duruyordu)
+func _mesale_tut(p: Person) -> Node3D:
+	if p in [men[1], men[3]]:
+		p.unequip("Kilic")
+	var m := _mesale_yap()
+	p.hold_item(m, false, false)
+	return m
+
+
+func _kilic_geri(p: Person) -> void:
+	while is_inside_tree() and is_instance_valid(p) and _mesgul(p):
+		await get_tree().create_timer(0.5, false).timeout
+	if is_instance_valid(p) and p in [men[1], men[3]] and p.rig.elbow_r.get_node_or_null("Kilic") == null:
+		preload("res://scripts/level/battle_extras.gd").kilic_ver(p)
+		Audio.sfx_at("kilic_cek", p, -14.0, 1.18)
 
 
 func _mesale_yap() -> Node3D:
 	var mesale := Node3D.new()
+	# İlkel sap: model onun yerine geçer (yoktu, model hiç gelmiyor, adamın elinde sapsız alev duruyordu)
+	Props.cyl(mesale, 0.025, 0.6, Vector3(0, -0.1, 0), Color("4a3020"), Vector3.ZERO, 6)
+	Props.cyl(mesale, 0.045, 0.12, Vector3(0, 0.22, 0), Color("2a2420"), Vector3.ZERO, 8)
 	Flame.add(mesale, Vector3(0, 0.27, 0), 0.16, 0.32, 0.7).name = "Alev"
 	EsyaModel.alet(mesale, "esya_mesale", 0.0, 0.0, AABB(Vector3(-0.05, -0.34, -0.05), Vector3(0.1, 0.64, 0.1)), ["Alev"])
 	return mesale
@@ -1363,10 +1397,8 @@ func _mesale_getir() -> void:
 		return
 	_yurume_dur(g)
 	g.look_target = null
-	g.unequip("Kilic")
 	Audio.sfx_at("cloth", g, -8.0)
-	_mesale_el = _mesale_yap()
-	g.hold_item(_mesale_el, false, false)
+	_mesale_el = _mesale_tut(g)
 	var t := 0.0
 	while t < 9.0 and is_instance_valid(g) and phase == "burn":
 		var pp := player.global_position
@@ -1445,9 +1477,7 @@ func _take_torch() -> void:
 func _kilic_ceker(p: Person) -> void:
 	await get_tree().create_timer(1.1, false).timeout
 	_mesaleci = null           # işine gidebilir (_ise_yuru)
-	if is_instance_valid(p) and p in [men[1], men[3]]:
-		preload("res://scripts/level/battle_extras.gd").kilic_ver(p)
-		Audio.sfx_at("kilic_cek", p, -14.0, 1.18)
+	_kilic_geri(p)
 
 
 ## Meşale elden yok olmaz: yere atılır, yerde yanmayı sürdürür
@@ -1494,12 +1524,93 @@ func _burn_mantlet(i: int, oyuncu := true) -> void:
 		tw.tween_property(_torch, "position", home, fast if fast > 0.0 else 0.35).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(player, "free_hold", hold, fast if fast > 0.0 else 0.35).set_trans(Tween.TRANS_SINE)
 	Tutustur.kur(m, {"boy": 1.1, "perde": 0.9 + i * 0.05})
-	var it := m.get_node_or_null("Interact_mantlet_%d" % i)
-	if it:
-		it.queue_free()
+	_ipler[i].kapat()
+	_istem_kaldir(i)
 	if oyuncu:
 		hud.bark("SPK_TOLGA", "D36_T_BURN_%d" % burned, 2.2)
 	_update_objective()
+
+
+func _istem_kaldir(i: int) -> void:
+	var it := _mantlets[i].get_node_or_null("Interact_mantlet_%d" % i)
+	if it:
+		it.queue_free()
+
+
+## Kalkanın ardındaki dayak ipi: E bir kılıç darbesi, iki ip bir kalkan. Meşale sol elde kalır
+func _ip_kes(id: String) -> void:
+	var pr := id.split("_")
+	var i := int(pr[1])
+	var ip: Node = _ipler[i]
+	if _burned[i] or ip.kesik(int(pr[2])):
+		return
+	hud.set_prompt("")
+	await KilicDarbe.vur(player, hud, func() -> void:
+		if not _burned[i]:
+			ip.kes(int(pr[2]))
+			if ip.kesik(0) and ip.kesik(1):      # devrilmeye başladı: artık tutuşturulmaz
+				_istem_kaldir(i), {"kilic": "spathion", "kalsin": [_torch], "yan": 1.0 if int(pr[2]) == 1 else -1.0})
+
+
+## Devrilen kalkan sayılır; "yanan kalkanlar" sözü doğru kalsın diye yatan tahtaları bir savunucu meşalesiyle tutuşturur
+func _kalkan_dustu(i: int) -> void:
+	if _burned[i]:
+		return
+	_burned[i] = true
+	burned += 1
+	_istem_kaldir(i)
+	if player.global_position.distance_to(MANTLETS[i]) < 5.0:
+		player.shake(0.25)
+	_update_objective()
+	_yatani_yak(i)
+
+
+func _yatani_yak(i: int) -> void:
+	var y: Node3D = _ipler[i].yatan
+	for deneme in 3:      # yolda başka işe alınan adamın yerine biri daha gelir
+		if is_inside_tree() and is_instance_valid(y) and y.get_node_or_null("Tutustur") == null and phase in ["burn", "photo"]:
+			await _yatana_git(i)
+
+
+func _yatana_git(i: int) -> void:
+	var yer: Vector3 = (MANTLETS[i] as Vector3) + Vector3(0.35, 0, -3.2)
+	var a: Person = null
+	var bek := 0.0
+	while is_inside_tree() and phase in ["burn", "photo"] and a == null and not Stage.fast():
+		for m in men:
+			if m != leon and m != _mesaleci and is_instance_valid(m) and m.visible and not _mesgul(m) and not m.has_meta("yakiyor") \
+					and (bek > 6.0 or m in [men[1], men[3]]) and (a == null or _mesale_sirasi(m, yer) < _mesale_sirasi(a, yer)):
+				a = m
+		if a == null:
+			bek += 0.5
+			await get_tree().create_timer(0.5, false).timeout
+	if a == null:
+		_yatan_ates(i)
+		return
+	a.set_meta("yakiyor", true)
+	var ates := _mesale_tut(a)
+	await _ise_yuru(a, [yer], func() -> void:
+		a.face_toward((MANTLETS[i] as Vector3) + Vector3(0, 0, -1.2))
+		a.emote("point")
+		await get_tree().create_timer(0.55, false).timeout
+		_yatan_ates(i)
+		await get_tree().create_timer(0.9, false).timeout
+		if is_instance_valid(a) and is_instance_valid(ates) and ates.is_inside_tree():
+			a.release_item(), 0.0)
+	await get_tree().create_timer(1.7, false).timeout
+	if is_instance_valid(a):
+		if is_instance_valid(ates) and ates.is_inside_tree():
+			a.release_item()
+			await get_tree().create_timer(0.6, false).timeout
+		await _kilic_geri(a)
+	if is_instance_valid(a):
+		a.remove_meta("yakiyor")
+
+
+func _yatan_ates(i: int) -> void:
+	var y: Node3D = _ipler[i].yatan
+	if is_instance_valid(y) and y.get_node_or_null("Tutustur") == null:
+		Tutustur.kur(y, {"boy": 1.0, "perde": 0.9 + i * 0.05, "alev": Vector3(0.1, 0.12, -1.25)})
 
 
 func _photo_phase() -> void:
@@ -2474,7 +2585,7 @@ func _back_inside() -> void:
 
 func _update_objective() -> void:
 	if phase == "burn":
-		hud.set_objective(tr("UI_OBJ36_BURN") % burned, _next_mantlet())
+		hud.set_objective(tr("UI_OBJ36_BURN" if GameState.autotest else "UI_OBJ36_BURN_IP") % burned, _next_mantlet())
 
 
 func _next_mantlet() -> Vector3:
@@ -2487,6 +2598,8 @@ func _next_mantlet() -> Vector3:
 func _on_focus(id: String) -> void:
 	if id.begins_with("mantlet_") and phase == "burn":
 		hud.set_prompt(GameState.tr_pad("UI_PROMPT36_BURN"))
+	elif id.begins_with("dayak_") and phase == "burn":
+		hud.set_prompt(GameState.tr_pad("UI_PROMPT36_IP"))
 	elif id == "kusam" and not _kusandi:
 		hud.set_prompt(GameState.tr_pad("UI_PROMPT36_KUSAN"))
 	elif id == "leon" and phase == "retreat" and not _leon_follow:
@@ -2500,6 +2613,8 @@ func _on_focus(id: String) -> void:
 func _on_interact(id: String) -> void:
 	if id.begins_with("mantlet_") and phase == "burn":
 		_burn_mantlet(int(id.trim_prefix("mantlet_")))
+	elif id.begins_with("dayak_") and phase == "burn":
+		_ip_kes(id)
 	elif id == "kusam":
 		_kusan()
 	elif id == "leon" and phase == "retreat" and not _leon_follow and not _taken and leon.visible:

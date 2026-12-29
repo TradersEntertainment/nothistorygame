@@ -9,9 +9,11 @@ extends Node3D
 ## Oyuncu surdayken hepsini SurNobeti yönetir (`nobet`): üstüne yürüyenler kılıç boyuna gelir, öbürleri üç adım geride silahı çekili
 ## bekler, dövüş kazanılınca sur yolu boyunca kaçar. Bu sırada kimse kendi başına dürtmez. Düşenin yerine, kimse bakmazken yenisi gelir.
 
+const SapTut := preload("res://scripts/npc/sap_tut.gd")
 const NOTICE := 28.0       # bu mesafede oyuncuya döner
 const REACH := 2.3         # bu mesafede dürter
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
+const AyniKisi := preload("res://scripts/npc/ayni_kisi.gd")
 const ISLER := ["yay", "tas", "arbalet", "mizrak"]
 const FIGUR := [17.0, 21.0]      # vekil figür: 21 m'den uzakta figür (npc/sur_gorevi.gd), 17 m'den yakında kendi gövdesi
 const YAKIN := 9.0         # oyuncu bu kadar yakın ve aynı kattaysa iş durur, silah çekilir
@@ -38,6 +40,7 @@ var _kilic: Array = []
 var _gorev: Node           # SurGorevi: uzaktayken yerine geçen figür (is_ver "gorev")
 var _fig := -1
 var _figur := false
+var _gecis := 0.0          # figür çizime girene dek kendi gövdesi görünür kalır (arada kimse yokken bir an boş kalıyordu)
 var nobet: Node            # SurNobeti (combat/sur_nobeti.gd)
 var onde := false          # üstüne yürüyenlerden
 var _silah_tur := "spear"
@@ -68,7 +71,7 @@ static func is_ver(guards: Array[WallGuard], p: Player, opts := {}) -> void:
 			g._fig = gv.vekil_ekle(g.global_position, g.global_rotation.y, {"yay": "okcu", "tas": "tas", "mizrak": "mizrak"}[ad], g.soldier.coat)
 			if g._fig >= 0:
 				g._gorev = gv
-				g.soldier.set_meta("gderi_model", gv.model(g._fig))
+				AyniKisi.kopya_giysisi(g.soldier, gv.model(g._fig), gv.kaftan(g._fig))
 		if ad == "mizrak":
 			g._egil = g._rng.randf_range(0.5, 3.0)
 			g._isde = true
@@ -127,7 +130,7 @@ func _er_koy(coat: Color) -> void:
 	soldier.set_meta("no_talk", true)
 	soldier.set_meta("climber", true)
 	if _gorev != null and is_instance_valid(_gorev) and _fig >= 0:
-		soldier.set_meta("gderi_model", _gorev.model(_fig))
+		AyniKisi.kopya_giysisi(soldier, _gorev.model(_fig), _gorev.kaftan(_fig))
 	add_child(soldier)
 	soldier.equip(_silah_tur, COATS[_rng.randi() % COATS.size()])
 	if _nis_ayar.is_empty():
@@ -334,9 +337,13 @@ func _vekil() -> bool:
 	elif u > FIGUR[1] and _isde and _gorev.pisti(_fig) and global_position.distance_to(_home) < 0.3 \
 			and (u > 45.0 or _gorev.gorulmez(_fig) or (soldier.rig and soldier.rig.activity == "")):
 		_figur = true
+		_gecis = 0.5
 		_gorev.geri(_fig)
-		soldier.visible = false
-		soldier.process_mode = Node.PROCESS_MODE_DISABLED
+	if _figur and soldier.visible:
+		_gecis -= get_process_delta_time()
+		if _gorev.cizilen(_fig) or _gecis <= 0.0:
+			soldier.visible = false
+			soldier.process_mode = Node.PROCESS_MODE_DISABLED
 	return _figur
 
 
@@ -373,13 +380,15 @@ func _ise_don() -> void:
 
 
 func _silah(kilic: bool) -> void:
+	if soldier.rig == null:
+		return
 	for e in _eski_silah:
 		if is_instance_valid(e):
-			e.visible = not kilic
+			soldier.rig.elde_goster(e, not kilic)
 	for e in _kilic:
 		if is_instance_valid(e):
-			e.visible = kilic
-	if soldier.rig and not _kilic.is_empty():
+			soldier.rig.elde_goster(e, kilic)
+	if not _kilic.is_empty():
 		soldier.rig.arm_shield = _kilic[-1] if kilic and is_instance_valid(_kilic[-1]) else null
 
 
@@ -498,7 +507,7 @@ func _poke(dir: Vector3) -> void:
 	var mizrak: bool = _silah_tur == "spear" and (_isde or is_ad in ["", "mizrak"]) and er.rig != null
 	Audio.sfx_at("zorlan", self, -7.0, _rng.randf_range(0.95, 1.08))
 	if mizrak:
-		er.rig.activity = "thrust_a"
+		SapTut.durt(er, HABER, "dik")
 	elif er._arm_r:
 		er._arm_r.rotation.x = -2.3      # kılıç omuzun ardına kalkar
 	var tw := er.create_tween()
@@ -507,9 +516,7 @@ func _poke(dir: Vector3) -> void:
 	if not is_instance_valid(er) or er != soldier or not saglam():
 		return
 	Audio.sfx("iska", -3.5, 1.10)
-	if mizrak:
-		er.rig.activity = "thrust_b"
-	elif er._arm_r:
+	if not mizrak and er._arm_r:
 		er._arm_r.rotation.x = -1.3
 	var it := er.create_tween()
 	it.tween_property(er, "position", Vector3(0, 0, 0.45), 0.14).set_ease(Tween.EASE_OUT)
@@ -535,8 +542,5 @@ func _poke(dir: Vector3) -> void:
 	await back.finished
 	if not is_instance_valid(er):
 		return
-	if mizrak:
-		if er.rig and er.rig.activity in ["thrust_a", "thrust_b"]:
-			er.rig.activity = ""
-	elif er._arm_r:
+	if not mizrak and er._arm_r:
 		er._arm_r.rotation.x = 0.0

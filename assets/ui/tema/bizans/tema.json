@@ -1,0 +1,420 @@
+{
+ "_okuma": "Bütün sayılar DOKU pikseli; ekrandaki boy = sayı / olcek (1280x720 tuval birimi). pay = dokuz parça payı [sol,üst,sağ,alt] (gölge taşması dahil); tasma = gölge için kutunun dışına taşan pay (StyleBox expand_margin); yazi_payi = yazının kenardan uzaklığı (dokunun kenarından, tasma dahil); uzatma = [yatay,dikey] StyleBoxTexture.axis_stretch. Payları küçültmek için: ImageTexture.create_from_image(...).set_size_override(boy/olcek). Uzatılan parçalarda MIPMAP KAPALI (açık olursa halka sınırında ince çizgi çıkar), süzgeç LINEAR; mipmap:true olan tek süslerde açık. otur = kutunun sol üst köşesinden ekran birimi kayma.",
+ "tema": "bizans",
+ "parca": {
+  "levha": {
+   "dosya": "levha.png",
+   "boy": [
+    403,
+    432
+   ],
+   "olcek": 2.5,
+   "pay": [
+    56,
+    109,
+    59,
+    59
+   ],
+   "yazi_payi": [
+    76,
+    123,
+    79,
+    69
+   ],
+   "tasma": [
+    6,
+    5,
+    9,
+    11
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#2a1420",
+   "karsitlik": 10.4,
+   "baslik_murekkebi": "#6a1546",
+   "yer": "büyük kart ve menü içi: üstte erguvan-altın asma dalı"
+  },
+  "levha_ince": {
+   "dosya": "levha_ince.png",
+   "boy": [
+    403,
+    198
+   ],
+   "olcek": 2.5,
+   "pay": [
+    56,
+    47,
+    59,
+    59
+   ],
+   "yazi_payi": [
+    70,
+    53,
+    73,
+    63
+   ],
+   "tasma": [
+    6,
+    5,
+    9,
+    11
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#2a1420",
+   "karsitlik": 10.3,
+   "baslik_murekkebi": "#6a1546",
+   "yer": "altyazı, ipucu, küçük not: yalnız mozaik şerit"
+  },
+  "kapak": {
+   "dosya": "kapak.png",
+   "boy": [
+    437,
+    440
+   ],
+   "olcek": 2.5,
+   "pay": [
+    117,
+    110,
+    120,
+    116
+   ],
+   "yazi_payi": [
+    135,
+    126,
+    138,
+    130
+   ],
+   "tasma": [
+    6,
+    5,
+    12,
+    14
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#2a0f22",
+   "karsitlik": 8.8,
+   "yer": "menü/duraklatma kapağı; düz altın alan ya da üstüne levha"
+  },
+  "uyari": {
+   "dosya": "uyari.png",
+   "boy": [
+    292,
+    184
+   ],
+   "olcek": 2.5,
+   "pay": [
+    62,
+    28,
+    66,
+    60
+   ],
+   "yazi_payi": [
+    200,
+    22,
+    80,
+    62
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "tile_fit",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#fbe7b6",
+   "karsitlik": 11.0,
+   "yer": "uyarı/tehlike: erguvan flama; kartal ayrı dosya, sol başa konur (yazı onun sağından başlar)"
+  },
+  "uyari_kartal": {
+   "dosya": "uyari_kartal.png",
+   "boy": [
+    205,
+    227
+   ],
+   "olcek": 4.0,
+   "yer": "flamanın sol başı",
+   "otur": [
+    20,
+    6
+   ],
+   "mipmap": true
+  },
+  "hedef": {
+   "dosya": "hedef.png",
+   "boy": [
+    265,
+    156
+   ],
+   "olcek": 2.5,
+   "pay": [
+    31,
+    30,
+    34,
+    36
+   ],
+   "yazi_payi": [
+    100,
+    28,
+    28,
+    24
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#2a1420",
+   "karsitlik": 10.4,
+   "baslik_murekkebi": "#6a1546",
+   "yer": "hedef: parşömen not; hedef_muhur solda ipinden sarkar, bitince sıkılır"
+  },
+  "hedef_muhur": {
+   "dosya": "hedef_muhur.png",
+   "boy": [
+    192,
+    267
+   ],
+   "olcek": 4.0,
+   "yer": "notun sol üst köşesinden iple sarkan kurşun mühür (dönme noktası ipin tepesi)",
+   "asma": [
+    96,
+    8
+   ],
+   "otur": [
+    -18,
+    -6
+   ],
+   "mipmap": true
+  },
+  "tus": {
+   "dosya": "tus.png",
+   "boy": [
+    153,
+    136
+   ],
+   "olcek": 3.0,
+   "pay": [
+    66,
+    63,
+    68,
+    69
+   ],
+   "yazi_payi": [
+    25,
+    24,
+    27,
+    29
+   ],
+   "tasma": [
+    4,
+    3,
+    6,
+    8
+   ],
+   "uzatma": [
+    "tile_fit",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#f6e6c2",
+   "karsitlik": 10.2,
+   "yer": "tuş: opus sectile karo; tek harfte kare (genişlik = iki yan pay), uzun tuşta kakma yana uzar",
+   "en_az": [
+    134,
+    136
+   ],
+   "boy_sabit": true
+  },
+  "satir_gul": {
+   "dosya": "satir_gul.png",
+   "boy": [
+    73,
+    73
+   ],
+   "olcek": 2.7,
+   "yer": "seçili satırın başı: mine çiçek",
+   "mipmap": true
+  },
+  "kabara": {
+   "dosya": "kabara.png",
+   "boy": [
+    89,
+    89
+   ],
+   "olcek": 2.7,
+   "yer": "kaydırıcı başı, açık düğme",
+   "mipmap": true
+  },
+  "kabara_bos": {
+   "dosya": "kabara_bos.png",
+   "boy": [
+    89,
+    89
+   ],
+   "olcek": 2.7,
+   "yer": "kapalı düğme",
+   "mipmap": true
+  },
+  "orta": {
+   "dosya": "orta.png",
+   "boy": [
+    349,
+    393
+   ],
+   "olcek": 2.5,
+   "yer": "menü kapağının ortası: kartal",
+   "mipmap": true
+  },
+  "kapak_ic": {
+   "dosya": "kapak_ic.png",
+   "boy": [
+    437,
+    440
+   ],
+   "olcek": 2.5,
+   "pay": [
+    117,
+    110,
+    120,
+    116
+   ],
+   "yazi_payi": [
+    66,
+    63,
+    72,
+    72
+   ],
+   "tasma": [
+    6,
+    5,
+    12,
+    14
+   ],
+   "uzatma": [
+    "tile_fit",
+    "tile_fit"
+   ],
+   "mipmap": false,
+   "murekkep": "#f6e6c2",
+   "karsitlik": 8.8,
+   "yer": "açılmış kapağın içi: erguvan ipek"
+  },
+  "satir": {
+   "dosya": "satir.png",
+   "boy": [
+    230,
+    70
+   ],
+   "olcek": 2.5,
+   "pay": [
+    22,
+    22,
+    22,
+    22
+   ],
+   "yazi_payi": [
+    82,
+    14,
+    30,
+    14
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "seçili satırın ıslak izi; satir_gul solunda durur"
+  },
+  "oluk": {
+   "dosya": "oluk.png",
+   "boy": [
+    60,
+    22
+   ],
+   "olcek": 2.5,
+   "pay": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "yazi_payi": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "kaydırıcı ve sayaç: oluk"
+  },
+  "dolu": {
+   "dosya": "dolu.png",
+   "boy": [
+    60,
+    22
+   ],
+   "olcek": 2.5,
+   "pay": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "yazi_payi": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "kaydırıcı ve sayaç: dolu"
+  }
+ }
+}

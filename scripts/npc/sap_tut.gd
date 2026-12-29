@@ -45,11 +45,19 @@ static func git(p: Node3D, ne: String, p_egim := 0.06) -> bool:
 	var n := al(p, ne != "dik")
 	if n == null:
 		return false
+	if ne != "dik":
+		_kosu_bitti(p)
 	n.egim = p_egim
 	n._is.clear()
 	n._ne = ne
 	n._elle = INF
 	return true
+
+
+## Yürüyüşünden yeni duran kişide koşu duruşu kalıyordu: sap inmiyor, adam bir ayağı havada donuyordu
+static func _kosu_bitti(p: Node3D) -> void:
+	if str(p.rig.activity).begins_with("run"):
+		p.rig.activity = ""
 
 
 ## Tek dürtüş: `haber` sn yüklenir (oyuncu bunu görüp kaçar), iter, `son` duruşuna döner
@@ -64,6 +72,7 @@ static func sallan(p: Node3D, h: float, p_egim := 0.06) -> bool:
 	var n := al(p)
 	if n == null:
 		return false
+	_kosu_bitti(p)
 	n.egim = p_egim
 	n._is.clear()
 	n._ne = "nobet"

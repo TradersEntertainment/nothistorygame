@@ -8,6 +8,7 @@ extends Node3D
 ##     ardında koşar, varınca siperi diker, ardına çömelirler: çıplak duvara koşan yoktur, bir siperde en çok üç kişi. Siperine taş ya da ok
 ##     değen üçlü siperiyle geri çekilir, yerinde toplanır. Dalgalar art arda kalkar. Beşte birinin elinde meşale. Kimi yolda okla düşer.
 ##     dalga_kalkti(orta, sayı) işareti, kaldir(), tut(), yakin_dalga(), vurul() ile bölüm müziğe, söze bağlar (level/hucum_ani.gd)
+##   · eslik(oyuncu): oyuncunun yolundaki dalgalar (yakin_dalga) onunla birlikte ilerler, hızına göre kalkar, çekilirken yanında döner
 ##   · arkada büyük ateşler ve mehter (davul, zurna) halkası
 ## Koşanların yolu bekleyen bölüklerin ve engel dikdörtgenlerinin (siper, okçu, merdiven ayağı) dışından seçilir.
 ## Koordinatlar ebeveynin yereli: sur x boyunca, dış yüzü z = wall_z, ova +z. field: kalabalığın kurulacağı alan
@@ -75,6 +76,9 @@ class Kosan:
 	var sira := 0               # yolunda kaçıncı (0 en önde)
 	var yan := 0.0              # dönüşte kullandığı açık yolun x'i (gerideki siperlerin yanından)
 	var kay := 0.0              # eğik yolda dönüş: geldiği çizginin bu kadar yanından (0: yan'dan)
+	var bas0 := Vector3.ZERO    # ovadaki asıl safı (oyuncuyla yürürken bas ilerler)
+	var dip0 := Vector3.ZERO    # siperinin ardındaki asıl yeri (yolda dönerse dip kısalır)
+	var siner := 0.0            # _t: buna kadar başını eğer (yanına ok iniyor)
 
 
 class Siper:                    # üç kişi, bir siper: birlikte kalkar, varır, döner
@@ -85,6 +89,10 @@ class Siper:                    # üç kişi, bir siper: birlikte kalkar, varır
 	var sira := 0
 	var cx := 0.0
 	var yer := Vector3.ZERO     # siperin dikileceği yer
+	var esli := 0               # ES_*: oyuncuyla birlikte ilerleyen
+	var saf_z := 0.0            # oyuncunun yanında yürürken safının gideceği z
+	var carp := 1.0             # hız çarpanı
+	var toplu := false          # hücumdan döndü: siperini ovaya dikti, ardında bekliyor
 
 
 class Dalga:
@@ -322,6 +330,8 @@ func _runners() -> void:
 	add_child(agi)
 	for i in _run.size():
 		var r := _run[i]
+		r.bas0 = r.bas
+		r.dip0 = r.dip
 		r.boy = maxf(r.bas.distance_to(r.dip), 1.0)
 		var ocak: Array = OCAK[r.dalga % OCAK.size()]
 		var f: Array = MESALE[r.dalga % OCAK.size()] if i % 5 == 0 else ocak[(i + r.sira) % ocak.size()]
@@ -424,8 +434,13 @@ var _cekiliyor := false
 
 func geri_cekil() -> void:
 	_cekiliyor = true
+	_es_sira.clear()
+	_es_kosan.clear()
+	_art_sec()
 	for g in _siper.size():
-		_siper_emir(g, GERI)
+		if _siper[g].esli != ES_ART:
+			_siper[g].esli = ES_YOK
+			_siper_emir(g, GERI)
 
 
 ## Saf tutulur: dalgalar kendiliğinden kalkmaz, kaldir() bekler. Sahne daha açılmadan çağrılırsa herkes safındaki yerinde başlar
@@ -451,11 +466,15 @@ func tut(t: bool) -> void:
 ## başlatır. Dönen: kalkan dalga
 func kaldir(n := 1) -> int:
 	var say := 0
+	if not _es_sira.is_empty() and not _es_acik:      # müziğin vuruşu: oyuncunun yanındaki saflar da kopar (_eslik kendi sırasıyla salar)
+		_es_acik = true
+		_es_t = 0.0
+		say += 1
 	for _k in n:
 		var iyi: Dalga = null
 		var en := INF
 		for d in _dalga:
-			if _cekiliyor or not _safta(d):
+			if _cekiliyor or not _safta(d) or _siper[d.siper[0]].esli == ES_SIRA:
 				continue
 			var puan := d.kalkis * 1000.0 + d.kat * 200.0 + absf(d.orta.x - _odak) - d.once * 10000.0
 			if puan < en:
@@ -497,9 +516,24 @@ func _siper_emir(g: int, evre: int) -> void:
 		return
 	s.evre = evre
 	s.sure = 0.0
+	s.carp = 1.0
 	tasi.dik(g, false)
-	for no in s.kisi:      # öndekiler önce kalkar, arkadakiler üstlerine yığılmaz
-		_run[no].gec = rng.randf_range(0.0, 0.25) + (0.3 * s.sira if evre == HUCUM else 0.12 * maxf(4 - s.sira, 0.0))
+	if s.toplu:
+		s.toplu = false
+		tasi.siper_yeri(g, _dunya(s.yer), s.yer.z < wall_z + 2.6)
+	# Öndekiler önce kalkar, arkadakiler üstlerine yığılmaz; üçlü bir anda davranır (biri önden fırlayınca siperin içinden geçiyordu)
+	var gec := rng.randf_range(0.0, 0.25) + (0.3 * s.sira if evre == HUCUM else 0.12 * maxf(4 - s.sira, 0.0))
+	for no in s.kisi:
+		var r := _run[no]
+		r.gec = gec + rng.randf_range(0.0, 0.07)
+		if evre == HUCUM:
+			r.dip = r.dip0
+		elif r.bas != r.bas0 or r.ph > 0.0 and r.ph < 1.0:      # asıl safına, bulunduğu yerden döner
+			var p := r.bas.lerp(r.dip, r.ph)
+			r.bas = r.bas0
+			r.dip = p
+			r.ph = 1.0
+		r.boy = maxf(r.bas.distance_to(r.dip), 1.0)
 
 
 ## Üçlülerin evresi: vardı mı (siperini diker), döndü mü, sıradaki dalga kim
@@ -517,14 +551,28 @@ func _dalgalar(delta: float) -> void:
 			HUCUM, GERI:
 				var hedef := 1.0 if s.evre == HUCUM else 0.0
 				var kalan := 0
+				var gelen := 0
 				for no in s.kisi:
 					var r := _run[no]
-					if r.yatan <= 0.0 and absf(r.ph - hedef) > 0.001:
-						kalan += 1
-				if kalan == 0 or s.sure > 45.0:
+					if r.yatan > 0.0:
+						continue
+					var yol := absf(r.ph - hedef) * r.boy
+					if yol > 0.05:
+						kalan += 1 if yol < 10.0 else 0      # düşenin yerine çok geriden gelen beklenmez
+					else:
+						gelen += 1
+				if kalan == 0 and gelen > 0 or s.sure > 45.0:
 					s.evre = DIP if s.evre == HUCUM else TOPLAN
 					s.sure = -rng.randf_range(DIPTE.x, DIPTE.y) if s.evre == DIP else -rng.randf_range(TOPLANMA.x, TOPLANMA.y)
-					tasi.dik(g, s.evre == DIP)
+					if s.evre == TOPLAN:      # hücumdan dönen siperini ovaya diker, ardına siner (açıkta sura bakıp dikiliyordu)
+						var o := Vector3.ZERO
+						for no in s.kisi:
+							o += _run[no].bas / s.kisi.size()
+						s.toplu = true
+						tasi.siper_yeri(g, _dunya(o + Vector3(0, 0, -0.8)))
+					elif s.esli == ES_KOSAN:
+						s.esli = ES_YOK
+					tasi.dik(g, true)
 			DIP:
 				if s.sure >= 0.0 and not _cekiliyor:
 					_siper_bozul(g)
@@ -549,6 +597,183 @@ func _siper_bozul(g: int) -> void:
 	_siper_emir(g, GERI)
 	for no in s.kisi:
 		_run[no].gec += 0.35
+
+
+## p'nin (dünya) çevresine ok iniyor: ayakta bekleyen `sn` kadar siner (yanına ateşli ok düşen kıpırdamadan sura bakıyordu)
+func siper_al(p: Vector3, yaricap: float, sn := 2.4) -> void:
+	for no in _run.size():
+		var q: Vector3 = agi.yer(no)
+		if absf(q.x - p.x) < yaricap and absf(q.z - p.z) < yaricap:
+			_run[no].siner = _t + sn * rng.randf_range(0.6, 1.4)
+
+
+# ---- OYUNCUYLA BİRLİKTE. Sahibi: "hiç gerçek savaş kaosu yok". Oyuncu hızlı koşunca ordu arkada kalıyor, son yirmi metreyi boş ovada yalnız
+# koşuyordu. Bölümün yolundaki dalgalar (yakin_dalga) işarete dek oyuncunun hızında ilerler: en öndeki üç saf hep önünde, ötekiler yanında ve
+# ardında. Vuruştan sonra önünde koşan azaldıkça sıradaki saf kalkar: yavaş yürüyenin yanından uzun uzun, hızlı koşanın yanından sık geçerler;
+# sura yaklaşınca kalanlar hep birden yüklenir. Çekilirken: oyuncu surdan inene dek dibinde siper tutar, sonra onunla birlikte dönerler.
+enum {ES_YOK, ES_SIRA, ES_KOSAN, ES_ART}
+const ES_AYAR := {
+	"oyuncu": null,
+	"once": 6.5,                 # m: en öndeki safın oyuncudan önde gideceği
+	"ara": 1.9,                  # m: iki safın arası
+	"onde": 6,                   # oyuncunun çevresinde aynı anda koşan üçlü
+	"sura": 13.0,                # m: sura bu kadar kalınca bekleyenlerin hepsi kalkar
+	"art": 8,                    # çekilirken oyuncuyu bekleyen üçlü
+	"art_x": 13.0,               # m: oyuncunun bu kadar sağından solundan
+}
+var nefes := false            # işaret verildi, vuruş bekleniyor: saflar oyuncunun hızında yürür
+var _es := {}
+var _es_sira := PackedInt32Array()      # sırasını bekleyen üçlüler, önden arkaya
+var _es_kosan := PackedInt32Array()     # oyuncuyla koşanlar
+var _es_acik := false
+var _es_t := 0.0              # sıradakinin kalkışına kalan
+var _es_bak := 0.0
+var _art := PackedInt32Array()
+var _art_t := 0.0
+
+
+## Yakın dalgalar bundan sonra oyuncuyla birlikte ilerler (yakin_dalga çağrılarından sonra bir kez). a: ES_AYAR'ın değişenleri
+func eslik(oyuncu: Node3D, a := {}) -> void:
+	_es = ES_AYAR.duplicate()
+	_es.merge(a, true)
+	_es["oyuncu"] = oyuncu
+	var l: Array = []
+	for d in _dalga:
+		if d.once > 0:
+			for g in d.siper:
+				l.append(g)
+	l.sort_custom(func(p: int, q: int) -> bool: return _run[_siper[p].kisi[1]].bas.z < _run[_siper[q].kisi[1]].bas.z)
+	for g: int in l:
+		_siper[g].esli = ES_SIRA
+		_siper[g].saf_z = _run[_siper[g].kisi[1]].bas.z
+		_es_sira.append(g)
+
+
+func _es_yer() -> Vector3:
+	return to_local((_es["oyuncu"] as Node3D).global_position)
+
+
+func _eslik(delta: float) -> void:
+	_es_bak -= delta
+	_es_t -= delta
+	if _es_bak > 0.0 or _es.is_empty() or not is_instance_valid(_es["oyuncu"]):
+		return
+	_es_bak = 0.15
+	var p := _es_yer()
+	if _cekiliyor:
+		_art_don(p, 0.15)
+		return
+	if _es_sira.is_empty() and _es_kosan.is_empty():
+		return
+	# Oyuncuyla koşanlar: geride kalan hızlanır, çok önde giden yavaşlar
+	var onde := 0
+	for k in range(_es_kosan.size() - 1, -1, -1):
+		var s := _siper[_es_kosan[k]]
+		if s.evre != HUCUM:
+			_es_kosan.remove_at(k)
+			continue
+		var u := p.z - to_local(agi.yer(s.kisi[1])).z
+		s.carp = clampf(1.0 + (6.0 - u) * 0.028, 0.96, 1.24)
+		if u < 13.0:
+			onde += 1
+	if not nefes and not _es_acik:
+		return
+	# Bekleyen saflar oyuncunun önünde, yanında ve ardında yürür
+	var serit := {}
+	for g in _es_sira:
+		var s := _siper[g]
+		var n: int = serit.get(s.cx, 0)
+		serit[s.cx] = n + 1
+		s.saf_z = maxf(minf(s.saf_z, p.z - ((float(_es["once"]) if nefes else -1.6) - n * float(_es["ara"]))), wall_z + 9.0)
+	if not _es_acik:
+		return
+	var hepsi := p.z < wall_z + float(_es["sura"])
+	while not _es_sira.is_empty() and _es_t <= 0.0 and (hepsi or onde < int(_es["onde"])):
+		var ilk := _es_sira[0]
+		_es_kaldir(ilk)
+		onde += 1
+		if not _es_sira.is_empty() and _siper[_es_sira[0]].cx != _siper[ilk].cx:      # iki yanda birer saf birlikte
+			_es_kaldir(_es_sira[0])
+			onde += 1
+		_es_t += 0.3 if hepsi else 0.45
+	_es_t = maxf(_es_t, 0.0)
+
+
+func _es_kaldir(g: int) -> void:
+	var s := _siper[g]
+	_es_sira.remove_at(_es_sira.find(g))
+	_es_kosan.append(g)
+	s.esli = ES_KOSAN
+	s.sira = 0
+	_dalga[s.dalga].kalkis += 1
+	_siper_emir(g, HUCUM)
+
+
+## Sırasını bekleyen, safıyla birlikte oyuncunun hızında yürür. Dönen: yürüdü mü
+func _es_yuru(r: Kosan, s: Siper, i: int, delta: float) -> bool:
+	var kalan := r.bas.z - (s.saf_z + 0.14 * sin(i * 2.7))
+	if kalan < 0.06:
+		return false
+	if kalan > 9.0 and _gorulmez(get_viewport().get_camera_3d(), agi.yer(i)):      # oyuncu çok uzaklaştı, buraya bakmıyor: arası kapanır
+		r.bas.z -= kalan - 3.0
+		agi.isinla(i, to_global(r.bas), PI + global_rotation.y, 0.0, 2.5)
+		return true
+	r.bas.z -= minf(kalan, clampf(1.2 + kalan * 1.4, 1.2, 4.6) * delta * float(agi.serbest(i)))
+	return true
+
+
+## Boru çaldı ama oyuncu daha surda: sura en yakın sekiz üçlü dibinde kalır, inenlerin ardını tutar
+func _art_sec() -> void:
+	_art.clear()
+	if _es.is_empty() or not is_instance_valid(_es["oyuncu"]) or _t < 1.0:
+		return
+	var p := _es_yer()
+	if p.y < 3.0:      # zaten aşağıda: herkes birlikte döner
+		return
+	var kam := get_viewport().get_camera_3d()
+	var l: Array = []
+	for g in _siper.size():
+		var s := _siper[g]
+		var u := absf(s.yer.x - p.x)
+		if u < float(_es["art_x"]) and s.yer.z < wall_z + 16.0:
+			l.append([u + s.yer.z * 0.5 + (0.0 if s.evre == DIP else 20.0), g])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for e: Array in l:
+		if _art.size() >= int(_es["art"]):
+			break
+		var g: int = e[1]
+		var s := _siper[g]
+		if s.evre != DIP:
+			if s.evre != HUCUM:      # ovada: ancak kimse görmüyorken siperine geçmiş olur
+				if not _gorulmez(kam, _dunya(s.yer)) or not _gorulmez(kam, agi.yer(s.kisi[1])):
+					continue
+				_siper_emir(g, HUCUM)
+				for no in s.kisi:
+					var r := _run[no]
+					if r.yatan <= 0.0:
+						r.gec = 0.0
+						r.ph = 1.0
+						agi.isinla(no, _dunya(r.dip), PI + global_rotation.y, 0.0, 0.0)
+		s.esli = ES_ART
+		_art.append(g)
+
+
+## Oyuncu yere inince ardını tutanlar üçer üçer kalkıp onunla birlikte döner: kimi önünden, kimi yanından; son ikisi o geçene dek bekler
+func _art_don(p: Vector3, delta: float) -> void:
+	if _art.is_empty() or p.y > 2.6:
+		return
+	_art_t += delta
+	for k in _art.size():
+		var g := _art[k]
+		var s := _siper[g]
+		var sirasi := p.z > s.yer.z + 0.5 or _art.size() > 2 and fposmod(_art_t, 1.1) < delta or _art_t > 40.0
+		if sirasi:
+			_art.remove_at(k)
+			s.esli = ES_YOK
+			_siper_emir(g, GERI)
+			for no in s.kisi:
+				_run[no].gec = rng.randf_range(0.0, 0.2)
+			return
 
 
 ## Kişi vurulur ve düşer; bakan yokken safındaki yerinde bir başkası belirir
@@ -635,6 +860,8 @@ func yakin_dalga(a: Dictionary) -> int:
 			k.ph = 0.0
 			k.bas = Vector3(float(yol[m]) + rng.randf_range(-0.12, 0.12), 0, z0 + s.sira * SIRA_ARA + rng.randf_range(-0.2, 0.2))
 			k.dip = s.yer + Vector3((m - 1) * 0.72, 0, 0.78 + rng.randf_range(-0.06, 0.1))
+			k.bas0 = k.bas
+			k.dip0 = k.dip
 			k.yan = float(yol[0]) if m == 0 or (m == 1 and s.sira % 2 == 0) else float(yol[2])
 			if a.get("egik", false):
 				k.kay = -1.1 if k.yan < s.cx else 1.1
@@ -648,6 +875,7 @@ func yakin_dalga(a: Dictionary) -> int:
 				for m in t.kisi.size():
 					var k := _run[t.kisi[m]]
 					k.dip = t.yer + Vector3((m - 1) * 0.72, 0, 0.78 + rng.randf_range(-0.06, 0.1))
+					k.dip0 = k.dip
 					k.boy = maxf(k.bas.distance_to(k.dip), 1.0)
 	d.orta = o / d.kisi.size()
 	return en
@@ -727,6 +955,9 @@ func _kosan_adim(i: int, delta: float) -> void:
 				_yatan -= 1
 				r.yatan = 0.0
 				r.ph = 0.0
+				r.bas = r.bas0
+				r.dip = r.dip0
+				r.boy = maxf(r.bas.distance_to(r.dip), 1.0)
 				agi.isinla(i, to_global(r.bas), PI + global_rotation.y, 0.0, 0.0)
 				return
 		var a: float = float(agi.yonu(i)) - global_rotation.y
@@ -734,20 +965,29 @@ func _kosan_adim(i: int, delta: float) -> void:
 		return
 	var hal := "dur"
 	var yuz := PI      # sura bakar
+	var s := _siper[r.siper]
 	if r.gec > 0.0:
 		r.gec -= delta
 	elif evre == HUCUM or evre == DIP:
 		if r.ph < 1.0:
-			r.ph = minf(r.ph + delta * r.hiz / r.boy * float(agi.serbest(i)), 1.0)
+			var h := r.hiz * s.carp
+			var b := _run[s.kisi[1]]      # ortadakiyle omuz omuza: siper üçünün önünde
+			if b != r and b.yatan <= 0.0:
+				h *= clampf(1.0 + (b.ph * b.boy - r.ph * r.boy) * 0.6, 0.75, 1.3)
+			r.ph = minf(r.ph + delta * h / r.boy * float(agi.serbest(i)), 1.0)
 			hal = "kos"
+	elif s.esli == ES_SIRA and _es_yuru(r, s, i, delta):
+		hal = "kos"
 	elif r.ph > 0.0:
 		r.ph = maxf(r.ph - delta * r.hiz * 0.95 / r.boy * float(agi.serbest(i)), 0.0)
 		hal = "kac"
 	if hal == "dur" and (_cekiliyor and i % 3 != 0 or r.ph <= 0.0 and i % 5 == 2 and gerilim <= 0.0      # toplanırken kimi diz üstünde bekler; işaret gelince kalkar
+			or s.toplu and fposmod(_t * 0.09 + i * 0.618, 1.0) > 0.22      # hücumdan dönen siperinin ardında soluklanır, arada doğrulup bakar
+			or r.siner > _t
 			or r.ph >= 1.0 and (evre == HUCUM or fposmod(_t * 0.11 + i * 0.618, 1.0) > 0.16)):      # siperin ardındaki siner, arada kalkıp sura bakar; siperi daha gelmeyen hep çömelir
 		hal = "comel"
 	var p := _yolda(r, hal == "kac")
-	if hal == "dur" and r.ph <= 0.0 and gerilim > 0.0:
+	if hal == "dur" and r.ph <= 0.0 and gerilim > 0.0 and s.esli != ES_SIRA:
 		p.z -= gerilim * (0.75 + 0.3 * sin(i * 1.7))      # işaretten önce saf öne abanır
 	if hal != "dur" and hal != "comel" and p.z < wall_z + OK_ALANI and r.ph > 0.1 and rng.randf() < delta * 0.022:
 		vur(i, hal == "kos" and rng.randf() < 0.45)
@@ -776,4 +1016,5 @@ func _egim(p: Vector3, a: float) -> float:
 func _process(delta: float) -> void:
 	_t += delta
 	agi.isle()
+	_eslik(delta)
 	_dalgalar(delta)

@@ -43,6 +43,8 @@ class S:
 	var gom := -1.0             # >= 0: devrik siper toprağa iniyor
 	var son := Vector3.INF
 	var yazildi := false
+	var on := 0.62              # m: elde taşınırken takımın ortasından bu kadar önde (en öndekinin önünde kalır)
+	var sonra: Array = []       # [yer, cati]: dikili dururken verilen yeni yer, siper elden ele geçince işler
 
 
 class M:
@@ -111,6 +113,11 @@ func kur() -> void:
 ## Siperin yeri değişti (dalga başka yere alındı)
 func siper_yeri(no: int, yer: Vector3, cati := false) -> void:
 	var s := _s[no]
+	if s.w > 0.0 and s.son != Vector3.INF:      # daha toprakta: bir karede öbür yere sıçramasın
+		s.sonra = [yer, cati]
+		s.yazildi = false
+		return
+	s.sonra = []
 	s.yer = yer
 	s.cati = cati
 	s.yazildi = false
@@ -178,7 +185,11 @@ func _adim(i: int, s: S, dt: float) -> void:
 		return
 	var f := Vector3(sin(s.yon), 0.0, cos(s.yon))
 	var don := Basis(Vector3.UP, s.yon + PI)
-	s.w = move_toward(s.w, 1.0 if s.dikili else 0.0, dt * 2.4)
+	s.w = move_toward(s.w, 1.0 if s.dikili and s.sonra.is_empty() else 0.0, dt * 2.4)
+	if s.w <= 0.0 and not s.sonra.is_empty():
+		s.yer = s.sonra[0]
+		s.cati = s.sonra[1]
+		s.sonra = []
 	s.sars = maxf(0.0, s.sars - dt * 2.6)
 	var o := Vector3.ZERO
 	var n := 0
@@ -188,7 +199,13 @@ func _adim(i: int, s: S, dt: float) -> void:
 			n += 1
 	var elde: Transform3D
 	if n > 0:
-		var p := o / n + f * 0.62
+		# Üçü bir hizada değildir: siper en öndekinin de önünde kalır (ortadan 62 cm öndeyken önde giden tahtanın içinden geçiyordu)
+		var bas := 0.0
+		for no in s.kisi:
+			if _ayakta(no):
+				bas = maxf(bas, (agi.yer(no) - o / n).dot(f))
+		s.on = move_toward(s.on, minf(bas, 1.5) + 0.6, dt * 2.5) if s.son != Vector3.INF else minf(bas, 1.5) + 0.6
+		var p := o / n + f * s.on
 		if s.son == Vector3.INF:
 			s.son = p
 		if dt > 0.0:
@@ -210,7 +227,7 @@ func _adim(i: int, s: S, dt: float) -> void:
 	else:
 		dik_ = Transform3D(don * Basis(Vector3.RIGHT, -0.2 + 0.16 * s.sars), s.yer)
 	s.xf = elde if s.w <= 0.0 else dik_ if s.w >= 1.0 else elde.interpolate_with(dik_, smoothstep(0.0, 1.0, s.w))
-	s.yazildi = s.dikili and s.w >= 1.0 and s.sars <= 0.0
+	s.yazildi = s.dikili and s.sonra.is_empty() and s.w >= 1.0 and s.sars <= 0.0
 	if _mm != null:
 		_mm.set_instance_transform(i, s.xf)
 

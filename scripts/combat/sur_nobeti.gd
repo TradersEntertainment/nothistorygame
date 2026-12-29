@@ -24,6 +24,7 @@ extends Node
 
 const YOL := "res://scripts/combat/sur_nobeti.gd"
 const Devir := preload("res://scripts/combat/devir.gd")
+const AyniKisi := preload("res://scripts/npc/ayni_kisi.gd")
 
 const AYAR := {
 	"icerde": Callable(), "musait": Callable(), "gorev": null, "canli": Callable(), "izler": Callable(), "dus": Callable(), "disari": Callable(), "kazandi": Callable(),
@@ -576,7 +577,7 @@ func _duellocu(q: Array, sahne: Node3D) -> Duelist:
 		lk["coat"] = o["coat"]
 		kalkan = int(q[1]) % 2 == 0
 		d = Duelist.new(lk, a["dusman_kilic"], sk, kalkan)
-		d.body.set_meta("gderi_model", o["model"])
+		AyniKisi.kopya_giysisi(d.body, o["model"], o["coat"])
 		_ayarla(d)
 		d.name_key = _adi(lk)
 		d.position = sahne.to_local(o["yer"])

@@ -2,6 +2,7 @@ class_name Scenery
 
 const UZAK := preload("res://scripts/level/uzak_anit.gd")
 const AgacKume := preload("res://scripts/level/agac_kume.gd")
+const UzakObek := preload("res://scripts/world/uzak_obek.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const Sokak := preload("res://scripts/world/ist/sokak.gd")
 ## Derin, dolu manzara için yardımcılar: yüzlerce çadır, ağaç, uzak insan, duman sütunu ve ufuk.
@@ -73,6 +74,7 @@ static func scatter(parent: Node3D, mesh: Mesh, xforms: Array, colors: Array = [
 		mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+	UzakObek.yaz_uzak(mi)      # aynı ocağın, molozun, otun onlarca kümesi uzaktan birkaç çizim (görüntü aynı)
 	if katisiz:
 		return mi
 	if solid > 0.0:
@@ -731,7 +733,6 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			continue
 		figs.append_array(kume if HALK0 else _halk_kumesi(hp, n, height, seed * 7919 + i))
 	var halk := Crowd.place(parent, figs, true, solid, havuz)
-	preload("res://scripts/world/uzak_obek.gd").yaz_halk(halk)      # uzaktaki siluetler birkaç büyük çizimde
 	if not HALK0:
 		# Oyuncunun gezdiği yere yakın kümeler arada bir döner, birbirine bakar (uzaktakinin dönüşü görünmez)
 		Crowd.idle_vary(halk.filter(func(m: MultiMeshInstance3D) -> bool:

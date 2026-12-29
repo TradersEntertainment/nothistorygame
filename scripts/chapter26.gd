@@ -25,7 +25,9 @@ const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const IcMerdiven := preload("res://scripts/level/ic_merdiven.gd")
+const HendekMerdiveni := preload("res://scripts/level/hendek_merdiveni.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const SiraylaAc := preload("res://scripts/veri/sirayla_ac.gd")
 const Tirman := preload("res://scripts/npc/climb_anim.gd")
 const Yigilma := preload("res://scripts/npc/yigilma.gd")
 ## TAŞIMA-8: Bölüm 26 yeni Mesoteikhion surunda (SurSet/SurSetSahne). Geri dönüş: `--eskisur` ya da `--eskisur=26`, ya
@@ -93,6 +95,7 @@ var _tepe_okculari: Array = []     # gediğin tepesine çıkan azap okçular: [k
 var _bos_t := 0.0                  # oyuncunun iş yapmadan geçirdiği süre
 const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
 var nobet: Node                    # gedikten dışarı çıkana azapların karşılığı
+var _yenik_n := 0                  # dışarıda kaç kez yenildi (her birinde kolundan içeri alınır)
 var gec_kaldi := 0                 # oyalanınca dövüşe fazladan gelenler
 var _yukler: Array[String] = []    # 2. dalgada barikata konanlar (gülle toprağı yutar, fıçıyı ve kalası dağıtır)
 var dagilan := 0
@@ -136,7 +139,9 @@ func _ready() -> void:
 	nobet = SurNobeti.tak(self, player, hud, {"taraf": "O",
 		"icerde": func(p: Vector3) -> bool: return p.z > (sur.moloz_sirti().z if not sur.eski_mi else LandWalls.OUTER_Z1 + 2.0) + 2.4 and p.y < (sur.dis_yol_y() if not sur.eski_mi else LandWalls.OUTER_H) - 1.0,
 		"musait": func() -> bool: return phase in ["wave1", "wave2", "wave3"], "izler": func() -> Array: return attackers,
-		"disari": func() -> Vector3: return Person.clear_spot(get_tree(), sur.on_rubble(sur.gedik_onu()), null, 0.8) + Vector3(0, 0.05, 0) if not sur.eski_mi else LandWalls.BREACH + Vector3(0, 0.05, -5.0)})
+		"disari": _azaplarin_biraktigi})
+	if not GameState.autotest and get_script().resource_path.ends_with("chapter26.gd"):
+		hud._studio.prewarm.call_deferred(["SPK_LOOKOUT"])      # gözcünün konuşma kartı: ilk dalga koparken kuruluyor, o kare 60 ms uzuyordu
 	# HIZ 44: hücumda ve düellolarda ilk kez görünenler
 	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri_kirmizi", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build_walls_scene()
@@ -149,6 +154,45 @@ func _ready() -> void:
 		_run_shots()
 	else:
 		_run()
+
+
+## Dışarıda yenilen Tolga'yı azaplar gediğin dış yamacına bırakır; oradan iki savunan kolundan içeri alır (_process). Barikat
+## kapalıysa eskisi gibi içeride açılır.
+func _azaplarin_biraktigi() -> Vector3:
+	if sur.eski_mi:
+		return LandWalls.BREACH + Vector3(0, 0.05, -5.0)
+	if Gecit.gecilir(walls):
+		return Gecit.dis_yamac(sur) + Vector3(0, 0.05, 0)
+	return Person.clear_spot(get_tree(), sur.on_rubble(sur.gedik_onu()), null, 0.8) + Vector3(0, 0.05, 0)
+
+
+## Dışarıdaki Tolga'yı almaya giden savunanlar: okçular (2, 4) yerinde kalır; önce Leon. Kılıçları o ara kında
+func _cagri_ayar() -> Dictionary:
+	var er: Array = []
+	for i: int in [3, 1, 0, 5]:
+		if i < defenders.size() and is_instance_valid(defenders[i]) and not defenders[i] in bearers:
+			er.append(defenders[i])
+	return {"nobet": nobet, "erler": er, "hazirla": func(e: Node3D, gider: bool) -> void:
+		var d := e as Person
+		if gider:
+			d.set_meta("kilici_vardi", d.has_meta("armed"))
+			_kilici_birak(d)
+		elif d.has_meta("kilici_vardi"):
+			if d.get_meta("kilici_vardi") and not d.has_meta("armed"):
+				BattleExtras.kilic_ver(d)
+			d.remove_meta("kilici_vardi")}
+
+
+## Bölümün kendi sahnesi ya da dalgası başlamadan Tolga içeride olur: "Gediğe dön"; dönmezse iki savunan getirir
+func _iceri_gel() -> void:
+	if not sur.eski_mi and not GameState.autotest:
+		await Gecit.iceri_bekle(self, player, hud, sur, walls, _cagri_ayar())
+
+
+## Bölümün dövüşü sürerken dışarının nöbeti susar (iki düello üst üste binmesin)
+func _nobet_ver(on: bool) -> void:
+	if is_instance_valid(nobet):
+		nobet.set("enabled", on)
 
 
 ## TAŞIMA-8: yeni setin set noktaları (bölüm çerçevesi: gedik x 0, peribolos y 0, dış surun iç yüzü z 14).
@@ -616,6 +660,8 @@ func _build_walls_scene() -> void:
 			l.visible = false
 			add_child(l)
 			ladders.append(l)
+		if get_script().resource_path.ends_with("chapter26.gd"):      # gedikten çıkıp hendeğe düşen Tolga geri çıkabilsin (azapların getirdiği merdivenler)
+			HendekMerdiveni.kur(self, sur, [-16.0, 16.0], "sur")      # dolgunun yamacından uzakta (±8,6'da toprağın içinde kalıyordu)
 	# Surların önündeki hücum: ova boyunca sancaklı ordu, sura koşan dalgalar, merdivenlerde tırmananlar,
 	# ateş eden bataryalar (Bizans tarafından, surdan görülür). Oyuncunun alanı surların içi.
 	if assault == null and get_script().resource_path.ends_with("chapter26.gd"):
@@ -764,11 +810,11 @@ func _rubble_y(x: float, z: float) -> float:
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	_basa_koy()      # yükleme perdesi altında: oyun nereden açılıyorsa orada ne görünecekse perde kalkmadan hazırlanır
 	_dalga_hazirla(_dalga_sayisi(1), 1)
 	await hud.card([[tr("UI_CH26_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH26_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
-	player.global_position = sur.dogus()
-	player.face(giust.global_position + Vector3(0, 1.5, 0))
+	_basa_koy()
 	player.show_remote(true)             # Tolga'nın eli açık (ok demeti, çakmak, tezkire elsiz duruyordu)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.2)
@@ -790,6 +836,11 @@ func _run() -> void:
 	if _outcome != "26.3":
 		await _aya()
 	await _end_chapter()
+
+
+func _basa_koy() -> void:
+	player.global_position = sur.dogus()
+	player.face(giust.global_position + Vector3(0, 1.5, 0))
 
 
 func _apply_autotest_setup() -> void:
@@ -927,14 +978,12 @@ func _spawn_attackers(count: int, wave: int) -> void:
 	_hazir = []
 	_hazir_dalga = 0          # hâlâ kuruluyorsa durur, eksiği burada tamamlanır
 	for i in count:
-		var s: Soldier = hazir[i] if i < hazir.size() else _saldiran(count, wave, i)
-		s.visible = true
-		s.process_mode = Node.PROCESS_MODE_INHERIT
-		attackers.append(s)
+		attackers.append(hazir[i] if i < hazir.size() else _saldiran(count, wave, i))
+	SiraylaAc.ac(attackers)
 
 
 ## HIZ: dalganın askerleri dalga başlamadan (kararmış ekranda ya da konuşma sürerken), `ara` karede bir, gizli kurulur;
-## _spawn_attackers hepsini aynı karede gösterir (21 asker perde açıldıktan sonra tek karede kuruluyordu). `attackers`a
+## _spawn_attackers onları art arda karelerde gösterir (21 asker perde açıldıktan sonra tek karede kuruluyordu). `attackers`a
 ## girmedikleri için yürümezler; modelini giyenin (GDeri ilk işlemesinde giydirir) işlemesi de gösterilene dek durur.
 var _hazir: Array[Soldier] = []
 var _hazir_dalga := 0
@@ -1234,6 +1283,7 @@ func _gedige_in(yer: Vector3) -> void:
 	if t > 35.0:
 		gec_kaldi += 1
 	hud.set_objective("")
+	await _iceri_gel()
 
 
 func _gun_hazir(atis: Dictionary) -> void:
@@ -1461,6 +1511,7 @@ func _sur_okcu_cik() -> void:
 func _wave2() -> void:
 	phase = "wave2"
 	_drop()          # son teslimden sonra sandıktan alınmış demet elde kalmasın (barikat işi yapılamıyordu)
+	await _iceri_gel()
 	_wave_start(2)
 	# Urban'ın topu barikatı yıkar: ateşten önce zaman ağırlaşır, bakış topa döner
 	hud.bark("SPK_LOOKOUT", "D20_L_WARN_1", 2.5)
@@ -1522,6 +1573,8 @@ func _wave2() -> void:
 	_warn = false
 	hud.set_qte("")
 	_drop()
+	await _iceri_gel()      # barikat o dışarıdayken bitti: dalga onsuz başlamaz
+	_nobet_ver(false)
 	# Barikat kapanırken gediğin ağzından bir bölük dalar; iki savunucu yanında çarpışır. Haykırış, yarıktan girerlerken.
 	hud.set_objective("")
 	if sur.eski_mi:
@@ -1549,6 +1602,7 @@ func _wave2() -> void:
 	_fights_won += int(r2["won"])
 	_dostlari_dagit()
 	player.frozen = true
+	_nobet_ver(true)
 	await _repelled("D26_G_REPELLED_2")
 
 
@@ -1756,6 +1810,7 @@ func _cekil(a: Node3D, yol: float, sn: float, sil := false) -> void:
 
 
 func _janissary_duel() -> void:
+	_nobet_ver(false)      # buradan sonrası gedikte, içeride geçer
 	var p := player.global_position
 	var to := sur.gedik() - p
 	to.y = 0.0
@@ -1805,6 +1860,8 @@ func _janissary_duel() -> void:
 	_duel_won = r["won"]
 	_dostlari_dagit()
 	player.frozen = true
+	if _duel_won and not sur.eski_mi:
+		await Gecit.iceri_yuru(player, sur)      # yarığın içinde dövüştüyse: komutanın sahnesi içeride
 	if not _duel_won and not sur.eski_mi and not GameState.autotest:
 		# Yere serildi: gözü kararır, gediğin dibinde açılır; kalkamaz ama sürünebilir (üç söz boyunca donuk ayakta duruyordu)
 		await Gecit.iceri_al(player, hud, sur, _gp(Vector3(-5.4, 0, -6.2)))
@@ -1839,6 +1896,7 @@ func _gun_dawn() -> void:
 	# Giustiniani bağırarak verir (kalabalık arasından: konuşma kamerası gerekmez)
 	var tufek := Handover.tufek_goster(giust) if is_instance_valid(giust) and giust.visible else null
 	hud.bark("SPK_GIUST", "D26_G_GUN_AGAIN" if GameState.flags.get("gun_used", false) else "D26_G_GUN", 4.0)
+	await _iceri_gel()
 	# Giustiniani tüfeği getirip eline verir (bağırıp uzaktan veriyordu)
 	if is_instance_valid(giust) and giust.visible and giust.global_position.distance_to(player.global_position) < 25.0:
 		await Handover.hand_rifle(self, player, giust, tufek)
@@ -1873,6 +1931,7 @@ func _gun_dawn() -> void:
 		var yer: Vector3 = IcMerdiven.basamak(self, sur, Vector3(_tufek_x(), 0, 0)).get_meta("ust")
 		if not await _sura_cik(yer + Vector3(0, 1.4, 0), 40.0):
 			gec_kaldi += 1
+			await _iceri_gel()      # tüfekle gedikten dışarı çıkmış
 		await _mazgala(yer)
 		while not atis.has("hazir"):
 			await get_tree().process_frame
@@ -1898,6 +1957,7 @@ func _gun_dawn() -> void:
 
 func _wave3() -> void:
 	phase = "wave3"
+	await _iceri_gel()
 	await hud.fade_to(1.0, 0.6)
 	_dalga_hazirla(_dalga_sayisi(3), 3)
 	walls.make_dawn(0.01)
@@ -3987,6 +4047,9 @@ func _process(delta: float) -> void:
 	# Dalga dövüşü ve sahneler sürerken gedikten çıkılmaz; iş arasında çıkan azapların karşılığını bulur (bir saniyede geri ışınlanıyordu)
 	if phase in ["wave1", "wave2", "wave3"] and not (is_instance_valid(nobet) and nobet.acik()):
 		Gecit.iceride_tut(player, hud, sur, delta)
+	if is_instance_valid(nobet) and int(nobet.yenildi) != _yenik_n:
+		_yenik_n = int(nobet.yenildi)
+		Gecit.iceri_getir(self, player, hud, sur, _cagri_ayar())
 	if is_instance_valid(gunner) and gunner.has_meta("nisanda"):
 		_nisan_durusu(gunner)
 	# Hücum sırasında surun ötesinde ateş, patlama, toz

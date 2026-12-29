@@ -82,6 +82,18 @@ func man(i: int) -> Dictionary:
 	return _men[i]
 
 
+## Kişinin görünüş kalemi (add'e verilen spec) ve kopyasının giydiği model: yerine geçen gerçek kişi aynısını giyer
+func kalem(i: int) -> Dictionary:
+	return _kinds[_men[i]["kind"]]["spec"] if i >= 0 and i < _men.size() else {}
+
+
+func modeli(i: int) -> String:
+	var mm: Dictionary = _kinds[_men[i]["kind"]]["mm"] if i >= 0 and i < _men.size() else {}
+	for poz: String in mm:
+		return str((mm[poz] as MultiMesh).mesh.get_meta("gderi", ""))
+	return ""
+
+
 ## Taraf: "C" sivil, "O" Osmanlı (kum havuzu ölçümü, 0.99.132; eskiden Osmanlı da Bizans miğferiyle çıkıyordu),
 ## yoksa Bizans savunanı (bugüne dek bütün kullanıcılar)
 static func _durus_agi(spec: Dictionary, pose: String) -> ArrayMesh:

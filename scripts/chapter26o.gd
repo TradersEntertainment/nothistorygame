@@ -12,6 +12,7 @@ extends "res://scripts/chapter26.gd"
 ## ya da `--eskisur=26o`, ya da ESKI_SUR_O = true. Ovadaki bütün yerler eski ova koordinatındadır ve yeni sette
 ## SurSet.ova_ofs ile kayar (ovanın başı eski z 36 ↔ yeni hendeğin uzak yakası; düzlem eski y 0 ↔ yeni ova): iç mesafeler aynı.
 const ESKI_SUR_O := false
+const OndenKisi := preload("res://scripts/veri/onden_kisi.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 ## Ovadaki yerler (eski değerler; yeni sette _yeni_yerler_o bunları ova_ofs ile kaydırır). Eskiden sabitti.
 var EDGE_Z := 37.4
@@ -114,6 +115,7 @@ func _ready() -> void:
 		var sy := sur.teras_y()
 		SavasAlani.sur_isi(self, [[Vector3(-31, sy + 1.0, sz), 9.0, 0.5], [Vector3(-15, sy + 0.4, sz), 7.5, 0.62], [Vector3(-3.5, sy + 1.4, sz), 6.5, 0.45],
 			[Vector3(10.5, sy + 0.6, sz), 8.0, 0.6], [Vector3(25, sy + 1.2, sz), 7.0, 0.5], [Vector3(39, sy + 0.5, sz), 9.0, 0.55]], sy, sur.dis_yol_y() + 1.6)
+	EsyaModel.on_yukle(["esya/el/esya_bos_kova", "esya/el/esya_kova"])      # iş parçacığında: ele alındığı karede açılıyordu (20 ms)
 	# Hücum ovası temiz çayır gibiydi: çamur yollar, çukurlar, kırık kalaslar (bölüklerin, siperlerin ve yolun üstü boş)
 	SavasAlani.hucum.call_deferred(self, _ova(Vector3.ZERO).y, Rect2(-30.0, 38.2 + OO.z, 60.0, 34.0), 26, func(p: Vector3) -> bool:
 		for q: Vector3 in SQUADS + O_COVERS + [O_WATER, O_LADDERS]:
@@ -340,11 +342,12 @@ func _build_walls_scene() -> void:
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	_basa_koy()      # yükleme perdesi altında: oyun nereden açılıyorsa orada ne görünecekse perde kalkmadan hazırlanır
 	_dalga_hazirla(_dalga_sayisi(1), 1)
+	_onden_kisiler()
 	await hud.card([[tr("UI_CH26O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH26O_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
-	player.global_position = _ova(Vector3(6.0, 0.05, 52.0))
-	player.face(Vector3(0, 6.0 + OO.y, sur.dis_sur_z1()))
+	_basa_koy()
 	player.show_remote(true)             # Tolga'nın eli açık (kova ve merdiven elsiz havada duruyordu)
 	Audio.step_surface = "grass"         # hendeğin önü çayır (taş adımı çalıyordu)
 	_empty_bucket()                      # "Şimdi elimde bir kova var": boş kova sol elde (başta kova yoktu)
@@ -367,6 +370,11 @@ func _run() -> void:
 		# Sancak karesi yok: Bizans'ın fotoğrafsız notu (26 "Su taşındı, barikat örüldü...") bu tanığa ait değil
 		Siege.record(26, "", "SIEGE_NOTE_26O_1")
 	await _end_chapter()
+
+
+func _basa_koy() -> void:
+	player.global_position = _ova(Vector3(6.0, 0.05, 52.0))
+	player.face(Vector3(0, 6.0 + OO.y, sur.dis_sur_z1()))
 
 
 func _o_wave_start(n: int) -> void:
@@ -451,19 +459,51 @@ var _tascilar: Array = []           # gediğin başından taş atan savunucular
 var _silah_no := 0
 
 
+## HIZ: birinci dalgayla sahneye girecek altı kişi bölüm kartının ardında, gizli kurulur (dalga başlarken ikisi aynı karede kuruluyordu, kare 50-100 ms
+## uzuyordu; 31. saniyede Kadri, yamağı ve okçular da öyle)
+func _onden_kisiler() -> void:
+	if Siege.kadri_ally():
+		load("res://scripts/npc/g_deri.gd").on_yukle(["kadri"])      # perde altında: modelin 8 MB'lık dokusu giydiği karede açılıyordu
+	while _hazir_dalga == 1 and _hazir.size() < _dalga_sayisi(1):      # dalganın askerleriyle aynı karelere binmesin
+		await get_tree().process_frame
+	_tasci_hazirla(1)
+	if Siege.kadri_ally():
+		OndenKisi.hazirla(self, "kadri", _kadri_yap)
+		OndenKisi.hazirla(self, "yamak", _yamak_yap)
+	if not sur.eski_mi:
+		for x: float in OKCU_X:
+			OndenKisi.hazirla(self, "okcu%d" % int(x), _okcu_yap.bind(x))
+
+
+func _tascilar_x(n: int) -> Array:
+	return [-6.4, 6.4] if n < 3 else [-6.4]
+
+
+func _tasci_hazirla(n: int) -> void:
+	if sur.eski_mi or Stage.fast():
+		return
+	for x: float in _tascilar_x(n):
+		OndenKisi.hazirla(self, "tasci%d" % int(x), _tasci_yap.bind(x))
+
+
+func _tasci_yap(x: float) -> Soldier:
+	var s := Soldier.new(Color("6a5a3a") if x < 0.0 else Color("8a8e96"), "stand", "helm")
+	s.set_meta("no_talk", true)
+	s.set_meta("no_rally", true)
+	s.position = Vector3(_mazgal_x(x), sur.dis_yol_y(), sur.dis_yol_on_z())
+	add_child(s)
+	s.face_toward(Vector3(0, sur.dis_yol_y(), sur.dis_sur_z1() + 4.0))
+	return s
+
+
 ## Dalganın gediğe yüklenişi: yokuş hücumu ve gediğin iki başından taş atanlar. Son dalgada tüfeğin nişan aldığı yan (x > 0) boş
 func _hucum_kur(n: int) -> void:
 	_hucum_bitir()
 	if sur.eski_mi or Stage.fast():
 		return
 	var atan: Array = []
-	for x: float in ([-6.4, 6.4] if n < 3 else [-6.4]):
-		var s := Soldier.new(Color("6a5a3a") if x < 0.0 else Color("8a8e96"), "stand", "helm")
-		s.set_meta("no_talk", true)
-		s.set_meta("no_rally", true)
-		s.position = Vector3(_mazgal_x(x), sur.dis_yol_y(), sur.dis_yol_on_z())
-		add_child(s)
-		s.face_toward(Vector3(0, sur.dis_yol_y(), sur.dis_sur_z1() + 4.0))
+	for x: float in _tascilar_x(n):
+		var s: Soldier = OndenKisi.al(self, "tasci%d" % int(x), _tasci_yap.bind(x))
 		var t: Node = Nisanci.tak(s, player, {"silah": "tas", "pay": 0.0, "hasar": 0.0, "yurur": false, "bekle": Vector2(2.5, 4.5)})
 		_tascilar += [t, s]
 		atan.append(t)
@@ -576,7 +616,7 @@ func _yer_bos(a: Node3D, kume: Array[Node]) -> bool:
 				return false
 	for n in kume:
 		var o := n as Node3D
-		if o != a and o.visible and Vector2(o.global_position.x - a.position.x, o.global_position.z - a.position.z).length() < 0.9:
+		if o != a and SiraylaAc.var_mi(o) and Vector2(o.global_position.x - a.position.x, o.global_position.z - a.position.z).length() < 0.9:
 			return false
 	return not Unclip.crowded(a, a.position, 0.9)
 
@@ -611,21 +651,23 @@ func _o_wave1() -> void:
 	_drop()
 	hud.set_objective("")
 	_dalga_hazirla(_dalga_sayisi(2), 2, 4)
+	_tasci_hazirla(2)
 	_dalga_geri()
 	hucum.sondur()
 	await _zincir([["SPK_SOLDIER", "D26O_S_BACK1"]])
 
 
-## Kadri'nin mutfağına iyilik edildiyse (Siege.kadri_ally: 17o'daki kova zinciriyle aynı dostluk) şafakta da sucuların
-## başındadır: yamağı birinci bölüğü sular, Tolga'ya iki bölük kalır.
-func _kadri_water() -> void:
-	kadri = Person.new({"face": "kadri", "coat": Color("f3efe4"), "pants": Color("6a5a48"), "hat": "cook", "mustache": true,
+func _kadri_yap() -> Person:
+	var k := Person.new({"face": "kadri", "coat": Color("f3efe4"), "pants": Color("6a5a48"), "hat": "cook", "mustache": true,
 		"hair": Color("2a1e14"), "apron": Color("e8e2d4"), "skin": Color("d9a07a")})
-	kadri.set_meta("spk", "SPK_KADRI")
-	kadri.set_meta("no_talk", true)
-	kadri.position = O_WATER + Vector3(2.6, 0, 0.6)
-	add_child(kadri)
-	kadri.look_target = player
+	k.set_meta("spk", "SPK_KADRI")
+	k.set_meta("no_talk", true)
+	k.position = O_WATER + Vector3(2.6, 0, 0.6)
+	add_child(k)
+	return k
+
+
+func _yamak_yap() -> Person:
 	var boy := Person.new({"coat": Color("e8e2d4"), "pants": Color("6a5a48"), "hat": "none", "apron": Color("d8d0c0"),
 		"hair": Color("3a2a1e"), "n": 172})
 	boy.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
@@ -634,6 +676,15 @@ func _kadri_water() -> void:
 	boy.rotation.y = PI
 	add_child(boy)
 	boy.carry("barrel")
+	return boy
+
+
+## Kadri'nin mutfağına iyilik edildiyse (Siege.kadri_ally: 17o'daki kova zinciriyle aynı dostluk) şafakta da sucuların
+## başındadır: yamağı birinci bölüğü sular, Tolga'ya iki bölük kalır.
+func _kadri_water() -> void:
+	kadri = OndenKisi.al(self, "kadri", _kadri_yap)
+	kadri.look_target = player
+	OndenKisi.al(self, "yamak", _yamak_yap)
 	squads[0][0].set_meta("served1", true)
 	water += 1
 	# Kadri yanına gelir (6 m öteden konuşurken dalganın askerleri aradan geçiyordu; CI'da görüşü kapattı)
@@ -657,15 +708,22 @@ func _kiyi_okculari() -> void:
 		for s: Soldier in g:
 			dostlar.append(s)
 			_kiyi.append(DostTepki.tak(s, player, {}))
-	for x: float in [-12.4, 13.4]:
-		var s := Soldier.new(Color("5a6a7a") if x < 0.0 else Color("7a2a24"), "stand", "helm")
-		s.set_meta("no_talk", true)
-		s.set_meta("no_rally", true)
-		s.position = Vector3(_mazgal_x(x), sur.dis_yol_y(), sur.dis_yol_on_z())
-		add_child(s)
-		s.face_toward(Vector3(s.position.x, sur.dis_yol_y(), sur.hendek_z0()))
+	for x: float in OKCU_X:
+		var s: Soldier = OndenKisi.al(self, "okcu%d" % int(x), _okcu_yap.bind(x))
 		_kiyi.append(Nisanci.tak(s, player, {"silah": "yay", "dost": dostlar, "pay": 0.3, "hasar": 7.0, "yurur": false, "bekle": Vector2(3.0, 5.5)}))
 		_kiyi.append(s)
+
+
+const OKCU_X := [-12.4, 13.4]
+
+func _okcu_yap(x: float) -> Soldier:
+	var s := Soldier.new(Color("5a6a7a") if x < 0.0 else Color("7a2a24"), "stand", "helm")
+	s.set_meta("no_talk", true)
+	s.set_meta("no_rally", true)
+	s.position = Vector3(_mazgal_x(x), sur.dis_yol_y(), sur.dis_yol_on_z())
+	add_child(s)
+	s.face_toward(Vector3(s.position.x, sur.dis_yol_y(), sur.hendek_z0()))
+	return s
 
 
 ## Suyu ya da merdiveni gelmemiş bölüklerin askerleri (boş duran oyuncuya bunlar seslenir)
@@ -1600,6 +1658,7 @@ func _o_wave3() -> void:
 	phase = "o3"
 	await hud.fade_to(1.0, 0.6)
 	_dalga_hazirla(_dalga_sayisi(3), 3)
+	_tasci_hazirla(3)
 	walls.make_dawn(0.01)
 	await hud.card([[tr("UI_CH26_DAWN"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()

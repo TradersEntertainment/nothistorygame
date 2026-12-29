@@ -25,7 +25,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-## gecen: yolundan şaşmadan 4,5 m/sn ile gidip gelen bu kadar kişi (BattleExtras gibi); koşanlar onların yolundan çekilmeli
+## gecen: 4,5 m/sn ile düz gidip gelen, dibindeki koşanı bekleyen bu kadar kişi (BattleExtras gibi); koşanlar onların yolundan çekilmeli
 func _akin(ad: String, n: int, karsi: bool, gecen := 0, hiz := 1.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -85,7 +85,9 @@ func _akin(ad: String, n: int, karsi: bool, gecen := 0, hiz := 1.0) -> void:
 	var us := 0
 	for f in 30 * 24:
 		for d in gz:
-			d.position.x += float(d.get_meta("yon")) * 4.5 * dt
+			var ad_ := Vector3(float(d.get_meta("yon")) * 4.5 * dt, 0, 0)
+			if KosuAgi.itis(get_tree(), d.position + ad_, 0.55).dot(ad_) >= 0.0:      # BattleExtras gibi: koşanın dibine doğru adım atmaz
+				d.position += ad_
 			if absf(d.position.x) > 22.0:
 				d.set_meta("yon", -signf(d.position.x))
 		var t0 := Time.get_ticks_usec()

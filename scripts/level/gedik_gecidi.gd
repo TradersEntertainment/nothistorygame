@@ -5,11 +5,14 @@ extends RefCounted
 ##   Gecit.yol(sur, player, dalga, xler, bas_z)   # WaveRunner dalgasına giriş yeri, yol ve varış yazar
 ##   await Gecit.girsin(self, player, sur)        # "intro" içinde: ilk rakip yarıktan girene dek oyuncu serbest, gediğe bakar
 ##   Gecit.kapat(walls)                   # ekip yarığı doldurdu
+##   await Gecit.iceri_bekle(self, player, hud, sur, walls, {"nobet": nobet, "erler": […]})   # sahne başlamadan: dışarıdaki
+##       oyuncu çağrılır, dönmezse iki savunan kolundan içeri getirir; Gecit.iceri_getir aynısını çağırmadan yapar (dışarıda yenildi)
 ## Eskiden set boydan boya kapalıyken yol barikatın ucundan geçiyordu; orada gövde sığacak yer yoktu, rakipler ova
 ## yüzünde kalıp "dövüşüyor", oyuncu dakikalarca toprak sete bakıyordu.
 
 const EN := 2.6
 const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
+const GeriCagir := preload("res://scripts/level/geri_cagir.gd")
 
 
 ## Hücum sürerken uzağa düşen gülle: taş gülle patlamaz; sura çarpınca taş kırığı ve toz, toprağa inince toprak savurur
@@ -108,6 +111,133 @@ static func yol(sur, player: Player, w: Dictionary, xler: Array, bas_z) -> void:
 		else:
 			sp["pos"] = sur.on_rubble(Vector3(gx + s * 0.6, 0.0, z0 - 1.4))
 		n += 1
+
+
+## Oyuncu gediğin dışında mı: moloz sırtının ötesinde ve sur yolunun altında (hendek, teras, ova, dayalı merdiven)
+static func disarida(player: Player, sur) -> bool:
+	if sur.eski_mi or not is_instance_valid(player):
+		return false
+	var p := player.global_position
+	return p.z > sur.moloz_sirti().z - 0.2 and p.y < sur.dis_yol_y() - 1.0
+
+
+## Oyuncu hendeğin dibinde mi
+static func hendekte(player: Player, sur) -> bool:
+	return not sur.eski_mi and player.global_position.y < sur.teras_y() - 2.0
+
+
+## Dönüşün işareti: hendekteyse sur yakasına dayalı en yakın merdiven (HendekMerdiveni), değilse gedik
+static func cikis_yeri(player: Player, sur) -> Vector3:
+	if hendekte(player, sur):
+		var en: Ladder = null
+		for n in player.get_tree().get_nodes_in_group("ladder"):
+			var l := n as Ladder
+			if l and l.is_visible_in_tree() and l.global_position.y < sur.teras_y() - 2.0 and l.front_dir().z > 0.0 \
+					and (en == null or l.global_position.distance_to(player.global_position) < en.global_position.distance_to(player.global_position)):
+				en = l
+		if en:
+			return en.point_at(1.5)
+	return sur.gedik() + Vector3(0, 1.6, 0)
+
+
+## Yarıkta ya da sırtta kalan oyuncu yarığın ortasından içeri yürür (sahne içeride geçecek; kararma yerine)
+static func iceri_yuru(player: Player, sur) -> void:
+	if sur.eski_mi or Stage.fast() or player.global_position.z < sur.dis_sur_z0() - 0.5 or player.global_position.y > sur.dis_yol_y() - 1.0:
+		return
+	for q: Vector3 in gecis_yolu(sur, player.global_position, sur.on_rubble(Vector3(sur.gedik().x, 0.0, sur.dis_sur_z0() - 2.2))):
+		await Stage.walk_player(player, q, 0.0, q + Vector3(0, 1.4, -4.0), 2.5)
+		if not is_instance_valid(player):
+			return
+
+
+## Gedikten geçilir mi (barikat kapalı değil ya da ortası yarık)
+static func gecilir(walls: Node3D) -> bool:
+	var g = walls.get("gedik_onarim") if walls else null
+	return g == null or int(g.get("asama_n")) < 3 or float(g.get("yarik")) > 0.0
+
+
+## Gediğin dış yamacı: dışarıda yenilen savunanın bırakıldığı yer (azapların eriminin dışında, yarığın önünde)
+static func dis_yamac(sur) -> Vector3:
+	return sur.on_rubble(Vector3(sur.gedik().x, 0.0, sur.moloz_sirti().z + 1.5))
+
+
+## İçerisi ile ova arasındaki yürüyüşün durakları (sonu q): yarığın ortası, moloz sırtı, yamacın dibi, hendekte dolgu
+static func gecis_yolu(sur, p: Vector3, q: Vector3) -> Array:
+	var gx: float = sur.gedik().x
+	var z0: float = sur.dis_sur_z0()
+	var disa := q.z > p.z
+	var x := gx + (clampf(p.x - gx, -0.45, 0.45) if disa else 0.0)      # koşan ikisi yarıktan yan yana geçer
+	var d: Array = [Vector3(x, 0, z0 - 2.0), Vector3(x, 0, z0 + 0.4), Vector3(x, 0, sur.moloz_sirti().z), Vector3(x, 0, sur.dis_sur_z1() + 2.4)]
+	if maxf(p.z, q.z) > sur.hendek_z0() - 0.6:
+		for g: Dictionary in sur.gecisler():
+			if String(g["tur"]) == "dolgu":
+				var yari := maxf(0.0, float(g["en"]) * 0.5 - 1.4)
+				var dx := clampf(gx, float(g["x"]) - yari, float(g["x"]) + yari)
+				d.append(Vector3(dx, 0, sur.hendek_z0() - 1.0))
+				d.append(Vector3(dx, 0, sur.hendek_z1() + 1.0))
+				break
+	var az := minf(p.z, q.z)
+	var cok := maxf(p.z, q.z)
+	var out: Array = []
+	for r: Vector3 in d:
+		if r.z > az + 0.2 and r.z < cok - 0.2:
+			out.append(sur.on_rubble(r) if r.z < sur.hendek_z0() - 1.5 else Vector3(r.x, sur.zemin_y(r.x, r.z), r.z))
+	if not disa:
+		out.reverse()
+	out.append(q)
+	return out
+
+
+## GeriCagir'in gedikteki ayarı. a: "nobet" (SurNobeti; dövüşürken beklenir, askerler gelirken susar), "erler", "hazirla", "sn"
+static func _cagri(sahne: Node3D, player: Player, hud, sur, a: Dictionary) -> Dictionary:
+	var nobet: Node = a.get("nobet")
+	return {"disarida": func() -> bool: return disarida(player, sur),
+		"yer": func() -> Vector3: return cikis_yeri(player, sur), "ulasilmaz": func() -> bool: return hendekte(player, sur), "yazi": sahne.tr("UI_GEDIGE_DON"), "yazi_getir": sahne.tr("UI_GEDIGE_GETIR"), "sn": a.get("sn", 12.0),
+		"erler": a.get("erler", []), "hazirla": a.get("hazirla", Callable()), "yol": func(p: Vector3, q: Vector3) -> Array: return gecis_yolu(sur, p, q),
+		"varis": Vector3(sur.gedik().x, 0.0, sur.dis_sur_z0() - 2.2), "zemin": _bas.bind(sahne, sur),
+		"mesgul": func() -> bool: return is_instance_valid(nobet) and nobet.get("hal") == "dovus",
+		"al": func(on: bool) -> void:
+			if is_instance_valid(nobet):
+				nobet.set("enabled", not on),
+		"son_care": func() -> void:
+			await iceri_al(player, hud, sur, sur.gedik_onu())}
+
+
+## Askerin bastığı yer: görünen katı; yoksa setin kendi hesabı
+static func _bas(x: float, z: float, sahne: Node3D, sur) -> float:
+	var y: float = sur.on_rubble(Vector3(x, 0.0, z)).y if z < sur.dis_sur_z1() + 4.0 else sur.zemin_y(x, z)
+	var f := Unclip.floor_y(sahne, Vector3(x, y, z), 0.9, 1.6)
+	return y if is_nan(f) else f
+
+
+## Sahne başlamadan oyuncu içeride olsun: dışarıdaysa "Gediğe dön", "sn" içinde dönmezse iki savunan kolundan getirir; kararma yok.
+## Barikat kapalıysa ekip ortasını açar, o geçince kapatır. İçerideyse hemen döner.
+static func iceri_bekle(sahne: Node3D, player: Player, hud, sur, walls: Node3D, a := {}) -> void:
+	if sur.eski_mi or Stage.fast():
+		return
+	while is_instance_valid(player) and player.has_meta("iceri_cekiliyor"):      # zaten getiriliyor
+		await sahne.get_tree().process_frame
+	var nobet: Node = a.get("nobet")
+	if not is_instance_valid(player) or not (disarida(player, sur) or (is_instance_valid(nobet) and nobet.get("hal") == "dovus")):
+		return
+	var acti := ac(walls)
+	player.set_meta("iceri_cekiliyor", true)      # sınır itmesi ve kısa kararma bu sürede susar (iceride_tut)
+	await GeriCagir.bekle(sahne, _cagri(sahne, player, hud, sur, a))
+	if is_instance_valid(player):
+		player.remove_meta("iceri_cekiliyor")
+	if acti:
+		kapat(walls)
+
+
+## Dışarıda yenilen oyuncu yamaçta yatıyor: iki savunan koşup kolundan içeri alır
+static func iceri_getir(sahne: Node3D, player: Player, hud, sur, a := {}) -> void:
+	if sur.eski_mi or Stage.fast() or not disarida(player, sur) or player.has_meta("iceri_cekiliyor"):
+		return
+	player.set_meta("iceri_cekiliyor", true)
+	Stage.oyuncu_don(player, sur.gedik() + Vector3(0, 1.5, 0), 0.8)      # gelenleri görsün
+	await GeriCagir.getir(sahne, _cagri(sahne, player, hud, sur, a))
+	if is_instance_valid(player):
+		player.remove_meta("iceri_cekiliyor")
 
 
 ## Savunan oyuncu gedikten ovaya çıkamaz (26 oyuncu koşusu: dövüşürken yarıktan dışarı çıkıp surun dış dibinde kaldı, komutanın

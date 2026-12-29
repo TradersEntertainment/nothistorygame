@@ -16,6 +16,7 @@ extends Node3D
 ##   --autotest[=lose|sprint|kuledus]   (varsayılan: 30O.1, merdivenle devrilir; sprint: koşarak iner, merdiven boş
 ##   devrilir; kuledus: dalgalar kazanılır, yalnız kuledeki düello kaybedilir)
 
+const SapTut := preload("res://scripts/npc/sap_tut.gd")
 const KolunaGir := preload("res://scripts/npc/koluna_gir.gd")
 const Yerde := preload("res://scripts/player/yerde.gd")
 const YereYatir := preload("res://scripts/npc/yere_yatir.gd")
@@ -78,6 +79,7 @@ var extras: Node3D
 var reinforcements: Array[Soldier] = []
 ## Panik inişi (_flee_down): nasıl inildi
 var pushed := false            # muhafız merdiveni itti
+var _iten: Soldier             # merdiveni iten muhafız
 var rode := false              # itilen merdivenle birlikte devrildi, çalıya uçtu
 var made_it := false           # merdiven devrilmeden dibe yetişti
 var shoved := false            # sur yolunda yakalandı, omuzlanıp çalıya atıldı
@@ -209,17 +211,19 @@ func _zemin_y(x: float, z: float) -> float:
 ## vuruşta ön saf kopar ve merdiven ekibinin iki yanından geçer, sonraki vuruşlarda öbür dalgalar; yandaki merdivenler hep birden dikilir
 var hucum: Node3D
 const HUCUM_YOL := [[4.9, 6.0, 7.1], [13.0, 14.1, 15.2]]      # yakın dalganın yolları: merdiven ekibinin iki yanı
-## Önünde saf tutan yarısı yolun dışına siper alır; geriden kopan yarısı aradan geçip sur dibine sokulur
-const HUCUM_ON := [Vector2(3.2, 13.9), Vector2(17.2, 14.4), Vector2(2.1, 16.9), Vector2(18.3, 17.4), Vector2(3.3, 19.8), Vector2(17.1, 20.4)]
-const HUCUM_SON := [Vector2(-0.9, 11.4), Vector2(18.8, 11.6), Vector2(0.6, 15.4), Vector2(16.0, 17.2), Vector2(1.4, 21.4), Vector2(15.6, 23.2)]      # ikinci vuruşta kopanlar
-const HUCUM_ARKA := [Vector2(5.0, 6.2), Vector2(14.7, 6.2), Vector2(6.6, 9.3), Vector2(15.0, 9.6), Vector2(5.4, 12.0), Vector2(15.2, 12.9)]
+## Siperlerin dikileceği yerler (sol, sağ, sol, sağ…): önce kalkan sur dibine ve dışa, sonrakiler merdivenin çevresini ovaya doğru doldurur.
+## Sağda kule (x 15,4'ten, z 10,5'e dek) ve çalı, solda yandaki merdiven boş kalır
+const HUCUM_DIP := [
+	[Vector2(3.6, 6.2), Vector2(14.3, 6.2), Vector2(5.9, 6.2), Vector2(18.6, 11.8), Vector2(4.0, 9.3), Vector2(16.4, 12.0)],
+	[Vector2(6.5, 9.4), Vector2(14.2, 9.4), Vector2(3.5, 12.4), Vector2(18.9, 14.9), Vector2(5.9, 12.6), Vector2(16.8, 15.2)],
+	[Vector2(2.2, 15.6), Vector2(14.7, 15.6), Vector2(4.6, 15.8), Vector2(18.2, 18.3), Vector2(6.6, 18.2), Vector2(15.9, 18.7)]]
 
 
 func _hucum_kur() -> void:
 	var ordu: Node3D = walls._ordu
-	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 31.0, "adet": 6, "dip": HUCUM_ON})
-	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 36.6, "adet": 6, "dip": HUCUM_ARKA})
-	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 42.2, "adet": 6, "dip": HUCUM_SON})
+	for k in HUCUM_DIP.size():
+		ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 31.0 + k * 5.6, "adet": 6, "dip": HUCUM_DIP[k]})
+	ordu.eslik(player)      # merdiveni taşıyan ne hızla giderse gitsin saflar iki yanında
 	hucum = HucumAni.kur(self, {"ordu": ordu, "oyuncu": player, "komutan": zaganos, "komutan_yer": Vector3(8.3, _zemin_y(8.3, 31.6), 31.6), "zemin": _zemin_y,
 		"saflar": [walls], "muzik": "walls_night", "duzey": 2, "dalga": [2, 2, 3], "merdiven": _yan_merdivenler(), "merdiven_vurus": 3, "tirman": _yan_tirman,
 		"ok": Vector3(CLIMB_X, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.8)})
@@ -1293,7 +1297,7 @@ func _kule_kaldir() -> void:
 		w += get_process_delta_time()
 		tower_ladder.global_transform = _kule_egik(bas, absf(sin(w * 6.0)) * 0.09, 0.0)
 		if m.rig:
-			m.rig.activity = "thrust_b" if sin(w * 6.0) > 0.0 else "thrust_a"
+			SapTut.sallan(m, sin(w * 6.0))
 		if int(w * 6.0 / PI) > tak:
 			tak = int(w * 6.0 / PI)
 			Audio.sfx_at("wood_creak", tower_ladder, -2.0, randf_range(0.85, 1.1))
@@ -1650,7 +1654,8 @@ func _boluk_ekle(coats: Array, i: int, yon: int, z: float, x: float, sira: int, 
 	s.set_meta("no_talk", true)
 	s.set_meta("climber", true)
 	add_child(s)
-	s.equip("spear" if i % 3 != 2 else "sword_shield", Color("7a2a24"))
+	# Doğu bölüğü kaçarken kovalar, dürter, öndeki merdiveni iter: hepsi mızraklı (kılıçlısı merdivene dokunmadan duruyordu)
+	s.equip("spear" if yon < 0 or i % 3 != 2 else "sword_shield", Color("7a2a24"))
 	s.global_position = Vector3(-KAPI_X * yon, Blachernae.WALK_Y, (Blachernae.WALL_Z0 + Blachernae.WALL_Z1) * 0.5)
 	s.visible = false
 	reinforcements.append(s)
@@ -1712,7 +1717,9 @@ func _boluk_adim(dt: float, t: float) -> bool:
 			else:
 				# Dibindekine mızrak uzatılmaz (kameranın içinden geçiyordu): dik tutar, yolu keser
 				b.dik = yolda and s.global_position.distance_to(p) < (2.5 if b.dik else 2.2)
-				s.rig.activity = "" if b.dik else "thrust_a"
+				if s.rig.activity.begins_with("run"):
+					s.rig.activity = ""
+				SapTut.dibinde(s, b.dik)
 		hat[int(b.yon)] = maxf(hat[int(b.yon)], u)
 	if yolda:
 		var x := clampf(p.x, hat[1] + BOLUK_PAY, -hat[-1] - BOLUK_PAY)
@@ -2141,7 +2148,7 @@ func _flee_loop(chasers: Array) -> void:
 		var near := _walk_people(chasers)
 		for c: Array in chasers:
 			var s: Soldier = c[0] as Soldier if is_instance_valid(c[0]) else null
-			if not is_instance_valid(s):
+			if not is_instance_valid(s) or s == _iten:      # merdiveni iten: mızrağı _push_ladder oynatır
 				continue
 			var want: Vector3
 			if s == lead and grab_t >= 0.0:
@@ -2152,7 +2159,9 @@ func _flee_loop(chasers: Array) -> void:
 				# Yol açılana dek mızrakları doğrultup iki adım öteden sıkıştırırlar, dokunmazlar
 				var wx := maxf(pp.x + (0.8 if _yol_acik else 2.4), CLIMB_X + (1.3 if _yol_acik else 1.9)) + float(c[1])
 				want = Vector3(wx, Blachernae.WALK_Y, clampf(pp.z, 0.8, 3.8) if s == lead else float(c[2]))
-			_chase_step(c, want, dt, near, grab_t < 0.0 and not player.frozen)
+			# Öndeki 5 sn'dir merdivene varamadıysa önündekinden yol istemez: beklenirse merdiven kimse itmeden sallanıyordu
+			var yol_ac := s == lead and grab_t >= 0.0 and not pushed and t - grab_t > 5.0
+			_chase_step(c, want, dt, [] as Array[Node3D] if yol_ac else near, grab_t < 0.0 and not player.frozen)
 		# Sur yolunda yakalandı (ya da merdivene hiç gitmedi)
 		if on_walk and t > 1.2:
 			var by: Soldier = null
@@ -2219,9 +2228,13 @@ func _chase_step(c: Array, want: Vector3, dt: float, near: Array[Node3D], at_pla
 		if moving:
 			s.rig.activity = "run_a" if fmod(float(c[3]) * 1.3, 1.0) < 0.5 else "run_b"
 		elif at_player and s.global_position.distance_to(player.global_position) < 2.6:
-			s.rig.activity = "thrust_b" if fmod(_t * 1.7 + float(c[1]), 1.0) < 0.35 else "thrust_a"
+			if s.rig.activity.begins_with("run"):
+				s.rig.activity = ""
+			SapTut.sallan(s, 1.0 if fmod(_t * 1.7 + float(c[1]), 1.0) < 0.35 else -1.0)
 		else:
-			s.rig.activity = "thrust_a"
+			if s.rig.activity.begins_with("run"):
+				s.rig.activity = ""
+			SapTut.git(s, "nobet")
 
 
 ## Kovalayanlar: doğu bölüğü (kulenin kapısından gelip oyuncunun arkasında dizilmişler); azsa kapının içinde sırasını
@@ -2271,6 +2284,7 @@ func _grab_ladder() -> void:
 ## sayılır: kare sayacıyla 0,4 sn'lik karelerde (yavaş makine) 1,3 sn 1,6'ya yuvarlanıyor, ağır inen de dibe yetişiyordu.
 func _push_ladder(g: Soldier, gec := 0.0) -> void:
 	pushed = true
+	_iten = g
 	_ladder_solid(false)
 	if g:
 		g.face_toward(Vector3(CLIMB_X, g.global_position.y, Blachernae.WALL_Z1 + 2.0))
@@ -2290,7 +2304,7 @@ func _push_ladder(g: Soldier, gec := 0.0) -> void:
 		var sw := sin(w * 8.0)
 		ladder.rotation.x = absf(sw) * (0.04 + 0.11 * w / WOBBLE)
 		if g and is_instance_valid(g) and g.rig:
-			g.rig.activity = "thrust_b" if sw > 0.0 else "thrust_a"
+			SapTut.sallan(g, sw)
 		# Her geri çarpışta tahta taşa vurur
 		if int(w * 8.0 / PI) > knocks:
 			knocks = int(w * 8.0 / PI)
@@ -2395,7 +2409,8 @@ func _shoved_off(g: Soldier) -> void:
 	if g and is_instance_valid(g):
 		g.face_toward(player.global_position)
 		if g.rig:
-			g.rig.activity = "thrust_b"
+			if not SapTut.durt(g, 0.1, "dik"):      # mızraksız: kalkanıyla iter
+				g.rig.activity = "thrust_b"
 	Audio.sfx("zorlan", 3.0)
 	Audio.sfx("fall_scream", -3.0, 1.1)
 	var from := g.global_position if g and is_instance_valid(g) else player.global_position

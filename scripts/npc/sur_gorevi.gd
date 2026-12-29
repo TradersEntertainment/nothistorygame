@@ -125,6 +125,7 @@ class Grup:
 	var a := 1.0               # iki adım arası pay (gölgelendiricideki b_ara)
 	var cizildi := false
 	var yakin := true
+	var son: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]      # basamak basamak çizilen satırlar
 
 
 class Kisi:
@@ -168,6 +169,8 @@ class Kisi:
 	var cekildi := false       # yanına gelen oyuncuya, dövüşene yer açtı: o gidince işinin başına döner
 	var vekil := false         # gerçek kişinin uzaktaki yerine geçer (WallGuard): yerini o yönetir
 	var satir := PackedFloat32Array()
+	var bas := 0               # çizildiği basamak ve oradaki sırası (-1: şu an çizilmiyor)
+	var no := -1
 
 
 var ayar := {}
@@ -734,11 +737,14 @@ func _yayinla(g: Grup, kp: Vector3) -> void:
 	var cok: Array[Vector3] = [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]
 	var yk := false
 	for k: Kisi in g.kis:
+		k.no = -1
 		if k.hal == "yok" or not _acik.get(k.near, true) or not (k.gor.is_null() or bool(_gor.get(k.gor, true))):
 			continue
 		var d := kp.distance_to(k.yer)
 		var l := 0 if d < BASAMAK[0] else 1 if d < BASAMAK[1] else 2 if d < BASAMAK[2] else 3
 		yk = yk or d < 24.0
+		k.bas = l
+		k.no = b[l].size() / 20
 		b[l].append_array(k.satir)
 		az[l] = az[l].min(k.yer)
 		cok[l] = cok[l].max(k.yer)
@@ -763,6 +769,7 @@ func _yayinla(g: Grup, kp: Vector3) -> void:
 		m.custom_aabb = AABB(az[kl] - Vector3(2.0, 0.8, 2.0), cok[kl] - az[kl] + Vector3(4.0, 4.4, 4.0))
 		m.buffer = b[kl]
 		m.visible_instance_count = n
+	g.son = b
 	for q: Array in _nearler:      # figürü çizilen kümenin donuk kopyası çizimden kalkar
 		if q[1] and is_instance_valid(q[0]) and g.kis.any(func(k: Kisi) -> bool: return k.near == q[0]):
 			q[1] = false
@@ -1215,12 +1222,27 @@ func haykir(i: int, p := Vector3.INF) -> void:
 		k.sap = clampf(angle_difference(k.ev_yon, atan2(p.x - k.yer.x, p.z - k.yer.z)), -2.4, 2.4)
 
 
-## Kişi figürden çıkar: yerine gerçek kişi (Duelist, Soldier) konur; aynı model, aynı ton
+## Figürün çizimden o anda kalkması: satırı grubun sıradaki adımını (0,1-0,3 sn) beklerse yerine konan gerçek kişiyle iki gövde iç içe görünüyordu
+func _sil(k: Kisi) -> void:
+	k.hal = "yok"
+	k.yerde_t = 0.0
+	if k.no < 0 or k.g == null:
+		return
+	var b := k.g.son[k.bas]
+	b[k.no * 20 + 4] = -900.0
+	b[k.no * 20 + 5] = -900.0
+	k.g.son[k.bas] = b
+	k.no = -1
+	for l: int in [k.bas, k.bas + 4]:
+		if l < k.g.mm.size() and (l == k.bas or l - 4 < 2) and k.g.mm[l].instance_count * 20 == b.size():
+			k.g.mm[l].buffer = b
+
+
+## Kişi figürden çıkar: yerine gerçek kişi (Duelist, Soldier) konur; aynı model, aynı ton (npc/ayni_kisi.gd kopya_giysisi)
 func al(i: int) -> Dictionary:
 	var k := kisiler[i]
 	var o := {"yer": k.yer, "yon": k.yon, "model": k.model, "coat": k.coat, "is": k.is_ad, "silah": str(ISLER[k.is_ad]["silah"]), "i": i}
-	k.hal = "yok"
-	k.yerde_t = 0.0
+	_sil(k)
 	return o
 
 
@@ -1290,6 +1312,15 @@ func model(i: int) -> String:
 	return kisiler[i].model
 
 
+func kaftan(i: int) -> Color:
+	return kisiler[i].coat
+
+
+## Şu an çizimde mi (yerine geçtiği gerçek kişi ancak o zaman gizlenir)
+func cizilen(i: int) -> bool:
+	return kisiler[i].no >= 0
+
+
 func pisti(i: int) -> bool:
 	return kisiler[i].g != null
 
@@ -1300,5 +1331,4 @@ func duragan(i: int) -> bool:
 
 
 func gizle(i: int) -> void:
-	kisiler[i].hal = "yok"
-	kisiler[i].yerde_t = 0.0
+	_sil(kisiler[i])

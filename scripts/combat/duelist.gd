@@ -845,7 +845,8 @@ func _blood_pool() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.3, 0.03, 0.04, 0.9)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED     # gökyüzünü yansıtıp mora çalmasın: düz, mat
+	m.metallic_specular = 0.0     # gökyüzünü yansıtıp mora çalmasın: mat. Işığı ortamdan alır (ışıksız malzeme gece parlak kırmızı duruyordu)
+	m.roughness = 1.0
 
 	pool.material_override = m
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -538,13 +538,59 @@ static func _tool_line(kind: String, ph: float, aim: Vector3, ram: bool) -> Arra
 		"broom":
 			var sw := sin(ph * TAU)
 			return [Vector3(0.0 + sw * 0.05, 1.0, 0.26), aim + Vector3(sw * 0.38, 0, cos(ph * TAU) * 0.06)]
-		"rammer":
-			var r := (0.5 - 0.5 * cos(ph * TAU)) if ram else 0.0
+		"rammer", "powder_ladle":
+			var r := surus_yol(ph) if ram else 0.0
 			var top := Vector3(0.06, 1.1, 0.42)
 			var d := (aim - top).normalized()
 			return [top + d * r * 0.45, aim + d * r * 0.45]
 		_:
 			return [Vector3(0.06, 1.05, 0.42), aim]
+
+
+## Namluya sürüş (tokmak, barut kepçesi): 0 çekili, 1 dipte. Hafif gerilir, gövdesiyle yüklenir, dipte tutar, geri çeker
+static func surus_yol(ph: float) -> float:
+	return -0.10 * smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.18, 0.30, ph)) + smoothstep(0.20, 0.44, ph) * (1.0 - smoothstep(0.60, 0.98, ph))
+
+
+const SURUS_EGIM := 0.46             # rad: yüklenince belden eğilme (Rig.bel_egim)
+const SURUS_COK := 0.10              # m: kalçanın alçalması
+const SURUS_UZAK := 2.9              # m: ağza bundan uzaktayken (yolda) sürmez
+
+## Sürerken gövde de çalışır: eskiden alet kollarla gidip geliyor, kişi kazık gibi dik duruyordu. Yürürken ve iş bitince
+## doğrulur. Döner: sürüş evresi (0..1)
+static func _surus(who: Node3D, t: Node3D, aim: Vector3, is_: bool, tempo: float) -> float:
+	var rg := Handover.rig_of(who)
+	var now := GameState.play_time
+	var dt := clampf(now - float(t.get_meta("surus_t", now)), 0.0, 0.1)
+	var yer: Vector3 = t.get_meta("surus_yer", who.global_position)
+	t.set_meta("surus_t", now)
+	t.set_meta("surus_yer", who.global_position)
+	var ph: float = t.get_meta("surus_ph", 0.0)
+	if dt <= 0.0 or rg == null:
+		return ph
+	var yuruyor := Vector2(who.global_position.x - yer.x, who.global_position.z - yer.z).length() / dt > 0.35
+	is_ = is_ and not yuruyor and Vector2(aim.x, aim.z).length() < SURUS_UZAK
+	if is_ or ph > 0.0:                                   # yarıda kalan sürüş çabuk toplanır
+		ph += dt * tempo * (1.0 if is_ else 2.5)
+		if ph >= 1.0:
+			ph = fmod(ph, 1.0) if is_ else 0.0
+		t.set_meta("surus_ph", ph)
+	var e: float = t.get_meta("surus_e", 0.0)
+	var h := (0.10 + surus_yol(ph) * (SURUS_EGIM - 0.10)) if is_ else 0.0
+	if h != 0.0 or e != 0.0:                              # başkasının verdiği eğime (yerden eşya alma) işi yokken dokunmaz
+		if not t.has_meta("surus_bag"):
+			t.set_meta("surus_bag", true)
+			t.tree_exiting.connect(func() -> void:       # alet elden alınırsa eğik kalmasın
+				if is_instance_valid(rg) and float(t.get_meta("surus_e", 0.0)) != 0.0:
+					rg.bel_egim = 0.0
+					rg.bel_cok = 0.0)
+		e = lerpf(e, h, 1.0 - exp(-14.0 * dt))
+		if absf(e) < 0.004 and h == 0.0:
+			e = 0.0
+		t.set_meta("surus_e", e)
+		rg.bel_egim = e
+		rg.bel_cok = maxf(e, 0.0) / SURUS_EGIM * SURUS_COK
+	return ph
 
 
 static func _tool_pose(who: Node3D, t: Node3D) -> void:
@@ -562,7 +608,10 @@ static func _tool_pose(who: Node3D, t: Node3D) -> void:
 		var aim: Vector3 = t.get_meta("tool_aim", Vector3(0, 0.3, 1.0))
 		if t.has_meta("tool_aim_world"):
 			aim = who.to_local(aim)
-		var line := _tool_line(kind, ph, aim, t.get_meta("tool_ram", false))
+		var surer: bool = kind in ["rammer", "powder_ladle"] and not t.has_meta("tool_frozen")
+		if surer:      # dünya noktası verilmişse alet namlunun ağzındadır: sürer. Dik taşırken (yerel nokta) sürmez
+			ph = _surus(who, t, aim, t.has_meta("tool_aim_world") or t.get_meta("tool_ram", false), float(t.get_meta("surus_tempo", tempo)))
+		var line := _tool_line(kind, ph, aim, surer)
 		var ucu: Vector3 = line[0]
 		ucu.z = maxf(ucu.z, float(t.get_meta("tool_on_z", 0.0)))      # öne eğilenin karnı sapın ucunu ve elleri yutmasın (GDeri._iki_el_on ölçer)
 		var a := who.to_global(ucu)

@@ -30,6 +30,7 @@ const KLASOR := "user://birlik_onbellek"
 ## Duruş anahtarları Rig.STATIC_POSES sırasıyla: gövde, sol bacak, sağ bacak, sol diz, sağ diz, sol kol, sağ kol, sol dirsek, sağ dirsek, kol açıklığı, kalça y
 const DUZ := [0.0, 0.0, 0.0, 0.05, 0.05, -0.1, -0.1, -0.2, -0.2, 0.0, 0.0]
 const COMUK := [0.1, -1.36, 0.4, 1.26, 1.5, -0.7, -0.7, -1.25, -1.25, 0.0, -0.45]      # sol ayak önde tam basar, sağ diz yerde, sağ ayak parmak ucunda
+const COMUK2 := [0.2, -1.36, 0.4, 1.26, 1.5, -0.78, -0.72, -1.2, -1.32, 0.05, -0.47]      # diz üstünde bekleyen siner, etrafa bakar
 const IRK := [-0.1, -0.35, 0.1, 0.55, 0.45, -1.5, -1.3, -1.7, -1.6, 0.12, -0.08]
 const COS_A := [-0.1, 0.05, -0.05, 0.1, 0.1, -2.75, -2.6, -0.25, -0.3, 0.2, 0.0]
 const COS_B := [0.02, -0.12, -0.1, 0.35, 0.35, -2.1, -2.0, -0.9, -0.9, 0.15, -0.05]
@@ -62,7 +63,7 @@ const TEMEL := {
 	"yuru": {"tur": "rig", "n": 17, "d": true, "hiz": 1.45},
 	"kos": {"tur": "rig", "n": 15, "d": true, "hiz": 3.6},
 	"kac": {"tur": "ual", "k": "Sprint_Loop", "d": true, "hiz": 4.6, "n": 15},
-	"comel": {"tur": "poz", "elde": "hazir", "sn": 1.6, "n": 20, "p": [[0.0, DUZ], [0.14, COMUK], [0.86, COMUK], [1.0, DUZ]]},
+	"comel": {"tur": "poz", "elde": "hazir", "sn": 1.6, "n": 20, "p": [[0.0, DUZ], [0.14, COMUK], [0.42, COMUK2], [0.6, COMUK2], [0.86, COMUK], [1.0, DUZ]]},
 	"irkil": {"tur": "poz", "elde": "hazir", "sn": 0.6, "n": 9, "p": [[0.0, DUZ], [0.28, IRK], [0.55, IRK], [1.0, DUZ]]},
 	"sevin": {"tur": "poz", "sn": 1.1, "n": 14, "d": true, "p": [[0.0, COS_B], [0.35, COS_A], [0.6, COS_A], [1.0, COS_B]]},
 	"soluk": {"tur": "poz", "elde": "capraz", "sn": 2.4, "n": 16, "d": true, "p": [[0.0, YORGUN_A], [0.5, YORGUN_B], [1.0, YORGUN_A]]},

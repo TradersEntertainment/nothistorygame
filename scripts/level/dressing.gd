@@ -162,7 +162,8 @@ func _add(key: String, local: Transform3D, color: Color, glow := false) -> void:
 	var nb := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
 	var bs := xf.basis.get_scale()
 	var duvar := DOKU and not glow and key == "box" and bs.y >= 2.6 and maxf(bs.x, bs.z) >= 3.0 and minf(bs.x, bs.z) >= 0.8
-	var ck := "%d|%d|%s|%s" % [floori(xf.origin.x / chunk), floori(xf.origin.z / chunk), glow, duvar]
+	var hc := chunk * 4.0 if glow and chunk >= 100.0 else chunk      # uzak ışık noktaları: gölgesiz, lambasız; iri parça görüntüyü değiştirmez
+	var ck := "%d|%d|%s|%s" % [floori(xf.origin.x / hc), floori(xf.origin.z / hc), glow, duvar]
 	if not _chunks.has(ck):
 		_chunks[ck] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "glow": glow, "duvar": duvar}
 	var c: Dictionary = _chunks[ck]
@@ -387,6 +388,7 @@ func build(parent: Node3D) -> Node3D:
 	if not crowd.is_empty():
 		Crowd.place(root, crowd, true, true)
 	AgIs.kapat()
+	preload("res://scripts/world/uzak_obek.gd").yaz_hepsi(root)      # aynı eşyanın uzaktaki öbekleri birlikte çizilir (görüntü aynı)
 	_chunks.clear()
 	_shapes.clear()
 	_nodes.clear()

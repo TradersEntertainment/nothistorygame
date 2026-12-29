@@ -197,7 +197,7 @@ func _onune() -> void:
 		g.global_position = Vector3(-60, 0, -2.1 + i * 4.2)
 		l.append(g)
 	_koy(Vector3(-54, 0, 0), Vector3(-60, 0, 0))
-	var o: Node = OnuneGec.kur(self, pl, hud, {"kisi": l, "yer": [Vector3(-58.6, 0, -0.42), Vector3(-58.6, 0, 0.42)], "yon": PI * 0.5, "yazi": "deneme",
+	var o: Node = OnuneGec.kur(self, pl, hud, {"kisi": l, "yer": [Vector3(-58.6, 0, -0.42), Vector3(-58.6, 0, 0.42)], "yazi": "deneme",
 		"engel": {"yer": Vector3(-58.35, 1.2, 0), "boy": Vector3(0.5, 2.4, 4.4)}, "gir": func(p: Vector3, onde: bool) -> bool: return p.x < (-56.7 if onde else -57.2)})
 	await _bekle(0.5, func() -> bool: return false)
 	var t := 0.0

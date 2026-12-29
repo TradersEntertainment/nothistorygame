@@ -314,8 +314,8 @@ func _build() -> void:
 			var gv := Node3D.new()
 			gv.transform = x
 			add_child(gv)
-			Gemi.su_kati(gv, DON.KADIRGA_KS, 1.9)
-	Gemi.su_kati(fg, DON.KADIRGA_KS, 1.9)
+			_suda_kati(gv)
+	_suda_kati(fg)
 	_su = Su.kur(self, WATER_Y, {"alan": [Rect2(-60.0, -1.0, 190.0, 62.0)], "is": true, "kenar": 0.0, "menzil": 40.0,
 		"cikis": func() -> Array: return [Vector3(clampf(player.global_position.x, WALK.position.x, WALK.end.x), 0.0, 0.2)]})
 	_su.connect("girdi", _suya_girdi)
@@ -492,6 +492,18 @@ func _suya_girdi() -> void:
 	if carrying:      # kova suda bırakılır
 		_drop()
 		_update_fire_objective()
+
+
+func _suda_kati(g: Node3D) -> void:
+	# KADIRGA_KS omurgadan ölçülür, su_kati ise su çizgisini sıfır sayar: kaydırılmadan kutular sıfır genişlikte kalıyor, yüzen
+	# oyuncu gövdenin içine giriyordu
+	var kok := Node3D.new()
+	kok.position.y = DON.KADIRGA_SU
+	g.add_child(kok)
+	var ks: Array = []
+	for k: Dictionary in DON.KADIRGA_KS:
+		ks.append({"z": k["z"], "w": k["w"], "top": float(k["top"]) - DON.KADIRGA_SU, "bottom": float(k["bottom"]) - DON.KADIRGA_SU})
+	Gemi.su_kati(kok, ks, 1.9 - DON.KADIRGA_SU)
 
 
 func _palamar_kur(fg: Node3D) -> void:

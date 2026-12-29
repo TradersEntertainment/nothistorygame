@@ -506,6 +506,7 @@ static func _yalin_siluet(kaftan: Color, bas: Color, bork: bool, alcak: float) -
 const Engel := preload("res://scripts/npc/kalabalik_engel.gd")
 const KalabalikCanli := preload("res://scripts/npc/kalabalik_canli.gd")
 const KalabalikDuzen := preload("res://scripts/npc/kalabalik_duzen.gd")
+const UzakObek := preload("res://scripts/world/uzak_obek.gd")
 
 static func yumusak(parent: Node3D, items: Array) -> void:
 	if items.is_empty():
@@ -602,6 +603,7 @@ static func uzak_kur(parent: Node3D, havuz: Dictionary) -> Array:
 			n.set_meta("crowd_twin", f)
 			n.set_meta("crowd_twin_i", y[1])
 			n.visibility_parent = n.get_path_to(f)
+		UzakObek.yaz_uzak(f)      # uzaktaki hücreler birkaç büyük çizimde toplanır (görüntü aynı)
 		out.append(f)
 	havuz.clear()
 	return out

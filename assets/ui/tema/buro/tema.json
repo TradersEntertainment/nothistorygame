@@ -1,0 +1,354 @@
+{
+ "_okuma": "ölçüler: osmanli/tema.json",
+ "tema": "buro",
+ "parca": {
+  "levha": {
+   "dosya": "levha.png",
+   "boy": [
+    273,
+    234
+   ],
+   "olcek": 2.5,
+   "pay": [
+    45,
+    60,
+    48,
+    50
+   ],
+   "yazi_payi": [
+    43,
+    60,
+    46,
+    40
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#24211c",
+   "karsitlik": 12.2,
+   "yer": "antetli resmî kâğıt",
+   "baslik_murekkebi": "#8c1d1a"
+  },
+  "levha_ince": {
+   "dosya": "levha_ince.png",
+   "boy": [
+    213,
+    134
+   ],
+   "olcek": 2.5,
+   "pay": [
+    35,
+    34,
+    38,
+    40
+   ],
+   "yazi_payi": [
+    35,
+    28,
+    38,
+    34
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#24211c",
+   "karsitlik": 12.0,
+   "yer": "daktilo kâğıdı",
+   "baslik_murekkebi": "#8c1d1a"
+  },
+  "hedef": {
+   "dosya": "hedef.png",
+   "boy": [
+    273,
+    164
+   ],
+   "olcek": 2.5,
+   "pay": [
+    65,
+    64,
+    68,
+    50
+   ],
+   "yazi_payi": [
+    45,
+    34,
+    42,
+    38
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#24211c",
+   "karsitlik": 12.0,
+   "yer": "ataşlı fiş kâğıdı",
+   "baslik_murekkebi": "#8c1d1a"
+  },
+  "hedef_muhur": {
+   "dosya": "hedef_muhur.png",
+   "boy": [
+    39,
+    69
+   ],
+   "olcek": 2.5,
+   "yer": "kâğıdı tutan ataş",
+   "mipmap": true
+  },
+  "uyari": {
+   "dosya": "uyari.png",
+   "boy": [
+    253,
+    144
+   ],
+   "olcek": 2.5,
+   "pay": [
+    49,
+    34,
+    52,
+    40
+   ],
+   "yazi_payi": [
+    49,
+    22,
+    52,
+    28
+   ],
+   "tasma": [
+    5,
+    4,
+    8,
+    10
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#fff6e2",
+   "karsitlik": 7.0,
+   "yer": "emaye uyarı levhası"
+  },
+  "tus": {
+   "dosya": "tus.png",
+   "boy": [
+    150,
+    137
+   ],
+   "olcek": 3.0,
+   "pay": [
+    66,
+    64,
+    68,
+    69
+   ],
+   "yazi_payi": [
+    30,
+    27,
+    32,
+    32
+   ],
+   "tasma": [
+    4,
+    3,
+    6,
+    8
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#f4eedd",
+   "karsitlik": 14.1,
+   "yer": "daktilo tuşu",
+   "en_az": [
+    150,
+    137
+   ],
+   "boy_sabit": true
+  },
+  "kapak": {
+   "dosya": "kapak.png",
+   "boy": [
+    318,
+    339
+   ],
+   "olcek": 2.5,
+   "pay": [
+    66,
+    65,
+    72,
+    74
+   ],
+   "yazi_payi": [
+    56,
+    51,
+    62,
+    60
+   ],
+   "tasma": [
+    6,
+    5,
+    12,
+    14
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "murekkep": "#24190c",
+   "karsitlik": 7.1,
+   "yer": "sarı dosya kapağı"
+  },
+  "satir_gul": {
+   "dosya": "satir_gul.png",
+   "boy": [
+    56,
+    56
+   ],
+   "olcek": 2.6,
+   "yer": "kırmızı kalem işareti",
+   "mipmap": true
+  },
+  "kabara": {
+   "dosya": "kabara.png",
+   "boy": [
+    69,
+    69
+   ],
+   "olcek": 2.5,
+   "yer": "düğme açık",
+   "mipmap": true
+  },
+  "kabara_bos": {
+   "dosya": "kabara_bos.png",
+   "boy": [
+    69,
+    69
+   ],
+   "olcek": 2.5,
+   "yer": "düğme kapalı",
+   "mipmap": true
+  },
+  "satir": {
+   "dosya": "satir.png",
+   "boy": [
+    230,
+    70
+   ],
+   "olcek": 2.5,
+   "pay": [
+    22,
+    22,
+    22,
+    22
+   ],
+   "yazi_payi": [
+    82,
+    14,
+    30,
+    14
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "seçili satırın ıslak izi; satir_gul solunda durur"
+  },
+  "oluk": {
+   "dosya": "oluk.png",
+   "boy": [
+    60,
+    22
+   ],
+   "olcek": 2.5,
+   "pay": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "yazi_payi": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "kaydırıcı ve sayaç: oluk"
+  },
+  "dolu": {
+   "dosya": "dolu.png",
+   "boy": [
+    60,
+    22
+   ],
+   "olcek": 2.5,
+   "pay": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "yazi_payi": [
+    4,
+    9,
+    4,
+    9
+   ],
+   "tasma": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "uzatma": [
+    "stretch",
+    "stretch"
+   ],
+   "mipmap": false,
+   "yer": "kaydırıcı ve sayaç: dolu"
+  }
+ }
+}

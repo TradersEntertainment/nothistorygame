@@ -20,6 +20,9 @@ const SUR_TOPU := Vector3(-0.25, 10.4, World1453.BRIDGE_W - 0.55)      # Haliç 
 const SUR_TOP_Z := World1453.BRIDGE_W + 0.75      # topun yeri: surun üstü (yüzün 1,4 m önünde, boşlukta duruyordu)
 const SurOyuk := preload("res://scripts/level/sur_oyuk.gd")
 const Irkil := preload("res://scripts/npc/irkil.gd")
+const Yakalanma := preload("res://scripts/level/yakalanma.gd")
+const Kovalayan := preload("res://scripts/npc/kovalayan.gd")
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 const SECTIONS := 6            # Tolga'nın kurduğu bölümler
 const UZUN := 11               # biten köprü: kalanını ustanın adamları kurar; boyu ve topun yeri 18b'deki gibi (uç z 35)
 const SEC_LEN := 3.0
@@ -48,7 +51,8 @@ var _captive := false       # kaza rotası: Haliç'ten çekilen esir işçi (Sie
 var built := 0
 var _tam := false           # köprü bitti: bütün bölümler yerinde
 var _calkanti := 0.0        # yanına gülle düşen köprünün sallantısı (0..1)
-var _kiyi_duvar: Array[StaticBody3D] = []      # su kenarındaki görünmez sınır
+var _su: Node
+var _nobet: Array = []         # kıyının iki yanındaki mızraklı nöbetçiler: [kişi, yeri, yönü]
 var _sigda := false         # oyuncu sığ suda ya da ıslak kumda
 var _islandi := false
 var _sig_t := 0.0
@@ -136,6 +140,7 @@ func _build() -> void:
 	add_child(kum)
 	_kum_h = DON.kumsal(kum, -60.0, 60.0, SHORE_Z - 0.4, SHORE_Z + 2.9, 0.03 - 0.27, Color("6e5e42"), 18, Color("3b3226"), Callable(), 0.16)
 	_su_kur()
+	preload("res://scripts/level/denize_dus.gd").kumsal_dibi(self, -60.0, 60.0, SHORE_Z + 6.5, 0.0)
 	# Çalışma alanının iki yanında fıçı istifleri (katı; aralarında geçit: ötesi kıyı ve ordugâh, yürünür); su kenarında
 	# görünmez korkuluk
 	var dd := Dressing.new(1802)
@@ -277,6 +282,7 @@ func _build() -> void:
 			add_child(o)
 			if k % 2 == 0:
 				o.equip("spear")
+				_nobet.append([o, o.position, o.rotation.y])
 			elif not Scenery.HALK0:      # ASCI 44: silahsız olan köprüyü gösterir ya da yanındakine anlatır
 				o.rig.activity = "sohbet_el" if (k + int(sx)) % 4 < 2 else "goge_isaret"
 				if o.rig.activity == "sohbet_el":
@@ -288,12 +294,7 @@ func _build() -> void:
 	load("res://scripts/level/gulls.gd").make(self, Vector3(16.0, 0, 28.0), 7, 18.0, 13.0, 18)
 	load("res://scripts/level/gulls.gd").konan(self, [[Vector3(24.5, 2.52, -3.82), 0.6], [Vector3(24.5, 2.52, -4.64), 2.4], [Vector3(-24.5, 2.52, -7.98), -0.8]], 18)
 	Horn.figures(self, crowd)
-	# Yalnız su kenarı (kıyıdan düşülmesin); yanlar ve arka açık
-	for spec in [[Vector3(21.0, 4.0, 0.4), Vector3(-13.1, 2.0, SHORE_Z + 0.3)], [Vector3(21.0, 4.0, 0.4), Vector3(13.1, 2.0, SHORE_Z + 0.3)]]:
-		var b := Props.solid(self, spec[0], spec[1], Color.WHITE)
-		b.get_child(0).visible = false
-		b.set_meta("no_climb", true)
-		_kiyi_duvar.append(b)
+	# Kıyı açık: kumsaldan suya yürünür, derinde yüzülür (_su_kur, _sig_su). Yanlar ve arka da açık; esire nöbetçi karışır (_esir_izle)
 	# Osmanlı kıyısı: çadırlar (alanın arka kenarı)
 	for i in 6:
 		var t := Night.tent(self, Vector3(-20.0 + i * 8.0, GROUND_Y, SHORE_Z - 34.0 - (i % 2) * 3.0), 2.4)
@@ -308,7 +309,7 @@ func _build() -> void:
 		Props.make_solid(kz)
 		kz.visible = false
 	MU.direkler(self, [[Vector3(-2.2, -1.3, SHORE_Z + 1.8), Vector3(-2.22, 1.72, SHORE_Z + 1.8), 0.17], [Vector3(2.2, -1.3, SHORE_Z + 1.8), Vector3(2.17, 1.66, SHORE_Z + 1.82), 0.17]], Color("5a3e26"), 180)
-	# İskele başının iki yanında korkuluk: kıyıdaki sınırla köprünün korkuluğu arası açıktı, yandan suya düşülüyordu
+	# İskele başının iki yanında korkuluk
 	for sx: float in [-1.0, 1.0]:
 		Props.solid(self, Vector3(0.1, 0.9, 1.9), Vector3(sx * 2.45, DECK_Y + 0.45, SHORE_Z + 1.05), Color("6a4a2c")).get_child(0).visible = false
 		DON.korkuluk(self, Vector3(sx * 2.45, DECK_Y, SHORE_Z + 1.05), 1.9, 0.9, 5 + int(sx))      # düz levhaydı: dikme, sırık, halat
@@ -818,6 +819,8 @@ func _run() -> void:
 	player.face(Vector3(0, 1.0, 40.0))
 	player.show_remote(true)             # Tolga'nın eli açık, elde eşya (kuşatma bölümlerinde el hiç açılmıyordu)
 	_capture_mouse()
+	if _captive:
+		(_su.get("ayar") as Dictionary)["menzil"] = 16.0      # akıntı esiri köprüden uzağa bırakmaz
 	if _captive:      # sudan yeni çıktı (usta: "Islaksın"): giysisi damlar, ayak izi ıslak
 		Vfx.water_exit(player, func(_x: float, _z: float) -> float: return GROUND_Y, 8.0, player.camera)
 	await hud.fade_to(0.0, 1.0)
@@ -2433,16 +2436,15 @@ func _su_kur() -> void:
 			if not is_instance_valid(cannon) or cannon.position.z >= SHORE_Z or absf(x - cannon.position.x) > 2.2:
 				a.append(Vector3(x, GROUND_Y + 0.05, SHORE_Z - 0.6))
 		return a
-	var su: Node = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, 0.0, {"cikis": cikis, "halka": false,
+	_su = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, 0.0, {"cikis": cikis, "halka": false,
 		"dip": func(x: float, z: float) -> float: return float(_kum_h.call(x, z)) + 0.27 if z < SHORE_Z + 6.4 and absf(x) < 58.0 else -INF})
-	su.connect("girdi", func() -> void:
+	_su.connect("girdi", func() -> void:
 		_swimming_back = true
 		_islandi = false)
-	su.connect("cikti", func(_yer: Vector3) -> void: _swimming_back = false)
+	_su.connect("cikti", func(_yer: Vector3) -> void: _swimming_back = false)
 
 
-## Köprünün ucu ilk iki bölümde kıyıya yakındır: oradan inen yüzmez, bileğine dek suda yürür. Su kenarındaki görünmez sınır
-## yalnız kıyıdan suya inmeyi keser; sudan gelene açılır, Tolga kıyıya kendi ayağıyla çıkar (arada sıkışıp kalıyordu).
+## Kumsaldan suya inen ve köprünün kıyıya yakın ucundan atlayan yüzmez, bileğine dek suda yürür; kıyıya kendi ayağıyla çıkar
 func _sig_su(delta: float) -> void:
 	var p := player.global_position
 	var yer := float(_kum_h.call(p.x, p.z)) + 0.27
@@ -2451,12 +2453,8 @@ func _sig_su(delta: float) -> void:
 			return
 		_sigda = true
 		_islandi = false
-		for d in _kiyi_duvar:
-			d.collision_layer = 0
 	if p.z < SHORE_Z - 0.35 or (p.y > yer + 0.3 and player.is_on_floor()):      # kıyıya ya da köprüye çıktı
 		_sigda = false
-		for d in _kiyi_duvar:
-			d.collision_layer = 1
 		if _islandi:
 			Vfx.water_exit(player, func(_x: float, _z: float) -> float: return GROUND_Y, 6.0, player.camera)
 		return
@@ -2469,9 +2467,87 @@ func _sig_su(delta: float) -> void:
 		Vfx.water_drops(self, p, 0.0, 4)
 
 
+# ---------------------------------------------------------------- esir uzaklaşırsa (17.3 → 18)
+
+const ESIR_X := 20.5           # iş alanının iki yanı (fıçı istiflerinin önü)
+const ESIR_Z := -30.0          # arkası (çadırların önü)
+var _kovalayan: Node
+var _kosan: Array = []         # peşindeki iki nöbetçi
+var _kos_t := 0.0
+var _kos_uz := INF
+var _goturulen := false
+
+
+## Esir işçi iş alanından çıkınca nöbetçi "Dur! Nereye?!" der, peşinden koşar, kolundan tutup iş alanına geri getirir. Kendi dönerse
+## nöbetçi yerine döner. Ceza yok, sonuç değişmez
+func _esir_izle() -> void:
+	if not _captive or GameState.autotest or phase == "intro" or _goturulen:
+		return
+	var p := player.global_position
+	var disari := not _swimming_back and p.z < SHORE_Z + 6.0 and (absf(p.x) > ESIR_X or p.z < ESIR_Z)
+	if is_instance_valid(_kovalayan):
+		if player.frozen or _swimming_back or (absf(p.x) < ESIR_X - 1.5 and p.z > ESIR_Z + 1.5):      # yüzenin ardından suya girilmez: kıyıda beklenir
+			_kovalayan.call("dur")
+			_kovalayan = null
+			_nobete_don()
+			return
+		_kos_t += get_process_delta_time()
+		if _kos_t > 2.0:
+			var uz := INF
+			for n: Node3D in _kosan:
+				uz = minf(uz, n.global_position.distance_to(p))
+			if uz > 1.5 and _kos_uz - uz < 0.4:      # yaklaşamıyor: önündeki yığına takılmış, dolanmayı bırakır
+				(_kovalayan.get("ayar") as Dictionary)["engel"] = 0
+			_kos_uz = uz
+			_kos_t = 0.0
+		return
+	if not disari or player.frozen:
+		return
+	var l := _nobet.duplicate()
+	l.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Node3D).global_position.distance_to(p) < (b[0] as Node3D).global_position.distance_to(p))
+	var iki := [l[0][0], l[1][0]]
+	for n: Soldier in iki:
+		n.remove_meta("stage_walk")
+		n.look_target = player
+	hud.bark("SPK_SOLDIER", "D2_S_BLOCK", 2.0, true)
+	_kosan = iki
+	_kos_t = -1.0
+	_kos_uz = INF
+	_kovalayan = Kovalayan.kur(self, iki, {"hiz": 6.0, "kesen_hiz": 6.2, "kes": Vector3(p.x * 2.0, 0, p.z), "basla": 0.5, "engel": 1, "zemin": _yer_y})
+	_kovalayan.connect("yakaladi", _esir_tutuldu)
+
+
+func _yer_y(x: float, z: float) -> float:
+	return YerSor.y(self, Callable(), Vector3(x, maxf(player.global_position.y, GROUND_Y), z), player.global_position.y)
+
+
+func _esir_tutuldu(kim: Node3D) -> void:
+	_goturulen = true
+	if is_instance_valid(_kovalayan):
+		_kovalayan.call("dur")
+	_kovalayan = null
+	var p := player.global_position
+	var ic := Vector3(clampf(p.x, -ESIR_X + 2.5, ESIR_X - 2.5), GROUND_Y, clampf(p.z, ESIR_Z + 3.0, SHORE_Z - 2.6))
+	ic += ((Vector3(0, GROUND_Y, SHORE_Z - 6.0) - ic) * Vector3(1, 0, 1)).limit_length(3.0)
+	await Yakalanma.geri(self, ic, {"tutan": kim, "kisa": 1000.0, "doner": false, "zemin": _yer_y, "bak": usta.global_position})
+	_goturulen = false
+	_nobete_don()
+
+
+func _nobete_don() -> void:
+	for q: Array in _nobet:
+		var n: Soldier = q[0]
+		n.look_target = null
+		if n.global_position.distance_to(q[1]) < 0.3:
+			continue
+		var yon: float = q[2]
+		Stage.walk_on_ground(n, q[1], _yer_y, 1.9, (q[1] as Vector3) + Vector3(sin(yon), 0, cos(yon)) * 4.0)
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_sin = maxf(0.0, _sin - delta)
+	_esir_izle()
 	if player and not _swimming_back and _kum_h.is_valid():
 		_sig_su(delta)
 	# Yüzen fıçıların çevresinde seyrek halka (su onlara değsin)
@@ -2605,6 +2681,13 @@ func _suya_at() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		girdi = girdi or _swimming_back
+	# Yüzme sığda biter: kalanını yürür, su kenarında önü açık olmalı
+	player.face(Vector3(player.global_position.x, 1.5, SHORE_Z - 8.0))
+	Input.action_press("move_forward")
+	while t < 50.0 and player.global_position.y < GROUND_Y - 0.1:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	Input.action_release("move_forward")
 	_yuzdu = girdi and not _swimming_back and player.global_position.y > 0.0
 	print("SUYA_AT ok=%s sn=%.1f yer=%s" % [_yuzdu, t, player.global_position])
 	if not Stage.fast():

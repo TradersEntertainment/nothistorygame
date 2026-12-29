@@ -16,6 +16,7 @@ extends Node3D
 ##   37O.1 Barikat yer yer söküldü (≥3 fıçı) · 37O.2 Barikat çizik almadı
 ##   --autotest[=lose]   (varsayılan: 37O.1; =lose: geç vurur, kalastan bir kez düşer, düelloyu kaybeder)
 
+const SapTut := preload("res://scripts/npc/sap_tut.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
@@ -1608,6 +1609,27 @@ func _giust_gorunur() -> bool:
 
 var _it_t := 0.0
 
+## İten savunanın gövdesi: mızraklı sapıyla iter, ötekiler öne abanıp eliyle. Nişancı döngüsü o arada susar: arbaletlinin
+## duruşunu aynı karede nişana geri yazıyor, adam kıpırdamadan itiyordu
+func _dipten_it(kim: Node3D) -> void:
+	var i := _savunan.find(kim)
+	var n: Node = _nis[i] if i >= 0 and i < _nis.size() and is_instance_valid(_nis[i]) else null
+	if n != null and str(n.get("durum")) == "dur":
+		n = null      # zaten susturulmuş: susturan açar
+	if n != null:
+		n.call("dur")
+	var sapla := SapTut.durt(kim, 0.12, "dik")
+	if not sapla:
+		kim.call("set_activity", "thrust_b")
+	get_tree().create_timer(1.1 if sapla else 0.7, false).timeout.connect(func():
+		if not is_instance_valid(kim):
+			return
+		if kim.get("activity") == "thrust_b":
+			kim.call("set_activity", "")
+		if is_instance_valid(n) and phase == "stockade" and _ayakta(kim):
+			n.call("surdur"))
+
+
 ## Barikatın dibinde durulmaz: tepeye çıkan oyuncuyu en yakın savunan iter, oyuncu yamaçtan geri kayar (fıçının üstünde 45 sn
 ## yüz yüze durulabiliyordu)
 func _dibinde_dur(dt: float) -> void:
@@ -1624,11 +1646,8 @@ func _dibinde_dur(dt: float) -> void:
 		return
 	_it_t = 1.6
 	kim.call("face_toward", p)
-	kim.call("set_activity", "thrust_b")
+	_dipten_it(kim)
 	Audio.sfx("iska", -4.5, 0.93)
-	get_tree().create_timer(0.7, false).timeout.connect(func():
-		if is_instance_valid(kim) and kim.get("activity") == "thrust_b":
-			kim.call("set_activity", ""))
 	await get_tree().create_timer(0.22, false).timeout
 	if player.is_down or player.frozen or phase != "stockade":
 		return
@@ -3077,11 +3096,11 @@ func _takviye_kos(p: Person, hedef: Vector3, gecik: float) -> void:
 	# Duvarda dikilmez: kısa aralarla mızrağını uzatır
 	while is_instance_valid(p) and p.is_inside_tree() and phase in ["yuklen", "stockade", "cekil"]:
 		p.look_target = player
-		p.set_activity("thrust_b")
+		SapTut.durt(p, 0.35)
 		await get_tree().create_timer(0.8, false).timeout
-		if is_instance_valid(p):
-			p.set_activity("")
 		await get_tree().create_timer(randf_range(0.9, 2.4), false).timeout
+	if is_instance_valid(p) and p.is_inside_tree():
+		SapTut.git(p, "dik")
 
 
 ## Oyuncu yüzü önde geri itilir (yamaçtan kayar)

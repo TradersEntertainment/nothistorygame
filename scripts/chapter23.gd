@@ -505,13 +505,13 @@ var _taht: Node
 func _kapi_bekci() -> void:
 	var bot := GameState.autotest
 	if _kapici != null and not bot:
-		OnuneGec.kur(self, player, hud, {"kisi": [_kapici], "yer": [HALL + Vector3(11.8, 0, 0.0)], "yon": -PI * 0.5, "yazi": tr("UI_23_KAPI"),
+		OnuneGec.kur(self, player, hud, {"kisi": [_kapici], "yer": [HALL + Vector3(11.8, 0, 0.0)], "yazi": tr("UI_23_KAPI"),
 			"acik": func() -> bool: return not is_instance_valid(_engel) or _engel.is_queued_for_deletion(),
 			"gir": func(p: Vector3, onde: bool) -> bool: return absf(p.z - HALL.z) < 2.0 and p.x - HALL.x > (9.0 if onde else 9.7)})
 	if _muhafiz.size() == 2 and (not bot or GameState.autotest_variant == "taht"):
 		var on := city.emperor.global_position + Vector3(1.05, 0, 0)
 		_muhafiz.sort_custom(func(x: Person, y: Person) -> bool: return x.global_position.z < y.global_position.z)
-		_taht = OnuneGec.kur(self, player, hud, {"kisi": _muhafiz, "yer": [on + Vector3(0, 0, -0.42), on + Vector3(0, 0, 0.42)], "yon": PI * 0.5,
+		_taht = OnuneGec.kur(self, player, hud, {"kisi": _muhafiz, "yer": [on + Vector3(0, 0, -0.42), on + Vector3(0, 0, 0.42)],
 			"yazi": tr("UI_23_TAHT"), "goster": true, "hiz": 2.4, "engel": {"yer": on + Vector3(0.25, 1.2, 0), "boy": Vector3(0.5, 2.4, 4.4)},
 			"gir": func(p: Vector3, onde: bool) -> bool: return p.x < on.x + (1.9 if onde else 1.35) and absf(p.z - on.z) < 3.2})
 

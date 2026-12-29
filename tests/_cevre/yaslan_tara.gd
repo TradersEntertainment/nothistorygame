@@ -2,7 +2,7 @@ extends "res://tests/_cevre/kiyi_tara.gd"
 ## YASLANMA TARAMASI (ekransız): oyuncunun yaslanabildiği duvarın GÖRÜNEN yüzü çarpışmasından dışarı taşıyor mu (göz ağın içine girer, duvar yok
 ## olur, ardı görünür). Oyuncunun başlangıç yerinin çevresinde her basılan yerden on iki yana göz hizasında ışın; çarpılan yüze gövde yarıçapı
 ## kadar yaklaşan gözün yolunda görünen üçgen var mı.
-## UZUN=1 SURE=600 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/yaslan_tara.tscn --sira=30o,18b --bekle=6
+## N=200000 UZUN=1 SURE=600 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/yaslan_tara.tscn --sira=30o,18b --bekle=6
 ## Çıktı: YASLAN <bölüm> <ağın yolu> yer= tasma= (m) kac= · YASLANOZET <bölüm> basilan= bakilan= kusur= ag=
 
 const R := 66.0
@@ -85,6 +85,22 @@ func _agla(cizgi: Array, o: Vector3) -> Node3D:
 
 
 func _olc(b: String, ch: Node, _ww: Node) -> void:
+	# Dünya karelere yayılarak katılaşır (WorldWalk): bitmeden ölçülürse katılaşmamış set "içine giriliyor" diye çıkar
+	# Beklerken bölüm durur (hikâye ilerleyip sahne değişmesin), yalnız katılaştırıcı işler
+	var tw := Time.get_ticks_msec()
+	if is_instance_valid(_ww) and not _ww.get("done"):
+		_ww.process_mode = Node.PROCESS_MODE_ALWAYS
+		_ww.set("butce", 60)
+		get_tree().paused = true
+		var son := 0
+		while is_instance_valid(_ww) and not _ww.get("done") and Time.get_ticks_msec() - tw < 400000:
+			await get_tree().process_frame
+			if (Time.get_ticks_msec() - tw) / 30000 > son:
+				son += 1
+				print("YASLANBEKLE %s %d sn" % [b, son * 30])
+		get_tree().paused = false
+		await get_tree().physics_frame
+	print("YASLANBASLA %s katilasti=%s %d sn" % [b, _ww.get("done") if is_instance_valid(_ww) else "yok", (Time.get_ticks_msec() - tw) / 1000])
 	_pl = get_tree().get_first_node_in_group("player")
 	if _pl == null:
 		print("YASLANOZET %s | oyuncu yok" % b)
@@ -156,4 +172,4 @@ func _olc(b: String, ch: Node, _ww: Node) -> void:
 	for a: String in ad_l.slice(0, 25):
 		print("YASLAN %s %s yer=%s tasma=%.2f kac=%d %s kutu=%s yerler=%s" % [b, a.right(90), (kusur[a][2] as Vector3).snapped(Vector3.ONE * 0.1), kusur[a][1], kusur[a][0], kusur[a][3],
 			(kusur[a][5] as MeshInstance3D).global_transform * (kusur[a][5] as MeshInstance3D).get_aabb() if is_instance_valid(kusur[a][5]) else "", (kusur[a][4] as Dictionary).values().slice(0, 9)])
-	print("YASLANOZET %s | basilan=%d bakilan=%d kusur=%d ag=%d/%d" % [b, bas, bak, ad_l.size(), _tm.size(), na])
+	print("YASLANOZET %s | basilan=%d bakilan=%d kusur=%d ag=%d/%d katilasti=%s" % [b, bas, bak, ad_l.size(), _tm.size(), na, _ww.get("done") if is_instance_valid(_ww) else "yok"])

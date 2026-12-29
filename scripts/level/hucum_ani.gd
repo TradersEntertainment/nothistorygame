@@ -15,6 +15,7 @@ extends Node3D
 ## hızlı sarıyorsa oyunun saatiyle aynı aralıklar (YEDEK) işler. Oyuncunun kumandası ve kamerası hiç alınmaz; sarsıntı hafif ve Player.shake'ten geçer.
 ##
 ## "ordu": tut(bool), kaldir(n), geri_cekil() bilen kalabalık (level/night_army.gd, level/assault.gd). Şunlar varsa kullanılır: gerilim (0..1),
+## nefes (bool: işaret verildi, vuruş bekleniyor), siper_al(p, r) (oraya ok iniyor),
 ## agi (koşanlar: yer, sayi, dususuyor), vurul(p, r, n), merdiven_tasit(boy, ayak, bitiş) ve tasi (level/hucum_tasi.gd).
 
 const YOL := "res://scripts/level/hucum_ani.gd"
@@ -181,6 +182,8 @@ func basla(ek := {}) -> void:
 		for lad: Ladder in ayar["merdiven"]:
 			_merdiven_indir(lad)
 	evre = NEFES
+	if o and "nefes" in o:
+		o.nefes = true
 	_t = 0.0
 	_vno = 0
 	Audio.intensity(int(ayar["duzey"]), str(ayar["muzik"]))
@@ -206,6 +209,8 @@ func _kop() -> void:
 	var o := _ordu()
 	if o and "gerilim" in o:
 		o.gerilim = 0.0
+	if o and "nefes" in o:
+		o.nefes = false
 	var p := _ses_yeri()
 	var yan := (ayar["yon"] as Vector3).cross(Vector3.UP)
 	Audio.sfx_at("hucum", p, 4.0, 1.0)
@@ -490,7 +495,11 @@ func _yaylim(h: Vector3, n: int) -> void:
 				_ucan.remove_at(k)
 		_ucan.append([sira, a, v, -_rng.randf_range(0.0, 0.25), sn, _rng.randf() < float(ayar["alevli"])])
 	_yagmur.append([sure + 0.1, h])
-	get_tree().create_timer(sure - 0.35, false).timeout.connect(func() -> void: Audio.sfx_at("ok_gec", h + Vector3(0, 2.5, 0), -2.0, _rng.randf_range(0.95, 1.1)))
+	get_tree().create_timer(sure - 0.35, false).timeout.connect(func() -> void:
+		Audio.sfx_at("ok_gec", h + Vector3(0, 2.5, 0), -2.0, _rng.randf_range(0.95, 1.1))
+		var o := _ordu()
+		if o and o.has_method("siper_al"):      # vınlamayı duyan siner
+			o.siper_al(h, 6.0))
 
 
 func _oklar(delta: float) -> void:

@@ -45,7 +45,6 @@ const TUTUS := {
 	"kilic_ileri": [Vector3(0.6, 0.3, 0.6), Vector3(0.12, 0.95, 0.05), Vector3(0.12, 0.72, -0.68)],           # başının üstünde, indirmeye hazır
 	"mesale": [Vector3(0.5, -0.1, 0.85), Vector3(0.1, 0.88, 0.45), Vector3(0.14, 0.96, 0.22)],
 }
-const COMUK2 := [0.2, -1.36, 0.4, 1.26, 1.5, -0.78, -0.72, -1.2, -1.32, 0.05, -0.47]      # diz üstünde bekleyen siner, etrafa bakar
 const DIK := 0.3                       # rad: "kos"ta gövdenin en çok eğimi. Bazı modellerin kendi koşu kaydı iki büklüm (biz_muhafiz2 0,6): geri doğrultulur
 const SATIR := 32                      # koşu klibinin satırı (iki tam adım çifti, 1,27 sn: satır arası 40 ms)
 const AILE := ["kos", "hucum", "kac", "bak", "sendele"]
@@ -179,7 +178,7 @@ static func _pisir(t: Dictionary, _son: Dictionary) -> Dictionary:
 	var ucd := p.find_child("TorchTip", true, false) as Node3D
 	# Bebekten pişenler önce: sonra iskeletin kemikleri klipten yazılıyor, GDeri değişmedi sandığını yeniden yazmıyor
 	for a: Array in [["dur", {"tur": "rig", "n": 31, "sn": 5.0, "d": true, "isin": 2.0, "ek": Figur.EK_C}],
-			["comel", {"tur": "poz", "sn": 3.2, "n": 17, "d": true, "p": [[0.0, Figur.COMUK], [0.45, COMUK2], [0.6, COMUK2], [1.0, Figur.COMUK]]}]]:
+			["comel", {"tur": "poz", "sn": 3.2, "n": 17, "d": true, "p": [[0.0, Figur.COMUK], [0.45, Figur.COMUK2], [0.6, Figur.COMUK2], [1.0, Figur.COMUK]]}]]:
 		var r: Array = Figur._klip.call(s, parca, a[1])
 		klip[a[0]] = [satir.size(), (r[0] as Array).size(), true, r[1], 0.0, 0.45]
 		for st: PackedFloat32Array in r[0]:
@@ -800,6 +799,7 @@ class K:
 	var ek := 0.0                      # zeminin üstüne eklenen (sıçrayış; toprağın ardından çıkış)
 	var ist := KOS                     # sahibinin istediği hâl: yerine varmadan çömelmez
 	var v := 0.0                       # gövdenin hızı
+	var ort := Vector2.ZERO            # m/sn: son yarım saniyede gerçekten aldığı yol
 	var ger := 0.0                     # m: istenen yerin ne kadar gerisinde
 	var takili := 0
 
@@ -1018,6 +1018,7 @@ func isinla(no: int, yer_: Vector3, yon: float, ek := 0.0, hiz_ := 2.5) -> void:
 	k.ek = ek
 	k.ist = KOS
 	k.v = hiz_
+	k.ort = Vector2(sin(yon), cos(yon)) * hiz_
 	k.ger = 0.0
 	if _pr.size() > no:
 		_pr[no] = KISI_R
@@ -1296,6 +1297,7 @@ func _komsu_kur() -> void:
 	_tara.clear()
 	_tara_i = 0
 	add_to_group("crowd_block")
+	add_to_group("kosu_agi")
 
 
 func _hucreye(no: int, x: float, z: float) -> void:
@@ -1419,6 +1421,23 @@ func _yakindaki(x: float, z: float, r: float) -> PackedInt32Array:
 				if absf(_px[j] - x) < r and absf(_pz[j] - z) < r:
 					l.append(j)
 	return l
+
+
+## Kendi yolunda yürüyen canlı kişi (BattleExtras) koşanların içinden geçmesin: p'nin r çevresindeki koşanlardan uzağa itiş, Unclip.push ölçüsüyle
+static func itis(agac: SceneTree, p: Vector3, r: float) -> Vector3:
+	var out := Vector3.ZERO
+	for a in agac.get_nodes_in_group("kosu_agi"):
+		if not a.is_visible_in_tree():
+			continue
+		for j: int in a._yakindaki(p.x, p.z, r + 0.6):
+			if j >= a._n or a._pr[j] <= YATAN_R:
+				continue
+			var ta: float = a._saat - a._pt[j]
+			var d := Vector3(p.x - a._px[j] - a._vx[j] * ta, 0.0, p.z - a._pz[j] - a._vz[j] * ta)
+			var l := d.length()
+			if l < r and l > 0.02 and absf(a.yer(j).y - p.y) < 1.3:
+				out += d / l * (r - l) / r
+	return out
 
 
 ## Gövdenin bir adımı: istenen yere koşar, önündekinin yanından dolanır. Yalnız baktığı yöne ilerler; dönecekse yavaşlar, kavis çizer
@@ -1627,6 +1646,7 @@ func _kisi_adimi(k: K, tr: Tur, dt: float, m: MultiMesh, i: int) -> void:
 	var d := Vector2(y1.x - y0.x, y1.z - y0.z).length()
 	var hiz := lerpf(k.hiz, d / dt, 0.5)
 	k.hiz = hiz
+	k.ort = k.ort.lerp(Vector2(y1.x - y0.x, y1.z - y0.z) / dt, minf(dt / 0.35, 1.0))
 	var hal := k.hal
 	var a := k.a
 	var b := k.b
@@ -1634,7 +1654,8 @@ func _kisi_adimi(k: K, tr: Tur, dt: float, m: MultiMesh, i: int) -> void:
 	var alt := b
 	var pay := 1.0
 	if hal <= KAC:
-		if d < 0.35 * dt:
+		# Önü kapanan itişirken yarım adım gidip gelir: yol almıyorsa koşmaz, hazır bekler (kıpırtı koşu sayılıyor, yerinde koşuyordu)
+		if d < 0.35 * dt or (k.v < 1.2 and k.ort.length() < (0.55 if k.a == DUR else 0.35)):
 			hedef = COMEL if hal == KAC and k.huy > 0.6 else DUR
 		else:
 			k.sus -= dt

@@ -199,6 +199,8 @@ func stop() -> void:
 
 ## HIZ: kart, dünyayı ikinci kez çizer (26'da işlemci 3-5, ekran kartı 4-7 ms). 224 piksellik yüz saniyede 25-36 kez çekilir (oyun 60 kare:
 ## iki karede bir; 40 kareden yavaşsa her karede). PORTRECEK0=1: eskisi, her karede
+## DENENDİ, KAZANDIRMADI (29 Aralık, 26/0/20/30o): yüzü her çekimde, arkasını saniyede 10 kez ayrı çekip birleştirmek. Fazladan çekimin kendi gideri
+## 1,2-1,6 ms; konuşan yürüyünce arka yine her karede yenileniyor. Örtme ayıklaması (use_occlusion_culling) da çizimi azaltmıyor.
 const CEK_ARA := 0.0245
 static var CEK0 := OS.has_environment("PORTRECEK0")
 var _cek_t := 0.0
@@ -223,9 +225,12 @@ func _process(delta: float) -> void:
 
 ## Kamera yüzün önünde (DIST), hafif yandan ve göz hizasının biraz üstünden (ortak "görüntülü arama" açısı).
 func _place(delta: float) -> void:
+	var cizimde := SAKIN and RenderingServer.frame_pre_draw.is_connected(_son)      # süzme _son'da ilerler, burada yalnız okunur
+	if cizimde and _check_t > 0.0:      # HIZ: bu karede açı denetimi yok, kamerayı çizimden önce _son koyar
+		_gecen += delta
+		return
 	var p := pose(target)
 	if SAKIN:
-		var cizimde := RenderingServer.frame_pre_draw.is_connected(_son)      # süzme _son'da ilerler, burada yalnız okunur
 		_gecen += delta if cizimde else 0.0
 		p = _sakin.poz(p, target.global_position, 0.0 if cizimde else delta, _swing.y)
 	if _check_t <= 0.0:
@@ -616,7 +621,8 @@ static func _engel_turu(mi: MeshInstance3D) -> int:
 	var en := maxf(gs.x, maxf(gs.y, gs.z))
 	# Birleşik mobilya da (salonun taht takımı: 9 m'lik kutuda taht, şamdanlar ve aradaki boş yer) üçgenleriyle denenir; içi boş
 	# birleşik ağlar da (zaman makinesinin halkası: kutusu dolu sayılıp yanında duran Hikmet'in kartı enseye dönüyordu)
-	if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")) or (en > 1.0 and mi.has_meta("birlesik")):
+	# Pişmiş odanın parçaları da ("model"): garajın afişleri tek ağ, kutusu odanın yarısı; önü boş Hikmet'in kartı yüze yapışıyordu
+	if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")) or (en > 1.0 and mi.has_meta("birlesik")) or (en > 3.0 and mi.has_meta("model")):
 		return 2
 	return 0 if minf(gs.x, minf(gs.y, gs.z)) < 0.03 else 1
 

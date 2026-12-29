@@ -10,6 +10,7 @@ extends RefCounted
 const SHADER := preload("res://scripts/level/alev.gdshader")
 const Gok := preload("res://scripts/level/gok.gd")
 const AtesSesi := preload("res://scripts/ses/ates_sesi.gd")
+const OkToplu := preload("res://scripts/level/ok_toplu.gd")
 
 static var _mats := {}
 static var _flame_mesh: QuadMesh
@@ -98,10 +99,14 @@ static func add(parent: Node3D, pos: Vector3, w := 0.5, h := 0.9, glow_size := -
 	var f := Node3D.new()
 	f.position = pos
 	parent.add_child(f)
-	_inst(f, flame_mesh(), mat("flame", 1.5), Vector3.ZERO, Vector3(w, h, w))
-	_inst(f, flame_mesh(), mat("flame", 1.2, Color("fffbe0"), Color("ffb040")), Vector3(0, 0.01, 0), Vector3(w * 0.55, h * 0.6, w * 0.55))
 	var gs := glow_size if glow_size > 0.0 else maxf(w, h) * 2.6
-	_inst(f, glow_mesh(), mat("glow", 0.55, Color("ffd890"), Color("ff7a20")), Vector3(0, h * 0.4, 0), Vector3.ONE * gs)
+	var parca: Array = [[mat("flame", 1.5), Vector3.ZERO, Vector3(w, h, w)],
+		[mat("flame", 1.2, Color("fffbe0"), Color("ffb040")), Vector3(0, 0.01, 0), Vector3(w * 0.55, h * 0.6, w * 0.55)],
+		[mat("glow", 0.55, Color("ffd890"), Color("ff7a20")), Vector3(0, h * 0.4, 0), Vector3.ONE * gs]]
+	# Hücumda uçuşan yüzlerce yanan ok: gövdeleri ve alevleri birlikte çizilir (ok_toplu.gd)
+	if not (parent is MeshInstance3D and OkToplu.yak(parent, pos, parca.map(func(p: Array) -> Array: return [p[0], Transform3D(Basis.from_scale(p[2]), p[1])]))):
+		for i in 3:
+			_inst(f, flame_mesh() if i < 2 else glow_mesh(), parca[i][0], parca[i][1], parca[i][2])
 	f.set_meta("flame", true)
 	AtesSesi.kaydet(f, [[Vector3(0, h * 0.3, 0), h]])
 	return f

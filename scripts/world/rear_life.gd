@@ -7,6 +7,7 @@ extends Node3D
 ## ayaktakiler etrafına bakınır, ağırlık değiştirir. Kişiler uzaklaşınca figür geri gelir.
 
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
+const AyniKisi := preload("res://scripts/npc/ayni_kisi.gd")
 const R := 46.0               # bu yarıçapın içindekiler canlanır
 const R_OUT := 54.0           # bunun dışına çıkan figüre döner
 const CAP := 22               # aynı anda en çok canlı asker
@@ -102,6 +103,7 @@ func _wake(i: int) -> void:
 		"beard": (i + ci) % 3 != 1, "mustache": (i + ci) % 2 == 0, "n": 900 + ci + (i % 7) * 13})
 	p.set_meta("no_talk", true)
 	p.set_meta("no_audit", true)          # dekor kalabalığı: bölüm denetimleri bunları saymaz
+	AyniKisi.kopya_giysisi(p, _modeli(sp), coat)
 	add_child(p)
 	var xf: Transform3D = sp["xf"]
 	p.position = xf.origin
@@ -140,6 +142,15 @@ func _wake(i: int) -> void:
 		"lean_down":
 			p.set_activity("")
 	_live[i] = st
+
+
+## Yerine geçtiği kopyanın modeli
+func _modeli(sp: Dictionary) -> String:
+	for ref: Array in sp.get("still", []):
+		var ad := AyniKisi.modeli(ref[0] as MultiMeshInstance3D if is_instance_valid(ref[0]) else null)
+		if ad != "":
+			return ad
+	return _pc(sp).modeli(int(sp["crew"])) if sp.has("crew") else ""
 
 
 ## Donuk kopyanın katı kutusu (Scenery.solidify, örnekle aynı sırada): canlanıp yürüyenin ardında görünmez kutu kalmasın
@@ -362,8 +373,11 @@ func _wake_spar(i: int) -> void:
 	var sp: Dictionary = spots[i]
 	var ends: Array = sp["ends"]
 	var duels: Array = []
+	var cift: Array = sp.get("pair", [])
 	for k in 2:
 		var coat: Color = Crowd.BYZ_COATS[(i * 3 + k * 2) % Crowd.BYZ_COATS.size()]
+		if k < cift.size():      # yerine geçtiği figürün kaftanı
+			coat = crew.kalem(int(cift[k])).get("coat", coat)
 		var look := {"coat": coat, "pants": [Color("3a2a22"), Color("2a2a30"), Color("4a3a2a")][(i + k) % 3], "hat": "helm" if (i + k) % 3 != 0 else "none",
 			"beard": (i + k) % 2 == 0, "mustache": true, "n": 930 + (i * 2 + k) % 40}
 		var dd := Duelist.new(look, "spathion", 0.5 + 0.1 * k, (i + k) % 2 == 0)
@@ -373,6 +387,8 @@ func _wake_spar(i: int) -> void:
 		dd.damage = 0.0
 		dd.set_meta("no_talk", true)
 		dd.body.set_meta("no_audit", true)
+		if k < cift.size():
+			AyniKisi.kopya_giysisi(dd.body, crew.modeli(int(cift[k])), coat)
 		add_child(dd)
 		dd.global_position = field.to_global(ends[k])
 		dd.set_meta("home", dd.global_position)

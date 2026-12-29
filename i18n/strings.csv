@@ -3524,7 +3524,7 @@ UI_SET_FOV,Görüş açısı,Field of view
 UI_SET_SUBS,Altyazı boyutu,Subtitle size
 UI_SET_FPS,FPS göstergesi (F3),FPS counter (F3)
 UI_SET_H_A11Y,Erişilebilirlik,Accessibility
-UI_SET_UI_SCALE,Arayüz ölçeği,Interface scale
+UI_SET_UI_SCALE,Kutu ve yazı boyutu,Box and text size
 UI_SET_H_PLAYTEST,Oyun testi,Playtest
 UI_SET_GDERI,Yeni karakter modelleri (deneme),New character models (preview)
 UI_SET_GDERI_NOTE,"Açıksa karakterler yeni 3B modelleriyle görünür. Bölüm yeniden yüklenince geçerli olur. Henüz bitmedi: bazı figüranlar eski görünümde kalabilir.","When on, characters appear with their new 3D models. Takes effect when the chapter reloads. Still in progress: some extras may keep their old look."

@@ -467,7 +467,8 @@ func _denizi_tara(dt: float) -> bool:
 	if patrol.global_position.distance_to(ship.global_position) > 46.0:
 		return true
 	if not is_instance_valid(_dev_isik):
-		_isik_kur(13.0, 48.0, 8.0, 0.06)      # yatık gelen ışık suda bembeyaz bir şerit oluyordu
+		_isik_kur(5.0, 48.0, 8.0, 0.06)      # yatık gelen ışık suda bembeyaz bir şerit oluyordu
+		_dev_isik.light_color = Color("ffd694")      # suyun mavisinde pembeye dönmesin
 		if suda and not _uyarildi:
 			_uyarildi = true
 			hud.bark("SPK_BRIG", "D19_C_LUFF_2", 2.6, true)
@@ -1333,6 +1334,7 @@ const KANCA_Z := 4.35          # kancanın takıldığı yer: iskele kıç omuzl
 const KANCA_SN := 5.5          # kancayı kesmek için süre
 const KES_SN := 0.6            # ipi kesmek (29'daki gibi)
 var _kanca: Node3D
+var _kanca_kutu: Variant = null
 var _geride := 0.0             # ipi kesilen devriye toparlanana dek geride kalır (sn)
 
 
@@ -1355,7 +1357,7 @@ func _yetisti() -> void:
 	Audio.sfx("tekne", -7.0, 0.90)
 	player.shake(0.4)
 	_kanca = SeaBattle.hook_line(ship, ship.to_global(yer), ship.to_global(yer + Vector3(-0.12, -0.05, 0.1)), 0.0, Vector3(0.17, 0, 0))
-	Props.interactable(_kanca, "kanca", Vector3(0.9, 1.0, 0.9), Vector3(0.2, 0.0, 0.0))
+	_kanca_kutu = Props.interactable(_kanca, "kanca", Vector3(0.9, 1.0, 0.9), Vector3(0.2, 0.0, 0.0))
 	hud.set_objective(tr("UI_OBJ19_KANCA"), _kanca, 0.3)
 	var el := Node3D.new()      # reisin iki elindeki ip
 	patrol.add_child(el)
@@ -1382,6 +1384,9 @@ func _yetisti() -> void:
 	_deneme += 1
 	await hud.fade_to(1.0, 0.7)
 	_dus.call("birak")
+	_otur = 1.0
+	player.pinned = true      # perde inikken yerine oturur (denizde bırakılınca yeniden yüzmeye başlıyor, kovalama bağsız açılıyordu)
+	_seat()
 	_kanca.queue_free()
 	_kanca = null
 	await hud.card([[tr("UI_CH19_YETISTI"), 26, Color("f2e6c9")]], 2.4)
@@ -1404,6 +1409,7 @@ func _kanca_kes(yer: Vector3, el: Node3D, ip: MeshInstance3D) -> bool:
 		# Çektikçe yanaşır
 		patrol.global_position = patrol.global_position.move_toward(ship.to_global(Vector3(-3.6, 0, 8.0)) * Vector3(1, 0, 1), 0.7 * d)
 		patrol.global_position.y = sin(_t * 1.3) * 0.04
+		Olay.erim(player, _kanca_kutu, ship.to_global(yer))
 		var u := ship.to_global(yer + Vector3(-0.12, -0.05, 0.1))
 		Stage.rope_to(ip, Stage.sag_points(u, el.to_global(Vector3(0, 0.03, 0.15)), 0.08, 7) + [el.to_global(Vector3(0, -0.04, -0.15)), el.to_global(Vector3(0.05, -0.5, -0.1))])
 		if _odak == "kanca" and Input.is_action_pressed("interact"):

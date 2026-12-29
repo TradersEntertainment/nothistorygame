@@ -220,7 +220,10 @@ static func _isine_don(n: Node3D, rg: Rig, k: Dictionary, hemen: bool) -> void:
 			(es as Node).queue_free()
 			continue
 		_ele_al(es, e[1], e[2], hemen)
-		(es as Node3D).visible = e[3]
+		if rg and e[3]:
+			rg.elde_goster(es, true)
+		else:
+			(es as Node3D).visible = e[3]
 	if alet is Array and not yeni:
 		for t in k["alet"]:
 			if is_instance_valid(t) and not (t as Node).is_queued_for_deletion():

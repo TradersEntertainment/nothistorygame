@@ -1,0 +1,486 @@
+{
+ "_": "Bölüm ve yere göre arayüz teması (okuyan: scripts/ui/tema.gd). Kaynak bu dosya; oyunun okuduğu eşi scripts/veri/arayuz_tema.json'dur, arac/arayuz_paket.sh kopyalar. Açıklama: C:/oyun/log/arayuz/ENVANTER.md",
+ "_okuma": "tema = bolum[sahne].tema; kosul listesinde ilk tutan kazanır (sonuc: GameState.chapter_outcomes[no] 'basi' ile başlar; bayrak: GameState.flags[ad] == deger, yoksa false/\"B\"). gecis: bölümün o satırında Tema.gec(an) çağrılır. 'sor' alanı: sahibinin kararı bekleniyor, yazan tema geçici öneridir.",
+ "surum": 1,
+ "temalar": [
+  "osmanli",
+  "bizans",
+  "buro",
+  "simdi"
+ ],
+ "varsayilan": "osmanli",
+ "kayit_bayragi": "arayuz_tema",
+ "sabit_rol": {
+  "tutanak": "buro",
+  "vaka_sayfasi": "buro",
+  "akis_semasi": "buro",
+  "vaka_dosyasi": "buro",
+  "yonetmelik_duvari": "buro",
+  "nihat_gosterge": "buro",
+  "nihat_gucleri": "buro",
+  "tarayici": "buro",
+  "zaman_atlama": "buro",
+  "butce_haritasi": "buro",
+  "telsiz_sinyal": "simdi",
+  "telsiz_ayar": "simdi",
+  "telefon_uygulama": "simdi",
+  "pil": "simdi",
+  "tespit_kamera": "simdi",
+  "polaroid": "simdi",
+  "tus_takimi": "simdi",
+  "final_yolculugu": "simdi"
+ },
+ "_sabit_rol": "bu kutular o eşyanın kendisidir: yer değişse de görünüşü değişmez",
+ "acik_dunya": {
+  "kaynak": "scripts/acikdunya/yer_bolgeleri.gd satirdaki 'sahip'",
+  "sahip": {
+   "O": "osmanli",
+   "B": "bizans",
+   "G": "bizans"
+  },
+  "kuralsiz_yer": "degisme",
+  "en_az_sn": 6.0,
+  "sor": "serbest gezerken öbür tarafın toprağına geçince tema değişsin mi? Öneri: evet, yavaş geçiş"
+ },
+ "kapi": {
+  "1815": {
+   "tema": "buro",
+   "nerede": "scripts/kapi_bolumu.gd gir:141, don:190 (dönüşte eski tema)",
+   "sor": "1815 kısa bölümü Büro kapısının içinde: buro mu?"
+  }
+ },
+ "bolum": {
+  "main": {
+   "tema": "son_yer",
+   "not": "ana menü: kayıttaki son tema (flags.arayuz_tema); kayıt yoksa osmanli"
+  },
+  "arena": {
+   "tema": "bizans",
+   "kosul": [
+    {
+     "bayrak": "arena_side",
+     "deger": "O",
+     "tema": "osmanli"
+    }
+   ]
+  },
+  "chapter0": {
+   "tema": "bizans",
+   "not": "soğuk açılış: gediğin iç yanı"
+  },
+  "chapter1": {
+   "tema": "simdi"
+  },
+  "chapter2": {
+   "tema": "osmanli",
+   "not": "kızak yolu ve Haliç; 2.3 zincirde de değişmez"
+  },
+  "chapter3": {
+   "tema": "buro",
+   "gecis": [
+    {
+     "an": "garaj",
+     "nerede": "chapter3.gd:590 (kurulum 'garaj')",
+     "tema": "simdi",
+     "sor": "Nihat'ken 2026 garajı: simdi mi, buro mu?"
+    },
+    {
+     "an": "rapor",
+     "nerede": "chapter3.gd:2609 (rapor kartı)",
+     "tema": "buro"
+    }
+   ]
+  },
+  "chapter4": {
+   "tema": "osmanli",
+   "kosul": [
+    {
+     "sonuc": 2,
+     "basi": "2.3",
+     "tema": "bizans"
+    }
+   ],
+   "gecis": [
+    {
+     "an": "perde_kapanisi",
+     "nerede": "chapter4.gd _act_end:2469 (tepede Nihat)",
+     "tema": "buro"
+    }
+   ]
+  },
+  "chapter5": {
+   "tema": "simdi"
+  },
+  "chapter6": {
+   "tema": "osmanli",
+   "kosul": [
+    {
+     "sonuc": 4,
+     "basi": "4b",
+     "tema": "bizans"
+    }
+   ]
+  },
+  "chapter7": {
+   "tema": "osmanli",
+   "kosul": [
+    {
+     "sonuc": 6,
+     "basi": "6b",
+     "tema": "bizans"
+    }
+   ],
+   "sor": "Nihat 1453'te: kutular bulunduğu yere göre (öneri), kendi aletleri buro. Hepsi buro mu olsun?"
+  },
+  "chapter8": {
+   "tema": "simdi"
+  },
+  "chapter8y": {
+   "tema": "bizans",
+   "gecis": [
+    {
+     "an": "osmanli_siperi",
+     "nerede": "chapter8y.gd:2342 (phase 'trench')",
+     "tema": "osmanli"
+    }
+   ]
+  },
+  "chapter9": {
+   "tema": "osmanli"
+  },
+  "chapter10": {
+   "tema": "osmanli"
+  },
+  "chapter10a": {
+   "tema": "bizans",
+   "gecis": [
+    {
+     "an": "otag",
+     "nerede": "chapter10a.gd _otag:1387 (kurulum 'otag')",
+     "tema": "osmanli"
+    },
+    {
+     "an": "arsive_donus",
+     "nerede": "chapter10a.gd:1502 (archive.visible = true)",
+     "tema": "bizans",
+     "sor": "ilk Büro toplantısı: bizans mı, buro mu?"
+    }
+   ]
+  },
+  "chapter10b": {
+   "tema": "osmanli"
+  },
+  "chapter10g": {
+   "tema": "bizans",
+   "sor": "Galata tarafsız Ceneviz kasabası; öneri: bizans (taş, Latin). Üçüncü bir görünüş istenir mi?"
+  },
+  "chapter10h": {
+   "tema": "bizans",
+   "sor": "Osmanlı heyetiyle ama surların içinde; öneri: yer kazanır, bizans"
+  },
+  "chapter10l": {
+   "tema": "osmanli"
+  },
+  "chapter10z": {
+   "tema": "osmanli"
+  },
+  "chapter11": {
+   "tema": "osmanli",
+   "not": "gece ordugâhı; önce Nihat, sonra Tolga"
+  },
+  "chapter12": {
+   "tema": "osmanli"
+  },
+  "chapter12b": {
+   "tema": "bizans"
+  },
+  "chapter13": {
+   "tema": "simdi",
+   "kosul": [
+    {
+     "sonuc": 12,
+     "basi": "12.6",
+     "tema": "osmanli"
+    },
+    {
+     "sonuc": 8,
+     "basi": "8.4",
+     "tema": "osmanli"
+    },
+    {
+     "sonuc": 8,
+     "basi": "8.3",
+     "tema": "buro"
+    }
+   ],
+   "gecis": [
+    {
+     "an": "tolga_ani",
+     "nerede": "chapter13.gd _tolga_moment:327 (place belli olunca)",
+     "tema": "yer",
+     "yer": {
+      "camp": "osmanli",
+      "mutfak": "osmanli",
+      "otag": "osmanli",
+      "city": "bizans",
+      "galata": "bizans"
+     }
+    },
+    {
+     "an": "garaja_donus",
+     "nerede": "chapter13.gd _load_garage:138",
+     "tema": "simdi"
+    },
+    {
+     "an": "yanlis_yil_1977",
+     "nerede": "chapter13.gd:566 (1977 düğünü)",
+     "tema": "buro",
+     "sor": "1977: buro (daktilo, saman kâğıdı) öneriliyor"
+    },
+    {
+     "an": "otag_dugme",
+     "nerede": "chapter13.gd _otag_dugme:1644",
+     "tema": "osmanli"
+    },
+    {
+     "an": "h3_ordugah",
+     "nerede": "chapter13.gd:1211",
+     "tema": "osmanli"
+    }
+   ]
+  },
+  "chapter14": {
+   "tema": "buro"
+  },
+  "chapter15": {
+   "tema": "simdi",
+   "gecis": [
+    {
+     "an": "nihat_masasi",
+     "nerede": "chapter15.gd _scene_nihat:555",
+     "tema": "buro"
+    },
+    {
+     "an": "pazartesi",
+     "nerede": "chapter15.gd _scene_monday:635",
+     "tema": "simdi"
+    },
+    {
+     "an": "atolye_1453",
+     "nerede": "chapter15.gd _atolye_1453:816",
+     "tema": "osmanli"
+    },
+    {
+     "an": "yil_1977",
+     "nerede": "chapter15.gd _scene_1977:1294",
+     "tema": "buro",
+     "sor": "1977: buro mu?"
+    },
+    {
+     "an": "garaj_donus",
+     "nerede": "chapter15.gd:1535, 1589, 1681",
+     "tema": "simdi"
+    },
+    {
+     "an": "final_karti",
+     "nerede": "chapter15.gd _final_card:1118",
+     "tema": "simdi"
+    }
+   ]
+  },
+  "chapter16": {
+   "tema": "osmanli",
+   "gecis": [
+    {
+     "an": "garaj",
+     "nerede": "chapter16.gd:1321",
+     "tema": "simdi"
+    }
+   ]
+  },
+  "chapter17": {
+   "tema": "bizans",
+   "kosul": [
+    {
+     "bayrak": "siege_bureau_done",
+     "deger": false,
+     "tema": "buro"
+    }
+   ],
+   "gecis": [
+    {
+     "an": "buro",
+     "nerede": "chapter17.gd:444 (kurulum 'buro')",
+     "tema": "buro"
+    },
+    {
+     "an": "edirne_1444",
+     "nerede": "interlude_edirne.gd _enter_palace:621",
+     "tema": "osmanli"
+    },
+    {
+     "an": "buro_donus",
+     "nerede": "interlude_edirne.gd _leave_palace:2039",
+     "tema": "buro"
+    },
+    {
+     "an": "halic",
+     "nerede": "chapter17.gd:477 (kurulum 'halic')",
+     "tema": "bizans"
+    },
+    {
+     "an": "esir",
+     "nerede": "chapter17.gd _captive_dawn:1650 (kayıkçı çeker)",
+     "tema": "osmanli"
+    }
+   ]
+  },
+  "chapter17o": {
+   "tema": "osmanli"
+  },
+  "chapter18": {
+   "tema": "osmanli"
+  },
+  "chapter18b": {
+   "tema": "bizans"
+  },
+  "chapter19": {
+   "tema": "bizans",
+   "not": "Türk kılığında ama şehrin gemisi"
+  },
+  "chapter19o": {
+   "tema": "osmanli"
+  },
+  "chapter20": {
+   "tema": "bizans"
+  },
+  "chapter20o": {
+   "tema": "osmanli"
+  },
+  "chapter21": {
+   "tema": "bizans"
+  },
+  "chapter21o": {
+   "tema": "osmanli"
+  },
+  "chapter22": {
+   "tema": "bizans"
+  },
+  "chapter22o": {
+   "tema": "osmanli"
+  },
+  "chapter23": {
+   "tema": "bizans",
+   "sor": "Osmanlı kaydında da bu sahne oynanır (elçiyle saraya girilir). Öneri: yer kazanır, bizans"
+  },
+  "chapter24": {
+   "tema": "bizans"
+  },
+  "chapter24o": {
+   "tema": "osmanli"
+  },
+  "chapter25": {
+   "tema": "bizans",
+   "kosul": [
+    {
+     "bayrak": "siege_side",
+     "deger": "O",
+     "tema": "osmanli"
+    }
+   ],
+   "not": "Osmanlı: ordugâh ve meclis; Bizans: sur ve son ayin (iki yol karışmaz, chapter25.gd:555)"
+  },
+  "chapter26": {
+   "tema": "bizans",
+   "gecis": [
+    {
+     "an": "buro_alarm",
+     "nerede": "chapter26.gd _bureau_alarm:2435",
+     "tema": "buro"
+    },
+    {
+     "an": "alarm_donus",
+     "nerede": "chapter26.gd:2529",
+     "tema": "bizans"
+    },
+    {
+     "an": "giris",
+     "nerede": "chapter26.gd:3165 (kurulum 'giris': Sultan'ın girişi)",
+     "tema": "osmanli",
+     "sor": "Bizans kaydında öğleden sonra şehir el değiştirir: osmanli (yer_bolgeleri 'fetih' böyle diyor)"
+    }
+   ]
+  },
+  "chapter26o": {
+   "tema": "osmanli"
+  },
+  "chapter27": {
+   "tema": "bizans",
+   "sor": "Galata, 1 Haziran: 10g ile aynı karar",
+   "gecis": [
+    {
+     "an": "buro",
+     "nerede": "chapter27.gd _epilogue:1001",
+     "tema": "buro"
+    }
+   ]
+  },
+  "chapter28o": {
+   "tema": "osmanli"
+  },
+  "chapter29": {
+   "tema": "bizans",
+   "not": "Ceneviz karakası"
+  },
+  "chapter29o": {
+   "tema": "osmanli"
+  },
+  "chapter30": {
+   "tema": "bizans"
+  },
+  "chapter30o": {
+   "tema": "osmanli"
+  },
+  "chapter31o": {
+   "tema": "osmanli",
+   "not": "fetihten sonra şehir içi ve Ayasofya: sahibi Osmanlı"
+  },
+  "chapter32o": {
+   "tema": "osmanli"
+  },
+  "chapter33o": {
+   "tema": "osmanli"
+  },
+  "chapter34o": {
+   "tema": "osmanli"
+  },
+  "chapter35o": {
+   "tema": "osmanli"
+  },
+  "chapter36b": {
+   "tema": "bizans",
+   "not": "huruç: surun dışında ama Bizans askeriyle"
+  },
+  "chapter37o": {
+   "tema": "osmanli"
+  },
+  "chapter38o": {
+   "tema": "osmanli"
+  },
+  "chapter39o": {
+   "tema": "osmanli"
+  },
+  "chapter41o": {
+   "tema": "osmanli"
+  },
+  "chapter42b": {
+   "tema": "bizans"
+  },
+  "chapter43o": {
+   "tema": "osmanli"
+  },
+  "chapter44b": {
+   "tema": "bizans"
+  }
+ }
+}

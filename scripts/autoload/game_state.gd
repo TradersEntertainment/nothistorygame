@@ -1910,7 +1910,7 @@ func apply_settings(kalite := true) -> void:
 	if is_inside_tree():
 		if kalite:
 			_apply_quality()
-		get_tree().root.content_scale_factor = clampf(float(settings.get("ui_scale", 1.0)), 0.85, 1.25)
+		get_tree().root.content_scale_factor = clampf(float(settings.get("ui_scale", 1.0)), 0.7, 1.25)
 	_apply_keys()
 	FpsOverlay.show_overlay(self, bool(settings["fps"]))
 	settings_changed.emit()

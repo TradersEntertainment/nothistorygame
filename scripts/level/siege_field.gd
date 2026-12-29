@@ -108,6 +108,7 @@ const EskiSur := preload("res://scripts/world/ist/eski_sur.gd")
 ## yürünmez. Boşsa her şey kurulur. KUSAK: adımların yeri (x, z); atlanan adımın zarı çekilmez, sonrakilerin dizilimi değişebilir
 var kadraj := {}
 const Kadraj := preload("res://scripts/level/kadraj.gd")
+const OkToplu := preload("res://scripts/level/ok_toplu.gd")
 const KUSAK := {
 	"sehir": [Rect2(-EXT, -700.0, EXT * 2.0, 740.0)],      # surlar ve ardı
 	"ara": [Rect2(-EXT, 10.0, EXT * 2.0, 100.0)],      # surla mevziler arası
@@ -686,6 +687,7 @@ func _wall_extension() -> void:
 		# saplanır). Eskiden yayı germiş donup kalıyorlardı.
 		far = []
 		wall_crew = PoseCrew.new(74)
+		OkToplu.kur(wall_crew, OkToplu.TEK)      # attıkları oklar birlikte çizilir
 		wall_crew.set_meta("no_walk", true)
 		_wall_men.add_child(wall_crew)
 		for i in men.size():
@@ -848,6 +850,9 @@ func _city() -> void:
 	_night.append(nd.build(self))
 	if world:
 		_night.append(WallRear.build(self))
+		for c in get_children():
+			if c is PoseCrew:
+				OkToplu.kur(c, OkToplu.TEK)
 
 
 # ---------------------------------------------------------------- ölü bölge

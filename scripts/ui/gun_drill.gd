@@ -8,6 +8,7 @@ signal step_done(step: String)
 signal fired(accuracy: float)
 
 const G := preload("res://scripts/ui/gosterge.gd")
+const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
 const STEPS := ["powder", "wad", "ball", "ram", "aim"]
 const RAM_TAPS := 6
 
@@ -50,9 +51,13 @@ func _ready() -> void:
 	add_to_group("ust_liste")      # Hud._toast_y: sağdaki bildirimler listenin üstüne binmez
 
 
+var _dovus := false            # oyuncunun üstüne yürüyen var, liste kapalı
+
+
 func start(drift := 0.35, band_w := 0.18, power := 1.0) -> void:
 	active = true
 	visible = true
+	_dovus = false
 	step = 0
 	if crew:
 		last_impact = Vector3.INF
@@ -88,6 +93,12 @@ func _process(delta: float) -> void:
 			visible = is_instance_valid(crew) and crew.feedback != ""
 			queue_redraw()
 		return
+	# Düşman üstüne yürürken top listesi değil dövüş okunur; iş kaldığı yerden sürer. Yalnız durum değişince yazılır: 34o ateş almayan
+	# topta listeyi kendi kaldırıyor, her kare yazılınca geri açılıyordu
+	var m := SurNobeti.mesgul(self)
+	if m != _dovus:
+		_dovus = m
+		visible = not m
 	_t += delta
 	_bas = maxf(0.0, _bas - delta * 5.0)
 	_satir_t = minf(1.0, _satir_t + delta * 3.0)

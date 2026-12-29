@@ -594,10 +594,30 @@ func akis_bitir() -> void:
 			kalan.append(t)
 	_sira = kalan
 	_perde = false
+	_sur_gorevlileri()
 	if not _piser and not _sira.is_empty():
 		_pisir()
 	for k in EN_COK / YENI:
 		_tur()
+
+
+## Surda iş başındaki figürler de (sur_gorevi.gd) aynı önbellekten gelir: perde kalkınca birer birer, ana işte okunuyorlardı (0'ın ve 26o'nun ilk 4
+## saniyesinde üç karede bir 15-20 ms). Dosyaları burada birlikte açılır; kurulumu yine onundur, hazırını bulur
+func _sur_gorevlileri() -> void:
+	var isler := {}
+	for g: Node in get_tree().get_nodes_in_group("sur_gorevi"):
+		if g.get("hazir"):
+			continue
+		var tablo: Dictionary = (g.get_script() as GDScript).get_script_constant_map()["ISLER"]
+		for k: RefCounted in g.get("kisiler"):
+			var model := str(k.get("model"))
+			var silah := str(tablo[k.get("is_ad")]["silah"])
+			if model != "" and not isler.has(model + "|" + silah):
+				var t: Dictionary = g.call("_tanim", model, silah)
+				isler[model + "|" + silah] = [t, _oku_basla(t)]
+	for i: Array in isler.values():
+		if not i[1].is_empty():
+			_oku_bitir(i[0], i[1])
 
 
 ## Baştan sona bir yoklama
