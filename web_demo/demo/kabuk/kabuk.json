@@ -1,0 +1,50 @@
+{
+ "ad": "gercek-tarih-bu-degil-demo",
+ "afis": "afis.jpg",
+ "ses_paketi": "ses_{dil}.pck",
+ "diller": ["tr", "en"],
+ "yazi": {
+  "tr": {
+   "sayfa": "Gerçek Tarih Bu Değil · Demo",
+   "ust": "TARAYICIDA OYNANAN DEMO",
+   "ad1": "GERÇEK TARİH", "ad2": "BU DEĞİL",
+   "kim1": "Sen Tolga'sın, 2026'lı bir sigortacı.",
+   "kim2": "Yanlışlıkla 1453'e, Osmanlı ordugâhına düştün.",
+   "yer": "7 Mayıs 1453 · Urban'ın topu",
+   "oyna": "OYNA", "kosul": "Bilgisayarda, klavye ve fareyle", "boyut": "%s MB indirir", "ses": "Sesi aç",
+   "yuk_indir": "İndiriliyor", "yuk_kur": "Surlar diziliyor", "yuk_kisi": "Topçular yerini alıyor", "yuk_ses": "Barut ıslanmasın diye örtülüyor", "yuk_isit": "Namlu ısınıyor",
+   "basla": "BAŞLA", "hazir": "Top hazır.",
+   "durdu": "DURDU", "devam": "DEVAM", "bastan": "Baştan başla",
+   "t_yuru": "yürü", "t_bak": "bak, nişan al", "t_is": "yap, ateşle", "t_kos": "koş", "t_gec": "sözü geç", "t_dur": "dur", "t_fare": "Fare", "t_bosluk": "Boşluk",
+   "telefon_b": "Bu demo bilgisayarda oynanır", "telefon_y": "Klavye ve fare istiyor. Bağlantıyı kopyala, bilgisayarında aç.", "kopyala": "BAĞLANTIYI KOPYALA", "kopyalandi": "KOPYALANDI",
+   "destek_b": "Bu tarayıcı demoyu çalıştıramıyor", "destek_y": "Ekran kartı hızlandırması kapalı ya da desteklenmiyor. Bilgisayarda güncel Chrome, Edge ya da Firefox ile dene.",
+   "safari": "Safari'de yavaş açılabilir; Chrome, Edge ya da Firefox daha iyi.",
+   "yinede": "Yine de dene",
+   "koptu_b": "Ekran kartı bağlantısı koptu", "koptu_y": "Tarayıcı görüntüyü bıraktı. Baştan açmak gerekiyor.", "koptu_d": "YENİDEN BAŞLAT",
+   "hata_b": "Demo açılamadı", "hata_y": "İndirme yarıda kaldı ya da tarayıcı durdurdu.", "hata_d": "YENİDEN DENE",
+   "agir": "Bu bilgisayarda ağır çalışıyor. Başka sekmeleri kapatmak iyi gelir.",
+   "tutanak": "TUTANAK", "tutanak_alt": "Zaman Bürosu · 7 Mayıs 1453", "yeniden": "BİR DAHA OYNA", "kare_kaydet": "KAREYİ KAYDET", "indir": "OYUNUN TAMAMI", "son": "Demo burada bitiyor. Gerisi oyunda."
+  },
+  "en": {
+   "sayfa": "Not a History Game · Demo",
+   "ust": "PLAY IT IN YOUR BROWSER",
+   "ad1": "NOT A", "ad2": "HISTORY GAME",
+   "kim1": "You are Tolga, an insurance man from 2026.",
+   "kim2": "By mistake, you've landed in the Ottoman camp of 1453.",
+   "yer": "7 May 1453 · Urban's cannon",
+   "oyna": "PLAY", "kosul": "On a computer, with keyboard and mouse", "boyut": "%s MB download", "ses": "Sound on",
+   "yuk_indir": "Downloading", "yuk_kur": "Stacking the walls", "yuk_kisi": "The gun crew takes its place", "yuk_ses": "Keeping the powder dry", "yuk_isit": "Warming the barrel",
+   "basla": "START", "hazir": "The gun is ready.",
+   "durdu": "PAUSED", "devam": "RESUME", "bastan": "Start over",
+   "t_yuru": "walk", "t_bak": "look, aim", "t_is": "use, fire", "t_kos": "run", "t_gec": "skip line", "t_dur": "pause", "t_fare": "Mouse", "t_bosluk": "Space",
+   "telefon_b": "This demo needs a computer", "telefon_y": "It is played with keyboard and mouse. Copy the link and open it on your computer.", "kopyala": "COPY LINK", "kopyalandi": "COPIED",
+   "destek_b": "This browser can't run the demo", "destek_y": "Graphics acceleration is off or not supported. Try an up-to-date Chrome, Edge or Firefox on a computer.",
+   "safari": "It may be slow in Safari; Chrome, Edge or Firefox work better.",
+   "yinede": "Try anyway",
+   "koptu_b": "Lost the graphics card", "koptu_y": "The browser dropped the picture. The demo has to be reopened.", "koptu_d": "RESTART",
+   "hata_b": "The demo could not open", "hata_y": "The download was cut off or the browser stopped it.", "hata_d": "TRY AGAIN",
+   "agir": "This runs heavy on your computer. Closing other tabs helps.",
+   "tutanak": "OFFICIAL RECORD", "tutanak_alt": "Bureau of Time · 7 May 1453", "yeniden": "PLAY AGAIN", "kare_kaydet": "SAVE THE PICTURE", "indir": "GET THE FULL GAME", "son": "The demo ends here. The rest is in the game."
+  }
+ }
+}

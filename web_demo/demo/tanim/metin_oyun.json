@@ -1,0 +1,186 @@
+{
+ "D20O_T_01": {
+  "en": "Master, I'm just an observer... All right, understood. Hands are needed.",
+  "tr": "Usta, ben sadece gözlemci... Tamam, anladım, el lazım."
+ },
+ "D20O_T_TAPE": {
+  "en": "One moment, master. A hairline crack gets a hairline fix.",
+  "tr": "Bir dakika usta. Kıl payı çatlağa kıl payı çözüm."
+ },
+ "D20O_U_01": {
+  "en": "Scribe! It's you again. Today I need hands.",
+  "tr": "Kâtip! Yine sen. Bugün bana el lazım."
+ },
+ "D20O_U_02": {
+  "en": "Powder, wad, stone, rammer. Then aim. After every shot the barrel cools with olive oil. Bronze wants patience; an impatient gunner's gun cracks.",
+  "tr": "Barut, tapa, gülle, tokmak. Sonra nişan. Her atıştan sonra namlu zeytinyağıyla soğur. Tunç sabır ister; sabırsız topçunun topu çatlar."
+ },
+ "D20O_U_COOL": {
+  "en": "Oil! Oil on the barrel! Load it again while the bronze is hot and it cracks!",
+  "tr": "Yağ! Namluya yağ! Tunç kızgınken bir daha doldurursan çatlar!"
+ },
+ "D20O_U_COOLED": {
+  "en": "Good. Hear that? The hissing has stopped. Now again.",
+  "tr": "İyi. Duyuyor musun, cızırtı bitti. Haydi, yeniden!"
+ },
+ "D20O_U_CRACK": {
+  "en": "Tick... Did you hear it? The bronze complained. A hairline crack. Be patient next time!",
+  "tr": "Tık... Duydun mu? Tunç sızlandı. Kıl payı bir çatlak bu. Bir dahakine sabret!"
+ },
+ "D20O_U_HIT_1": {
+  "en": "A hit! A wound in the outer wall. Again!",
+  "tr": "İsabet! Dış surda bir yara. Bir daha!"
+ },
+ "D20O_U_HIT_2": {
+  "en": "Two! The stones are falling! The breach is opening!",
+  "tr": "İkinci! Taşlar düşüyor! Gedik açılıyor!"
+ },
+ "D20O_U_HIT_3": {
+  "en": "Three! That's it. They'll close it again tonight, I know. We'll open it again tomorrow.",
+  "tr": "Üç! İşte bu! Bu gece yine kapatırlar, bilirim; yarın yine açarız."
+ },
+ "D20O_U_LESS": {
+  "en": "A cracked barrel doesn't get a full charge. Half measure! The ball will fall short: raise the muzzle!",
+  "tr": "Çatlak tunca tam barut konmaz. Yarım ölçü! Gülle kısa düşer: namluyu kaldır!"
+ },
+ "D20O_U_MISS": {
+  "en": "Into the moat. Aim, lad, aim!",
+  "tr": "Hendeğe düştü. Nişan, yamak, nişan!"
+ },
+ "D20O_U_TAPE_NEW": {
+  "en": "A sticky strip? ...Will it hold bronze? (He taps it and listens.) It holds. I haven't named it, but it holds.",
+  "tr": "Yapışkan bir şerit mi bu? ...Tuncu tutar mı? (Vurur, dinler.) Tutuyor. Adını koymadım ama tutuyor."
+ },
+ "FATE26_TAPE_CANNON_20O": {
+  "en": "The giant gun at the Military Museum has a grey strip mark on its barrel. The guide calls it \"siege repair\"; the visitors laugh.",
+  "tr": "Askerî Müze'deki dev topun namlusunda gri bir şerit izi var. Rehber \"kuşatma onarımı\" diyor; ziyaretçiler gülüyor."
+ },
+ "SPK_NIHAT": {
+  "en": "Inspector Nihat",
+  "tr": "Denetçi Nihat"
+ },
+ "SPK_TOLGA": {
+  "en": "Tolga",
+  "tr": "Tolga"
+ },
+ "SPK_URBAN": {
+  "en": "Master Urban",
+  "tr": "Usta Urban"
+ },
+ "UI_20O_CATLAR": {
+  "en": "CRACKS",
+  "tr": "ÇATLAR"
+ },
+ "UI_20O_ISI": {
+  "en": "Barrel heat · %d",
+  "tr": "Namlunun sıcağı · %d"
+ },
+ "UI_20O_KARSI": {
+  "en": "The gun on the wall is aiming at you! Leave the red ring.",
+  "tr": "Surdaki top sana nişan aldı! Kızıl halkadan çık."
+ },
+ "UI_C20O_NOTAPE": {
+  "en": "(Leave it; the bronze will hold)",
+  "tr": "(Bırak, tunç dayanır)"
+ },
+ "UI_C20O_TAPE": {
+  "en": "(Wrap the crack with duct tape)",
+  "tr": "(Çatlağı koli bandıyla sar)"
+ },
+ "UI_CREW_EARLY": {
+  "en": "Too early!",
+  "tr": "Erken!"
+ },
+ "UI_CREW_ELEV": {
+  "en": "Elevation %d° · Traverse %+d°",
+  "tr": "Yükseklik %d° · Yön %+d°"
+ },
+ "UI_CREW_GOOD": {
+  "en": "Seated!",
+  "tr": "Oturdu!"
+ },
+ "UI_CREW_GO_AIM": {
+  "en": "Get behind the gun and aim",
+  "tr": "Topun arkasına geç, nişan al"
+ },
+ "UI_CREW_HIT": {
+  "en": "HIT!",
+  "tr": "İSABET!"
+ },
+ "UI_CREW_LATE": {
+  "en": "Too late!",
+  "tr": "Geç!"
+ },
+ "UI_CREW_LOAD": {
+  "en": "Load it into the muzzle",
+  "tr": "Namluya sür"
+ },
+ "UI_CREW_LONG": {
+  "en": "Went long: %d m",
+  "tr": "Uzun gitti: %d m"
+ },
+ "UI_CREW_RAM": {
+  "en": "Ram it: press E while the marker is in the green",
+  "tr": "Sıkıştır: işaret yeşildeyken E"
+ },
+ "UI_CREW_SHORT": {
+  "en": "Fell short: %d m",
+  "tr": "Kısa kaldı: %d m"
+ },
+ "UI_CREW_TAKE_BALL": {
+  "en": "Take a ball from the pile (heavy)",
+  "tr": "Yığından gülle al (ağır)"
+ },
+ "UI_CREW_TAKE_POWDER": {
+  "en": "Take a powder bag from the keg",
+  "tr": "Barut fıçısından torba al"
+ },
+ "UI_CREW_TAKE_RAMMER": {
+  "en": "Take the rammer",
+  "tr": "Tokmağı al"
+ },
+ "UI_CREW_WIDE": {
+  "en": "Went wide: %d m",
+  "tr": "Yandan geçti: %d m"
+ },
+ "UI_GUN_AIM": {
+  "en": "Aim",
+  "tr": "Nişan al"
+ },
+ "UI_GUN_BALL": {
+  "en": "Roll in the stone",
+  "tr": "Gülleyi sür"
+ },
+ "UI_GUN_FIRE": {
+  "en": "Fire!",
+  "tr": "Ateş!"
+ },
+ "UI_GUN_POWDER": {
+  "en": "Load powder",
+  "tr": "Barut koy"
+ },
+ "UI_GUN_RAM": {
+  "en": "Ram it home",
+  "tr": "Tokmakla sıkıştır"
+ },
+ "UI_GUN_TITLE": {
+  "en": "THE GUN",
+  "tr": "TOP"
+ },
+ "UI_GUN_WAD": {
+  "en": "Seat the wad",
+  "tr": "Tapayı yerleştir"
+ },
+ "UI_OBJ20O_COOL2": {
+  "en": "The barrel is red hot: pour oil until the needle is green",
+  "tr": "Namlu kor gibi: ibre yeşile inene dek yağ dök"
+ },
+ "UI_OBJ20O_LOAD": {
+  "en": "Load and aim the great gun (shot %d/%d)",
+  "tr": "Büyük topu doldur ve nişan al (atış %d/%d)"
+ },
+ "UI_PROMPT20O_COOL": {
+  "en": "[Hold E] Pour the oil",
+  "tr": "[E basılı] Yağ dök"
+ }
+}

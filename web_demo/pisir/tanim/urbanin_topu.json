@@ -1,0 +1,125 @@
+{
+  "demo": "urbanin_topu",
+  "bolum": "20o",
+  "aciklama": "Pisirme tanimi. Yerler capaya gore: top (buyuk topun yereli, namlu -z), gedik (gedigin ortasi, dunya eksenleri), dunya. goz: yerden goz boyu (m).",
+  "set": {
+    "atla_betik": ["person.gd", "soldier.gd", "crowd.gd", "garrison.gd", "battle_extras.gd", "wall_fight.gd", "horse.gd", "ox.gd", "donkey.gd", "camel.gd", "goat.gd", "hayvan_model.gd", "g_deri.gd", "player.gd", "karsi_ates.gd"],
+    "yukselti": {"x": [-40, 40], "z": [-20, 160], "adim": 0.5},
+    "aciklama": "bakis: oyuncunun ve gulle kamerasinin gectigi yerler (gorunmeyen ucgen atilir, uzaklik hata payini belirler). parca: dosya, goz (m) = birlesme gozu, capa = hareket eden parcanin mili.",
+    "bakis": [
+      {"kok": "top", "alan": {"x": [-15, 15], "z": [-11, 17], "adim": 7}, "goz": 1.65, "yuz": [[0, 0, 100], [90, 0, 100], [180, 0, 100], [270, 0, 100], [0, -45, 90], [180, -45, 90]]},
+      {"kok": "top", "yol": [[2.6, 3.0, 12.0], [2.6, 2.4, -6.0]], "adim": 6, "yuz": [[0, 0, 60], [0, -20, 90], [180, -10, 90]]},
+      {"kok": "gedik", "yol": [[2, 14, 90], [2, 8, 60], [1.5, 7, 30], [1.5, 5, 15]], "adim": 12, "yuz": [[0, -8, 100], [70, -8, 90], [-70, -8, 90]]},
+      {"kok": "gedik", "yol": [[2.5, 0, 48], [2.5, 0, 34], [-1, 0, 15], [0, 0, 0.5]], "adim": 5, "goz": 1.65, "isin": true, "yuz": [[0, 5, 100], [70, 0, 90], [-70, 0, 90], [180, -5, 100], [0, -50, 90]]}
+    ],
+    "uzak": 270, "hata_px": 1.4, "doku_hata": 2.4, "yakin_hata": [32, 1.5], "sade_bas": 3.0, "goz_en_az": 22000, "golge_uzak": 17, "golge_oran": 0.08, "doku_kucuk_px": 420,
+    "atla_figur": {"boy": [0.9, 3.3], "en": [0.4, 1.0], "ucgen": 250, "parca": "ordu", "kok": "top", "yon": 4},
+    "torna_aciklama": "kutu: agin yerel boyu; bas: bu uzakliktan (m, parcanin hata carpaniyla) sonra kabuk; kat: [uzaklik siniri, dilim, kat]",
+    "torna": [
+      {"kutu": [4.0, 2.73, 2.96], "bas": 90, "kat": [[60, 14, 7], [110, 10, 5], [999, 7, 3]]},
+      {"kutu": [4.04, 4.05, 4.74], "bas": 90, "kat": [[60, 14, 7], [110, 10, 5], [999, 7, 3]]},
+      {"kutu": [3.974, 3.79, 4.275], "bas": 90, "kat": [[60, 14, 7], [110, 10, 5], [999, 7, 3]]},
+      {"kutu": [5.461, 4.948, 4.2], "bas": 90, "kat": [[60, 14, 7], [110, 10, 5], [999, 7, 3]]},
+      {"kutu": [0.66, 1.0, 0.68], "bas": 12, "kat": [[25, 16, 7], [999, 10, 4]]},
+      {"kutu": [0.725, 0.998, 0.732], "bas": 12, "kat": [[25, 16, 7], [999, 10, 4]]},
+      {"kutu": [1.0, 1.0, 1.0], "bas": 0, "kat": [[14, 20, 12], [40, 12, 7], [999, 7, 4]]}
+    ],
+    "sahte": [{"tur": "silindir", "kutu": [2.12, 1.15, 2.06], "ton": [1.16, 1.3]}, {"tur": "duzlem", "kutu": [2.48, 1.53, 0.14]}, {"tur": "duzlem", "kutu": [1.88, 1.34, 0.14]}],
+    "en_az_hata": 0.003, "en_kucuk_px": 2.0, "bol_en": 40, "bol_goz": 24, "en_az_piksel": 1, "halka": 1,
+    "atla_yer_aciklama": "Kutu ortası bu yerde olan eşya pişmez: tokmağı oyuncu eline alır, sayım tahtasının yazısı yalnız Türkçe (demo iki dilli)",
+    "atla_yer": [
+      {"ad": "tokmak", "kok": "top", "yer": [2.81, 1.30, 5.57], "pay": 0.12}, {"ad": "tokmak bası", "kok": "top", "yer": [2.80, 2.59, 5.92], "pay": 0.12},
+      {"ad": "tahta direk", "kok": "top", "yer": [6.20, 1.11, 3.00], "pay": 0.12}, {"ad": "tahta", "kok": "top", "yer": [6.16, 1.87, 3.06], "pay": 0.12}, {"ad": "tahta yazısı", "kok": "top", "yer": [6.13, 2.13, 3.10], "pay": 0.12}
+    ],
+    "sadelesmez": [],
+    "golge_aile": [
+      {"ara": "tas_yuz", "aile": "sur", "renk": "renk"},
+      {"ara": "asinma_alan", "aile": "zemin"},
+      {"ara": "yıl halkas", "aile": "set", "ozel": "kalas"},
+      {"ara": "sampler2D yaprak", "aile": "kesik", "ozel": "yaprak"},
+      {"ara": "uniform vec3 ruzgar", "aile": "kesik", "ozel": "bayrak"},
+      {"ara": "Arka yüz de ışık alsın (ince sap)", "aile": "kesik", "ozel": "ot"},
+      {"ara": "kopmuş yüz: oyuğun", "aile": "kesik", "ozel": "oyuk"}
+    ],
+    "atla_golge": ["is_kisi"], "is_atla": ["sky_body.gd<"],
+    "seyrek": [
+      {"ara": "", "ozel": "ot", "bas": 8, "en_az": 0.06},
+      {"ara": "", "ozel": "yaprak", "bas": 40, "en_az": 0.12},
+      {"ara": "Ot", "ozel": null, "bas": 10, "en_az": 0.1}
+    ],
+    "parca": {
+      "sur": {"goz": 120, "goz_bas": [-60, 0], "golge": 0},
+      "ova": {"goz": 200, "goz_bas": [-100, 60], "golge": 0, "hata": 1.5},
+      "ordugah": {"goz": 160, "goz_bas": [-80, 120], "golge": 0, "doku": 256, "hata": 3.0},
+      "ordu": {"goz": 600, "goz_bas": [-300, 0], "golge": 0},
+      "gedik_0": {}, "gedik_1": {"kusbakisi": 1}, "gedik_2": {"kusbakisi": 1}, "gedik_3": {"kusbakisi": 1}, "gece": {"kusbakisi": 1},
+      "batarya": {"golge": 1, "golge_hata": 0.07, "golge_ic": 0.04, "golge_en": 0.55, "golge_kalin": 0.09},
+      "namlu": {"hep": 1, "hata": 0, "golge": 1, "golge_hata": 0.04, "golge_ic": 0.06, "dosya": "batarya", "dugum": "Namlu", "capa": "mil", "doku": 1024},
+      "siperlik": {"golge": 1, "golge_hata": 0.01, "hep": 1, "dosya": "batarya", "dugum": "Siperlik", "capa": "siperlik"}
+    },
+    "zemin": {"golge": ["asinma_alan"], "yakin": {"kok": "top", "x0": -20, "z0": -20, "en": 40, "boy": 1024}, "gedik": {"kok": "gedik", "x0": -20, "z0": -12, "en": 40, "boy": 1024}, "uzak": {"kok": "dunya", "x0": -170, "z0": -30, "en": 340, "boy": 1024}, "ince": {"kok": "top", "x0": -1.5, "z0": -2.0, "en": 6.4, "boy": 1024}, "haritalar": ["yakin", "gedik", "uzak"], "yigin": {"gedik_1": "asama1", "gedik_2": "asama2", "gedik_3": "asama3", "gece": "gece_ek"}, "yigin_boy": 512}
+  },
+  "kameralar": {
+    "gunduz": [
+      {"ad": "arka", "kok": "top", "yer": [2.6, 1.7, 11.6], "bak_kok": "gedik", "bak": [0, 5, 0], "fov": 65},
+      {"ad": "nisan", "kok": "top", "yer": [2.6, 2.6, 7.5], "bak_kok": "gedik", "bak": [0, 5, 0], "fov": 50},
+      {"ad": "arka_kapali", "kok": "top", "yer": [-4.6, 1.7, 9.0], "bak": [0.5, 1.6, -3.0], "fov": 65, "siperlik_acik": false},
+      {"ad": "yan_sag", "kok": "top", "yer": [9.5, 1.7, 5.5], "bak": [-2.0, 1.2, -1.5], "fov": 65},
+      {"ad": "yan_sol", "kok": "top", "yer": [-9.0, 1.7, 1.0], "bak": [3.0, 1.2, 0.0], "fov": 65},
+      {"ad": "geriye", "kok": "top", "yer": [0.0, 1.7, 7.5], "bak": [3.0, 1.0, 22.0], "fov": 65},
+      {"ad": "ova", "kok": "gedik", "yer": [2.0, 6.0, 62.0], "bak": [0, 4, 0], "fov": 60},
+      {"ad": "gulle", "kok": "gedik", "yer": [1.5, 5.0, 16.0], "bak": [0, 3.5, 0], "fov": 62},
+      {"ad": "urban", "kok": "urban", "yer": [0.3, 1.5, 2.3], "bak": [0, 1.15, 0], "fov": 50, "yalniz_kisili": true},
+      {"ad": "topcu", "kok": "top", "yer": [7.4, 1.6, 5.8], "bak": [7.2, 1.1, 2.6], "fov": 55, "yalniz_kisili": true}
+    ],
+    "yikim": [
+      {"ad": "gulle", "kok": "gedik", "yer": [1.5, 5.0, 16.0], "bak": [0, 3.5, 0], "fov": 62},
+      {"ad": "arka", "kok": "top", "yer": [2.6, 1.7, 11.6], "bak_kok": "gedik", "bak": [0, 5, 0], "fov": 65},
+      {"ad": "uzak", "kok": "top", "yer": [2.6, 2.6, 7.5], "bak_kok": "gedik", "bak": [0, 4, 0], "fov": 16}
+    ],
+    "gece": [
+      {"ad": "hendek", "kok": "gedik", "yer": [2.5, 0, 34.0], "goz": 1.65, "bak": [0, 3.5, 0], "fov": 65},
+      {"ad": "dolgu", "kok": "gedik", "yer": [-1.0, 0, 15.0], "goz": 1.65, "bak": [0, 3.0, 0], "fov": 65},
+      {"ad": "tepe_geri", "kok": "gedik", "yer": [0.0, 0, 0.5], "goz": 1.65, "bak": [1.0, 0.5, 30.0], "fov": 65},
+      {"ad": "tepe_ic", "kok": "gedik", "yer": [0.0, 0, 1.5], "goz": 1.65, "bak": [1.0, 4.0, -30.0], "fov": 65}
+    ]
+  },
+  "halkalar": {
+    "gunduz": [{"ad": "gunduz", "kok": "top", "yer": [2.6, 1.7, 8.0], "yakin": 270, "bakis": 12, "fov": 40}],
+    "gece": [{"ad": "gece", "kok": "gedik", "yer": [0.0, 0, 0.5], "goz": 1.65, "yakin": 160, "bakis": 12, "fov": 40}]
+  },
+  "kisiler": [
+    {"ad": "urban", "model": "urban", "dur_sn": 5, "basamak": [16000, 5200, 1700, 520], "doku": 1024,
+      "kisi": {"coat": "#6a4a2c", "pants": "#3a2a1e", "hat": "kalpak", "face": "urban", "mustache": true, "beard": true, "hair": "#8a5a2a", "apron": "#4a3020", "skin": "#e8b894"},
+      "yalniz": ["dur", "dur2", "konus_r", "konus_l", "yuru", "kos", "irkil", "sevin"],
+      "klip": {"anlat": {"tur": "is", "k": [[0.0, "sohbet_iki_el"], [0.5, "sohbet_el"]], "sn": 5.0, "n": 61, "d": true, "isin": 2.6, "ek": {"bas": [[0.0, 0.1, 0.0], [0.3, -0.1, 0.1], [0.6, 0.15, 0.05], [1.0, 0.1, 0.0]], "agir": 0.03, "ayak": [0.05, -0.05]}},
+        "goster": {"tur": "tepki", "k": "point", "sn": 2.2, "n": 27}, "basla": {"tur": "tepki", "k": "nod", "sn": 1.2, "n": 15}, "uf": {"tur": "tepki", "k": "facepalm", "sn": 2.4, "n": 29}}},
+    {"ad": "topcu", "model": "osm_sarikli_er", "dur_sn": 5, "basamak": [5200, 1700, 520], "doku": 1024, "alet": ["rammer", "powder_ladle"],
+      "kisi": {"coat": "#6a4a3a", "hat": "turban", "mustache": true},
+      "yalniz": ["dur", "dur2", "yuru", "kos", "irkil", "comel", "sevin"],
+      "klip": {
+        "tokmak_dur": {"tur": "alet", "gor": ["rammer"], "aim": [0.25, 3.0, 0.6], "sn": 5.0, "n": 61, "ek": {"bas": [[0.0, 0.0, 0.0], [0.22, 0.38, 0.04], [0.4, 0.34, 0.0], [0.55, -0.12, 0.08], [0.8, -0.3, 0.0], [1.0, 0.0, 0.0]], "ayak": [0.06, -0.03]}},
+        "tokmak_yuru": {"tur": "alet", "gor": ["rammer"], "aim": [0.25, 3.0, 0.6], "hiz": 1.45, "n": 17},
+        "tokmak_it": {"tur": "alet", "gor": ["rammer"], "aim": [0.0, 1.5, 2.3], "it": true, "sn": 3.0, "n": 37},
+        "kepce_dur": {"tur": "alet", "gor": ["powder_ladle"], "aim": [0.25, 3.0, 0.6], "sn": 5.0, "n": 61, "ek": {"bas": [[0.0, -0.2, 0.05], [0.3, -0.5, 0.0], [0.5, -0.45, 0.06], [0.7, 0.1, 0.22], [1.0, -0.2, 0.05]], "ayak": [-0.05, 0.06]}},
+        "kepce_yuru": {"tur": "alet", "gor": ["powder_ladle"], "aim": [0.25, 3.0, 0.6], "hiz": 1.45, "n": 17},
+        "kepce_sur": {"tur": "alet", "gor": ["powder_ladle"], "aim": [0.0, 1.5, 2.3], "it": true, "sn": 3.6, "n": 41},
+        "tasi": {"tur": "is", "k": "carry", "sn": 2.0, "n": 25, "d": true, "isin": 2.0}}},
+    {"ad": "azap", "model": "azap3a", "silah": "kilic_kalkan", "dur_sn": 5, "basamak": [5200, 1700, 520], "doku": 1024,
+      "yalniz": ["dur", "dur2", "yuru", "kos", "hucum", "savun", "vur_a", "vur_b", "irkil", "comel", "sevin", "ol_a", "ol_b", "soluk"]},
+    {"ad": "azap_mizrak", "model": "azap3b", "silah": "mizrak", "dur_sn": 5, "basamak": [5200, 1700, 520], "doku": 512,
+      "yalniz": ["dur", "dur2", "yuru", "kos", "hucum", "savun", "vur_a", "irkil", "comel", "sevin", "ol_a", "ol_b"]},
+    {"ad": "bizans_kalkan", "model": "biz_muhafiz2", "silah": "kilic_kalkan", "dur_sn": 5, "basamak": [5200, 1700, 520], "doku": 512,
+      "yalniz": ["dur", "dur2", "yuru", "kos", "savun", "vur_a", "vur_b", "irkil", "comel", "ol_a", "ol_b"]},
+    {"ad": "bizans_yay", "model": "biz_okcu", "silah": "yay", "dur_sn": 5, "basamak": [5200, 1700, 520], "doku": 512,
+      "yalniz": ["dur", "dur2", "yuru", "kos", "nisan", "ates", "doldur", "irkil", "comel", "ol_a"]},
+    {"ad": "topcubasi", "model": "topcubasi", "dur_sn": 5, "basamak": [5200, 1700, 520], "doku": 512, "alet": ["rammer", "powder_ladle"],
+      "yalniz": ["dur", "dur2", "yuru", "kos", "irkil", "comel", "sevin"],
+      "klip": {
+        "tokmak_dur": {"tur": "alet", "gor": ["rammer"], "aim": [0.25, 3.0, 0.6], "sn": 5.0, "n": 61, "ek": {"ayak": [0.06, -0.03]}},
+        "tokmak_yuru": {"tur": "alet", "gor": ["rammer"], "aim": [0.25, 3.0, 0.6], "hiz": 1.45, "n": 17},
+        "tokmak_it": {"tur": "alet", "gor": ["rammer"], "aim": [0.0, 1.5, 2.3], "it": true, "sn": 3.0, "n": 37},
+        "kepce_yuru": {"tur": "alet", "gor": ["powder_ladle"], "aim": [0.25, 3.0, 0.6], "hiz": 1.45, "n": 17},
+        "kepce_sur": {"tur": "alet", "gor": ["powder_ladle"], "aim": [0.0, 1.5, 2.3], "it": true, "sn": 3.6, "n": 41}}}
+  ]
+}
