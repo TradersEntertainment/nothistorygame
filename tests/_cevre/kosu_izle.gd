@@ -13,8 +13,7 @@ func basla(ch: Node, pl: Node3D, onek: String, o := {}) -> void:
 	_o = o
 	ch.get_tree().root.add_child(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if ch.get("hud") != null:
-		ch.hud.menu_kapali = true      # pencere odaksız: duraklatma menüsü açılmasın
+	preload("res://tests/_cevre/kosu_say.gd").surdur(ch)
 	await get_tree().create_timer(float(o.get("bekle", 9.0))).timeout
 	_k = Camera3D.new()
 	_k.far = 3000.0

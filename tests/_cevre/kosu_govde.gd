@@ -19,11 +19,14 @@ func _ready() -> void:
 			n = int(a.substr(4))
 	await _akin("karsilikli", n, true)
 	await _akin("ayni yon", n, false)
+	await _akin("duz gecenler", 60, true, 8)
+	await _akin("duran kalabalikta duz gecen", 60, true, 8, 0.0)
 	print("GOVDE ", "PASS" if _hata == 0 else "FAIL %d" % _hata)
 	get_tree().quit()
 
 
-func _akin(ad: String, n: int, karsi: bool) -> void:
+## gecen: yolundan şaşmadan 4,5 m/sn ile gidip gelen bu kadar kişi (BattleExtras gibi); koşanlar onların yolundan çekilmeli
+func _akin(ad: String, n: int, karsi: bool, gecen := 0, hiz := 1.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var agi = KosuAgi.new()
@@ -35,6 +38,16 @@ func _akin(ad: String, n: int, karsi: bool) -> void:
 		add_child(d)
 		d.global_position = Vector3(rng.randf_range(-18, 18), 0, rng.randf_range(-20, 20))
 		duran.append(d)
+	var gz: Array[Node3D] = []
+	for i in gecen:
+		var d := Node3D.new()
+		d.add_to_group("persons")
+		add_child(d)
+		d.global_position = Vector3(rng.randf_range(-18, 18), 0, -21.0 + 6.0 * i)
+		d.set_meta("yon", 1.0 if i % 2 == 0 else -1.0)
+		gz.append(d)
+	var gec_ic := {}
+	var gec_say := {}
 	var oy := Node3D.new()
 	oy.add_to_group("player")
 	add_child(oy)
@@ -44,7 +57,7 @@ func _akin(ad: String, n: int, karsi: bool) -> void:
 		agi.ekle(TARIF[i % TARIF.size()])
 		var x := rng.randf_range(-20.0, 20.0)
 		var ters := karsi and i % 2 == 0
-		yol.append([x, -40.0 if not ters else 40.0, rng.randf_range(3.0, 4.9), rng.randf_range(0.0, 80.0), ters, 1.0])
+		yol.append([x, -40.0 if not ters else 40.0, rng.randf_range(3.0, 4.9) * hiz, rng.randf_range(0.0, 80.0), ters, 1.0])
 	agi.kur()
 	agi.adimla = func(no: int, dt: float) -> void:
 		var y: Array = yol[no]
@@ -58,17 +71,23 @@ func _akin(ad: String, n: int, karsi: bool) -> void:
 	agi.set_process(false)
 	var dt := 1.0 / 30.0
 	var ic := {}
+	var gor := {}          # çiftin biri gözün önünde
 	var yakin := {}
 	var ters_ := 0
 	var ornek := 0
 	var oyn := INF
 	var oyn_say := {}
 	var kis := {}
+	var kisg := 0          # gözün önünde
 	var onceki := PackedVector3Array()
 	onceki.resize(n)
 	var ger := 0.0
 	var us := 0
 	for f in 30 * 24:
+		for d in gz:
+			d.position.x += float(d.get_meta("yon")) * 4.5 * dt
+			if absf(d.position.x) > 22.0:
+				d.set_meta("yon", -signf(d.position.x))
 		var t0 := Time.get_ticks_usec()
 		agi._process(dt)
 		us += Time.get_ticks_usec() - t0
@@ -84,17 +103,26 @@ func _akin(ad: String, n: int, karsi: bool) -> void:
 					var g := ys[i] - onceki[i]
 					if Vector2(g.x, g.z).length() > 0.12:
 						var yon: float = lerpf(k.d0, k.d1, 0.5)
-						if absf(wrapf(atan2(g.x, g.z) - yon, -PI, PI)) > 1.0:
+						if not k.kapali and absf(wrapf(atan2(g.x, g.z) - yon, -PI, PI)) > 1.0:
 							ters_ += 1
 					for j in range(i + 1, n):
 						var u := Vector2(ys[i].x - ys[j].x, ys[i].z - ys[j].z).length()
 						if u < 0.4:
+							if not k.kapali or not agi._kisi[j].kapali:
+								gor["%d-%d" % [i, j]] = true
 							ic["%d-%d" % [i, j]] = minf(u, ic.get("%d-%d" % [i, j], 9.0))
 						if u < 0.55:
 							yakin["%d-%d" % [i, j]] = true
 					for d in duran.size():
 						if Vector2(ys[i].x - duran[d].position.x, ys[i].z - duran[d].position.z).length() < 0.4:
 							kis["%d-%d" % [i, d]] = true
+							kisg += int(not k.kapali)
+					for d in gz.size():
+						var ug := Vector2(ys[i].x - gz[d].position.x, ys[i].z - gz[d].position.z).length()
+						if ug < 1.2:
+							gec_say["%d-%d-%d" % [i, d, f / 60]] = true
+						if ug < 0.4:
+							gec_ic["%d-%d-%d" % [i, d, f / 60]] = true
 					var uo := Vector2(ys[i].x - oy.position.x, ys[i].z - oy.position.z).length()
 					oyn = minf(oyn, uo)
 					if uo < 0.6:
@@ -102,9 +130,15 @@ func _akin(ad: String, n: int, karsi: bool) -> void:
 			onceki = ys
 		if f % 60 == 0:
 			await get_tree().process_frame
-	print("GOVDE %s n=%d: 0,4 m'den yakın çift %d, 0,55'ten yakın %d, kişinin içinden %d, oyuncuya en yakın %.2f (0,6'dan yakın %d), gidişine ters %d/%d, ortalama geride kalma %.2f m, işlemci %.3f ms/kare" % [
-		ad, n, ic.size(), yakin.size(), kis.size(), oyn, oyn_say.size(), ters_, ornek, ger / ornek, us / 1000.0 / (30 * 24)])
-	if ic.size() > 6 or kis.size() > 0 or oyn < 0.5:
+	print("GOVDE %s n=%d: 0,4 m'den yakın çift %d (gözün önünde %d), 0,55'ten yakın %d, kişinin içinden %d, oyuncuya en yakın %.2f (0,6'dan yakın %d), gözün önünde gidişine ters %d/%d, ortalama geride kalma %.2f m, işlemci %.3f ms/kare" % [
+		ad, n, ic.size(), gor.size(), yakin.size(), kis.size(), oyn, oyn_say.size(), ters_, ornek, ger / ornek, us / 1000.0 / (30 * 24)])
+	if gecen > 0:
+		print("GOVDE düz koşanın yakınından geçen %d, içinden geçen %d" % [gec_say.size(), gec_ic.size()])
+		if gec_ic.size() * 25 > gec_say.size():
+			_hata += 1
+		for d in gz:
+			d.free()
+	if gor.size() > 6 or ic.size() > 45 or kisg > 0 or kis.size() > 3 or oyn < 0.5:
 		_hata += 1
 	agi.queue_free()
 	oy.free()

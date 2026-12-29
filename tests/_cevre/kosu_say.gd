@@ -8,19 +8,33 @@ var _ch: Node
 var _pl: Node3D
 
 
+## Ölçüm sürerken pencere odağını yitirse de oyun durmaz; yüklenirken açılmış duraklatma menüsü kapanır (yoksa duran oyun sayılıyordu)
+static func surdur(ch: Node) -> void:
+	if ch.get("hud") == null:
+		return
+	ch.hud.menu_kapali = true
+	if ch.hud._menu != null:
+		ch.hud._menu.picked.emit("resume", 0)
+
+
 func basla(ch: Node, pl: Node3D, o := {}) -> void:
 	_ch = ch
 	_pl = pl
 	_o = o
 	ch.get_tree().root.add_child(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if ch.get("hud") != null:
-		ch.hud.menu_kapali = true
+	surdur(ch)
 	await get_tree().create_timer(float(o.get("bekle", 9.0))).timeout
+	if get_tree().paused:
+		print("SAYIM GECERSIZ: oyun duraklamış")
 	if o.has("once"):
 		soyle(str(o["once"]))
 		await get_tree().create_timer(float(o.get("once_sn", 1.0))).timeout
-	if o.has("donus"):
+	if o.has("nerede"):
+		await _nerede(float(o["nerede"]))
+	elif o.has("ac_kapa"):
+		await _ac_kapa(str(o["ac_kapa"]))
+	elif o.has("donus"):
 		await _donus(str(o["donus"]))
 	elif o.has("olc"):
 		await _olc(float(o["olc"]))
@@ -96,6 +110,108 @@ func _donus(soz: String) -> void:
 			await get_tree().process_frame
 
 
+## Kare süresi nereye gidiyor: betik, çizimi hazırlama (işlemci), ekran kartı (ms, ortanca ve ortalama)
+func _nerede(sn: float) -> void:
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var d: Array = [[], [], [], [], []]
+	var i0: Array = await _isler()
+	var son := Time.get_ticks_usec()
+	var bit := son + int(sn * 1e6)
+	while Time.get_ticks_usec() < bit:
+		await get_tree().process_frame
+		var t := Time.get_ticks_usec()
+		d[0].append((t - son) / 1000.0)
+		son = t
+		d[1].append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		d[2].append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+		d[3].append(RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu())
+		d[4].append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+	var i1: Array = await _isler()
+	var y := []
+	for q: Array in d:
+		var top := 0.0
+		for u: float in q:
+			top += u
+		q.sort()
+		y.append("%.1f/%.1f" % [q[q.size() / 2], top / q.size()])
+	print("SAYIM nerede (ortanca/ortalama ms, %d kare): kare %s, betik %s, fizik %s, çizim işlemci %s, ekran kartı %s; çizim %d, bin üçgen %d" % [d[0].size(), y[0], y[1], y[2], y[3], y[4],
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+	if i0.size() == 2 and i1.size() == 2:
+		var n := maxf(i1[1] - i0[1], 1)
+		var eski := {}
+		for q: Array in i0[0]:
+			eski[q[0]] = q
+		var ana := 0.0
+		var ana_c := 0.0
+		var top := 0.0
+		for u in (i1[0] as Array).size():
+			var q: Array = i1[0][u]
+			var e: Array = eski.get(q[0], [0, 0.0, 0.0])
+			top += q[1] - e[1]
+			if u == 0:
+				ana = q[1] - e[1]
+				ana_c = q[2] - e[2]
+		print("SAYIM işlemci süresi, %d kare: ana iş %.2f ms/kare (%.1f milyon çevrim), bütün oyun %.2f ms/kare" % [n, ana / n, ana_c / n, top / n])
+
+
+## Oyunun iş parçacıklarının harcadığı işlemci süresi (başka programlar makineyi doldursa da ana işin kendi yükü görünür) ve o anki kare sayısı
+func _isler() -> Array:
+	var py: String = _o.get("py", "")
+	if py == "":
+		return []
+	var c := "%s/isler_%d.json" % [py.get_base_dir(), Time.get_ticks_usec()]
+	OS.create_process("C:/oyun/pisir/env/Scripts/python.exe", ["-I", py, str(OS.get_process_id()), c])
+	for f in 900:
+		await get_tree().process_frame
+		if FileAccess.file_exists(c):
+			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(c))
+			if j is Dictionary:
+				var kare := Engine.get_process_frames()
+				DirAccess.remove_absolute(c)
+				return [j["is"], kare]
+	return []
+
+
+## Bir düğümün (ordunun) kare bedeli, aynı koşunun içinde: 0,6 sn açık, 0,6 sn kapalı, art arda; makinenin yükü iki yana da eşit biner
+func _ac_kapa(soz: String) -> void:
+	var e := Expression.new()
+	if e.parse(soz, ["ch", "pl"]) != OK:
+		print("SAYIM söz: ", e.get_error_text())
+		return
+	var d: Node3D = e.execute([_ch, _pl], self)
+	var sure: Array = [[], []]      # [kapalı, açık] kare süreleri (ms)
+	var fark: Array = []
+	var ciz := [0.0, 0.0, 0.0, 0.0]      # son turda çizim sayısı ve üçgen (bin): kapalı, açık
+	for tur in int(_o.get("tur", 30)):
+		var ort := [0.0, 0.0]
+		for ac: int in ([0, 1] if tur % 2 else [1, 0]):
+			if _o.get("ne", "") != "isle":      # "gor": yalnız çizimi, "isle": yalnız işlemi açılıp kapanır
+				d.visible = ac == 1
+			if _o.get("ne", "") != "gor":
+				d.process_mode = Node.PROCESS_MODE_INHERIT if ac == 1 else Node.PROCESS_MODE_DISABLED
+			for q in 3:
+				await get_tree().process_frame
+			var bas := Time.get_ticks_usec()
+			var once := bas
+			var n := 0
+			while Time.get_ticks_usec() - bas < 600000 or n < 8:
+				await get_tree().process_frame
+				var simdi := Time.get_ticks_usec()
+				sure[ac].append((simdi - once) / 1000.0)
+				once = simdi
+				n += 1
+			ort[ac] = (once - bas) / 1000.0 / n
+			ciz[ac] = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			ciz[ac + 2] = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0
+		fark.append(ort[1] - ort[0])
+	fark.sort()
+	for s: Array in sure:
+		s.sort()
+	print("SAYIM aç-kapa %s çizim %d - %d, bin üçgen %d - %d: açıkken ortanca %.1f ms (%d kare), kapalıyken %.1f ms (%d kare); tur farklarının ortancası %.2f ms, çeyrekler %.2f / %.2f" % [
+			soz, ciz[1], ciz[0], ciz[3], ciz[2], sure[1][sure[1].size() / 2], sure[1].size(), sure[0][sure[0].size() / 2], sure[0].size(), fark[fark.size() / 2], fark[fark.size() / 4], fark[fark.size() * 3 / 4]])
+
+
 ## Koşanların işlemci bedeli, bölümün içinde: kare başına ms (ortalama, ortanca, en uzun)
 func _olc(sn: float) -> void:
 	var l := agilar()
@@ -118,8 +234,41 @@ func _olc(sn: float) -> void:
 		for v: float in s[i]:
 			top += v
 		(s[i] as Array).sort()
-		print("SAYIM bedel %s kişi %d: %.0f sn, %d kare, ortalama %.2f ms, ortanca %.2f, en uzun %.2f" % [l[i].get_parent().get_script().resource_path.get_file(), l[i].sayi(), sn,
-			s[i].size(), top / s[i].size(), s[i][s[i].size() / 2], s[i][-1]])
+		print("SAYIM bedel %s kişi %d: %.0f sn, %d kare, ortalama %.2f ms, ortanca %.2f, en uzun %.2f; saniyede %.1f ms" % [l[i].get_parent().get_script().resource_path.get_file(), l[i].sayi(), sn,
+			s[i].size(), top / s[i].size(), s[i][s[i].size() / 2], s[i][-1], top / sn])
+		_parca_parca(l[i])
+
+
+## Bir adımın bedeli nereye gidiyor (mikrosaniye, kişi başına)
+func _parca_parca(a: Node3D) -> void:
+	var kam: Vector3 = get_viewport().get_camera_3d().global_position
+	var on: Vector3 = -get_viewport().get_camera_3d().global_basis.z
+	var say := [0, 0, 0]
+	var gorunen := 0
+	for k in a._kisi:
+		say[k.basamak] += 1
+		if (k.y1 - kam).dot(on) > 0.55 * kam.distance_to(k.y1):
+			gorunen += 1
+	var u := {}
+	var olc := func(ad: String, f: Callable) -> void:
+		var t0 := Time.get_ticks_usec()
+		var n := 0
+		while Time.get_ticks_usec() - t0 < 30000:
+			for no in a.sayi():
+				if not a._kisi[no].gizli:
+					f.call(no)
+					n += 1
+		u[ad] = "%.1f" % (float(Time.get_ticks_usec() - t0) / maxi(n, 1))
+	olc.call("bos", func(_no: int) -> void: pass)
+	olc.call("adimla", func(no: int) -> void: a.adimla.call(no, 0.0001))
+	if a.zemin.is_valid():
+		olc.call("zemin", func(no: int) -> void: a.zemin.call(a._px[no], a._pz[no]))
+	if a.yasak.is_valid():
+		olc.call("yasak", func(no: int) -> void: a.yasak.call(a._px[no], a._pz[no]))
+	var tr = a._tur[0]
+	olc.call("figür", func(no: int) -> void: a._kisi_adimi(a._kisi[no], a._tur[a._kisi[no].tur], 0.0001, tr.mm[0], 0))
+	olc.call("çevre", func(_no: int) -> void: a._cevre(0.016, get_viewport().get_camera_3d(), kam))
+	print("SAYIM parça %s: basamak %s, gözün önünde %d, µs %s, çevrede tutulan %d, taranan %d" % [a.get_parent().get_script().resource_path.get_file(), say, gorunen, u, a._kisi_yeri.size(), a._tara.size()])
 
 
 ## Oyuncunun gözü bir yere konur (ova, sur yolu), geniş açıyla sıralı kare
@@ -201,6 +350,15 @@ func _onune(deneme: int) -> void:
 		return
 
 
+## 0,9 m çevresinde sekiz yönden kaçı girilmez
+func _kapali_yan(a: Node3D, p: Vector3) -> int:
+	var n := 0
+	for i in 8:
+		if a.yasak.is_valid() and a.yasak.call(p.x + sin(i * PI / 4.0) * 0.9, p.z + cos(i * PI / 4.0) * 0.9):
+			n += 1
+	return n
+
+
 func _say(sn: float, ad: String) -> void:
 	var cift := {}
 	var yakin := {}
@@ -211,6 +369,9 @@ func _say(sn: float, ad: String) -> void:
 	var once := {}
 	var kisiler: Array = get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers")
 	var goren := {}      # oyuncuya 25 m'den yakınken olan çift
+	var onde := {}       # bakışın içinde, önünde duvar yokken olan çift ve kişi
+	var ondek := {}
+	var kam: Camera3D = _pl.camera
 	var n := int(sn * 10.0)
 	for f in n:
 		var kp: Vector3 = _pl.camera.global_position
@@ -248,6 +409,8 @@ func _say(sn: float, ad: String) -> void:
 									var kj = a._kisi[j]
 									cift[[aid, i, j]] = [snappedf(u, 0.01), KosuAgi.KLIP[ki.hal], KosuAgi.KLIP[kj.hal], snappedf(ki.v, 0.1), snappedf(kj.v, 0.1),
 										int(rad_to_deg(absf(wrapf(ki.d1 - kj.d1, -PI, PI)))), "%.1f gerili %.1f %.1f" % [kp.distance_to(y), ki.ger, kj.ger], f, y.snapped(Vector3.ONE * 0.1)]
+								if kam.is_position_in_frustum(y + Vector3.UP) and a._kisi[i].get("ortulu") != true:
+									onde[[aid, i, j]] = true
 								if kp.distance_to(y) < 25.0:
 									goren[[aid, i, j]] = true
 							if u < 0.55:
@@ -260,8 +423,17 @@ func _say(sn: float, ad: String) -> void:
 					for cz in 3:
 						for j: int in goz.get(Vector2i(floori(o.x) + cx - 1, floori(o.z) + cz - 1), []):
 							if Vector2(ys[j].x - o.x, ys[j].z - o.z).length() < 0.4 and absf(ys[j].y - o.y) < 1.2:
+								if kam.is_position_in_frustum(ys[j] + Vector3.UP) and a._kisi[j].get("ortulu") != true:
+									ondek[[aid, j, p.get_instance_id()]] = true
 								if not kisi.has([aid, j, p.get_instance_id()]):
 									var ebp: Node = p.get_parent()
+									var pno: int = a._kisi_yeri.get(p.get_instance_id(), -1)
+									if pno >= 0 and a.get("_hizli") != null:
+										var ta: float = a._saat - a._pt[pno]
+										var s0: int = a._kisi[j].basamak
+										print("SAYIM geçiş kare %d koşan %d %s basamak %d v %.1f ger %.1f yasakta %s takılı %d zor %.1f sik %.1f çevresi kapalı %d/8 | kişi hızı %.1f (%.1f, %.1f), bilinen yer hatası %.2f, listede %s, %s" % [f, j, ys[j].snapped(Vector3.ONE * 0.1), s0, a._kisi[j].v, a._kisi[j].ger,
+											a.yasak.is_valid() and a.yasak.call(ys[j].x, ys[j].z), a._kisi[j].takili, a._kisi[j].zor, a._kisi[j].sik, _kapali_yan(a, ys[j]), Vector2(a._vx[pno], a._vz[pno]).length(), a._vx[pno], a._vz[pno],
+											Vector2(a._px[pno] + a._vx[pno] * ta - o.x, a._pz[pno] + a._vz[pno] * ta - o.z).length(), a._hizli.has(pno), "gövdesi hazır" if a._tur[a._kisi[j].tur].is_ != null else ""])
 									kisi[[aid, j, p.get_instance_id()]] = "%s/%s %s hal %s v %.1f kare %d uzak %.0f bilinen %s boş %d" % [ebp.name, (p.get_script() as Script).resource_path.get_file() if p.get_script() else "?", o.snapped(Vector3.ONE * 0.1),
 										KosuAgi.KLIP[a._kisi[j].hal], a._kisi[j].v, f, kp.distance_to(o),
 										[a._kisi_yeri.get(p.get_instance_id(), -1), a._hc[a._kisi_yeri.get(p.get_instance_id(), 0)], a._alan_alt.snapped(Vector3.ONE), a._alan_ust.snapped(Vector3.ONE)], a._bos_yer.size()]
@@ -278,5 +450,5 @@ func _say(sn: float, ad: String) -> void:
 			hl[h] = int(hl.get(h, 0)) + 1
 		var ebv: Node = a.get_parent()
 		kim[ebv.name if ebv.get_script() == null else (ebv.get_script() as Script).resource_path.get_file()] = [a.sayi(), hl]
-	print("SAYIM %s%.0f sn: 0,4 m'den yakın çift %d (oyuncunun 25 m yakınında %d), 0,55'ten yakın %d, kişinin içinden %d %s, gidişine ters %d/%d, kameraya en yakın %.2f m; %s" % [
-		ad, sn, cift.size(), goren.size(), yakin.size(), kisi.size(), "", ters, ornek, enyakin, kim])
+	print("SAYIM %s%.0f sn: 0,4 m'den yakın çift %d (gözün önünde %d, oyuncunun 25 m yakınında %d), 0,55'ten yakın %d, kişinin içinden %d (gözün önünde %d), gidişine ters %d/%d, kameraya en yakın %.2f m; %s" % [
+		ad, sn, cift.size(), onde.size(), goren.size(), yakin.size(), kisi.size(), ondek.size(), ters, ornek, enyakin, kim])
