@@ -32,6 +32,7 @@ const AYAR := {
 }
 
 const ADIM := 0.15              # kişi adımı; aradaki kareleri gölgelendirici doldurur (evre doğrusal akar, hareket aynı görünür)
+const ADIM_UZAK := 0.24        # grubun bütün kişileri 24 m'den uzakken
 const BASAMAK := [9.0, 26.0, 62.0]
 const GECIS := 0.28
 const G := 9.8
@@ -123,6 +124,7 @@ class Grup:
 	var si := 0
 	var a := 1.0               # iki adım arası pay (gölgelendiricideki b_ara)
 	var cizildi := false
+	var yakin := true
 
 
 class Kisi:
@@ -230,8 +232,8 @@ func _ready() -> void:
 	_rng.seed = 145329 + _ham.size()
 	_mesh_kur()
 	_ekle()
+	_ses_isit()      # yüklemenin geri kalanı sürerken iş parçacığında okunur
 	_hazirla.call_deferred()      # aynı karede eklenen vekiller de girsin
-	_ses_isit.call_deferred()
 
 
 func _ekle() -> void:
@@ -303,6 +305,7 @@ func _hazirla() -> void:
 		if not sira.has(a):
 			sira[a] = [_tanim(k.model, sl), []]
 		(sira[a][1] as Array).append(k)
+	var t0 := Time.get_ticks_usec()
 	for a: String in sira:
 		var t: Dictionary = sira[a][0]
 		if not Figur.pay0 and not get_tree().paused:
@@ -323,7 +326,9 @@ func _hazirla() -> void:
 			_satir_bas(k)
 			g.kis.append(k)
 		g.t = fposmod(_gruplar.size() * 0.37, 1.0) * ADIM
-		await get_tree().process_frame
+		if LoadingScreen.current == null or Time.get_ticks_usec() - t0 > 60000:      # perde açıkken hepsi bir arada: oyunun ilk saniyelerine iş kalmaz
+			await get_tree().process_frame
+			t0 = Time.get_ticks_usec()
 	hazir = true
 
 
@@ -345,7 +350,6 @@ func _ses_isit() -> void:
 			while ResourceLoader.exists(Audio.SFX_DIR + "%s_%d.ogg" % [q, n]):
 				yol[Audio.SFX_DIR + "%s_%d.ogg" % [q, n]] = true
 				n += 1
-		await get_tree().process_frame
 	for y: String in yol:
 		ResourceLoader.load_threaded_request(y)
 	for y: String in yol:
@@ -412,7 +416,7 @@ func _process(dt: float) -> void:
 			g.si = 0
 			g.t = minf(g.t - g.ds, ADIM * 0.5)
 			g.dg = g.ds
-			g.ds = clampf(dt * 1.01, ADIM, 0.34)
+			g.ds = clampf(dt * 1.01, ADIM if g.yakin else ADIM_UZAK, 0.34)
 		g.a = clampf(g.t / g.dg, 0.0, 1.0)
 		if not g.cizildi:
 			continue
@@ -648,15 +652,18 @@ func _yayinla(g: Grup, kp: Vector3) -> void:
 	var b: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 	var az: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 	var cok: Array[Vector3] = [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]
+	var yk := false
 	for k: Kisi in g.kis:
 		if k.hal == "yok" or not _acik.get(k.near, true) or not (k.gor.is_null() or bool(_gor.get(k.gor, true))):
 			continue
 		var d := kp.distance_to(k.yer)
 		var l := 0 if d < BASAMAK[0] else 1 if d < BASAMAK[1] else 2 if d < BASAMAK[2] else 3
+		yk = yk or d < 24.0
 		b[l].append_array(k.satir)
 		az[l] = az[l].min(k.yer)
 		cok[l] = cok[l].max(k.yer)
 	g.cizildi = false
+	g.yakin = yk
 	for l in 6:
 		var kl := l if l < 4 else l - 4
 		var n := b[kl].size() / 20
