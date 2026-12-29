@@ -555,6 +555,9 @@ static var hayalet := false      # kişi kuruluyor: parçalar kayda (kukla_basla
 static var _hy := {}             # MeshInstance3D -> [ağ, renk, kontur]
 static var _tb := {}             # görünürse pişecek ağların kimlikleri
 static var _tb_bagli := false
+## Bunun altında duran görülmez: kalabalık figürü (birlik_figur.gd) dünyanın 900 m altında, birkaç karede kurulur. Kuklası daha modelini giymeden
+## bir kare "görünür" kalıp boşuna pişiyordu (oyun sürerken kişi başına 18-23 ms)
+const PISIRME_YERI := -500.0
 static var _tb_yer: ArrayMesh    # pişmemiş ağın yerini tutan boş ağ
 static var bake_us := 0          # ölçüm: birleştirmeye giden toplam süre (tests/_cevre/kisi_kur_olc.gd)
 
@@ -587,8 +590,10 @@ static func _tb_cizimden_once() -> void:
 	for id: int in _tb.keys():
 		var o := instance_from_id(id) as MeshInstance3D
 		if o != null and o.has_meta("tembel") and o.is_visible_in_tree():
+			if o.global_position.y < PISIRME_YERI:      # yukarı alınırsa o karede pişer
+				continue
 			_pisir(o)
-	_tb.clear()
+		_tb.erase(id)
 
 
 ## Karakteri kuruldu kurulalı birleştirir: her hareketli düğümün (pivots) altındaki sabit parçalar tek bir

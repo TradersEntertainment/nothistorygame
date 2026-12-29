@@ -291,6 +291,22 @@ static func iz(n: Node3D) -> void:
 	n.add_child(p)
 
 
+## Top patlamasının dokuları ve gölgelendiricileri perde altında hazırlanır (ilk top atışında 8 MB doku oyun içinde açılıyor, kare 40-60 ms uzuyordu).
+## d: sahnedeki herhangi bir düğüm; sahne başına bir kez
+static func hazirla(d: Node) -> void:
+	const ILK := preload("res://scripts/level/ilk_kullanim.gd")
+	var adlar := ["patlama_buyuk", "patlama_kucuk"]
+	ILK.iste(d, "patlama", adlar.map(func(a: String) -> String: return "res://assets/art/vfx/" + a + ".png"), func(kok: Node3D) -> void:
+		for a: String in adlar:
+			var q := _alev_parcacik(a)      # doku bununla elde kalır: sheet() de aynısını önbellekten alır
+			if q != null:
+				kok.call("ornek", q.material, true)
+				var m := ShaderMaterial.new()
+				m.shader = preload("res://scripts/level/alev_levha.gdshader")
+				m.set_shader_parameter("doku", (q.material as ShaderMaterial).get_shader_parameter("doku"))
+				kok.call("ornek", m))
+
+
 ## Patlama. size 1 = top patlaması.
 static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 	sheet(parent, pos + Vector3(0, 1.2 * size, 0), "patlama_buyuk" if size >= 1.0 else "patlama_kucuk", 8, 8, 6.0 * size, 1.25)      # ASCI 44: siyah çizgili çizgi film yıldızıydı

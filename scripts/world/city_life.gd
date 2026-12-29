@@ -178,6 +178,11 @@ func yenile(bolum: Node, gece_mi: bool) -> void:
 	night = gece_mi
 	if agents.is_empty():
 		return              # kurulum sürüyor: _setup sonunda yeni değerlerle kurar
+	_yeniden()
+
+
+## Kişiler yeni dönem ve vakitle baştan kurulur
+func _yeniden() -> void:
 	for ag in agents:
 		for d: Variant in [ag.body, ag.stall]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 			if is_instance_valid(d):
@@ -186,6 +191,7 @@ func yenile(bolum: Node, gece_mi: bool) -> void:
 	agents.clear()
 	_stall_slots.clear()
 	_built = 0
+	_giyilen = 0
 	_last_pw = Vector3.INF
 	_make_agents()
 
@@ -230,6 +236,11 @@ func _screen_masked() -> bool:
 
 
 func _setup() -> void:
+	# HIZ: kişiler sokak ağını beklemez. Gövdeler ve giysiler bölüm kartı ile açılış kararmasının ardında kurulur; eskiden ağ bitince, oyun
+	# sürerken kuruluyordu (30o'da 13-25. saniyeler arasında dört karede bir 26-50 ms)
+	_vakit()
+	_make_agents()
+	set_process(true)
 	# Dünyanın katıları (WorldWalk) bitmeden evler denetlenemez: bekle
 	var ww := world.get_node_or_null("WorldWalk") as WorldWalk
 	var t := 0
@@ -241,13 +252,8 @@ func _setup() -> void:
 		if not is_instance_valid(world) or not is_inside_tree():
 			return
 	_phys = ww != null and is_instance_valid(ww) and ww.done
-	# Bölüm dünyayı kurduktan sonra gündüze/geceye çevirmiş olabilir (LandWalls.make_day): pencere ışıkları söyler
-	var nl: Array = world.get("_night")
-	if not nl.is_empty() and is_instance_valid(nl[0]):
-		var nn := (nl[0] as Node3D).visible
-		if nn != night:
-			night = nn
-			density = density_for(era, night)
+	if _vakit():
+		_yeniden()
 	_landmarks()
 	await _graph()
 	if not is_inside_tree():
@@ -256,8 +262,19 @@ func _setup() -> void:
 	if OS.has_environment("WORLD_PROF") or GameState.autotest:
 		print("CITYLIFE region=%s src=%s era=%s night=%s density=%.2f nodes=%d plazas=%d landmarks=%d" % [world.region_name,
 			source, era, night, density, nodes.size(), plazas.size(), landmarks.size()])
-	_make_agents()
-	set_process(true)
+
+
+## Bölüm dünyayı kurduktan sonra gündüze/geceye çevirmiş olabilir (LandWalls.make_day): pencere ışıkları söyler. true: vakit değişti
+func _vakit() -> bool:
+	var nl: Array = world.get("_night")
+	if nl.is_empty() or not is_instance_valid(nl[0]):
+		return false
+	var nn := (nl[0] as Node3D).visible
+	if nn == night:
+		return false
+	night = nn
+	density = density_for(era, night)
+	return true
 
 
 ## Yapıyı statik olarak çağırır (sınıf yoksa null): CityPlan ve Landmarks1453 başka bir dosyada; henüz yoksa geçici
@@ -704,7 +721,7 @@ func _dress(ag: Agent) -> void:
 func _ensure_body(ag: Agent) -> bool:
 	if ag.body != null:
 		return true
-	if _built_this_frame >= (3 if _screen_masked() else 1):      # oyunda karede bir gövde (üçü birden kurulunca kare 58 ms uzuyordu: 30o, devriye)
+	if _built_this_frame >= (8 if _screen_masked() else 1):      # oyunda karede bir gövde (üçü birden kurulunca kare 58 ms uzuyordu: 30o, devriye)
 		return false
 	_built_this_frame += 1
 	var idx := ag.idx
@@ -724,14 +741,8 @@ var _built_this_frame := 0
 var _giyilen := 0
 
 ## Gövdeler kurulunca modelleri de gizliyken giydirilir (kişi başına 6-9 ms): eskiden kişi sokakta belirdiği karede giyiyordu, aynı
-## karede üç kişi belirince takılıyordu. Karanlıkta karede 8, oyunda dört karede bir kişi; dosyası daha okunan bekler.
-func _onden_giydir() -> void:
-	_warm_skip -= 1
-	var karanlik := _screen_masked()
-	if not karanlik and _warm_skip > 0:
-		return
-	_warm_skip = 4
-	var n := 8 if karanlik else 1
+## karede üç kişi belirince takılıyordu. Dosyası daha okunan bekler. true: bir kişi giydi
+func _onden_giydir() -> bool:
 	for ag in agents:
 		if ag.giyik or ag.body == null:
 			continue
@@ -741,10 +752,37 @@ func _onden_giydir() -> void:
 			# Boşta duruşun başladığı an ve komşudan farklı model yerine göre seçilir: gizliyken herkes aynı noktada durmasın
 			ag.body.position = Vector3(float(ag.idx % 8) * 1.3, -60.0, float(ag.idx / 8) * 1.3)
 			GDeri.gizli_giydir(ag.body)
-			n -= 1
+			ag.giyik = true
+			_giyilen += 1
+			return true
 		ag.giyik = true
 		_giyilen += 1
-		if n <= 0:
+	return false
+
+
+## Havuz ısınır: şehre ~700 m kala gövdeler kurulur, sonra giydirilir (ilk doğuşta hepsi hazır olsun). Bir kişi ~6-17 ms kurulur, 10-30 ms giyinir:
+## ekran karanlık ya da bölüm kartı açıkken kare başına PAY_US (görünmez), oyunda dört karede bir iş. Yükleme perdesinde beklenir: yükleme uzamasın.
+const PAY_US := 14000
+
+func _isit() -> void:
+	if LoadingScreen.current != null:
+		return
+	var karanlik := _screen_masked()
+	_warm_skip -= 1
+	if not karanlik and (_warm_skip > 0 or not graph_ready):
+		return
+	_warm_skip = 4
+	var t0 := Time.get_ticks_usec()
+	while _built < agents.size() or _giyilen < agents.size():
+		var oldu := false
+		if _built < agents.size():
+			for ag in agents:
+				if ag.body == null:
+					oldu = _ensure_body(ag)
+					break
+		else:
+			oldu = _onden_giydir()
+		if not oldu or not karanlik or Time.get_ticks_usec() - t0 > PAY_US:
 			return
 
 
@@ -797,24 +835,10 @@ func _process(delta: float) -> void:
 		return
 	_pw = world.global_transform.affine_inverse() * _player.global_position
 	_view_cone()
-	# Havuz ısınır: şehre ~700 m kala karede bir gövde kurulur (yaklaşınca hepsi hazır, gölgelendiriciler ısınmış) (ilk doğuşta hepsi hazır olsun)
-	if graph_ready and _built < agents.size() and World1453.in_city(_pw.x, _pw.z, -NEAR * 8.0):
-		# Gövde kurmak kişi başına ~6-17 ms (karakter parçaları, birleştirme): her karede biri oyunda takılma yapıyordu
-		# (şehre girerken saniyelerce 15-20 FPS). Ekran karanlık ya da bölüm kartı açıkken bir karede 8 tane (görünmez),
-		# oyunda dört karede bir tane kurulur.
-		_warm_skip -= 1
-		var masked := _screen_masked()
-		if masked or _warm_skip <= 0:
-			_warm_skip = 4
-			var n := 8 if masked else 1
-			for ag in agents:
-				if n <= 0:
-					break
-				if ag.body == null:
-					_ensure_body(ag)
-					n -= 1
-	elif graph_ready and _giyilen < agents.size() and World1453.in_city(_pw.x, _pw.z, -NEAR * 8.0):
-		_onden_giydir()
+	if (_built < agents.size() or _giyilen < agents.size()) and World1453.in_city(_pw.x, _pw.z, -NEAR * 8.0):
+		_isit()
+	if not graph_ready:
+		return
 	_stream_t -= delta
 	if _stream_t <= 0.0:
 		_stream_t = 0.5

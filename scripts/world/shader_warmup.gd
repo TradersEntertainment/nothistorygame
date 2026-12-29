@@ -85,7 +85,24 @@ func _collect(kok: Node, dilimli := false) -> void:
 			t0 = Time.get_ticks_usec()
 
 
+## HIZ: yükleme perdesi (isitma.gd) sahnedeki her malzeme türünü zaten çizdirmiştir; o türlerden parça burada yeniden çizilmez (30o'da oyun
+## sürerken binlerce kopya, 2 sn boyunca kare başına 40-60 ms). Perdesiz açılışta ya da perde yarım kaldıysa liste boştur: hepsi çizilir.
+const Isitma := preload("res://scripts/level/isitma.gd")
+var _turu := {}      # malzeme -> türü
+
+func _perdede_isindi(n: GeometryInstance3D) -> bool:
+	if Isitma._isinan_tur.is_empty():
+		return false
+	var l := Isitma._turleri(n, _turu)
+	for a in l:
+		if not Isitma._isinan_tur.has(a):
+			return false
+	return not l.is_empty()
+
+
 func _bak(n: Node) -> void:
+	if n is GeometryInstance3D and _perdede_isindi(n):
+		return
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		if mi.mesh:

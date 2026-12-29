@@ -44,6 +44,8 @@ func _esyam(p: Node) -> Node3D:
 func _ready() -> void:
 	add_to_group("sur_dongu")
 	_dur = randf_range(0.5, 3.0)
+	if EsyaModel.K38 and EsyaModel.acik():      # taşın modeli ilk atışta oyun içinde açılıyordu (kare 40-60 ms uzuyordu)
+		preload("res://scripts/level/ilk_kullanim.gd").iste(self, "surdan_tas", [EsyaModel.dosya("esya_tas")], _tas_ornegi)
 
 
 func _process(delta: float) -> void:
@@ -307,6 +309,10 @@ func _fwd(p: Person) -> Vector3:
 	var fwd := p.global_basis.z
 	fwd.y = 0.0
 	return fwd.normalized() if fwd.length() > 0.1 else Vector3.BACK
+
+
+static func _tas_ornegi(kok: Node3D) -> void:
+	EsyaModel.tas(kok, 0.15, Vector3.ZERO, Vector3(1.0, 0.8, 0.95), Color("a89878"))
 
 
 func _stone_mesh() -> Node3D:

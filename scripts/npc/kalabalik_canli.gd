@@ -9,6 +9,7 @@ extends Node3D
 
 const Figur := preload("res://scripts/kum/birlik_figur.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const YAKIN := 30.0
 const CIK := 34.0
 const AYRINTI := 7.0
@@ -116,6 +117,20 @@ static func _kaydet(mmi: MultiMeshInstance3D, t: Dictionary) -> void:
 		kok.add_child.call_deferred(k)
 	mmi.set_meta("canli_dugum", k)
 	k.kume.append({"mmi": mmi, "t": t, "canli": {}, "var": false, "dur": 0.0, "xf": Transform3D(), "yer": PackedVector3Array(), "orta": Vector3.INF, "r": 0.0})
+	if not k._savas and str(t["silah"]) != "":
+		k._savas = true
+		_savas_hazirla(mmi)
+
+
+var _savas := false
+
+## Silahlı kalabalık: savaş sahnesidir. Top patlaması ve ordugâh aşçısının kepçesi ilk göründükleri karede diskten açılıyordu (kare 40-60 ms
+## uzuyordu); perde altında hazırlanır
+static func _savas_hazirla(d: Node) -> void:
+	const KEPCE := "res://assets/models/g/esya/esya_kepce.glb"
+	Vfx.hazirla(d)
+	preload("res://scripts/level/ilk_kullanim.gd").iste(d, "kepce", [KEPCE], func(_kok: Node3D) -> void:
+		load("res://scripts/npc/kavrama.gd").get("_ps")[KEPCE] = load(KEPCE))
 
 
 ## kok'un altında hücum düzeninde dizilmiş hazır bölükler de coşkuya katılır (tanımına "cosku" yazılmadan kurulmuş olanlar). Dönen: küme sayısı
@@ -216,6 +231,7 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY      # satırlar dünya yerini taşır: düğüm yerinde durmalı
 	process_priority = 100
+	add_to_group("kurulum_akisi")
 
 
 func _process(dt: float) -> void:
@@ -520,24 +536,99 @@ func _birak(q: Dictionary) -> bool:
 
 ## Figür kare kare, sırayla pişer (ilk açılışta takılma olmasın); hazır olana dek küme donuktur
 func _iste(t: Dictionary) -> void:
-	for s: Dictionary in _sira:
-		if _key(s) == _key(t):
-			return
-	_sira.append(t)
-	if not _piser:
+	if not _sira.any(func(s: Dictionary) -> bool: return _key(s) == _key(t)):
+		_sira.append(t)
+	if not _piser and not _perde:
 		_pisir()
+
+
+## HIZ: önbellekteki figürün dosyası iş parçacığında açılır (12-25 ms: 0 ve 26'nın ilk saniyelerinde her figür bir kareyi uzatıyordu), ağı ve
+## dokusu sonra ana işte kurulur → [iş, anahtar, model, [sonuç]]; bellekte olan ya da daha hiç pişmemiş figürde boş
+static func _oku_basla(t: Dictionary) -> Array:
+	var key := Figur._anahtar(t)
+	if Figur._hazir.has(key):
+		return []
+	var ad := Figur._model(t)
+	var yol := Figur._dosya(key, ad)
+	if not FileAccess.file_exists(yol):
+		return []
+	var son := [null]
+	return [WorkerThreadPool.add_task(func() -> void: son[0] = _dosya_ac(yol), false, "kalabalık figürü"), key, ad, son]
+
+
+static func _dosya_ac(yol: String) -> Variant:
+	var f := FileAccess.open_compressed(yol, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	return f.get_var() if f != null else null
+
+
+static func _oku_bitir(t: Dictionary, o: Array) -> void:
+	Bekle.gorev(o[0])
+	var v: Variant = o[3][0]
+	if not Figur._hazir.has(o[1]) and v is Dictionary and (v as Dictionary).has("aglar") and str((v as Dictionary).get("model", "")) == o[2]:
+		Figur._bitir(t, o[1], v)
+
+
+var _perde := false      # yükleme perdesi altında: istekler sırada toplanır, hepsi birlikte okunur
+var _okunan := -1        # iş parçacığında açılan dosyanın işi
+
+## Yükleme perdesi kalkmadan (GameState._akis_bitir) çevredeki kalabalığın pişmiş figürleri kurulur ve kopyaları canlanır
+func akis_bitir() -> void:
+	if kume.is_empty() or not is_inside_tree() or get_viewport().get_camera_3d() == null:
+		return
+	_perde = true
+	for k in 46:
+		_ele()
+	_tur()
+	var ilk := 1 if _piser else 0      # ilki kare kare pişiyor
+	var isler: Array = []
+	for i in range(ilk, _sira.size()):
+		isler.append(_oku_basla(_sira[i]))
+	var kalan: Array = _sira.slice(0, ilk)
+	for i in isler.size():
+		var t: Dictionary = _sira[ilk + i]
+		if not isler[i].is_empty():
+			_oku_bitir(t, isler[i])
+		if Figur._hazir.has(Figur._anahtar(t)):
+			_kur(t)
+		else:
+			kalan.append(t)
+	_sira = kalan
+	_perde = false
+	if not _piser and not _sira.is_empty():
+		_pisir()
+	for k in EN_COK / YENI:
+		_tur()
+
+
+## Baştan sona bir yoklama
+func _tur() -> void:
+	_yi = -1
+	_yokla()
+	while _yi >= 0:
+		_yokla()
 
 
 func _pisir() -> void:
 	_piser = true
 	while not _sira.is_empty():
 		var t: Dictionary = _sira[0]
+		var o := _oku_basla(t)
+		if not o.is_empty():
+			_okunan = o[0]
+			while not WorkerThreadPool.is_task_completed(o[0]):
+				await get_tree().process_frame
+				if not is_inside_tree():
+					_piser = false
+					return
+			_okunan = -1
+			_oku_bitir(t, o)
 		if not Figur.pay0 and not get_tree().paused:
 			Figur.pay_en = Figur.PAY_US
 			Figur._pay = Figur.PAY_US
 		await Figur.hazirla(t)
 		Figur.pay_en = 40000
 		if not is_inside_tree():
+			_piser = false
 			return
 		_kur(t)
 		_sira.pop_front()
@@ -641,6 +732,9 @@ func _yasla(e: Dictionary, t: float) -> float:
 
 
 func _exit_tree() -> void:
+	if _okunan >= 0:
+		Bekle.gorev(_okunan)
+		_okunan = -1
 	for q in kume:
 		if is_instance_valid(q["mmi"]):
 			_birak(q)
