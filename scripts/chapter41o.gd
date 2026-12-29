@@ -107,6 +107,7 @@ func _ready() -> void:
 	walls.set_repair(3)
 	walls.make_day()
 	_build()
+	preload("res://scripts/acikdunya/yer_kurali.gd").sur_onu(self, player, hud, sur)      # talimden kaçıp sura yürüyen
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":

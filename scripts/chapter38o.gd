@@ -3,6 +3,11 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const NISANCI := preload("res://scripts/combat/nisanci.gd")
 const DOST := preload("res://scripts/combat/dost_tepki.gd")
+const SokakDevriye := preload("res://scripts/acikdunya/sokak_devriye.gd")
+const YerKurali := preload("res://scripts/acikdunya/yer_kurali.gd")
+const Yer := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
+const Sakla := preload("res://scripts/acikdunya/saklanma.gd")
+const YolRehberi := preload("res://scripts/acikdunya/yol_rehberi.gd")
 ## Bölüm 38 (yalnız Osmanlı tarafı) — Haliç Surları (Tolga · 29 Mayıs 1453, gece 01.30 → öğle). docs/OTTOMAN_NEW_B.md §2.
 ##
 ## Son hücumda Haliç'e karadan aşırılan gemiler de surlara merdiven dayadı; Haliç suru kara surları düşene kadar dayandı.
@@ -1764,6 +1769,80 @@ func _climb() -> void:
 	await hud.fade_to(0.0, 0.4)
 
 
+## Bot, şehirdeki devriye: ışığa giren kovalanır, samana saklanan kurtulur, duran yakalanıp birkaç adım götürülür (kararma yok);
+## boru çalınca tayfa rampadan iner, oyuncu merdivene yürüyerek döner
+func _bot_devriye(top: Vector3) -> void:
+	while _sehir_kural == null or _devriyeler.is_empty():
+		await get_tree().process_frame
+		if _t > 400.0:
+			break
+	await get_tree().create_timer(1.0, false).timeout
+	var bekle := func(kosul: Callable, sn: float) -> bool:
+		var t := 0.0
+		while t < sn and not kosul.call():
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		return kosul.call()
+	var karardi := [false]
+	var izle := func() -> void: karardi[0] = karardi[0] or hud.is_faded()
+	get_tree().process_frame.connect(izle)
+	var ok := not _devriyeler.is_empty()
+	if ok:
+		var d: Node = _devriyeler[0]
+		var g: Person = d.d.kisi[0]
+		var onune := func() -> void:
+			var y := g.global_position + g.global_basis.z * 5.0
+			var r := PhysicsRayQueryParameters3D.create(g.global_position + Vector3(0, 1.0, 0), y + Vector3(0, 1.0, 0), 1, [player.get_rid()])
+			var hr := player.get_world_3d().direct_space_state.intersect_ray(r)
+			if not hr.is_empty():      # önü duvar: ışığın içinde, duvarın beri yanında durulur
+				y = g.global_position + g.global_basis.z * maxf(1.6, g.global_position.distance_to(hr["position"] as Vector3) - 0.9)
+			var fy := Unclip.floor_y(player, y, 2.0, 3.0)
+			player.global_position = Vector3(y.x, g.global_position.y if is_nan(fy) else fy, y.z) + Vector3(0, 0.05, 0)
+			player.face(g.global_position + Vector3(0, 1.5, 0))
+		onune.call()
+		var kov: bool = await bekle.call(func() -> bool: return d.kovaliyor(), 12.0)
+		var yer: Dictionary = _sehir_kural._yerler[0] if not _sehir_kural._yerler.is_empty() else {}
+		var kac := false
+		if not yer.is_empty():
+			player.global_position = (yer["giris"] as Vector3) + Vector3(0, 0.05, 0)
+			_sehir_kural._gir(yer)
+			kac = await bekle.call(func() -> bool: return not d.kovaliyor(), 12.0)
+			_sehir_kural._cik(true)
+		await get_tree().create_timer(4.0, false).timeout
+		for deneme in 4:
+			onune.call()
+			if await bekle.call(func() -> bool: return d.kovaliyor() or d.kez > 0, 5.0):
+				break
+		var tut: bool = await bekle.call(func() -> bool: return d.kez > 0, 25.0)
+		var p0 := player.global_position
+		await get_tree().create_timer(6.0, false).timeout
+		var kay := player.global_position.distance_to(p0)
+		print("DEVRIYE kovaladi=%s saklaninca_kurtuldu=%s yakaladi=%s goturdu=%.1f kararma=%s kovalama=%d uzaklik=%.1f" % [kov, kac, tut, kay, karardi[0], d.kovalama, g.global_position.distance_to(player.global_position)])
+		ok = kov and kac and tut and not karardi[0]
+	for d: Node in _devriyeler:
+		d.birak()
+	Audio.sfx("horn", -3.0)
+	player.global_position = city_ramp_end + Vector3(0, 0.1, 8.0)
+	_boruya_don(top)
+	Input.action_press("move_forward")
+	var t := 0.0
+	while t < 60.0 and player.global_position.distance_to(top) > 1.7:
+		var p := player.global_position
+		player.face((city_ramp_end if p.z > city_ramp_end.z + 1.0 and absf(p.x - city_ramp_end.x) > 0.6 else (Vector3(city_ramp_top.x, 0, WALL_Z + 0.9) if p.z > WALL_Z + 1.6 else top)) * Vector3(1, 0, 1) + Vector3(0, p.y + 1.5, 0))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	Input.action_release("move_forward")
+	get_tree().process_frame.disconnect(izle)
+	var k: Person = _surdakiler[1] if _surdakiler.size() > 1 else null
+	print("BORU dondu=%s sn=%.1f rehber=%s kararma=%s" % [t < 60.0, t, k.global_position if is_instance_valid(k) else null, karardi[0]])
+	_devriye_ok = ok and t < 60.0 and not karardi[0]
+	explored = maxf(explored, 9.0)
+	await get_tree().create_timer(1.0, false).timeout
+
+
+var _devriye_ok := false
+
+
 func _sur_bosalt() -> void:
 	# Yağı döken kazancının peşine tayfadan biri düşer, batı yanını tutar; karşısındaki nöbetçi geri çekilir
 	if _surdakiler.size() > 1 and is_instance_valid(_surdakiler[1]) and not _surdakiler[1].has_meta("kovala"):
@@ -1779,13 +1858,22 @@ func _sur_bosalt() -> void:
 	_kac((_cauldron["men"] as Array)[1], [Vector3(-8.6, WALK_Y, WALL_Z + 0.9), Vector3(-17.0, WALK_Y, WALL_Z + 0.9)])
 
 
-## Boru çalınca yakındaki oyuncu merdivenin ağzına kendi ayağıyla döner
+## Boru çalınca oyuncu merdivenin ağzına kendi ayağıyla döner: yukarıdaki tayfa rampadan şehre iner, el eder, önünden yürür.
+## Uzaktakine yetecek süre tanınır; ancak hiç dönmeyen kararmayla alınır
 func _boruya_don(top: Vector3) -> void:
-	hud.set_objective(tr("UI_OBJ38O_BACK"), top + Vector3(0, 1.0, 0))
+	var uzak := player.global_position.distance_to(top)
 	hud.say_chain([["SPK_PATROL", "D38O_R_HORN"]])
 	player.frozen = false
+	_rehber_insin(top)
+	var hedef := Vector3.INF
+	var sure := 45.0 + uzak / 1.6
 	var t := 0.0
-	while t < 45.0 and player.global_position.distance_to(top) > 1.7:
+	while t < sure and player.global_position.distance_to(top) > 1.7:
+		var p := player.global_position
+		var h := city_ramp_end if city_ramp_end != Vector3.ZERO and p.z > city_ramp_end.z + 1.0 else (city_ramp_top if p.z > city_ramp_top.z + 1.5 else top)
+		if h != hedef:
+			hedef = h
+			hud.set_objective(tr("UI_OBJ38O_BACK"), h + Vector3(0, 1.0, 0))
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
@@ -1793,6 +1881,76 @@ func _boruya_don(top: Vector3) -> void:
 	hud.set_objective("")
 	while hud.chain_busy():
 		await get_tree().process_frame
+
+
+func _rehber_insin(top: Vector3) -> void:
+	if city_ramp_end == Vector3.ZERO or _surdakiler.size() < 2 or not is_instance_valid(_surdakiler[1]) or player.global_position.z < WALL_Z + 6.0:
+		return
+	var k: Person = _surdakiler[1]
+	k.look_target = null
+	await Stage.approach(k, Vector3(city_ramp_top.x, WALK_Y, WALL_Z + 1.4), 0.0, 3.4)
+	var yer := city_ramp_end + Vector3(0.6, 0, 1.6)
+	if is_instance_valid(k) and player.global_position.z > city_ramp_end.z - 4.0:
+		await Stage.approach(k, yer, 0.0, 3.4, Vector3.ZERO, _zemin_of(k))
+	while is_instance_valid(k) and player.frozen == false and player.global_position.z > city_ramp_end.z - 4.0 and k.global_position.distance_to(player.global_position) > 9.0:
+		k.look_target = player
+		k.emote("wave")
+		await get_tree().create_timer(2.2, false).timeout
+	if is_instance_valid(k) and not player.frozen:
+		k.look_target = null
+		YolRehberi.gotur(k, player, [Vector3(city_ramp_top.x, WALK_Y, WALL_Z + 1.4), top + Vector3(1.3, 0, 0.9)], {"hiz": 3.0})
+
+
+## Yürüyenin ayağının altındaki zemin (damın üstü değil)
+func _zemin_of(k: Node3D) -> Callable:
+	return func(x: float, z: float) -> float:
+		var y := k.global_position.y
+		var fy := Unclip.floor_y(player, Vector3(x, y, z), 1.6, 3.5)
+		return y if is_nan(fy) else fy
+
+
+# ---------------------------------------------------------------- şehirdeki devriye
+
+var _devriyeler: Array = []
+var _sehir_kural: Node
+
+## Ayasofya'ya giden yolu iki yerde fenerli devriye keser; yakında içine girilen saman arabası vardır
+func _sehir_yollari(uc: Vector3, yon: Vector3) -> void:
+	if city_ramp_end == Vector3.ZERO or (GameState.autotest and GameState.autotest_variant != "devriye"):
+		return
+	var yan := yon.cross(Vector3.UP).normalized()
+	var s0 := [Yer.SERBEST, Yer.SERBEST]
+	_sehir_kural = YerKurali.kur(self, player, hud, {"taraf": "O", "donem": "kusatma", "bolgeler": [Yer.yap("sehir", "sehir",
+		func(p: Vector3) -> bool: return p.z > WALL_Z + 4.0, 10, {"kural": {"sahip": "B", "O": s0, "B": s0, "": s0, "kagit": [], "kilik": false}})]})
+	var p := uc
+	var araba := false
+	var ara := 22.0
+	var m := 0.0
+	while m < 110.0 and _devriyeler.size() < 2:
+		var q := p + yon * 2.0
+		var fy := Unclip.floor_y(player, q, 2.5, 4.0)
+		m += 2.0
+		if is_nan(fy):
+			p = Vector3(q.x, p.y, q.z)
+			continue
+		p = Vector3(q.x, fy, q.z)
+		if not araba and m >= 10.0:
+			for s: float in [5.0, -5.0, 7.0, -7.0]:
+				var c := p + yan * s
+				var cy := Unclip.floor_y(player, c, 2.0, 3.0)
+				if not is_nan(cy) and absf(cy - p.y) < 0.6 and not Unclip.in_solid(player, Vector3(c.x, cy + 1.0, c.z), 1.3):
+					araba = true
+					_sehir_kural.gizle_ekle(Sakla.saman_arabasi(self, Vector3(c.x, cy, c.z), rad_to_deg(atan2(yon.x, yon.z)) + 90.0))
+					break
+		if m >= ara:
+			var h := SokakDevriye.hat(self, player, p, yan, 13.0)
+			if not h.is_empty():
+				var d := SokakDevriye.kur(self, player, hud, h, {"geri": uc, "gizli": _sehir_kural.gizli})
+				d.a["zemin"] = _zemin_of(d.d.kisi[0])
+				_devriyeler.append(d)
+				ara = m + 46.0
+			await get_tree().process_frame
+	print("SEHIR38O devriye=%d araba=%s uzunluk=%.0f" % [_devriyeler.size(), araba, m])
 
 
 ## 2e. Surun üstü (serbest): mazgallar ele geçmedi ama oyuncu yukarıda. Arkada şehir (dünyanın şehri, yürünür):
@@ -1818,17 +1976,24 @@ func _explore() -> void:
 	Lore.scatter(self, "38o", [], [Vector3(-13.0, WALK_Y, WALL_Z + 0.5), uc + Vector3(2.4, 0, 3.0), uc + yon * 34.0])
 	_phase_banner("UI_B38O_EXPLORE_T", "UI_B38O_EXPLORE", 7.0)
 	hud.bark("SPK_NIHAT", "D38O_N_AYA", 6.0)
+	_sehir_yollari(uc, yon)
 	var t := 0.0
 	var limit := 6.0 if GameState.autotest else EXPLORE_TIME
+	if GameState.autotest_variant == "devriye":
+		await _bot_devriye(top)
+		return
 	var street_said := false
 	var last_obj := ""
-	while t < limit:
+	var yolu := 0.0                    # merdivene yürüyüş (sn): uzaktakine boru o kadar erken çalar
+	while t < limit - yolu:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		var dt := get_process_delta_time()
 		t += dt
 		var pp := player.global_position
+		if not GameState.autotest and pp.distance_to(top) > 25.0:
+			yolu = pp.distance_to(top) / 3.4
 		explored = maxf(explored, pp.z - WALL_Z)
 		var down := pp.y < WALK_Y - 1.5 or pp.z > WALL_Z + 3.0
 		var flat := Vector2(pp.x - aya.x, pp.z - aya.z).length()
@@ -1840,7 +2005,7 @@ func _explore() -> void:
 			hud.bark("SPK_TOLGA", "D38O_T_STREET", 4.0)
 		# Hedef: önce merdiven (inilecek yer), sonra Ayasofya; altında dönüş tuşu ve boruya kalan süre
 		var key := "UI_OBJ38O_AYA_DONE" if aya_seen else ("UI_OBJ38O_AYA" if down or stair == Vector3.ZERO else "UI_OBJ38O_STAIR")
-		var txt := _fmt(key, _mmss(limit - t))
+		var txt := _fmt(key, _mmss(limit - yolu - t))
 		if GameState.pad:
 			txt = txt.replace("Start:", "B:")      # Start duraklatma menüsünü açar, A zıplatır: boru kolda B'de
 		if txt != last_obj:
@@ -1866,9 +2031,11 @@ func _explore() -> void:
 		g.active = false
 	player.frozen = true
 	Audio.sfx("horn", -3.0)          # reisin borusu ("Boru çaldı!"; eskiden davul ve tıkırtı çalıyordu)
-	# Boru: yakındaysa yürüyerek döner; şehrin içindeyse kısa karartma
+	for d: Node in _devriyeler:      # devriye de boruya, sura döner
+		d.birak()
+	# Boru: yürüyerek döner; yalnız hiç dönmeyen kısa karartmayla
 	var yakin := player.global_position.distance_to(top)
-	if yakin > 2.0 and yakin < 60.0 and not GameState.autotest:
+	if yakin > 2.0 and not GameState.autotest:
 		await _boruya_don(top)
 		if player.global_position.distance_to(top) <= 2.0:
 			return
@@ -2950,6 +3117,9 @@ func _autotest_report() -> void:
 	ok = ok and _helper == (v == "hooks_ok") and is_equal_approx(_swell_k, 0.5 if v == "hooks_ok" else 1.0)
 	if _helper:
 		ok = ok and old_sailor.activity != "carry"
+	if v == "devriye" and not _devriye_ok:
+		printerr("AUTOTEST: şehirdeki devriye denemesi kaldı")
+		ok = false
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s kürek=%d ok=%d çatal=%d/%d ateş=%s çekti=%s yağ=%s sarım=%d foto=%s)" % [expected, _outcome,
 			not page.is_empty(), beats_good, arrows, forks_braced, forks, fire_ok, tolga_pulled, oil_hit, _wraps, cam != null and cam.done])
