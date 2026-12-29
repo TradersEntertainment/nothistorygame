@@ -231,7 +231,8 @@ func mazgallar(kat := "dis") -> Array:
 	var out: Array = []
 	var y: float
 	var z: float
-	var cut: Array = []
+	var cut: Array = []           # dişlerin dizildiği parçaları ayıranlar (surlar.gd _parapet_x'in kesikleriyle AYNI olmalı)
+	var bos: Array = []           # durulmayan yerler: kule basamağı, gediğin kenarı. Dişlerin sırasını bölmezler
 	var zayak: float
 	if kat == "ic":
 		y = float(d["HW"])
@@ -245,9 +246,12 @@ func mazgallar(kat := "dis") -> Array:
 		zayak = zc_dis()
 		var bas := float(kesim["merdiven"]["kule_ust_n"]) * float(kesim["merdiven"]["kule_ust_tread"]) + 0.6
 		for cx in (kesim["kule"]["dis"] as Array) + (kesim["kule"].get("dis_yikik", []) as Array):
-			cut.append([float(cx) - float(d["OTW"]) * 0.5 - bas, float(cx) + float(d["OTW"]) * 0.5 + bas])
+			var yari := float(d["OTW"]) * 0.5
+			cut.append([float(cx) - yari, float(cx) + yari])
+			bos.append([float(cx) - yari - bas, float(cx) + yari + bas])
 		for g2 in kesim["gedik"]["x"]:
-			cut.append([float(g2) - IstSurlar.GEDIK_W * 0.5 - 0.5, float(g2) + IstSurlar.GEDIK_W * 0.5 + 0.5])
+			cut.append([float(g2) - IstSurlar.GEDIK_W * 0.5, float(g2) + IstSurlar.GEDIK_W * 0.5])
+			bos.append([float(g2) - IstSurlar.GEDIK_W * 0.5 - 1.4, float(g2) + IstSurlar.GEDIK_W * 0.5 + 1.4])
 		var gw := float(kesim["kapi"]["gw"])
 		if gw > 0.0:
 			cut.append([-gw * 0.5, gw * 0.5])
@@ -258,6 +262,8 @@ func mazgallar(kat := "dis") -> Array:
 		var off := ((b - a) - m * 1.8) * 0.5
 		for i in m - 1:
 			var xx := a + off + 0.9 + i * 1.8 + 0.9          # iki diş arası (surlar.gd _parapet_x)
+			if bos.any(func(b2: Array) -> bool: return xx > float(b2[0]) and xx < float(b2[1])):
+				continue
 			out.append({"p": n(Vector3(xx, y + IstSurlar.PARAPET_H, z)), "ayak": n(Vector3(xx, y, zayak)), "bakis": Vector3.BACK})
 	return out
 
