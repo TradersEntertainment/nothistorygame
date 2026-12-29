@@ -10,6 +10,9 @@ extends Node3D
 ## hal: "kos" (hızına göre dur, koş, saldır) · "hucum" (silah ileri) · "kac" (arkasına bakar, tökezler) · "comel" · "dur"
 ## vur(no) düşürür (ileri savrulma klibin içinde: çağıran yerini değiştirmez) · yatti(no) yerde mi · isinla(no, yer, yon) yeniden doğar ·
 ## gizle(no, true) · uc(no) meşalenin ucu (dünya) · yer(no) çizilen yer. Hız = adım boyu / süre: ayak yerde kaymaz.
+## GÖVDE: `koy` kişinin yolundaki yeri söyler, gövde oraya kendi koşar: hızlanır, yavaşlar, dönerken kavis çizer, hep gittiği yöne bakar; öbür
+## koşanın, ayaktaki kişinin, oyuncunun ve kameranın yanından dolanır, kimsenin içinden geçmez. Önü kapanıp geride kalanı beklemek için sahibi
+## ilerleyişini serbest(no) ile çarpar (0..1). zemin(x, z) → y verilirse yükseklik gövdenin bastığı yerden okunur; yasak(x, z) → bool: girilmez yer.
 
 const Bekle := preload("res://scripts/veri/bekle.gd")
 const KodImza := preload("res://scripts/veri/kod_imza.gd")
@@ -768,6 +771,10 @@ class K:
 	var renk := Color.WHITE
 	var hal := DUR
 	var uzak := false                  # iki kat aralıkla adım atanlardan
+	var irak := false                  # 60 m'den öte
+	var sik := 0.0                     # sn: duvara dayandı, bu süre `sola`dan geçmeyi dener
+	var sola := false
+	var zor := 0.0                     # sn: köşeye sıkışan bu süre `yasak`a bakmadan yoluna döner
 	var a := DUR                       # çizilen klip ve bir önceki
 	var b := DUR
 	var w1 := 1.0                      # a'nın payı
@@ -786,9 +793,18 @@ class K:
 	var u1 := Vector3.ZERO
 	var u_taze := true
 	var sonen := 0.0                   # yere düşen meşale: 0 yanıyor, 1 söndü
+	var h := Vector3.ZERO              # sahibinin istediği yer (yolundaki nokta), bir önceki adımdaki, ve dururken bakacağı yön
+	var h0 := Vector3.ZERO
+	var hd := 0.0
+	var ek := 0.0                      # zeminin üstüne eklenen (sıçrayış; toprağın ardından çıkış)
+	var ist := KOS                     # sahibinin istediği hâl: yerine varmadan çömelmez
+	var v := 0.0                       # gövdenin hızı
+	var ger := 0.0                     # m: istenen yerin ne kadar gerisinde
+	var takili := 0
 
 
-## Bir kişi ekler, numarasını döndürür. tarif: Crowd'unki (side O/B/C, hat, coat, arm, tip) ya da "model"; "silah" doğrudan da verilir
+## Bir kişi ekler, numarasını döndürür. tarif: Crowd'unki (side O/B/C, hat, coat, arm, tip) ya da "model"; "silah" doğrudan da verilir;
+## "ton" (0-5): giysinin tonu (aynı modeli giyen iki kişi birbirinin kopyası durmasın)
 func ekle(tarif: Dictionary) -> int:
 	var t := {"model": model_sec(tarif), "silah": silah_sec(tarif)}
 	var no := -1
@@ -801,7 +817,7 @@ func ekle(tarif: Dictionary) -> int:
 		_tanim.append(t)
 	var k := K.new()
 	k.tur = no
-	k.renk = Esleme.TONLAR[Esleme.ton(hash((tarif.get("coat", Color.WHITE) as Color).to_html()))]
+	k.renk = Esleme.TONLAR[int(tarif["ton"]) % Esleme.TONLAR.size()] if tarif.has("ton") else Esleme.TONLAR[Esleme.ton(hash((tarif.get("coat", Color.WHITE) as Color).to_html()))]
 	k.boy = _rng.randf_range(0.0, 0.98)
 	k.faz1 = _rng.randf()
 	k.kay = _rng.randf() * 20.0
@@ -895,6 +911,7 @@ func kur() -> void:
 		(_tur[i] as Tur).mesale = _tanim[i]["silah"] == "mesale"
 	if alev > 0.0:
 		_alev_kur()
+	_komsu_kur()
 
 
 const GIZLI := Transform3D(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(0, 0, 0.001), Vector3(0, -200, 0))
@@ -946,31 +963,36 @@ func gizle(no: int, g: bool) -> void:
 
 
 ## Bir sonraki adımın sonundaki yeri. egim: yamaç (rad, öne aşağı +); yalnız yatan kişi için gerekli
-func koy(no: int, yer_: Vector3, yon: float, hal := "kos", egim := 0.0) -> void:
+## ek: zeminin üstüne eklenen (zemin verilmişse yer_.y okunmaz)
+func koy(no: int, yer_: Vector3, yon: float, hal := "kos", egim := 0.0, ek := 0.0) -> void:
 	var k: K = _kisi[no]
 	var h: int = HAL[hal]
 	if k.taze:
 		k.y1 = yer_
+		if zemin.is_valid():
+			k.y1.y = float(zemin.call(yer_.x, yer_.z)) + ek
+		k.y0 = k.y1
 		k.d1 = yon
+		k.d0 = yon
 		k.taze = false
+		k.h0 = yer_
 		if h == DUS or h == DUS2:
 			k.tek1 = 1.0
-	elif (k.hal == DUS or k.hal == DUS2) and h != DUS and h != DUS2:
-		yer_ = k.y1      # dışarıdan vuruldu, sahibi daha bilmiyor ve koşturuyor: yatan yerde kaymaz
-		yon = k.d1
-		egim = k.e1
-	k.y0 = k.y1
-	k.d0 = k.d1
-	k.e0 = k.e1
-	k.y1 = yer_
-	k.d1 = k.d0 + wrapf(yon - k.d0, -PI, PI)
-	if k.hal != DUS and k.hal != DUS2:
-		k.hal = h
-	k.e1 = egim
+	elif k.hal == DUS or k.hal == DUS2:
+		# Yatan düştüğü yerde kalır (yolundaki yer gövdenin yeri değil; dışarıdan vurulanın sahibi daha bilmeyip koşturuyor da olabilir)
+		k.y1.y += (ek - k.ek) if zemin.is_valid() else (yer_.y - k.h.y) if h == DUS or h == DUS2 else 0.0
+		if h == DUS or h == DUS2:
+			k.e1 = egim
+	else:
+		k.e1 = egim
+	k.h = yer_
+	k.hd = yon
+	k.ek = ek
+	k.ist = h
 
 
 ## Uzak bir yerde yeniden başlar (ölen yerine arkadan gelen): araya çizim girmez
-func isinla(no: int, yer_: Vector3, yon: float) -> void:
+func isinla(no: int, yer_: Vector3, yon: float, ek := 0.0, hiz_ := 2.5) -> void:
 	var k: K = _kisi[no]
 	k.y0 = yer_
 	k.y1 = yer_
@@ -984,6 +1006,22 @@ func isinla(no: int, yer_: Vector3, yon: float) -> void:
 	k.w1 = 1.0
 	k.taze = false
 	k.u_taze = true
+	if zemin.is_valid():
+		k.y1.y = float(zemin.call(yer_.x, yer_.z)) + ek
+		k.y0.y = k.y1.y
+	k.h = yer_
+	k.h0 = yer_
+	k.hd = yon
+	k.ek = ek
+	k.ist = KOS
+	k.v = hiz_
+	k.ger = 0.0
+	if _pr.size() > no:
+		_pr[no] = KISI_R
+		_px[no] = yer_.x
+		_pz[no] = yer_.z
+		_pt[no] = _an
+		_hucreye(no, yer_.x, yer_.z)
 
 
 ## Vuruldu: düşer, yerde kalır (isinla ile yeniden koşar). geri: olduğu yere yığılır (göğsünden); yoksa hızıyla öne savrulur
@@ -995,6 +1033,11 @@ func vur(no: int, geri := false) -> void:
 	k.tek0 = 0.0
 	k.tek1 = 0.0
 	k.oyun = -1
+	k.v = 0.0
+	if _pr.size() > no:      # yatanın üstünden atlanır, çevresinden dolanılır ama itmez
+		_pr[no] = YATAN_R
+		_vx[no] = 0.0
+		_vz[no] = 0.0
 
 
 func yatti(no: int) -> bool:
@@ -1006,10 +1049,20 @@ func dususuyor(no: int) -> bool:
 	return h == DUS or h == DUS2
 
 
+## Sahibi kişinin ilerleyişini bununla çarpar: önü kapanıp yolunun gerisinde kalan beklenir (1 serbest, 0 dur)
+func serbest(no: int) -> float:
+	return 1.0 - clampf(((_kisi[no] as K).ger - 1.4) / 2.2, 0.0, 1.0)
+
+
 ## Ekranda şu an çizilen yer
 func yer(no: int) -> Vector3:
 	var k: K = _kisi[no]
 	return k.y0.lerp(k.y1, _ara(k))
+
+
+## Gövdenin şu an baktığı yön (dünya, rad)
+func yonu(no: int) -> float:
+	return (_kisi[no] as K).d1
 
 
 func _ara(k: K) -> float:
@@ -1086,9 +1139,11 @@ func _uc_klip(tr: Tur, no: int, faz: float) -> Vector3:
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or (_isle >= 0 and Engine.get_process_frames() - _isle > 1):
+		block_pts.clear()
 		return
 	var kam := get_viewport().get_camera_3d()
 	var kp := kam.global_position if kam != null else Vector3.ZERO
+	_cevre(delta, kam, kp)
 	for tr: Tur in _tur:
 		if tr.f == null:
 			continue
@@ -1096,6 +1151,7 @@ func _process(delta: float) -> void:
 		if tr.t >= ADIM or tr.ilk:
 			var n := 1 if tr.ilk else int(tr.t / ADIM)
 			tr.t = fmod(tr.t, ADIM)      # ilk adımda da kendi kaydırması kalır: figürlerin adımı aynı kareye düşmesin
+			_an = _saat + delta - tr.t
 			_adim_at(tr, n, kp)
 			tr.ilk = false
 		for r in tr.rid:
@@ -1117,13 +1173,16 @@ func _adim_at(tr: Tur, n: int, kp: Vector3) -> void:
 	var dtu := minf(sira / 2, 2) * 2.0 * ADIM if not tr.ilk else 2.0 * ADIM
 	var var_ := adimla.is_valid()
 	var u2: float = UZAK[1] * UZAK[1]
+	var u3: float = UZAK[2] * UZAK[2]
 	var yaz: Array[int] = [0, 0, 0, 0]
 	var alt: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 	var ust: Array[Vector3] = [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]
 	for no in tr.uye:
 		var k: K = _kisi[no]
 		if uz and gecis:
-			k.uzak = kp.distance_squared_to(k.y1) > u2
+			var u2k := kp.distance_squared_to(k.y1)
+			k.uzak = u2k > u2
+			k.irak = u2k > u3
 		elif k.uzak and not uz:
 			continue
 		var d := dtu if k.uzak else dt
@@ -1136,7 +1195,11 @@ func _adim_at(tr: Tur, n: int, kp: Vector3) -> void:
 			continue
 		if k.gizli:
 			k.u_taze = true
+			if _hc[no] >= 0:
+				_hucreden(no)
 			continue
+		if k.hal != DUS and k.hal != DUS2:
+			_govde(k, no, d)
 		var y1 := k.y1
 		var u := kp.distance_to(y1)
 		var l := (2 if u < UZAK[2] else 3) if k.uzak else 0 if u < UZAK[0] else 1
@@ -1145,12 +1208,400 @@ func _adim_at(tr: Tur, n: int, kp: Vector3) -> void:
 		_kisi_adimi(k, tr, d, tr.mm[l], i)
 		alt[l] = alt[l].min(y1)
 		ust[l] = ust[l].max(y1)
+	if uz:
+		var a0 := alt[0].min(alt[1]).min(alt[2]).min(alt[3])
+		if a0.x < INF:
+			var a1 := ust[0].max(ust[1]).max(ust[2]).max(ust[3])
+			_alan_alt = _alan_alt.min(a0 - Vector3(4, 0, 4)) if _alan_say > 0 else a0 - Vector3(4, 0, 4)
+			_alan_ust = _alan_ust.max(a1 + Vector3(4, 0, 4)) if _alan_say > 0 else a1 + Vector3(4, 0, 4)
+			_alan_say = (_alan_say + 1) % 64
 	for l in (4 if uz else 2):
 		var c := yaz[l]
 		tr.dugum[l].visible = c > 0
 		if c > 0:
 			tr.mm[l].visible_instance_count = c
 			tr.mm[l].custom_aabb = AABB(alt[l] - Vector3(4.0, 1.5, 4.0), ust[l] - alt[l] + Vector3(8.0, 5.5, 8.0))
+
+
+# ------------------------------------------------------------------ gövde: kimse kimsenin içinden geçmez
+
+const KISI_R := 0.33                   # m: bir kişinin yarıçapı (iki koşan en az iki katı kadar aralı)
+const YATAN_R := 0.12
+const OYUNCU_R := 0.55                 # oyuncunun (ve kameranın) önünde daha geniş yer bırakılır: yüzü kameraya girmesin
+const HUCRE := 2.5                     # m: komşu ızgarası
+const ONGORU := 1.25                   # sn: bu kadar sonra çarpışacağını görüp yana açılır
+const IVME := 9.0
+const FREN := 14.0
+const EN_KISI := 320                   # yakındaki kişilerden en çok bu kadarı tutulur
+
+var zemin: Callable                    # func(x, z) -> float (dünya)
+var yasak: Callable                    # func(x, z) -> bool: gövde buraya girmez
+var block_pts := PackedVector3Array()  # oyuncunun dibindeki koşanlar (Player: kişi gibi yumuşakça itilir, içlerinden yürünmez)
+# Sıra: önce koşanlar (_kisi sırasıyla), sonra oyuncu, kamera ve çevredeki kişiler (_n'den sonrası)
+var _n := 0
+var _px := PackedFloat32Array()
+var _py := PackedFloat32Array()
+var _pz := PackedFloat32Array()
+var _vx := PackedFloat32Array()
+var _vz := PackedFloat32Array()
+var _pr := PackedFloat32Array()
+var _pt := PackedFloat32Array()        # o yerde olacağı an: figürler ayrı karelerde adım atar, komşunun yeri aynı ana çekilir
+var _yk := PackedInt32Array()          # o adımda dibindekiler
+var _an := 0.0                         # bu adımın başladığı an
+var _hc := PackedInt32Array()          # bulunduğu hücre (-1: ızgarada değil)
+var _hucreler := {}                    # hücre → Array[int]
+var _alan_alt := Vector3.INF           # koşanların şu an kapladığı alan (yalnız oradaki kişiler tutulur)
+var _alan_ust := -Vector3.INF
+var _alan_say := 0
+var _tara: Array = []                  # çevredeki kişiler: sırası gelen
+var _tara_i := 0
+var _tara_t := 0.0
+var _gorulen := {}                     # bu turda alanda görülenler
+var _yuruyen := {}                     # yer değiştiren kişinin kimliği
+var _yuru_t := 0.0
+var _kisi_yeri := {}                   # kişinin kimliği → sırası
+var _bos_yer := PackedInt32Array()
+var _oyuncu: Node3D
+
+
+func _komsu_kur() -> void:
+	_n = _kisi.size()
+	_hucreler.clear()
+	_kisi_yeri.clear()
+	_bos_yer.clear()
+	var t := _n + 2 + EN_KISI
+	_px.resize(t)
+	_py.resize(t)
+	_pz.resize(t)
+	_vx.resize(t)
+	_vz.resize(t)
+	_pr.resize(t)
+	_pt.resize(t)
+	_hc.resize(t)
+	_hc.fill(-1)
+	_pr.fill(KISI_R)
+	_pr[_n] = OYUNCU_R
+	_pr[_n + 1] = OYUNCU_R
+	for i in range(t - 1, _n + 1, -1):
+		_bos_yer.append(i)
+	_tara.clear()
+	_tara_i = 0
+	add_to_group("crowd_block")
+
+
+func _hucreye(no: int, x: float, z: float) -> void:
+	var c := (int(floorf(x / HUCRE)) + 4096) * 8192 + int(floorf(z / HUCRE)) + 4096
+	var e := _hc[no]
+	if c == e:
+		return
+	if e >= 0:
+		(_hucreler[e] as Array).erase(no)
+	if _hucreler.has(c):
+		(_hucreler[c] as Array).append(no)
+	else:
+		_hucreler[c] = [no]
+	_hc[no] = c
+
+
+func _hucreden(no: int) -> void:
+	if _hc[no] >= 0:
+		(_hucreler[_hc[no]] as Array).erase(no)
+		_hc[no] = -1
+
+
+## Oyuncu ve kamera her karede, çevredeki kişiler ~0,4 sn'de bir (her karede birkaçı) yerleştirilir
+func _cevre(delta: float, kam: Camera3D, kp: Vector3) -> void:
+	if not is_instance_valid(_oyuncu):
+		_oyuncu = get_tree().get_first_node_in_group("player") as Node3D
+	block_pts.clear()
+	var op := Vector3.INF
+	if _oyuncu != null and _oyuncu.is_inside_tree():
+		op = _oyuncu.global_position
+		var ov: Variant = _oyuncu.get("velocity")
+		_engel_yaz(_n, op, ov if ov is Vector3 else Vector3.ZERO)
+		for j in _yakindaki(op.x, op.z, 1.0):
+			if j < _n and _pr[j] > YATAN_R:
+				block_pts.append(yer(j))
+	if kam != null and kp.distance_squared_to(op + Vector3(0, 1.6, 0)) > 1.0:      # konuşma, film kamerası
+		_engel_yaz(_n + 1, kp - Vector3(0, 1.6, 0), Vector3.ZERO)
+	else:
+		_hucreden(_n + 1)
+	# Yürüyenler sık izlenir: koşan, karşısına çıkanın o anki yerinden ve hızından sakınır
+	_yuru_t += delta
+	if _yuru_t > 0.066:
+		_yuru_t = 0.0
+		for id: int in _yuruyen.keys():
+			var no: int = _kisi_yeri.get(id, -1)
+			var o := instance_from_id(id) as Node3D
+			if o == null or no < 0 or not o.is_inside_tree():
+				_yuruyen.erase(id)
+				continue
+			var g := o.global_position
+			var gt := maxf(_saat - _pt[no], 0.02)
+			var hz := Vector3(g.x - _px[no], 0.0, g.z - _pz[no]) / gt
+			_engel_yaz(no, g, hz.lerp(Vector3(_vx[no], 0.0, _vz[no]), 0.4))
+			if absf(_vx[no]) + absf(_vz[no]) < 0.05:
+				_yuruyen.erase(id)
+	_tara_t -= delta
+	if _tara_i >= _tara.size():
+		if _tara_t > 0.0:
+			return
+		_tara_t = 0.4
+		if _gorulen.size() < _kisi_yeri.size():      # silinenlerin yeri boşalır
+			for id: int in _kisi_yeri.keys():
+				if not _gorulen.has(id):
+					_birak(_kisi_yeri[id])
+					_kisi_yeri.erase(id)
+		_gorulen.clear()
+		_tara = get_tree().get_nodes_in_group("persons")
+		_tara.append_array(get_tree().get_nodes_in_group("soldiers"))
+		_tara_i = 0
+	var son := mini(_tara_i + maxi(8, ceili(_tara.size() * delta / 0.35)), _tara.size())
+	while _tara_i < son:
+		var o: Variant = _tara[_tara_i]
+		_tara_i += 1
+		if not is_instance_valid(o):
+			continue
+		var n := o as Node3D
+		var no: int = _kisi_yeri.get(n.get_instance_id(), -1)
+		var g := n.global_position if n.is_inside_tree() else Vector3.INF
+		if g.x < _alan_alt.x or g.x > _alan_ust.x or g.z < _alan_alt.z or g.z > _alan_ust.z or not n.is_visible_in_tree():
+			if no >= 0:      # yeri başkasına kalır
+				_kisi_yeri.erase(n.get_instance_id())
+				_birak(no)
+			continue
+		if no < 0:
+			if _bos_yer.is_empty():
+				continue
+			no = _bos_yer[-1]
+			_bos_yer.remove_at(_bos_yer.size() - 1)
+			_kisi_yeri[n.get_instance_id()] = no
+			_px[no] = g.x
+			_pz[no] = g.z
+			_pt[no] = _saat
+		_gorulen[n.get_instance_id()] = true
+		if absf(g.x - _px[no]) + absf(g.z - _pz[no]) > 0.12:
+			_yuruyen[n.get_instance_id()] = true
+		if not _yuruyen.has(n.get_instance_id()):
+			_engel_yaz(no, g, Vector3.ZERO)
+
+
+func _birak(no: int) -> void:
+	_hucreden(no)
+	_bos_yer.append(no)
+
+
+func _engel_yaz(no: int, p: Vector3, v: Vector3) -> void:
+	_px[no] = p.x
+	_py[no] = p.y
+	_pz[no] = p.z
+	_pt[no] = _saat
+	_vx[no] = clampf(v.x, -5.0, 5.0)
+	_vz[no] = clampf(v.z, -5.0, 5.0)
+	_hucreye(no, p.x, p.z)
+
+
+## Bir yerin r çevresindekiler (sıra numaraları)
+func _yakindaki(x: float, z: float, r: float) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	for cx in range(int(floorf((x - r) / HUCRE)), int(floorf((x + r) / HUCRE)) + 1):
+		for cz in range(int(floorf((z - r) / HUCRE)), int(floorf((z + r) / HUCRE)) + 1):
+			for j: int in _hucreler.get((cx + 4096) * 8192 + cz + 4096, []):
+				if absf(_px[j] - x) < r and absf(_pz[j] - z) < r:
+					l.append(j)
+	return l
+
+
+## Gövdenin bir adımı: istenen yere koşar, önündekinin yanından dolanır. Yalnız baktığı yöne ilerler; dönecekse yavaşlar, kavis çizer
+func _govde(k: K, no: int, dt: float) -> void:
+	var p := k.y1
+	var h := k.h
+	var ex := h.x - p.x
+	var ez := h.z - p.z
+	var e := sqrt(ex * ex + ez * ez)
+	if e > 16.0:      # sahibi haber vermeden uzağa koydu
+		isinla(no, h, k.hd, k.ek)
+		return
+	var gx := (h.x - k.h0.x) / dt
+	var gz := (h.z - k.h0.z) / dt
+	var hv := sqrt(gx * gx + gz * gz)
+	k.h0 = h
+	k.ger = e
+	var bekler := hv < 0.3 and e < (1.1 if k.v < 0.4 else 0.25)      # yerinde: itilse de geri yürümez
+	if bekler:
+		gx = 0.0
+		gz = 0.0
+	else:
+		gx += ex * 1.8
+		gz += ez * 1.8
+	var fx := sin(k.d1)
+	var fz := cos(k.d1)
+	var v := k.v
+	var vx := fx * v
+	var vz := fz * v
+	var ax := 0.0      # yana açılma (m/sn)
+	var az := 0.0
+	var sinir := 99.0  # önündekinin hızı
+	var r0 := KISI_R
+	var yakin_ := v * dt
+	_yk.clear()
+	# Baktığı yer: önünde hızının yettiği kadar (karşıdan gelenle 9 m/sn'yle kapanır), yanlarında bir adım
+	var il := 0.0 if bekler else 0.8 + v * (0.35 if k.irak else 1.2)      # 60 m'den ötedekinin erken kavis çizdiği görülmez
+	var yx := absf(fx) * (il * 0.5 + 0.8) + absf(fz) * 1.2
+	var yz := absf(fz) * (il * 0.5 + 0.8) + absf(fx) * 1.2
+	var bx := p.x + fx * il * 0.5
+	var bz := p.z + fz * il * 0.5
+	var c0 := int(floorf((bx - yx) / HUCRE)) + 4096
+	var c1 := int(floorf((bx + yx) / HUCRE)) + 4096
+	var e0 := int(floorf((bz - yz) / HUCRE)) + 4096
+	var e1 := int(floorf((bz + yz) / HUCRE)) + 4096
+	for cx in range(c0, c1 + 1):
+		for cz in range(e0, e1 + 1):
+			var l: Variant = _hucreler.get(cx * 8192 + cz)
+			if l == null:
+				continue
+			for j: int in l:
+				var ta := _an - _pt[j]
+				var dx := _px[j] + _vx[j] * ta - p.x
+				var dz := _pz[j] + _vz[j] * ta - p.z
+				if absf(dx - fx * il * 0.5) > yx or absf(dz - fz * il * 0.5) > yz or j == no or (j >= _n and absf(_py[j] - p.y) > 1.3):
+					continue
+				var r := r0 + _pr[j]
+				if absf(dx) < 1.0 + yakin_ and absf(dz) < 1.0 + yakin_:
+					_yk.append(j)
+				if bekler:
+					continue
+				var on := dx * fx + dz * fz
+				var oyn := j == _n or j == _n + 1      # oyuncu, kamera: uzaktan kavis çizer, önünde durup yüzüne bakmaz
+				if on > 0.0 and on < (1.5 if not oyn else 1.0) and absf(dz * fx - dx * fz) < r * (0.9 if not oyn else 0.5):
+					var sj := maxf(_vx[j] * fx + _vz[j] * fz, 0.0) + maxf(on - r, 0.0) * 3.5
+					sinir = minf(sinir, sj)
+					if sj < 1.6:      # önü kapalı: durup itişmez, boş yandan geçer (tam karşısındaysa sağından)
+						var y0 := dz * fx - dx * fz
+						var sola := y0 > (0.25 if j < _n else 0.0)
+						if k.sik > 0.0:      # az önce o yanda duvara dayandı: öbür yandan dener
+							sola = k.sola
+						k.sola = sola
+						var yn := (1.6 - sj) * (2.0 if sola else -2.0)
+						ax += fz * yn
+						az -= fx * yn
+				var wx := vx - _vx[j]
+				var wz := vz - _vz[j]
+				var w2 := wx * wx + wz * wz
+				if w2 < 0.15:
+					continue
+				var t := (dx * wx + dz * wz) / w2
+				if t <= 0.0 or t > (ONGORU if not oyn else 1.6):
+					continue
+				var qx := dx - wx * t
+				var qz := dz - wz * t
+				var g := r + (0.22 if not oyn else 0.55)
+				var q2 := qx * qx + qz * qz
+				if q2 >= g * g:
+					continue
+				var yan := qz * fx - qx * fz      # + sağımda kalacak: sola açılırım
+				if absf(yan) < 0.06:
+					yan = -1.0 if j < _n else k.huy - 0.5      # tam karşıdan gelen: herkes kendi sağına
+				var gu := (g - sqrt(q2)) / g * ((1.35 if not oyn else 2.2) - t) * (3.6 if yan > 0.0 else -3.6)
+				ax += fz * gu
+				az -= fx * gu
+	if not bekler:
+		var au := sqrt(ax * ax + az * az)
+		if au > 3.4:
+			ax *= 3.4 / au
+			az *= 3.4 / au
+		# Geride kalanın çekişi yana açılmayı bastırmasın: önü kapalıyken yolundan çok boşluğa bakar
+		var gu := sqrt(gx * gx + gz * gz)
+		var ge := minf(maxf(hv * 1.3, 1.6) + 0.5, maxf(sinir, 0.4) * 1.5)
+		if gu > ge:
+			gx *= ge / gu
+			gz *= ge / gu
+		gx += ax
+		gz += az
+	var hd := minf(sqrt(gx * gx + gz * gz), maxf(hv * 1.3, 1.6) + 0.5)
+	if hd > 0.3:
+		var fark := wrapf(atan2(gx, gz) - k.d1, -PI, PI)
+		var af := absf(fark)
+		hd = minf(hd * clampf(1.2 - af * 0.8, 0.0, 1.0), maxf(sinir, 0.5))
+		v = move_toward(v, hd, (IVME if hd > v else FREN) * dt)
+		var tr := lerpf(10.0, 5.0, minf(v / 4.5, 1.0)) * dt
+		k.d1 += clampf(fark, -tr, tr)
+	else:
+		v = move_toward(v, 0.0, FREN * dt)
+		if v < 0.5:
+			var fark := wrapf(k.hd - k.d1, -PI, PI)
+			k.d1 += clampf(fark, -4.5 * dt, 4.5 * dt)
+	k.v = v
+	var x := p.x + sin(k.d1) * v * dt
+	var z := p.z + cos(k.d1) * v * dt
+	if not _yk.is_empty():
+		# Adımın sonunda kimsenin içinde kalmaz: yürüyen çekilir, duran yerinde kalır
+		var x0 := x
+		var z0 := z
+		for tur in 2:
+			var oynadi := false
+			for j in _yk:
+				var ta := _an + dt - _pt[j]
+				var ux := x - _px[j] - _vx[j] * ta
+				var uz := z - _pz[j] - _vz[j] * ta
+				var r := KISI_R + _pr[j]
+				var u2 := ux * ux + uz * uz
+				if u2 >= r * r:
+					continue
+				var pay := 1.0
+				if bekler and j < _n:
+					pay = 0.55 if absf(_vx[j]) + absf(_vz[j]) < 0.3 else 0.15
+				var dd := sqrt(u2)
+				if dd < 0.02:
+					ux = 0.02 if no > j else -0.02
+					dd = 0.02
+				var it := (r - dd) * pay / dd
+				x += ux * it
+				z += uz * it
+				oynadi = true
+			if not oynadi:
+				break
+		var ix := x - x0
+		var iz := z - z0
+		var iu := sqrt(ix * ix + iz * iz)
+		if iu > 4.0 * dt:
+			x = x0 + ix * 4.0 * dt / iu
+			z = z0 + iz * 4.0 * dt / iu
+	k.sik -= dt
+	k.zor -= dt
+	if k.zor <= 0.0 and yasak.is_valid() and yasak.call(x, z):
+		k.takili += 1
+		if k.sik <= 0.0:
+			k.sola = not k.sola
+			k.sik = 1.2
+		if k.takili > 4:      # sıkıştı: kendi yoluna (açık olduğu bilinir) döner, köşeyi keserek
+			k.zor = 1.2
+			k.takili = 0
+		elif not yasak.call(x, p.z):      # engelin boyunca kayar
+			z = p.z
+		elif not yasak.call(p.x, z):
+			x = p.x
+		else:
+			x = p.x
+			z = p.z
+			k.v = v * 0.5
+	else:
+		k.takili = 0
+	if zemin.is_valid():
+		p.y = float(zemin.call(x, z)) + k.ek
+	else:
+		p.y = h.y if e < 0.3 else p.y + (h.y - p.y) * clampf(v * dt / e, 0.0, 1.0)
+	p.x = x
+	p.z = z
+	k.y1 = p
+	_px[no] = x
+	_pz[no] = z
+	_pt[no] = _an + dt
+	_vx[no] = sin(k.d1) * v
+	_vz[no] = cos(k.d1) * v
+	_hucreye(no, x, z)
+	# Yerine varmadan çömelmez, durmaz
+	k.hal = k.ist if k.ist <= KAC or v < 0.6 else KAC if k.hal == KAC else KOS
 
 
 ## Kişinin bir adımı: hangi klip, hangi evrede, ne kadar karışık; satırı m'nin i. sırasına yazılır

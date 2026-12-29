@@ -523,10 +523,7 @@ func _tug(bp: Vector3) -> void:
 ## yeniden arkadan başlar. Tek MultiMesh, her kare dönüşüm güncellenir.
 func _wave_runners() -> void:
 	var n := int(140 * intensity) + 40
-	# Hücum eden: yeniçeri (krem, kırmızı; börk), azap (kahve; sarık), sipahi (lacivert; miğfer)
-	var coats := [Color("d8cfb8"), Color("8a3a2e"), Color("6a5a48"), Color("3e4c68")]
-	if ilk_dalga:
-		coats = [Color("7a6448"), Color("8a5a3a"), Color("6a5a48"), Color("5a5448")]
+	var kadro: Array = ILK_KADRO if ilk_dalga else KADRO
 	var gedige := 0
 	agi = KosuAgi.new()
 	agi.name = "Kosanlar"
@@ -584,7 +581,7 @@ func _wave_runners() -> void:
 			if absf(sx) > 30.0:
 				ara = [Vector3(sx + yan, 0, 42.2), Vector3(sx + yan * 0.5, 0, 38.6), Vector3(sx + ic * 2.4 + yan * 0.4, 0, 36.7 + 0.25 * absf(yan))]
 			elif from.z - _oz() > 47.6:
-				ara = [Vector3(sx + yan, 0, 47.4)]
+				ara = [Vector3(sx + yan, 0, 47.4 + fposmod(i * 0.618, 1.0) * clampf(from.z - _oz() - 47.6, 0.0, 1.8))]      # kıyıda hepsi aynı çizgiye dizilmez
 			for k in ara.size():
 				var q: Vector3 = ara[k] + Vector3(0, 0, _oz())
 				q.y = ground_y(q.x, q.z)
@@ -592,17 +589,40 @@ func _wave_runners() -> void:
 			_run.append([from, to, sp, rng.randf(), path, _poly_len(path), _parca_boylari(path)])
 		else:
 			_run.append([from, to, sp, rng.randf()])
-		var ci := i % coats.size()
-		var silah := "spear"
-		if night and i % 5 == 0:
-			silah = "torch"
-			ci = 1 + (i / 5) % 2      # meşale iki kıyafette: figür sayısı artmasın
-		elif ci == 0 and i % 12 != 0:
-			silah = "sword_shield"
-		agi.ekle({"side": "O", "coat": coats[ci], "hat": "turban" if ilk_dalga else RUN_HATS.get((coats[ci] as Color).to_html(), "bork"), "arm": silah})
+		var kd: Array = kadro[i % kadro.size()]
+		if night and i % 5 == 0:      # meşale iki kıyafette: figür sayısı artmasın
+			kd = [["azap3a", "osm_sarikli_er"] if ilk_dalga else ["asker_yeniceri", "azap3a"], "mesale"]
+			kd[0] = kd[0][(i / 5) % 2]
+		agi.ekle({"model": kd[0], "silah": kd[1], "ton": (i * 7 + i / 8) % 6})
+	_kosan_zemini()
 	agi.kur()
 	agi.adimla = _kosan_adim
 	_gece_kosan = agi.alev_mi      # gece hücumunda her beş koşandan birinin elinde meşale
+
+
+## Koşanın gövdesi (kosu_agi.gd) yana açılırken bastığı yer; yeni sette dolgunun kenarından hendeğe, geçidin yanından alçak sura girilmez
+func _kosan_zemini() -> void:
+	var o := global_position
+	var duz := global_basis.is_equal_approx(Basis.IDENTITY)
+	if not duz:
+		agi.zemin = func(x: float, z: float) -> float:
+			var q := to_local(Vector3(x, 0, z))
+			return to_global(Vector3(q.x, ground_y(q.x, q.z), q.z)).y
+		return
+	agi.zemin = ground_y if o == Vector3.ZERO else func(x: float, z: float) -> float: return ground_y(x - o.x, z - o.z) + o.y
+	if not _yeni():
+		return
+	var g0 := {}
+	for g: Dictionary in sur.gecisler():
+		if String(g["tur"]) == "dolgu":
+			g0 = g
+	if g0.is_empty():
+		return
+	var gx := float(g0["x"]) + o.x
+	var yari := float(g0["en"]) * 0.5 - 0.45
+	var z0 := sur.hendek_z0() - 2.0 + o.z
+	var z1 := sur.hendek_z1() + 0.6 + o.z
+	agi.yasak = func(x: float, z: float) -> bool: return z > z0 and z < z1 and absf(x - gx) > yari
 
 
 ## Koşanın t (0..1) evresindeki yeri: eski düz çizgi, yeni sette çoklu çizgi (r[4], boyu r[5])
@@ -715,7 +735,10 @@ func _update_runners(_delta: float) -> void:
 		agi.isle()
 
 
-const RUN_HATS := {"d8cfb8ff": "bork", "8a3a2eff": "bork", "6a5a48ff": "turban", "3e4c68ff": "helmet"}
+## Sura koşanlar [model, silah]: yeniçeri, azap, sipahi karışık. İlk dalga: azaplar ve başıbozuklar (hücumun yarısı aynı kırmızı yeniçeriydi)
+const KADRO := [["asker_yeniceri", "kilic_kalkan"], ["azap3a", "mizrak"], ["asker_yeniceri_mavi", "mizrak"], ["sipahi", "mizrak"],
+	["azap3c", "mizrak"], ["asker_yeniceri_yesil", "kilic_kalkan"], ["osm_sarikli_er", "mizrak"], ["azap3b", "kilic"]]
+const ILK_KADRO := [["azap3a", "mizrak"], ["osm_sarikli_er", "mizrak"], ["azap3b", "kilic"], ["osm_kalpak", "kilic_kalkan"], ["azap3c", "mizrak"]]
 var _down := {}           # vurulan koşan: indeks → yerde kalacağı süre
 const DOWN_TIME := 3.2
 const YATAN_EN := 24
@@ -750,12 +773,12 @@ func _kosan_adim(i: int, delta: float) -> void:
 		agi.gizle(i, false)
 		r[3] = 0.0
 		var b := _run_pos(r, 0.0)
-		agi.isinla(i, to_global(Vector3(b.x, ground_y(b.x, b.z) - 1.8, b.z)), _kosan_yon(r, b, _run_pos(r, 0.01)))
+		agi.isinla(i, to_global(Vector3(b.x, 0, b.z)), _kosan_yon(r, b, _run_pos(r, 0.01)), -1.8, float(r[2]))
 	if _down.has(i):
 		_kosan_yatan(i, r, delta)
 		return
 	var d := maxf(_run_len(r), 1.0)
-	var t := float(r[3]) + delta * float(r[2]) / d
+	var t := float(r[3]) + delta * float(r[2]) / d * float(agi.serbest(i))
 	if t >= 1.0:      # sura/gediğe vardı: savunanlar düşürür (yok olmaz, yerde kalır)
 		t = 1.0
 		_down[i] = DOWN_TIME
@@ -768,14 +791,13 @@ func _kosan_adim(i: int, delta: float) -> void:
 	else:
 		p = _run_pos(r, t)
 		on = p + (r[1] as Vector3) - (r[0] as Vector3)
-	p.y = _kosan_y(r, p, t * d)
-	agi.koy(i, to_global(p), _kosan_yon(r, p, on))
+	agi.koy(i, to_global(p), _kosan_yon(r, p, on), "kos", 0.0, _kosan_ek(r, p, t * d))
 
 
-## Koşanın bastığı yükseklik. Başlangıçta arkadaki toprak tabyanın/çukurların ardından yükselerek çıkar (birden belirmez);
+## Koşanın bastığı yere eklenen yükseklik (zemini kosu_agi.gd gövdenin yerinden okur). Başlangıçta arkadaki toprak tabyanın/çukurların ardından yükselerek çıkar (birden belirmez);
 ## eski sette korkuluğun ve hendek kenarının üstünden sıçrar
-func _kosan_y(r: Array, p: Vector3, w: float) -> float:
-	var y := ground_y(p.x, p.z)
+func _kosan_ek(r: Array, p: Vector3, w: float) -> float:
+	var y := 0.0
 	if r.size() <= 4 and ((p.z > 18.3 and p.z < 20.9) or (p.z > 35.0 and p.z < 36.5)):
 		y += 0.35 * sin(clampf((p.z - 18.3) / 2.6, 0.0, 1.0) * PI)
 	return y - 1.8 * (1.0 - clampf(w / 2.2, 0.0, 1.0))
@@ -789,9 +811,7 @@ func _kosan_yon(r: Array, p: Vector3, on: Vector3) -> float:
 
 
 func _kosan_yatan(i: int, r: Array, delta: float) -> void:
-	var p := _run_pos(r, float(r[3]))
-	p.y = ground_y(p.x, p.z)
-	var yon := _kosan_yon(r, p, _run_pos(r, maxf(float(r[3]) - 0.02, 0.0)) * -1.0 + p * 2.0) + (fposmod(i * 0.618, 1.0) - 0.5) * 0.9
+	var p := to_local(agi.yer(i))      # gövdenin düştüğü yer
 	if not agi.dususuyor(i):
 		agi.vur(i, fposmod(i * 0.382 + float(r[3]), 1.0) < 0.45)      # kimi göğsünden yer, olduğu yere yıkılır; kimi hızıyla öne savrulur
 	var left := float(_down[i]) - delta
@@ -809,8 +829,7 @@ func _kosan_yatan(i: int, r: Array, delta: float) -> void:
 		agi.gizle(i, true)
 		return
 	_down[i] = left
-	p.y -= 0.45 * clampf(1.0 - left / 0.7, 0.0, 1.0)
-	agi.koy(i, to_global(p), yon, "dus", _kosan_egim(p, yon - global_rotation.y))
+	agi.koy(i, to_global(p), 0.0, "dus", _kosan_egim(p, float(agi.yonu(i)) - global_rotation.y), -0.45 * clampf(1.0 - left / 0.7, 0.0, 1.0))
 
 
 ## Yatan, yamacın eğimine yaslanır

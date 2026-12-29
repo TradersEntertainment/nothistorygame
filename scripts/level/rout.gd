@@ -2,7 +2,9 @@ class_name Rout
 extends Node3D
 ## Geri çekilme: askerler surun dibinden ordugâha doğru dağınık koşar, düz sıra hâlinde değil. Her biri kendi hızında
 ## ve yalpalayarak gider; arada durup sura dönüp bakar, topallayan geride kalır, ikisi bir yaralıyı koltuklar.
-## Surdan oklar iner ve kaçanların çevresine saplanır; taşlar sur dibine düşer. Varan, soluklanmak için eğilir.
+## Surdan oklar iner ve kaçanların çevresine saplanır; taşlar sur dibine düşer. Varan, soluklanmak için çömelir, sonra dönüp sura bakar.
+## Koşanlar npc/kosu_agi.gd figürleridir (gerçek kaçış hareketi, mızrak yanda dengeli, kimse kimsenin içinden geçmez); topallayanlar ve
+## yaralıyı koltuklayanlar canlı Soldier'dır.
 ##   var r := Rout.new(); add_child(r); r.setup(sol_uç, sağ_uç, varış_z, kişi, tohum, zemin)
 ##   r.wall_top: okların çıktığı sur yolu (iki uç), r.player: oklar oyuncunun çevresine de iner
 
@@ -15,7 +17,12 @@ var _arrow_t := 0.6
 var _stone_t := 1.5
 var _rng := RandomNumberGenerator.new()
 var _vurulan := 0
-const YIG := preload("res://scripts/npc/yigilma.gd")
+const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
+## Koşarak kaçanlar [model, silah]: hücumdakilerle (night_army.gd) aynı figürler, yeniden pişmez
+const KACAN := [["azap3a", "mizrak"], ["asker_yeniceri", "kilic_kalkan"], ["azap3b", "kilic"], ["osm_sarikli_er", "mizrak"], ["asker_yeniceri_mavi", "mizrak"],
+	["osm_kalpak", "kilic_kalkan"], ["azap3c", "mizrak"]]
+var agi: Node3D
+var _kosan: Array[Dictionary] = []      # agi'deki sırayla
 const COATS := [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a"), Color("3a6b3a"), Color("a08050")]
 const HATS := ["azap", "bork", "turban", "azap", "bork", "turban"]
 
@@ -25,16 +32,21 @@ func setup(a: Vector3, b: Vector3, to_z: float, n: int, seed := 0, p_ground := C
 	_rng.seed = seed
 	ground = p_ground
 	var ends: Array = avoid.duplicate()
+	agi = KosuAgi.new()
+	agi.name = "Kosanlar"
+	add_child(agi)
 	for i in n:
-		var p := Soldier.new(COATS[(i + seed) % COATS.size()], "stand", HATS[(i * 5 + seed) % HATS.size()])
-		p.set_meta("no_talk", true)
-		p.set_meta("climber", true)
-		add_child(p)
-		if i % 4 == 1:
-			p.equip("spear")
+		var limp := i % 5 == 3
+		var p: Soldier = null
+		if limp or (n >= 6 and i < 2):      # topallayan ve yaralı taşıyan
+			p = Soldier.new(COATS[(i + seed) % COATS.size()], "stand", HATS[(i * 5 + seed) % HATS.size()])
+			p.set_meta("no_talk", true)
+			p.set_meta("climber", true)
+			add_child(p)
 		var u := (float(i) + _rng.randf_range(0.1, 0.9)) / float(n)
 		var start := a.lerp(b, u) + Vector3(0, 0, _rng.randf_range(0.0, 3.0))
-		p.global_position = _on_ground(start)
+		if p:
+			p.global_position = _on_ground(start)
 		var end := Vector3(start.x + _rng.randf_range(-6.0, 6.0), 0, to_z + _rng.randf_range(0.0, 10.0))
 		for _k in 12:
 			var clash := false
@@ -45,11 +57,20 @@ func setup(a: Vector3, b: Vector3, to_z: float, n: int, seed := 0, p_ground := C
 				break
 			end.x += 1.5
 		ends.append(end)
-		var limp := i % 5 == 3
 		_men.append({"p": p, "from": start, "to": end, "u": -_rng.randf_range(0.0, 0.9),
 			"speed": _rng.randf_range(1.2, 1.6) if limp else _rng.randf_range(3.2, 4.4),
 			"wob": _rng.randf_range(0.6, 1.6), "ph": _rng.randf() * TAU, "look_at": _rng.randf_range(0.3, 0.6) if i % 3 == 0 else 2.0,
 			"look_t": 0.0, "done": false})
+		if p == null:
+			var f: Array = KACAN[(i + seed) % KACAN.size()]
+			_men[-1]["no"] = agi.ekle({"model": f[0], "silah": f[1], "ton": (i * 5 + seed) % 6})
+			_kosan.append(_men[-1])
+	if ground.is_valid():
+		agi.zemin = ground
+	agi.kur()
+	agi.adimla = _kosan_adim
+	for m in _kosan:
+		agi.isinla(m["no"], _on_ground(m["from"]), PI if to_z < a.z else 0.0, 0.0, 0.0)
 	# İkisi bir yaralıyı koltuklar: yaralı ortada, kolları omuzlarında (yavaş)
 	if n >= 6:
 		var m0: Dictionary = _men[0]
@@ -77,22 +98,61 @@ func _on_ground(p: Vector3) -> Vector3:
 	return Vector3(p.x, ground.call(p.x, p.z) if ground.is_valid() else p.y, p.z)
 
 
+## Koşarak kaçanın bir adımı (kosu_agi.gd saniyede on kez sorar)
+func _kosan_adim(no: int, delta: float) -> void:
+	var m := _kosan[no]
+	if m.has("vade"):      # oku yolda: varınca yığılır, yerde kalır
+		m["vade"] = float(m["vade"]) - delta
+		if float(m["vade"]) <= 0.0:
+			if not bool(m.get("settled", false)):
+				m["settled"] = true
+				m["done"] = true
+				agi.vur(no)
+				Audio.sfx_at("dus_govde", agi.yer(no), -9.0, _rng.randf_range(0.95, 1.08))
+			agi.koy(no, agi.yer(no), 0.0, "dus")
+			return
+	var from: Vector3 = m["from"]
+	var to: Vector3 = m["to"]
+	var sura := atan2(0.0, from.z - 20.0 - to.z)
+	if bool(m["done"]):      # varan çömelip soluklanır, sonra doğrulup dönüp sura bakar
+		m["rest"] = float(m.get("rest", 0.0)) + delta
+		var kalkti := float(m["rest"]) >= float(m.get("rest_len", 2.6))
+		agi.koy(no, _on_ground(to), sura if kalkti else sura + PI, "dur" if kalkti else "comel")
+		return
+	var u := float(m["u"])
+	if u < 0.0:      # biraz sonra kalkar (hep birlikte değil)
+		m["u"] = u + delta
+		agi.koy(no, _on_ground(from), sura + PI, "dur")
+		return
+	var length := maxf(Vector2(to.x - from.x, to.z - from.z).length(), 1.0)
+	var side := Vector3(to.z - from.z, 0, -(to.x - from.x)).normalized()
+	# Dönüp bakma: yolun bir yerinde durur, sura döner, sonra koşmaya devam eder
+	var bakar := u >= float(m["look_at"]) and float(m["look_t"]) < 0.9
+	if bakar:
+		m["look_t"] = float(m["look_t"]) + delta
+	else:
+		u = minf(u + float(m["speed"]) * delta * float(agi.serbest(no)) / length, 1.0)
+		m["u"] = u
+	var wob := sin(u * length * 0.35 + float(m["ph"])) * float(m["wob"]) * clampf(minf(u, 1.0 - u) * 5.0, 0.0, 1.0)
+	agi.koy(no, _on_ground(from.lerp(to, u) + side * wob), sura, "dur" if bakar else "kac")
+	m["hiz"] = Vector3.ZERO if bakar else (to - from) / length * float(m["speed"])
+	if u >= 1.0:
+		m["done"] = true
+		m["rest_len"] = _rng.randf_range(1.8, 3.4)
+
+
+func _yeri(m: Dictionary) -> Vector3:
+	return agi.yer(m["no"]) if m.has("no") else (m["p"] as Node3D).global_position
+
+
 func _process(delta: float) -> void:
 	_fly(delta)
 	for m in _men:
+		if m.has("no"):
+			continue
 		var p: Soldier = m["p"] as Soldier if is_instance_valid(m["p"]) else null
 		if not is_instance_valid(p) or bool(m.get("settled", false)):
 			continue
-		if m.has("vade"):      # oku yolda: varınca yığılır, yerde kalır
-			m["vade"] = float(m["vade"]) - delta
-			if float(m["vade"]) <= 0.0:
-				m["settled"] = true
-				m["done"] = true
-				var hz: Vector3 = m.get("hiz", Vector3.ZERO)
-				p.set_meta("corpse", true)
-				YIG.baslat(p, {"itme": hz.normalized() * 1.6, "h": 1.35, "v0": hz * 0.8, "diz": 0.6})
-				Audio.sfx_at("dus_govde", p, -9.0, _rng.randf_range(0.95, 1.08))
-				continue
 		if bool(m["done"]):
 			# Varan: iki üç saniye eğilip soluklanır, sonra doğrulup dönüp sura bakar. Eskiden eğik pozda olduğu gibi
 			# kalıyordu ("eğik donmuş asker")
@@ -141,9 +201,7 @@ func _process(delta: float) -> void:
 		if Vector2(mv.x, mv.z).length() > 0.001:
 			p.global_rotation = Vector3(0, atan2(mv.x, mv.z), 0)
 		if p.rig:
-			var running := float(m["speed"]) > 2.5
-			p.rig.activity = (["run_a", "run_m", "run_b", "run_m"][int(fmod(u * length * 0.9, 1.0) * 4.0) % 4]) if running else ""
-		m["hiz"] = mv / maxf(delta, 0.001)
+			p.rig.activity = ""
 		if u >= 1.0:
 			m["done"] = true
 			m["rest_len"] = _rng.randf_range(1.8, 3.4)
@@ -167,7 +225,7 @@ func _sura_uzak(p: Vector3) -> float:
 func _arrows(delta: float) -> void:
 	if wall_top.size() < 2:
 		return
-	var kacan := _men.filter(func(m): return not m.has("pair") and is_instance_valid(m["p"]) and not bool(m["done"]))
+	var kacan := _men.filter(func(m): return not m.has("pair") and (m.has("no") or is_instance_valid(m["p"])) and not bool(m["done"]))
 	if kacan.is_empty():
 		return
 	_arrow_t -= delta
@@ -179,10 +237,10 @@ func _arrows(delta: float) -> void:
 			near = player.global_position
 		else:
 			var hedef: Dictionary = kacan[_rng.randi() % kacan.size()]
-			near = (hedef["p"] as Node3D).global_position
+			near = _yeri(hedef)
 			# Kimi ok bulur: kaçanların altıda biri yolda düşer (yaralıyı koltuklayanlar hariç), oyuncunun burnunun dibinde değil
 			var hz: Vector3 = hedef.get("hiz", Vector3.ZERO)
-			if _vurulan * 6 < _men.size() and not hedef.has("vade") and float(hedef["speed"]) > 2.5 and hz.length() > 1.5 and float(hedef["u"]) > 0.15 \
+			if _vurulan * 6 < _men.size() and hedef.has("no") and not hedef.has("vade") and hz.length() > 1.5 and float(hedef["u"]) > 0.15 \
 					and float(hedef["u"]) < 0.8 and (not is_instance_valid(player) or player.global_position.distance_to(near) > 3.0):
 				_vurulan += 1
 				var t := clampf(from.distance_to(near) / 24.0, 0.5, 1.8)
