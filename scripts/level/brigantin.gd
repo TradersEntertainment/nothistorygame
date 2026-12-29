@@ -118,8 +118,9 @@ static func halat_yolu(g: Node3D, yer: Vector3, r := 0.024) -> Array:
 	return [g.to_global(yer), g.to_global(Vector3(s * (k.x - kal - gk * 0.8 - r * 0.7), ust, yer.z)), g.to_global(Vector3(s * (k.x + gk * 0.7 + r * 0.7), ust, yer.z))]
 
 
-## Basılan güverte, küpeşte ve denize atlanmasın diye görünmez sınır
-static func carpisma(g: Node3D) -> void:
+## Basılan güverte, küpeşte ve denize atlanmasın diye üstünde görünmez sınır. acik: sınır kurulmaz, küpeşteden atlanır; o bölüm düşeni
+## level/denize_dus.gd ile sudan alır (19)
+static func carpisma(g: Node3D, acik := false) -> void:
 	var gv: Dictionary = olcu(g)["guverte"]
 	var y := float(gv["y"])
 	var en := float(gv["en"])
@@ -138,7 +139,7 @@ static func carpisma(g: Node3D) -> void:
 		[Vector3(en, 0, 0.12), Vector3(0, 0, bas)], [Vector3(en, 0, 0.12), Vector3(0, 0, kic)]]
 	for i in 4:
 		# Küpeşte; üstünde görünmez sınır: zıplayıp denize atlanmasın (denizin çarpışması yok, düşen suyun içinden boşluğa iniyordu)
-		for ust in 2:
+		for ust in (1 if acik else 2):
 			var h := ku if ust == 0 else 1.2
 			var sn := Props.solid(g, (yan[i][0] as Vector3) + Vector3(0, h, 0), (yan[i][1] as Vector3) + Vector3(0, y + (ku * 0.5 if ust == 0 else ku + 0.6), 0), Color("5a3e26"))
 			sn.get_child(0).visible = false

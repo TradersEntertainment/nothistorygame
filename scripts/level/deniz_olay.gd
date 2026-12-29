@@ -65,6 +65,66 @@ static func _kare(host: Variant) -> float:
 	return (host as Node).get_process_delta_time()
 
 
+## İpi bıçakla kesmek (29'un kancaları ve halatları, 19'da kıça takılan kanca). bicak_al: bıçak sol yumrukta, ağzı ileri; boş sağ el iner.
+## bicak_surt her karede çağrılır: ağız ipin üstünde (ip: dünya) ileri geri gider, yumruk sapla birlikte. t: basılı tutulan süre
+static func bicak_al(player: Player, sn: float) -> Node3D:
+	player.show_prop("knife", sn)
+	player.hand_tuck = true
+	var it: Node3D = player._prop_item
+	if not is_instance_valid(it):
+		return null
+	var kok := Node3D.new()
+	for c in it.get_children():
+		it.remove_child(c)
+		kok.add_child(c)
+	# Yumruğun kendisine bağlı: el yetişmeden havada beliriyor, bir an sonra ele oturuyordu. Namlu yumruğun eksenine, ağız ileri
+	player.free_hand.add_child(kok)
+	kok.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)), Player.YUMRUK + Vector3(0.045, 0, 0))
+	it.tree_exiting.connect(func() -> void:
+		if is_instance_valid(kok):
+			kok.queue_free())
+	return kok
+
+
+static func bicak_surt(player: Player, kok: Variant, ip: Vector3, t: float) -> void:
+	var it: Variant = player._prop_item
+	if not is_instance_valid(kok) or not is_instance_valid(it):
+		return
+	# Ağız ipi enine keser: sap solda sol yumrukta, namlu sağa; ağzın ortası bakışta ipin üstüne gelir (kol boyunda)
+	var ag := Vector3(0.93, 0.34, -0.14).normalized()
+	var d := player.camera.to_local(ip)
+	d = d.normalized() * clampf(d.length() - 0.03, 0.4, 0.66)
+	d = Vector3(clampf(d.x, -0.42, 0.24), clampf(d.y, -0.34, 0.12), d.z) - ag * (0.13 - sin(t * 24.0) * 0.055)
+	(it as Node3D).set_meta("tutus_sap", [(it as Node3D).transform.affine_inverse() * d, (it as Node3D).basis.orthonormalized().inverse() * ag])
+
+
+## Gergin bir ip kesilince iki ucu bağlı olduğu yerden düşer, suya sarkar. bas/son: bağlı uçlar (dünya), kes: bıçağın değdiği yer.
+## bas_ait/son_ait: ucun bağlı olduğu düğüm (gemi yürürse sarkan parça onunla gider). ip silinir
+static func ip_kopar(host: Node3D, ip: Node3D, bas: Vector3, son: Vector3, kes: Vector3, su_y: float, r := 0.024, renk := Color("c8a878"), bas_ait: Node3D = null, son_ait: Node3D = null) -> void:
+	if is_instance_valid(ip):
+		ip.queue_free()
+	for q: Array in [[bas, bas_ait], [son, son_ait]]:
+		var ata: Node3D = q[1] if q[1] != null else host
+		var a: Vector3 = ata.to_local(q[0])
+		var uc: Vector3 = ata.to_local(kes)
+		var boy := a.distance_to(uc)
+		var dis := ((uc - a) * Vector3(1, 0, 1)).normalized()
+		var su := ata.to_local(Vector3((q[0] as Vector3).x, su_y, (q[0] as Vector3).z)).y
+		var sark := a.y - su
+		var dus := func(k: float) -> Array:      # 0: gergin · 1: uçtan aşağı sarkar, artanı suyun yüzünde yatar
+			var l: Array = []
+			for i in 8:
+				var s := boy * i / 7.0
+				var y := maxf(a.y - s, su + 0.01) if s < sark else su + 0.01
+				l.append(a.lerp(uc, i / 7.0).lerp(Vector3(a.x, y, a.z) + dis * (0.06 + maxf(0.0, s - sark)), k))
+			return l
+		var p := Stage.rope(ata, a, uc, 0.0, r, renk)
+		var tw := p.create_tween()
+		tw.tween_method(func(k: float) -> void: Stage.rope_to(p, dus.call(k)), 0.0, 1.0, 0.05 if Stage.fast() else 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	Vfx.water_ring(host, Vector3(kes.x, su_y, kes.z), su_y, 0.1, 0.8, 1.0, 0.45)
+	Audio.sfx_at("ip_sur", kes, 1.0, 1.2)
+
+
 ## Alevli çömlek (elde ve havada): ağzında alev, ışığı karanlıkta atanın yüzünü gösterir
 static func comlek(host: Node3D) -> Node3D:
 	var pot := Node3D.new()

@@ -23,6 +23,7 @@ const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const Gemi := preload("res://scripts/level/gemi.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Brigantin := preload("res://scripts/level/brigantin.gd")
+const DenizeDus := preload("res://scripts/level/denize_dus.gd")
 const KILIK := {"kaptan": {"ses": "SPK_BRIG"}, "ters_sarik": true}      # Osmanlı kılığında gemi: 19 ile 19o'da aynı
 # Haliç'in içinden (yerel +x) zincirin dışına: zincir x ~104'te. Eskiden tersiydi, gemi dışarıdan zincire doğru gidiyordu
 const PATH := [Vector3(138, 0, 34), Vector3(128, 0, 38), Vector3(104, 0, 42), Vector3(70, 0, 50), Vector3(28, 0, 60), Vector3(8, 0, 65)]
@@ -92,6 +93,8 @@ var _donus := 0.0
 var _tayfa_ek: Array[Person] = []
 var _ara := 0.0                # dönüşte devriyeyle ara (m)
 var _bagli := false
+var _dus: Node                 # küpeşteden atlayan yüzer, tayfa halatla çeker (level/denize_dus.gd)
+var _odak := ""
 
 
 func _ready() -> void:
@@ -163,7 +166,10 @@ func _build_ship() -> void:
 	add_child(ship)
 	# ASCI 44: güverte, küpeşte ve yelken kutuydu → Gemi; küpeşte gövdenin kendisi (güverteden 0,6 m)
 	Brigantin.govde(ship)
-	Brigantin.carpisma(ship)
+	Brigantin.carpisma(ship, true)
+	_dus = DenizeDus.kur(self, player, hud, {"gemi": ship, "yer": _cekme_yeri, "tayfa": _halatcilar,
+		"soz_at": ["SPK_SAILOR", "D2_S_ROPE"], "soz_son": ["SPK_TOLGA", "D17_T_FELL"]})
+	_dus.connect("dustu", _denizde)
 	_yelkenler = Brigantin.yelken(ship)
 	_yelken = _yelkenler[0]      # ön yelken: çırpınınca sallanır
 	var k := Brigantin.kisiler(ship, null, KILIK)
@@ -288,6 +294,8 @@ func _run() -> void:
 	while not _halat_sirasi:
 		await get_tree().process_frame
 	await _halati_al("UI_OBJ19_HALAT")
+	await _dus.call("guvertede")
+	_otur_bas()
 	player.pinned = true
 	_take_sheet()
 	hud.set_objective(tr("UI_OBJ19_SHEET"))
@@ -380,10 +388,17 @@ func _halati_al(hedef: String) -> void:
 	_halat_al = true
 
 
+func _halat_zamani() -> bool:
+	return phase == "oy_bitti" or (phase == "intro" and _halat_sirasi) or (phase == "donus" and not player.pinned and not is_instance_valid(_kanca))
+
+
 func _on_focus(id: String) -> void:
+	_odak = id
 	var k := ""
-	if id == "halat" and not _halat_al and (phase == "oy_bitti" or (phase == "intro" and _halat_sirasi)):
+	if id == "halat" and not _halat_al and _halat_zamani():
 		k = "UI_PROMPT19_HALAT"
+	elif id == "kanca" and is_instance_valid(_kanca):
+		k = "UI_PROMPT29_CUT"
 	elif id.begins_with("fener") and phase == "intro":
 		k = "UI_PROMPT19_FENER"
 	elif id.begins_with("pek") and _pek >= 0:
@@ -394,7 +409,7 @@ func _on_focus(id: String) -> void:
 
 
 func _on_interact(id: String) -> void:
-	if id == "halat" and (phase == "oy_bitti" or (phase == "intro" and _halat_sirasi)):
+	if id == "halat" and _halat_zamani():
 		_halat_al = true
 	elif id.begins_with("fener") and phase == "intro":
 		player.reach_grab(_guverte_fener[int(id.trim_prefix("fener"))].global_position + Vector3(0, 0.15, 0))
@@ -418,8 +433,97 @@ func _devriye(dt: float) -> void:
 	_dikkat = move_toward(_dikkat, clampf(_luff_pre / 3.0, 0.0, 1.0), dt * 0.25)
 	_dev_a += dt * 0.2
 	var yer := _dev_yer()
+	if _denizi_tara(dt):
+		return
 	_kayik_yuru(patrol, yer, 4.6, dt)
 	patrol_reis.look_target = player if _dikkat > 0.2 else null
+
+
+# Gece denize atlayan: şapırtıyı duyan devriye zincirin önüne kürek çeker, feneriyle geminin çevresindeki suyu tarar. Işığın bulduğu
+# yüzen, devriyenin şüphesini bir kez artırır (çırpınan yelken gibi); dalan ya da geminin öbür yanına geçen görünmez
+const ZINCIR_ONU := Vector3(97.0, 0.0, 50.0)
+const GORME_SN := 0.45
+var _sapirti := 0.0            # devriyenin dikkati sürüyor (sn)
+var _isikta := 0.0
+var _goruldu := false
+var _uyarildi := false
+
+
+func _denizde() -> void:
+	if phase == "intro":
+		_sapirti = 14.0
+
+
+func _denizi_tara(dt: float) -> bool:
+	if _sapirti <= 0.0:
+		return false
+	var suda: bool = _dus.get("hal") != ""
+	_sapirti = maxf(_sapirti - dt, 4.0) if suda else minf(_sapirti - dt, 6.0)
+	if _sapirti <= 0.0:
+		_isik_sondur()
+		return false
+	_kayik_yuru(patrol, ZINCIR_ONU, 6.5, dt)
+	patrol_reis.look_target = ship
+	if patrol.global_position.distance_to(ship.global_position) > 46.0:
+		return true
+	if not is_instance_valid(_dev_isik):
+		_isik_kur(13.0, 48.0, 8.0, 0.06)      # yatık gelen ışık suda bembeyaz bir şerit oluyordu
+		if suda and not _uyarildi:
+			_uyarildi = true
+			hud.bark("SPK_BRIG", "D19_C_LUFF_2", 2.6, true)
+			hud._toast(tr("UI_19_DENIZ_FENER").replace("CTRL", GameState.key_hint("CTRL") if GameState.pad else "CTRL"), Color("ffd98a"), 4.0)
+	var lamba := _dev_isik.global_position
+	var bas := player.camera.global_position
+	var yan := (ship.global_position - lamba).cross(Vector3.UP).normalized()
+	var hedef := ship.global_position + yan * 7.0 * sin(_t * 0.8)      # geminin önünden kıçına, geri
+	if _goruldu and suda and _isikta > 0.0:
+		_isikta -= dt
+		hedef = bas
+	hedef.y = 0.15
+	var b := Basis.looking_at((hedef - lamba).normalized(), Vector3.UP)
+	_dev_isik.global_basis = Basis(_dev_isik.global_basis.get_rotation_quaternion().slerp(b.get_rotation_quaternion(), clampf(dt * 2.5, 0.0, 1.0)))
+	if suda and not _goruldu:
+		_isikta = _isikta + dt if _aydinlik(lamba, bas) else maxf(0.0, _isikta - dt)
+		if _isikta > GORME_SN:
+			_goruldu = true
+			_isikta = 3.0
+			_suspicion += 1
+			patrol_reis.look_target = player
+			patrol_reis.emote("point")
+			hud._toast(tr("UI_19_DENIZ_GORDU"), Color("ff9a7a"), 3.6)
+	return true
+
+
+## Yüzenin başı ışığın içinde mi: dalmışsa ya da arada gemi varsa değil
+func _aydinlik(lamba: Vector3, bas: Vector3) -> bool:
+	if bool(_dus.call("altta")) or lamba.distance_to(bas) > _dev_isik.spot_range or (-_dev_isik.global_basis.z).angle_to(bas - lamba) > deg_to_rad(_dev_isik.spot_angle * 0.9):
+		return false
+	return not AABB(Vector3(-1.6, -1.0, -6.3), Vector3(3.2, 2.5, 11.8)).intersects_segment(ship.to_local(lamba), ship.to_local(bas))
+
+
+func _isik_kur(guc: float, menzil: float, aci: float, parilti := 1.0) -> void:
+	_isik_sondur()
+	_dev_isik = SpotLight3D.new()
+	_dev_isik.light_color = Color("ffb868")
+	_dev_isik.light_energy = guc
+	_dev_isik.spot_range = menzil
+	_dev_isik.spot_angle = aci
+	_dev_isik.spot_angle_attenuation = 0.7
+	_dev_isik.light_specular = parilti
+	_dev_isik.shadow_enabled = false
+	_dev_isik.position = Vector3(0, 2.2, -2.8)
+	patrol.add_child(_dev_isik)
+	_dev_isik.look_at(ship.global_position, Vector3.UP)
+
+
+func _isik_sondur() -> void:
+	if not is_instance_valid(_dev_isik):
+		return
+	var l := _dev_isik
+	_dev_isik = null
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, 0.8)
+	tw.tween_callback(l.queue_free)
 
 
 func _kayik_yuru(g: Node3D, yer: Vector3, hiz: float, dt: float) -> void:
@@ -469,10 +573,7 @@ func _devriye_ayril(dt: float) -> void:
 			_dev_kip = "git"
 			patrol_reis.look_target = null
 			patrol_reis.emote("shrug")
-			if is_instance_valid(_dev_isik):
-				var tw := _dev_isik.create_tween()
-				tw.tween_property(_dev_isik, "light_energy", 0.0, 0.8)
-				tw.tween_callback(_dev_isik.queue_free)
+			_isik_sondur()
 	elif _dev_kip == "git":
 		_dev_v = move_toward(_dev_v, 5.2, dt * 0.8)
 		# Bordadan açılırken döner: önce gemiyle aynı yöne, sonra açığa (tek karede 90 derece dönüyordu)
@@ -494,9 +595,49 @@ func _fener_doner() -> void:
 
 
 func _seat() -> void:
-	if player.pinned:
+	if player.pinned and String(_dus.get("hal")) == "":
 		player.eye_height = Player.EYE
-		player.global_position = ship.to_global(Vector3(-0.7, DECK_Y + 0.05, 0.5))   # iki direk arası: kıç yelkenin (alt kenarı ~2,1–2,7 m, z 2–5,4) altında değil
+		var yer := Vector3(-0.7, DECK_Y + 0.05, 0.5)      # iki direk arası: kıç yelkenin (alt kenarı ~2,1–2,7 m, z 2–5,4) altında değil
+		if _otur < 1.0:      # halatın başına adım atar (olduğu yerden oraya bir karede geçiyordu)
+			_otur = minf(1.0, _otur + get_process_delta_time() / 0.45)
+			yer = _otur_yer.lerp(yer, smoothstep(0.0, 1.0, _otur))
+		player.global_position = ship.to_global(yer)
+
+
+var _otur := 1.0
+var _otur_yer := Vector3.ZERO
+
+
+func _otur_bas() -> void:
+	if not GameState.autotest:
+		_otur = 0.0
+		_otur_yer = ship.to_local(player.global_position)
+
+
+# ---------------------------------------------------------------- küpeşteden atlayan: halat atılacak yer ve atanlar
+
+## İki bordada da çarmıhla çelik arasındaki açıklık (ortaya yakın)
+func _cekme_yeri(l: Vector3) -> Dictionary:
+	var yan := -1.0 if l.x < 0.0 else 1.0
+	var z := -0.35
+	var k := Gemi.kesit_al(Brigantin.olcu(ship)["kesit"], z)
+	return {"ip": Vector3(yan * (k.x + 0.05), k.y + 0.03, z), "dis": Vector3(yan, 0, 0), "ayak": [DECK_Y, DECK_Y], "ic": Vector3(yan * 0.75, DECK_Y + 0.05, z + yan * 0.55)}
+
+
+## Elinde iş olmayanların en yakın ikisi (yeke, iskota ve kandilisadakiler işini bırakmaz)
+func _halatcilar(yer: Dictionary) -> Array:
+	var l: Array = [crew[0], _tayfa_ek[0], _tayfa_ek[1], _tayfa_ek[2], _tayfa_ek[3]]
+	if is_instance_valid(_sepet) and phase == "aegean":      # oylama: herkes toplanmış
+		l += [crew[1], crew[2], crew[3], crew[4], _tayfa_ek[5]]
+	elif phase == "aegean":
+		l += [crew[2], crew[3]]
+	elif phase == "intro":
+		l.append(crew[2])
+	elif phase in ["rihtim", "oy_bitti"]:
+		l.append(crew[4])
+	var ip: Vector3 = yer["ip"]
+	l.sort_custom(func(a: Person, b: Person) -> bool: return a.position.distance_to(ip) < b.position.distance_to(ip))
+	return l.slice(0, 2)
 
 
 func _patrol_scene() -> void:
@@ -571,15 +712,7 @@ func _patrol_scene() -> void:
 	if _suspicion >= 2 and not GameState.autotest:
 		_dev_kip = "yan"
 		_dev_t = 9.5
-		_dev_isik = SpotLight3D.new()
-		_dev_isik.light_color = Color("ffb868")
-		_dev_isik.light_energy = 7.0
-		_dev_isik.spot_range = 16.0
-		_dev_isik.spot_angle = 17.0
-		_dev_isik.spot_angle_attenuation = 0.7
-		_dev_isik.shadow_enabled = false
-		_dev_isik.position = Vector3(0, 2.2, -2.8)
-		patrol.add_child(_dev_isik)
+		_isik_kur(7.0, 16.0, 17.0)
 	else:
 		_dev_kip = "git"
 		if _suspicion == 0:
@@ -681,6 +814,7 @@ func _aegean() -> void:
 	await _kaptana_git()
 	while hud.chain_busy():
 		await get_tree().process_frame
+	await _dus.call("guvertede")
 	player.frozen = true
 
 
@@ -894,6 +1028,7 @@ func _vote_scene() -> void:
 	_peksimet_isi()
 	await hud.say_chain(soz)
 	_peksimet_bitir()
+	await _dus.call("guvertede")
 	var c := await hud.choose(["UI_C19_RETURN", "UI_C19_FLEE"], 0.0, 1 if GameState.autotest_variant.ends_with("flee") else 0)
 	_vote = c
 	# Oy el kaldırarak verilir: önce Tolga ve onunla aynı oyu verenler, karardan önce ötekiler (yanlış kişiler kaldırıyordu)
@@ -927,6 +1062,8 @@ func _vote_scene() -> void:
 	phase = "oy_bitti"
 	get_tree().create_timer(0.1 if GameState.autotest else 2.6, false).timeout.connect(_tayfa_isbasi)
 	await _halati_al("UI_OBJ19_DON")
+	await _dus.call("guvertede")
+	_otur_bas()
 	await _gemi_don()
 	while hud.chain_busy():
 		await get_tree().process_frame
@@ -1114,7 +1251,8 @@ func _return() -> void:
 			await get_tree().process_frame
 		if not _yakalandi:
 			break
-		await _yetisti()
+		while _yakalandi:
+			await _yetisti()
 	await _zincir_kapandi()
 	player.frozen = true
 	await _rihtim()
@@ -1127,6 +1265,8 @@ func _return() -> void:
 func _kovala_kur() -> void:
 	phase = "donus"
 	_yakalandi = false
+	_geride = 0.0
+	_otur = 1.0
 	_d = _total - 6.0
 	_v = HIZ
 	_slow_t = 0.0
@@ -1189,25 +1329,126 @@ func _ok_dustu(p: Vector3) -> void:
 		DON.su_sutunu(self, Vector3(p.x, 0.0, p.z), 0.7)
 
 
-## Devriye borda bordaya geldi: reis kancayı kıça atar, ekran kararır; kovalama bir öncekinden biraz açık başlar
+const KANCA_Z := 4.35          # kancanın takıldığı yer: iskele kıç omuzluğu (kaçışta boş duran köşe)
+const KANCA_SN := 5.5          # kancayı kesmek için süre
+const KES_SN := 0.6            # ipi kesmek (29'daki gibi)
+var _kanca: Node3D
+var _geride := 0.0             # ipi kesilen devriye toparlanana dek geride kalır (sn)
+
+
+## Devriye borda bordaya geldi: reis kancayı iskele kıça atar, tayfası gemiyi kendine çeker. Oyuncu halatı bırakıp kıça koşar, ipi keserse
+## (E) kovalama kaldığı yerden sürer; kesemezse ya da denize atlarsa ekran kararır, kovalama bir öncekinden biraz açık başlar
 func _yetisti() -> void:
-	_deneme += 1
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
 	_okcu_n.call("dur")
-	player.frozen = true
 	_drop_sheet()
+	_halat_al = true
+	player.pinned = false
 	Stage.oyuncu_don(player, patrol_reis.global_position + Vector3(0, 1.3, 0), 0.6)
 	patrol_reis.look_target = ship
-	await Olay.kanca_at(self, patrol_reis, ship.to_global(Vector3(0.75, 2.2, 5.1)), 0.5, 1.6)
+	var k := Gemi.kesit_al(Brigantin.olcu(ship)["kesit"], KANCA_Z)
+	var yer := Vector3(-k.x - 0.02, k.y + 0.02, KANCA_Z)
+	hud.set_objective(tr("UI_OBJ19_KANCA"), ship.to_global(yer), 0.3)
+	# Gemi yavaşlarken biraz daha yol alır: kanca duracağı yere atılır (kıçın gerisinde havada takılıyordu)
+	await Olay.kanca_at(self, patrol_reis, ship.to_global(yer) - (ship.global_basis.z * Vector3(1, 0, 1)).normalized() * _v * _v / 5.2, 0.5, 1.6)
 	Audio.sfx("tekne", -7.0, 0.90)
 	player.shake(0.4)
+	_kanca = SeaBattle.hook_line(ship, ship.to_global(yer), ship.to_global(yer + Vector3(-0.12, -0.05, 0.1)), 0.0, Vector3(0.17, 0, 0))
+	Props.interactable(_kanca, "kanca", Vector3(0.9, 1.0, 0.9), Vector3(0.2, 0.0, 0.0))
+	hud.set_objective(tr("UI_OBJ19_KANCA"), _kanca, 0.3)
+	var el := Node3D.new()      # reisin iki elindeki ip
+	patrol.add_child(el)
+	el.global_transform = patrol_reis.global_transform * Transform3D(Basis(), Vector3(0, 1.12, 0.36))
+	var ip := Stage.rope(self, ship.to_global(yer), el.global_position, 0.1, 0.024, Color("c8a878"))
+	Olay.is_ver(patrol_reis, "stretch_pull")
+	Stage.grip_hold(patrol_reis, el, [Vector3(0, -0.04, -0.15), Vector3(0, 0.03, 0.15)], -1.0, -0.1, {"r": 0.024, "eksen": Vector3(0, 0, 1)})
+	var kesildi := await _kanca_kes(yer, el, ip)
+	hud.set_chase("", 0.0)
+	hud.set_prompt("")
+	player.hand_tuck = false
+	Olay.is_ver(patrol_reis, "")
+	Stage.grip_release(patrol_reis)
+	if kesildi:
+		_kanca.set_meta("bottom", el.global_position)
+		SeaBattle.cut_hook(_kanca, 0.0)
+	el.queue_free()
+	ip.queue_free()
+	if kesildi:
+		_kanca = null
+		await _kancadan_kurtul()
+		return
+	player.frozen = true
+	_deneme += 1
 	await hud.fade_to(1.0, 0.7)
+	_dus.call("birak")
+	_kanca.queue_free()
+	_kanca = null
 	await hud.card([[tr("UI_CH19_YETISTI"), 26, Color("f2e6c9")]], 2.4)
 	hud.clear_card()
 	patrol_reis.look_target = null
 	_okcu_n.call("surdur")
 	_kovala_kur()
+
+
+func _kanca_kes(yer: Vector3, el: Node3D, ip: MeshInstance3D) -> bool:
+	var t := 0.0
+	var tut := 0.0
+	var bicak: Variant = null
+	while (t < KANCA_SN or tut > 0.0) and String(_dus.get("hal")) == "":
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var d := get_process_delta_time()
+		t += d
+		# Çektikçe yanaşır
+		patrol.global_position = patrol.global_position.move_toward(ship.to_global(Vector3(-3.6, 0, 8.0)) * Vector3(1, 0, 1), 0.7 * d)
+		patrol.global_position.y = sin(_t * 1.3) * 0.04
+		var u := ship.to_global(yer + Vector3(-0.12, -0.05, 0.1))
+		Stage.rope_to(ip, Stage.sag_points(u, el.to_global(Vector3(0, 0.03, 0.15)), 0.08, 7) + [el.to_global(Vector3(0, -0.04, -0.15)), el.to_global(Vector3(0.05, -0.5, -0.1))])
+		if _odak == "kanca" and Input.is_action_pressed("interact"):
+			if tut <= 0.0:
+				bicak = Olay.bicak_al(player, KES_SN + 0.15)
+			tut += d
+			Olay.bicak_surt(player, bicak, ship.to_global(yer + Vector3(0.22, -0.08, 0)), tut)
+			hud.set_chase(tr("UI_CH29_CUT"), tut / KES_SN, false, false)
+			if tut >= KES_SN:
+				return true
+		else:
+			if tut > 0.0:
+				tut = 0.0
+				player.hand_tuck = false
+			hud.set_chase(tr("UI_19_KANCA"), 1.0 - t / KANCA_SN, true, false)
+	return false
+
+
+## İp koptu: kayık boşa düşer, birkaç saniye geride kalır. Oyuncu halatın başına döner; oyalanırsa yelken boşalır, gemi yavaşlar
+func _kancadan_kurtul() -> void:
+	Audio.sfx("wood_creak", -6.0, 1.1)
+	player.shake(0.12)
+	patrol_reis.emote("facepalm")
+	patrol_reis.look_target = ship
+	for r: Person in _patrol_rowers:
+		r.rig.row_phase = Rig.ROW_REST
+	_yakalandi = false
+	_geride = 5.0
+	_halat_al = false
+	_okcu_n.call("surdur")
+	_ok_dongusu()
+	hud.set_objective(tr("UI_OBJ19_HALAT"), hud.spot("halat"))
+	var t := 0.0
+	while (not _halat_al or String(_dus.get("hal")) != "") and not _yakalandi:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if t > 3.5:
+			_slow_t = 0.3
+	hud.set_prompt("")
+	if _yakalandi:
+		return
+	_otur_bas()
+	player.pinned = true
 
 
 ## Zincirin inip kalkan parçası (SeaWalls yereli z) ve başındaki surda duranlar: 19 ile 19o aynı ayarı kullanır
@@ -1330,6 +1571,7 @@ func _rihtim() -> void:
 	_bagli = true
 	hud.set_prompt("")
 	hud.set_objective("")
+	await _dus.call("guvertede")
 	kangal.queue_free()
 	player.show_remote(false)      # halatı boş elle atar; telsiz çelikteki halatın önünü kapatıyordu
 	player.reach_grab(player.camera.global_position - player.camera.global_basis.z * 0.55)
@@ -1354,8 +1596,9 @@ func _rihtim() -> void:
 	var z0 := ship.global_position.z
 	tw = create_tween()
 	tw.tween_method(func(k: float):
+		var gemide := not player.pinned and String(_dus.get("hal")) == "" and absf(ship.to_local(player.global_position).x) < 2.0
 		ship.global_position.z = lerpf(z0, 2.2, k)
-		if not player.pinned:
+		if gemide:
 			player.global_position.z += lerpf(z0, 2.2, k) - _yanas_z
 		_yanas_z = lerpf(z0, 2.2, k)
 		ser.call(el.global_position, 0.18 * (1.0 - k) + 0.05), 0.0, 1.0, 0.05 if Stage.fast() else 4.2).set_trans(Tween.TRANS_SINE)
@@ -1369,6 +1612,7 @@ func _rihtim() -> void:
 		_bag_ip.call()
 		el.queue_free())
 	await tw.finished      # söz erken biterse de gemi yanaşır, Niko halatı babaya bağlar; tutanak ondan sonra gelir
+	await _dus.call("guvertede")
 	player.frozen = true
 	await Stage.oyuncu_don(player, Vector3(1.25, SeaWalls.QUAY_Y + 0.55, -0.35), 0.9)      # halatın babaya sarılışı küpeştenin altında kalıyordu
 	await get_tree().create_timer(0.05 if Stage.fast() else 1.4, false).timeout
@@ -1383,13 +1627,15 @@ var _bag_ip := Callable()      # bağlı halat dalgada inip kalkan gemiye uyar (
 
 ## Kovalayan kayığın okçusu görünür, nişan alır, atar. Ok geminin vardığında olacağı yere gider (eski yerine atılıyordu, hepsi kıçın
 ## gerisinde suya düşüyordu): ara açıkken suya, yaklaştıkça kıç aynasına, küpeşteye, güverteye saplanır
+var _ok_tur := 0
 const OK_YER := [Vector3(0.4, 1.75, 5.6), Vector3(-0.35, 1.5, 5.6), Vector3(1.4, 1.62, 3.4), Vector3(-1.4, 1.62, 4.4), Vector3(0.45, 1.0, 3.3), Vector3(-0.25, 1.0, 1.75), Vector3(0.5, 1.0, 1.1)]
 
 func _ok_dongusu() -> void:
-	var tur := _deneme
-	while is_inside_tree() and phase == "donus" and not _yakalandi and tur == _deneme:
+	_ok_tur += 1
+	var tur := _ok_tur
+	while is_inside_tree() and phase == "donus" and not _yakalandi and tur == _ok_tur:
 		await get_tree().create_timer(clampf(_ara / 9.0, 1.7, 4.5), false).timeout
-		if not is_inside_tree() or phase != "donus" or _yakalandi or tur != _deneme or _d < ZINCIR_D - 6.0:
+		if not is_inside_tree() or phase != "donus" or _yakalandi or tur != _ok_tur or _d < ZINCIR_D - 6.0:
 			return
 		var y := Vector3(randf_range(1.8, 3.2) * (1.0 if randf() < 0.5 else -1.0), -1.0, randf_range(2.0, 9.0))      # bordanın yanında suya
 		if _ara < 29.0:
@@ -1406,6 +1652,12 @@ func _kovala(dt: float) -> void:
 	# Uzakken iskele kıç omuzluğunda gelir: dümencinin ardında kalmaz
 	var arka := ship.global_position + geri * 8.0 + geri.cross(Vector3.UP) * (3.2 + clampf((_ara - 14.0) * 0.25, 0.0, 4.5))
 	var hiz := 3.9 if _slow_t > 0.0 else 3.3
+	if _geride > 0.0:
+		hiz = 1.1
+		_geride -= dt
+		if _geride <= 0.0:
+			for r: Person in _patrol_rowers:
+				r.rig.row_phase = -1.0
 	if ship.global_position.x > 92.0 and patrol.global_position.x > 88.0:
 		hiz = 0.0
 		for r: Person in _patrol_rowers:
@@ -1414,7 +1666,7 @@ func _kovala(dt: float) -> void:
 	_ara = patrol.global_position.distance_to(ship.global_position)
 	if phase == "donus":
 		hud.set_chase(tr("UI_CH19_ARA") % int(_ara), clampf(1.0 - (_ara - YANAS) / 26.0, 0.0, 1.0))
-		if _ara < YANAS and not GameState.autotest:
+		if _ara < YANAS and _geride <= 0.0 and not GameState.autotest:
 			_yakalandi = true
 
 
@@ -1435,13 +1687,15 @@ func _process(delta: float) -> void:
 			var hv := (7.0 if GameState.autotest else HIZ) * (0.45 if _slow_t > 0.0 else 1.0)
 			if phase == "intro":      # zincire dek akıntıyla süzülür, halat tutulmadan geçmez
 				hv = 0.75 if _d < ZINCIR_D - 13.0 and not hud.is_faded() else 0.0
-			elif phase == "patrol" or _yakalandi:
+			elif phase == "patrol" or _yakalandi or (phase == "donus" and String(_dus.get("hal")) != ""):      # denize düşen beklenir
 				hv = 0.0
 			elif phase == "kapandi":
 				hv = 1.3 if _d > 7.0 else 0.0
 			_v = move_toward(_v, hv, delta * (2.6 if not GameState.autotest else 9.0))
 			_d = clampf(_d + _v * delta * (-1.0 if phase in ["donus", "kapandi"] else 1.0), 0.0, _total)
+			var eski := ship.global_transform
 			_place_ship(_d)
+			_dus.call("tasi", eski)
 			_seat()
 			if phase in ["intro", "sail"]:
 				_devriye(delta)

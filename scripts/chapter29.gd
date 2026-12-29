@@ -36,6 +36,7 @@ const RUZGAR_T := 4.5                # yelkenler göz önünde dolar
 const FINAL_T := 12.0                # zincirin dışından içeri
 const KASARA := 6.42                 # baş kasaranın güvertesi
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
+const DenizeDus := preload("res://scripts/level/denize_dus.gd")
 ## İskelede (kıyı tarafı) bordaya yanaşmış kadırga: bütün kancaların altında (karakanın yereli)
 const BORDA := Vector3(-(SeaBattle.RAIL_X + SeaBattle.GALLEY_RAIL_X + 0.7), 0.0, 4.0)
 ## Çevredeki kadırgalar [yer, dönüş]: gövde, mahmuz ve kürekler ne gemilerin ne komşu kadırganın içinde (hesapla dizildi;
@@ -156,6 +157,9 @@ func _build() -> void:
 	# İskele bordasında (kıyı tarafı) bir kadırga yanaşmış, ikincisi mahmuzunu baş omuzluğa dayamış (ikisi aynı hatta,
 	# 11 m iç içeydi); çevrede daha fazlası
 	var borda := SeaBattle.war_galley(filo, carrack.to_global(BORDA), yaw, true, true)
+	_borda = borda
+	for uc: Array in [[1.7, -10.1], [2.2, 9.05]]:      # döşemenin görünen baş ve kıç ucu katı değildi: atlayan tekneye gömülürdü
+		SeaBattle._doseme(borda, Vector3(uc[0], 0.2, 1.2), Vector3(0, SeaBattle.GALLEY_DECK - 0.1, uc[1]))
 	SeaBattle.bos_kurekleri_bagla(borda)
 	SeaBattle.bos_kurekleri_bagla(SeaBattle.war_galley(filo, carrack.to_global(Vector3(-10.2, 0, -26.7)), yaw - 2.583, true, true))
 	# Ateş çömleklerini atan azap: yanaşmış kadırganın orta yolunda, yüzü karakaya
@@ -186,11 +190,14 @@ func _build() -> void:
 		yb.append([Vector3(0.31, 0.05, 4.84), Vector3(-(SeaBattle.RAIL_X - 0.96), DECK + YARIM - 0.025, kz), Color("8a6a48").darkened(0.06 * (k % 2))])
 		yb.append([Vector3(0.05, YARIM - 0.05, 4.84), Vector3(-(SeaBattle.RAIL_X - 1.08), DECK + (YARIM - 0.05) * 0.5, kz), Color("74573a").darkened(0.06 * ((k + 1) % 2))])
 	preload("res://scripts/level/mutfak.gd").kalaslar(carrack, yb)
-	# Küpeştenin üstü görünmez duvar (güverteden denize atlanmasın)
-	for sx: float in [-1.0, 1.0]:
-		var w := Props.solid(carrack, Vector3(0.2, 2.4, 15.2), Vector3(sx * SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 1.2, -0.3), Color.WHITE)
-		w.get_child(0).visible = false
-		w.set_meta("no_climb", true)
+	# Sancak yanında küpeştenin üstü kapalı: yandaki gemi bordaya yapışık, orada deniz yok. İskele açık: oradan atlayanı bekleyen
+	# _kadirgada ve _dus'tur (iki yanda da görünmez duvar vardı)
+	var w := Props.solid(carrack, Vector3(0.2, 2.4, 15.2), Vector3(SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 1.2, -0.3), Color.WHITE)
+	w.get_child(0).visible = false
+	w.set_meta("no_climb", true)
+	_dus = DenizeDus.kur(self, player, hud, {"gemi": carrack, "su": sea_y, "yer": _cekme_yeri, "tayfa": _halatcilar, "tayfa_birak": _halatci_don,
+		"disarida": func() -> bool: return carrack.to_local(player.global_position).y < DECK - 1.0,
+		"suyol": _suyol, "aralik": 0.0, "soz_at": ["SPK_GENOESE", "D2_S_ROPE"], "soz_son": ["SPK_TOLGA", "D17_T_FELL"]})
 	captain = Person.new({"coat": Color("2a3a6a"), "pants": Color("2a2226"), "hat": "berretta", "beard": true, "mustache": true,
 		"skin": Color("dcae88"), "face": {"nose": "long", "brow": 1.1}})
 	captain.set_meta("spk", "SPK_CATTANEO")
@@ -511,6 +518,7 @@ func _hooks_phase() -> void:
 			if float(_hooks[id]["life"]) < HOOK_LIFE - 1.5:
 				player.global_position = Person.clear_spot(get_tree(), _hooks[id]["stand"], null, 0.5)    # güvertedeki topun, fıçının içine değil
 				_cut(id)
+	await _dus.guvertede()
 	player.frozen = true
 	player.hand_tuck = false
 	_hold = 0.0
@@ -529,7 +537,7 @@ func _spawn_hook() -> void:
 	var sira := spawned
 	var z: float = KANCA_Z[(spawned - 1) % KANCA_Z.size()]
 	var top := _deck(Vector3(-SeaBattle.RAIL_X - 0.1, SeaBattle.RAIL_TOP - DECK, z))
-	var bottom := carrack.to_global(Vector3(-(SeaBattle.RAIL_X + 2.4), SeaBattle.GALLEY_DECK + 0.6, z))
+	var bottom := carrack.to_global(Vector3(-(SeaBattle.RAIL_X + 0.72), SeaBattle.GALLEY_DECK + 0.56, z))      # kadırganın iç küpeştesi
 	# Kancayı aşağıdaki kadırgadan bir azap çevirip savurur; ip elinden uzar (kanca küpeştede kendiliğinden beliriyordu)
 	if not Stage.fast():
 		var at: Person = null
@@ -551,6 +559,8 @@ func _spawn_hook() -> void:
 	# parçası küpeştenin üstünden geçer: kesmeye gelen oyuncu (küpeştenin 1 m içi) ipi görür
 	var n := SeaBattle.hook_line(self, top, bottom, 0.06, carrack.global_transform.basis.x * 0.22)
 	Props.interactable(n, id, Vector3(1.0, 1.4, 1.0), Vector3(0.6, -0.4, 0)).global_position = top + carrack.global_transform.basis.x * 0.6 - Vector3(0, 0.4, 0)
+	# Aynı ip aşağıdan da kesilir: kadırganın güvertesinden ya da iki geminin arasındaki sudan
+	Props.interactable(n, id, Vector3(0.7, 1.3, 0.7), Vector3.ZERO).global_position = bottom.lerp(top, 0.2)
 	_hooks[id] = {"node": n, "life": HOOK_LIFE, "z": z, "stand": _deck(Vector3(-SeaBattle.RAIL_X + 1.0, 0.05, z)),
 		"tirman": TIRMAN_SON if sira > 4 else TIRMAN_T}
 	Audio.sfx("kanca", -4.5, 1.18)
@@ -722,8 +732,7 @@ func _azap_cikar(z: float) -> Dictionary:
 	p.global_position = carrack.to_global(Vector3(-(SeaBattle.RAIL_X + 0.6), SeaBattle.GALLEY_DECK, z))
 	var out := -carrack.global_transform.basis.x.normalized()
 	var ca: Node = CLIMB.attach(p, null, 0.0, "")
-	# Borda başa ve kıça doğru yükselir (SeaBattle.carrack kesitleri): eller kaplamanın içinden çıkmasın
-	var ust := maxf(SeaBattle.RAIL_TOP, remap(z, -3.0, -9.0, 5.72, 6.5) if z < 0.0 else remap(z, 4.0, 9.0, 5.74, 7.3))
+	var ust := _borda_ust(z)      # eller kaplamanın içinden çıkmasın
 	var dip := carrack.to_global(Vector3(-(SeaBattle.RAIL_X + 0.7), SeaBattle.GALLEY_DECK, z))
 	var tepe := carrack.to_global(Vector3(-(SeaBattle.RAIL_X + 0.2), ust + 0.06, z))
 	ca.set_line(dip, tepe, out, fposmod(dip.distance_to(tepe) - 0.06, 0.36) + 0.001, 0.36, 0.5)      # en üst tutuş küpeştenin üstü
@@ -791,6 +800,139 @@ func _tasla_dusur(az: Dictionary) -> void:
 	SeaBattle.cut_hook(az["ip"], sea_y)
 
 
+# ================================================================ küpeşteden aşağı
+
+var _dus: Node                       # level/denize_dus.gd: suya düşeni tayfa halatla çeker
+var _borda: Node3D                   # iskeleye yanaşmış kadırga
+var _asagida := -1.0                 # oyuncu kadırganın güvertesinde kaç saniyedir (−1: değil)
+
+
+## Borda küpeştesinin üstü (SeaBattle.carrack kesitleri: başa ve kıça doğru yükselir)
+func _borda_ust(z: float) -> float:
+	return maxf(SeaBattle.RAIL_TOP, remap(z, -3.0, -9.0, 5.72, 6.5) if z < 0.0 else remap(z, 4.0, 9.0, 5.74, 7.3))
+
+
+## Yanaşmış kadırganın dış yanında yüzen, onun başından dolanıp iki geminin arasına girer (içinden geçilmez)
+func _suyol(l: Vector3) -> Array:
+	return [] if l.x > -7.0 else [Vector3(minf(l.x, -8.6), 0.0, -9.6), Vector3(-4.2, 0.0, -9.6)]
+
+
+## Halatın sarkacağı yer: iskelede kancaların uzağında, baş ya da kıç omuzluk
+func _cekme_yeri(l: Vector3) -> Dictionary:
+	var z := -5.9 if l.z < 0.4 or l.x < -7.0 else 6.3
+	var yan := -1.0 if l.x < 0.6 else 1.0
+	return {"ip": Vector3(yan * 3.42, _borda_ust(z), z), "dis": Vector3(yan, 0, 0), "ayak": [DECK + SeaBattle.STEP_H, DECK], "ic": Vector3(yan * 1.7, DECK + 0.05, z + yan * 0.75)}
+
+
+## Halatı atacak iki taşçı: taşı bırakır, işini keser
+func _halatcilar(yer: Dictionary) -> Array:
+	var z: float = (yer["ip"] as Vector3).z
+	var el: Array = []
+	for c: Node in carrack.get_meta("crew"):
+		var p := c as Person
+		if p != null and p.visible and p.has_meta("tas_yeri") and (p.has_meta("halatta") or not p.has_meta("yardim")):
+			el.append(p)
+	el.sort_custom(func(a: Person, b: Person) -> bool: return absf(a.position.z - z) < absf(b.position.z - z))
+	el = el.slice(0, 2)
+	for p: Person in el:
+		p.set_meta("yardim", true)
+		p.set_meta("halatta", true)
+		p.set_meta("ev", p.get_meta("tas_yeri"))
+		_tas_birak(p)
+		var kay = p.get_meta("kay") if p.has_meta("kay") else null
+		if kay is Tween and (kay as Tween).is_valid():
+			(kay as Tween).kill()
+	return el
+
+
+func _halatci_don(p: Person) -> void:
+	p.remove_meta("halatta")
+	_ev_don(p)
+
+
+func _asagi_bak(dt: float) -> void:
+	if GameState.autotest or not is_instance_valid(_borda) or phase == "wind" or _dus.get("hal") != "" or player.pinned:
+		return
+	var l := carrack.to_local(player.global_position)
+	if l.y < SeaBattle.GALLEY_DECK - 0.3 or l.y > 3.0 or not player.is_on_floor():
+		if l.y < SeaBattle.GALLEY_DECK - 0.3 or l.y > 3.0:
+			_asagida = -1.0
+		return
+	if _asagida < 0.0:
+		_asagida = 0.0
+		_kadirgada()
+	_asagida += dt
+
+
+## Küpeşteden atlayan yanaşmış kadırganın güvertesine düşer: takılı ipleri aşağıdan da kesebilir (aynı sayaç) ama orada yalnızdır.
+## En yakın azap üstüne yürür, yakasından tutup iki geminin arasındaki suya atar; oradan halatla kendi gemisine çekilir. Ceza yok.
+func _kadirgada() -> void:
+	var az: Person = null
+	for q: Person in _kancaci:
+		if is_instance_valid(q) and (az == null or (not q.has_meta("atiyor") and (az.has_meta("atiyor")
+				or q.global_position.distance_to(player.global_position) < az.global_position.distance_to(player.global_position)))):
+			az = q
+	while az.has_meta("atiyor") and _asagida >= 0.0:      # elindeki kancayı savursun
+		await get_tree().process_frame
+	if not is_inside_tree() or _asagida < 0.0:
+		return
+	az.set_meta("atiyor", true)      # bu arada kancayı öbürleri atar
+	var ev := az.global_position
+	var yon := az.rotation.y
+	player.shake(0.3)
+	az.face_toward(player.global_position)
+	az.emote("surprise")
+	hud.bark("SPK_SOLDIER", "D2_S_14", 2.4, true)
+	var t := 0.0
+	while is_inside_tree() and _asagida >= 0.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		if t < 2.4 and not _dus.get("_acele"):
+			continue
+		var v := (player.global_position - az.global_position) * Vector3(1, 0, 1)
+		if v.length() < 0.85:
+			break
+		var adim := v.normalized() * minf(v.length(), (1.8 if t < 7.0 else 3.6) * dt)
+		var q := _borda.to_local(az.global_position + adim)
+		if absf(q.z + 3.0) < 0.55 and absf(q.x) < 0.42:      # direğin yanından geçer
+			q.x = move_toward(q.x, 0.45, 1.8 * dt)
+		az.global_position = _borda.to_global(Vector3(q.x, SeaBattle.GALLEY_DECK, q.z))
+		az.face_toward(player.global_position)
+	if is_inside_tree() and _asagida >= 0.0:
+		await _suya_at(az)
+	if is_instance_valid(az) and is_inside_tree():
+		await Stage.approach(az, ev, 0.0, 1.6)
+		if is_instance_valid(az):
+			az.rotation.y = yon
+			az.remove_meta("atiyor")
+
+
+## Azap oyuncuyu küpeştenin üstünden iki geminin arasına atar (bir saniyeden kısa)
+func _suya_at(az: Person) -> void:
+	_hold = 0.0
+	hud.set_chase("", 0.0)
+	Stage.reach(az, player.global_position + Vector3(0, 1.3, 0), 0.7)
+	player.pinned = true
+	player.flail(1.4)
+	Audio.sfx("darbe", -9.0, 0.95)
+	player.shake(0.35)
+	var a := carrack.to_local(player.global_position)
+	var z := clampf(a.z, -5.0, 6.5)
+	var yol := [Vector3(-4.75, SeaBattle.GALLEY_DECK + 0.75, lerpf(a.z, z, 0.7)), Vector3(-3.62, SeaBattle.GALLEY_DECK + 0.72, z)]
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	for k in 2:
+		var b: Vector3 = a if k == 0 else yol[0]
+		var c: Vector3 = yol[k]
+		tw.tween_method(func(u: float) -> void: player.global_position = carrack.to_global(b.lerp(c, u)), 0.0, 1.0, maxf(0.28, b.distance_to(c) / 3.6)).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	_asagida = -1.0
+	player.velocity = Vector3.ZERO
+	player.pinned = false
+
+
 ## 2. Bordaya çıkanlarla güvertede: kadırganın güvertesinden kanca ipine tırmanır, küpeşteden güverteye atlarlar
 ## (yoktan belirmezler). Küpeşteye itilen, tekmelenen denize ya da kadırganın güvertesine düşer.
 func _board_fight() -> void:
@@ -823,6 +965,7 @@ func _board_fight() -> void:
 	player.frozen = false
 	var r: Dictionary = await StoryDuel.fight(self, hud, player, specs, "spathion", 0.38, 75.0, {"ladders": lanes})
 	_duel_won = r["won"]
+	await _dus.guvertede()
 	player.frozen = true
 	phase = "duel_son"
 	child_entered_tree.disconnect(_esya_dustu)
@@ -1151,6 +1294,7 @@ func _fire_phase() -> void:
 	if is_instance_valid(isi):
 		isi.call("dur")
 	phase = "fire_son"      # iş bitti: fıçıdan yeniden kova alınamaz (son sözde alınan kova zincire kadar elde kalıyordu)
+	await _dus.guvertede()
 	player.frozen = true
 	_drop()
 	hud.set_prompt("")
@@ -1675,6 +1819,7 @@ func _halatlar() -> void:
 				_halat_tayfa()
 	if is_instance_valid(isi):
 		isi.call("dur")
+	await _dus.guvertede()
 	hud.marker.hide_near = yakin0
 	player.frozen = true
 	player.hand_tuck = false
@@ -1752,6 +1897,7 @@ func _halat_kes(id: String) -> void:
 ## kısa kararmada akşam olur, gemiler zincirin hemen dışına gelir, kadırgalar geride kalır. Tolga kaptanla baş kasarada:
 ## zincirin önlerindeki parçası, geminin burnu varmadan suya iner (karanlıkta doluyor, zincir oyuncu yelkene bakarken iniyordu).
 func _wind() -> void:
+	await _dus.guvertede()
 	phase = "cast"
 	_ruzgar_gelir()
 	await _halatlar()
@@ -1925,6 +2071,7 @@ func _drop() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_azap_kos(delta)
+	_asagi_bak(delta)
 	if phase in ["hooks", "cast"] and not player.frozen:
 		var ip := _hooks.has(_focus) or _halat_acik.has(_focus)
 		var adam := phase == "hooks" and not ip and _asili_mi(_focus)
@@ -1955,44 +2102,22 @@ func _process(delta: float) -> void:
 			hud.set_chase("", 0.0)
 
 
-## Bıçak sol yumrukta, ağzı ileri (havada dik duruyordu, boş sağ el yanındaydı); boş sağ el iner
 func _bicak_cek() -> void:
-	player.show_prop("knife", CUT_NEED + 0.15)
-	player.hand_tuck = true
-	var it: Node3D = player._prop_item
-	_bicak_kok = null
-	if not is_instance_valid(it):
-		return
-	var kok := Node3D.new()
-	for c in it.get_children():
-		it.remove_child(c)
-		kok.add_child(c)
-	# Yumruğun kendisine bağlı: el yetişmeden havada beliriyor, bir an sonra ele oturuyordu. Namlu yumruğun eksenine, ağız ileri
-	player.free_hand.add_child(kok)
-	kok.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)), Player.YUMRUK + Vector3(0.045, 0, 0))
-	it.tree_exiting.connect(func():
-		if is_instance_valid(kok):
-			kok.queue_free())
-	_bicak_kok = kok
+	_bicak_kok = Olay.bicak_al(player, CUT_NEED + 0.15)
 	_bicak_kes()
 
 
-## Ağız ipin üstünde ileri geri gider; yumruk sapla birlikte
 func _bicak_kes() -> void:
-	var it: Node3D = player._prop_item
-	if not is_instance_valid(_bicak_kok) or not is_instance_valid(it):
-		return
-	# Ağız ipi enine keser: sap solda sol yumrukta, namlu sağa; ağzın ortası bakışta ipin üstüne gelir (kol boyunda)
-	var ag := Vector3(0.93, 0.34, -0.14).normalized()
-	var d := player.camera.to_local(_ip_yeri())
-	d = d.normalized() * clampf(d.length() - 0.03, 0.4, 0.66)
-	d = Vector3(clampf(d.x, -0.42, 0.24), clampf(d.y, -0.34, 0.12), d.z) - ag * (0.13 - sin(_hold * 24.0) * 0.055)
-	it.set_meta("tutus_sap", [it.transform.affine_inverse() * d, it.basis.orthonormalized().inverse() * ag])
+	Olay.bicak_surt(player, _bicak_kok, _ip_yeri(), _hold)
 
 
 ## Kesilen ipin göründüğü yer: kancada küpeştenin iç yüzünden sarkan uç, halatta babanın üstü
 func _ip_yeri() -> Vector3:
 	var x := carrack.global_transform.basis.x.normalized()
+	if _hooks.has(_focus) and bool(_dus.call("_disarida")):      # aşağıdan: ipin göz hizasındaki yeri
+		var ust := (_hooks[_focus]["node"] as Node3D).global_position
+		var alt: Vector3 = (_hooks[_focus]["node"] as Node3D).get_meta("bottom")
+		return alt.lerp(ust, clampf((player.camera.global_position.y - 0.12 - alt.y) / (ust.y - alt.y), 0.04, 0.6))
 	if _hooks.has(_focus):
 		return (_hooks[_focus]["node"] as Node3D).global_position + x * 0.27 + x.cross(Vector3.UP) * 0.165 - Vector3(0, 0.2, 0)
 	if _halat_acik.has(_focus):
