@@ -11528,3 +11528,5 @@ FLOW34O_KOLONYA,Kolonya çatlağı gösterdi,The cologne showed the crack
 FLOW34O_AZ,"Küçük kese, tunç yorulmadı","Small bag, no strain on the bronze"
 FLOW34O_TAM,"Tam barut, nişan sende","Full charge, your own aim"
 FLOW34O_USTA,"Nişanı Urban aldı, övgüyü de","Urban took the aim, and the praise"
+UI_34O_CUKURDAN,Çukurda kaldın: işçiler seni yukarı aldı,You stayed down in the pit: the workers brought you up
+UI_TRESPASS_CAUGHT_O,"Osmanlı askerleri seni yakaladı, kalkanlarla dövüp kendi tarafına geri attı.","The Ottoman soldiers caught you, beat you with their shields and threw you back to your own side."
