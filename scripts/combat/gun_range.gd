@@ -83,6 +83,14 @@ static func don(player: Player, nokta: Vector3) -> void:
 	await tw.finished
 
 
+## Hedef satırına yazar. spec "hedef_kim": satırı o an tutan iş (yan iş; Hud.hedef_tut), yoksa bölümün hedefi yazılır
+static func _hedefe(hud: Node, spec: Dictionary, yazi: String, yer: Variant) -> void:
+	if spec.has("hedef_kim"):
+		hud.hedef_tutan_yaz(spec["hedef_kim"], yazi, yer)
+	else:
+		hud.set_objective(yazi, yer)
+
+
 static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Dictionary:
 	var hz: Dictionary = spec["hazir"] if spec.has("hazir") else _kur(scene, player, spec)
 	var men: Array = hz["men"]
@@ -116,7 +124,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	var speed: float = spec.get("speed", 2.1)
 	var ground: Callable = spec.get("ground", Callable())
 	if spec.has("objective"):
-		hud.set_objective(spec["objective"], spec.get("look", null))
+		_hedefe(hud, spec, spec["objective"], spec.get("look", null))
 	var yazili := shots
 	var t := 0.0
 	var reached := 0
@@ -163,10 +171,10 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 			if yeni != null:
 				isaret = yeni
 				yazili = shots - gun.shots
-				hud.set_objective(_yazi(spec["objective"], shots, yazili), isaret.global_position + Vector3(0, 2.1, 0))
+				_hedefe(hud, spec, _yazi(spec["objective"], shots, yazili), isaret.global_position + Vector3(0, 2.1, 0))
 		if spec.has("objective") and yazili != shots - gun.shots:
 			yazili = shots - gun.shots
-			hud.set_objective(_yazi(spec["objective"], shots, yazili), spec.get("look", null))
+			_hedefe(hud, spec, _yazi(spec["objective"], shots, yazili), spec.get("look", null))
 		if reached + gun.hits >= men.size() + ext.size():
 			break
 	# Son atışın dumanı dağılsın
@@ -185,7 +193,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	if spec.has("son_soz"):
 		gun.kilit = true
 		hud.set_qte("")
-		hud.set_objective("")
+		_hedefe(hud, spec, "", null)
 		for s: Soldier in men:
 			_cekil(s, speed if spec.get("kosar_biter", false) else 0.0, ground)
 		men = []
@@ -195,7 +203,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	gun.end()
 	gun.queue_free()
 	player.frozen = was_frozen
-	hud.set_objective("")
+	_hedefe(hud, spec, "", null)
 	for s: Soldier in men:
 		_cekil(s, speed if spec.get("kosar_biter", false) else 0.0, ground)
 	return res

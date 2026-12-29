@@ -103,6 +103,7 @@ var _devir_istemi_acik := false
 ## Bölümün kendi hedefi ("… nişan al (atış 1/3)"): doluysa adım ipucunun üstünde ilk satırda durur, nişan alırken de kalır ve işaret
 ## hedefi gösterir. Boşsa eskisi gibi yalnız adım ipucu yazılır (bölümün drill.start'tan önceki yazısı aynı karede eziliyordu)
 var objective_head := ""
+var hedef_kim: Object               # Hud.hedef_tut ile satırı alan iş (boşsa bölümün kendi hedefi yazılır)
 ## (Vector3) -> bool: ıskanın düştüğü yeri bölüm kendisi gösterdiyse true (18b: köprünün döşemesi; içinden su sütunu çıkmaz)
 var on_ground: Callable
 
@@ -410,6 +411,14 @@ func _spot() -> Vector3:
 	return muzzle.global_position
 
 
+## Hedef satırına yazar. hedef_kim: satırı o an tutan iş (yan iş gibi); hikâyenin araya giren yazısı ezilmez, ekranı da bölmez
+func _hedefe(yazi: String, yer: Variant) -> void:
+	if hedef_kim != null and is_instance_valid(hedef_kim):
+		hud.hedef_tutan_yaz(hedef_kim, yazi, yer)
+	else:
+		hud.set_objective(yazi, yer)
+
+
 func _update_marker() -> void:
 	if _marker == null:
 		return
@@ -432,16 +441,16 @@ func _yaz_hedef() -> void:
 	if hud == null or state in ["idle", "done"]:
 		return
 	if devredildi:      # iş ustalarda: "torbayı al", "topun arkasına geç" yazmaz
-		hud.set_objective(objective_head, null)
+		_hedefe(objective_head, null)
 		return
 	if _aiming or state == "fly" or (state == "aim" and master_aims):
-		hud.set_objective(objective_head, target.call() if _aiming and aim_mark and objective_head != "" else null)
+		_hedefe(objective_head, target.call() if _aiming and aim_mark and objective_head != "" else null)
 	else:
 		if state == "ram" and carrying != "rammer" and tokmak_kimde.is_valid():      # tokmağı taşıyan yürür: işaret onu izler
-			hud.set_objective(hint() if objective_head == "" else objective_head + "\n" + hint(), func() -> Vector3: return _tokmak_yeri() + Vector3.UP)
+			_hedefe(hint() if objective_head == "" else objective_head + "\n" + hint(), func() -> Vector3: return _tokmak_yeri() + Vector3.UP)
 			return
 		var sp := _spot()      # namlu ağzı zaten göz hizasında: işaret 1 m üstte gökyüzünde kalıyordu
-		hud.set_objective(hint() if objective_head == "" else objective_head + "\n" + hint(), sp + Vector3(0, 0.38 if sp.is_equal_approx(muzzle.global_position) else 1.0, 0))
+		_hedefe(hint() if objective_head == "" else objective_head + "\n" + hint(), sp + Vector3(0, 0.38 if sp.is_equal_approx(muzzle.global_position) else 1.0, 0))
 
 
 ## Bölümün görev satırını tazele (saniye sayan bölüm: 33o); adım ipucu ve işareti yerinde kalır

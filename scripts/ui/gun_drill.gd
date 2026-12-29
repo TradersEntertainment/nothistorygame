@@ -47,6 +47,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	add_to_group("ust_liste")      # Hud._toast_y: sağdaki bildirimler listenin üstüne binmez
 
 
 func start(drift := 0.35, band_w := 0.18, power := 1.0) -> void:
@@ -145,6 +146,15 @@ func _auto() -> void:
 	press()
 
 
+func _liste_yeri() -> Rect2:
+	return Rect2(size.x - 296.0 - 24.0, size.y * 0.3 - 40.0, 296.0, 58.0 + (STEPS.size() + 1) * 32.0)
+
+
+## Ekranda duran adım listesinin kutusu (yoksa boş)
+func liste_kutusu() -> Rect2:
+	return _liste_yeri() if active and is_visible_in_tree() else Rect2()
+
+
 func _draw() -> void:
 	var vs := size
 	var font := get_theme_default_font()
@@ -153,8 +163,8 @@ func _draw() -> void:
 			_draw_olcu(font, vs)
 		return
 	# Adım listesi (sağda)
-	var en := 296.0
-	var r0 := Rect2(vs.x - en - 24.0, vs.y * 0.3 - 40.0, en, 58.0 + (STEPS.size() + 1) * 32.0)
+	var r0 := _liste_yeri()
+	var en := r0.size.x
 	var kg := G.kutu(Color(0.075, 0.055, 0.04, 0.84), G.PIRINC.darkened(0.2), 10, 2)
 	kg.shadow_color = Color(0, 0, 0, 0.35)
 	kg.shadow_size = 8

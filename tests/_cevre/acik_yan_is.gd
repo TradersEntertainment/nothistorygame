@@ -199,6 +199,13 @@ func _dene(t: String) -> void:
 	player._unhandled_input(e)
 	await get_tree().process_frame
 	_bak(t + " basladi", YanIs.oynaniyor(get_tree()), "yer_acildi=%s" % yi.yer_acan.all(func(n) -> bool: return not n.visible))
+	var hikaye := t in ["kilic", "tufek", "top"] and not kapak      # oyun sürerken bölüm yeni hedef yazar: araya girmez, sonunda o konur
+	if hikaye:
+		await _bekle(2.5)
+		var oyunun: String = hud._hedef_ham
+		hud.set_objective("HIKAYE_YENI", player, 1.0)
+		await _bekle(0.3)
+		_bak(t + " hikaye yazisi oyuna karismaz", hud._hedef_ham != "HIKAYE_YENI" and oyunun != "", "%s -> %s" % [oyunun.left(40), hud._hedef_ham.left(40)])
 	var sure := Time.get_ticks_msec()
 	if kapak:
 		_oyun_kareleri(t)
@@ -217,6 +224,8 @@ func _dene(t: String) -> void:
 	GameState.autotest = false
 	await _bekle(0.5)
 	await _cek(t + "_6bitis")
+	if hikaye:
+		_bak(t + " hikayenin yeni hedefi kondu", hud._hedef_ham == "HIKAYE_YENI" and hud.marker.target == player, hud._hedef_ham)
 	if kapak and t in ["kilic", "tufek", "top"]:      # el ve eşya geri geldi mi
 		await _bekle(1.5)
 		await _cek(t + "_7sonra")

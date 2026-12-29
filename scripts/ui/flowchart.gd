@@ -88,6 +88,15 @@ func _band_y(y: float) -> float:
 	return lerpf(lo, maxf(lo, hi), (y - _span.x) / (_span.y - _span.x))
 
 
+## Alt bilgilerin ilk satırı. Dört satırlık yer var; beşinci satır kâğıdın çerçevesine biniyor, altıncısı ekrandan taşıyordu:
+## fazlası kadar yukarıdan başlar, düğümler de o kadar sıkışır
+func _alt_bas() -> float:
+	var n := 0
+	for l in footer_lines:
+		n += int(l != "")
+	return size.y - 116.0 - 26.0 * maxf(0.0, n - 4)
+
+
 ## Üst sınır: başlık çizgisi (66), kapak şeridi (88) ya da "Sırada:" satırı (92); alt sınır: alt bilgilerin ilk satırı.
 func _fit_band(has_next: bool) -> void:
 	_band = Vector2.ZERO
@@ -96,7 +105,7 @@ func _fit_band(has_next: bool) -> void:
 		var cy: float = (n["pos"] as Vector2).y * size.y
 		_span = Vector2(minf(_span.x, cy), maxf(_span.y, cy))
 	var top := (104.0 if has_next else (98.0 if strip != null else 78.0)) + NODE_SIZE.y * 0.5
-	var bottom := size.y - 118.0 - 30.0 - NODE_SIZE.y * 0.5
+	var bottom := _alt_bas() - 32.0 - NODE_SIZE.y * 0.5
 	if bottom > top:
 		_band = Vector2(top, bottom)
 
@@ -250,7 +259,7 @@ func _draw() -> void:
 			G.elmas(self, r.position + Vector2(15, r.size.y * 0.5), 5.0, G.ALTIN if st == "taken" else C_LOCKED)
 
 	# Alt bilgiler
-	var fy := size.y - 116.0
+	var fy := _alt_bas()
 	for line in footer_lines:
 		if line == "":
 			continue      # dövüşsüz bölümün karnesi (Grade.finish)
@@ -329,7 +338,7 @@ func _damga_yeri(en: float) -> Vector2:
 		var m := (a.y + b.y) * 0.5
 		for q: Array in [[a, Vector2(a.x, m)], [Vector2(a.x, m), Vector2(b.x, m)], [Vector2(b.x, m), b]]:
 			dolu.append(Rect2(q[0], Vector2.ZERO).expand(q[1]).grow(3.0))
-	var fy := size.y - 116.0
+	var fy := _alt_bas()
 	for line in footer_lines:
 		if line == "":
 			continue

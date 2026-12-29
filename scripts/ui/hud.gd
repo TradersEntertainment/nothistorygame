@@ -15,6 +15,8 @@ const C_PANEL := Color(0.065, 0.052, 0.042, 0.84)      # menü, mini oyun ve gö
 ## Ortadaki istemin ve sağ üstteki bildirimlerin en geniş hâli; uzun metin satıra bölünür (tests/ui_fit_check.gd).
 const PROMPT_W := 860.0
 const TOAST_W := 520.0
+const TOAST_ORTA := 330.0      # bundan aşağıdaki bildirim istem satırıyla aynı hizada: dar yazılır
+const TOAST_DAR := 262.0
 const C_ACCENT := Color("6ff2c8")
 const Konusmacilar := preload("res://scripts/veri/konusmacilar.gd")      # renk, mırıltı, yüz, tepki: konuşan herkes tek satırda
 static var SPEAKER_COLORS := Konusmacilar.alan("renk")
@@ -946,11 +948,11 @@ func hedef_tut(kim: Object) -> void:
 	_hedef_tutan = kim.get_instance_id()
 
 
-func hedef_tutan_yaz(kim: Object, text: String) -> void:
+func hedef_tutan_yaz(kim: Object, text: String, target: Variant = null, h := 1.6) -> void:
 	if _hedef_tutan != kim.get_instance_id():
 		return
 	_hedef_tutan = 0
-	set_objective(text)
+	set_objective(text, target, h)
 	_hedef_tutan = kim.get_instance_id()
 
 
@@ -962,6 +964,7 @@ func hedef_birak(kim: Object) -> void:
 	_hedef_sakli = []
 	if typeof(s[1]) == TYPE_OBJECT and not is_instance_valid(s[1]):
 		s[1] = null
+	s[3] = (s[3] as Array).filter(func(c: Array) -> bool: return typeof(c[0]) != TYPE_OBJECT or is_instance_valid(c[0]))
 	callv("set_objective", s)
 
 
@@ -1344,6 +1347,7 @@ func set_cinematic(on: bool) -> void:
 	_crosshair.visible = not on
 	if _held_label:
 		_held_label.visible = not on
+		_toast_it()
 	# Sinematik kamerada fesin püskülü (birinci şahıs katmanı) görünmez
 	if on:
 		if not zaten or fez.visible:      # sinematikken ikinci kez açılınca başındaki fes unutuluyordu (Tolga fessiz görünüyordu)
@@ -1783,6 +1787,7 @@ func set_held(i: int, item: String) -> void:
 		_held_kal = 7.0
 	_held_label.visible = _bag_strip.visible
 	_held_yer(get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720))
+	_toast_it()
 	update_bag(GameState.bag)
 
 
@@ -2234,6 +2239,18 @@ func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
 	p.reset_size()
 	var y := _toast_y(p)
 	p.set_meta("ust", y)
+	# Listenin altına inen bildirim ekranın ortası hizasındadır: geniş kalırsa "[E] …" isteminin üstüne biniyordu
+	if y > TOAST_ORTA and p.size.x > TOAST_DAR + 40.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = TOAST_DAR
+		for i in 2:
+			await get_tree().process_frame
+			if not is_inside_tree() or not is_instance_valid(p):
+				return
+		p.reset_size()
+		y = _toast_y(p)
+		p.set_meta("ust", y)
+		_toast_it(_toasts.find(p) + 1)
 	p.position = Vector2(get_viewport().get_visible_rect().size.x - p.size.x - 24, y)
 	# Açık çantanın üstüne binmesin: çantanın soluna
 	if _bag_box.visible and p.get_global_rect().intersects(_bag_box.get_global_rect()):
@@ -2263,7 +2280,23 @@ func _toast_y(p: Control) -> float:
 		var d := _lore_panel.get_global_rect()
 		if y < d.end.y and y + p.get_combined_minimum_size().y > d.position.y:
 			y = d.end.y + 8.0
+	# Sağdaki sabit liste (topun adımları): ikinci bildirim altında kalıp okunmuyordu
+	for l in get_tree().get_nodes_in_group("ust_liste"):
+		var k: Rect2 = l.liste_kutusu()
+		if k.has_area() and y < k.end.y and y + p.get_combined_minimum_size().y > k.position.y:
+			y = k.end.y + 8.0
 	return y
+
+
+## Ekranda duran bildirimleri (bas'tan sonrakileri) gerekirse aşağı iter: üstteki kutu uzayınca ya da "Elde: …" satırı sonradan
+## görününce üst üste biniyorlardı
+func _toast_it(bas := 0) -> void:
+	for t in _toasts.slice(bas):
+		if is_instance_valid(t) and t.has_meta("ust"):
+			var y := _toast_y(t)
+			if y > float(t.get_meta("ust")):
+				t.set_meta("ust", y)
+				t.position.y = y
 
 
 ## Hazır bir kartı bildirim sütununa koyar (Siege.kose_karti): sonradan gelen rozetler altına dizilir, süresi dolunca sağa
@@ -5684,6 +5717,8 @@ func _focus_lost() -> void:
 	# kısa bir süre sonra pencere hâlâ odaksızsa duraklat. Gerçek Alt+Tab'da pencere odaksız kalır.
 	await get_tree().create_timer(0.4, true, false, true).timeout
 	if not is_inside_tree() or (DisplayServer.window_is_focused() and not focus_test_unfocused):
+		return
+	if OS.has_environment("ODAK_SAYMA"):      # hız ölçümü (arac/yuk_olc.sh): duraklayan oyunun karesi yalandan 6 ms çıkıyordu
 		return
 	print("ODAK: pencere odağı kaybedildi, oyun duraklatıldı (menü açık)")
 	if GameState.autotest or GameState.shots_dir != "" or GameState.dialog_shots_dir != "" or GameState.changing:

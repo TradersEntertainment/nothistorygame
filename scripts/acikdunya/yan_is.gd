@@ -79,7 +79,6 @@ var _bas := Transform3D.IDENTITY
 var _eski_rekor := 0
 var _kos := 0               # oyunun sıra numarası: iptal edilince artar, eski oyunun uyanan adımları çekilir
 var _topla := Callable()    # süren oyunun elini, silahını, ekibini hemen toplar (iptalde ve bitişte bir kez)
-var _hedef: Array = []      # hikâyenin hedefi ve oku: oyun bitince geri gelir
 var _donuk := false         # oyuncuyu BİZ dondurduk (başkasının dondurduğunu çözmeyiz)
 var _perde: Tween
 var _karanlik := false
@@ -600,9 +599,8 @@ func _baslat() -> void:
 		if b != _govde and (kim.begins_with("mg:") or kim.begins_with("yi:")):
 			_adsiz.append([b, kim])
 			b.set_meta("interact_id", "")
-	# İşaretin tuttuğu sözlükler set_objective'in istediği dizilere çevrilir (seçenekli hedefte geri koyarken hata veriyordu)
-	_hedef = [_hud._hedef_ham, _hud.marker.target, _hud.marker.height,
-		_hud.marker.choices.map(func(c: Dictionary) -> Array: return [c["target"], c.get("ad", c["label"]), c["h"]]), _hud.marker.main_label]
+	# Oyun sürerken hikâye yeni hedef yazarsa saklanır, oyun bitince o konur (eskisi geri konunca yenisini eziyordu)
+	_hud.hedef_tut(self)
 	basladi.emit(tur)
 	var r := {}
 	if _t.has("oyna"):
@@ -632,14 +630,8 @@ func _toparla() -> void:
 
 ## Hikâyenin hedefi ve oku geri gelir
 func _hedef_geri() -> void:
-	var h := _hedef
-	_hedef = []
-	if h.is_empty() or not is_instance_valid(_hud):
-		return
-	if typeof(h[1]) == TYPE_OBJECT and not is_instance_valid(h[1]):
-		h[1] = null
-	h[3] = (h[3] as Array).filter(func(c: Array) -> bool: return typeof(c[0]) != TYPE_OBJECT or is_instance_valid(c[0]))
-	_hud.set_objective(h[0], h[1], h[2], h[3], h[4])
+	if is_instance_valid(_hud):
+		_hud.hedef_birak(self)
 
 
 func _dondur(on: bool) -> void:
@@ -771,7 +763,7 @@ func _kilic() -> Dictionary:
 	var s := {"isabet": 0, "son": ""}
 	var yaz := func() -> void:
 		if k == _kos:
-			_hud.set_objective(tr("UI_DRILL_SPAR") % [mini(s.isabet, 4), 4], rakip, 2.2)
+			_hud.hedef_tutan_yaz(self, tr("UI_DRILL_SPAR") % [mini(s.isabet, 4), 4], rakip, 2.2)
 	d.swung.connect(func(_yon: int, sonuc: String, e: Duelist) -> void:
 		if e == rakip and sonuc in ["hit", "kill"]:
 			s.isabet += 1
@@ -824,6 +816,7 @@ func _top_atis() -> Dictionary:
 	kok.add_child(c)
 	c.player = _pl
 	c.hud = _hud
+	c.hedef_kim = self
 	c.pivot = g.get_node("Pivot")
 	c.muzzle = g.get_node("Pivot/Muzzle")
 	c.recoil_node = g
@@ -915,7 +908,7 @@ func _tufek() -> Dictionary:
 			iptal())
 	kok.add_child(goz)
 	var r: Dictionary = await GunRange.run(kok, _hud, _pl, {"targets": hedefler, "shots": n, "limit": 100.0,
-		"objective": tr("UI_ARENA_GUN") % n, "look": to_global(Vector3(0, 1.4, -20))})
+		"objective": tr("UI_ARENA_GUN") % n, "hedef_kim": self, "look": to_global(Vector3(0, 1.4, -20))})
 	if k != _kos or int(r["shots"]) == 0:
 		return {}
 	get_tree().create_timer(6.0, false).timeout.connect(func() -> void:
