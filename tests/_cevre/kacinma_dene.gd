@@ -1,5 +1,5 @@
 extends Node3D
-## KAÇINMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kacinma_dene.tscn [his|kenar|kapali|hiz|bot|duello|kare|nan|dost|muhafiz]
+## KAÇINMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kacinma_dene.tscn [his|kenar|tirman|kapali|hiz|bot|duello|kare|nan|dost|muhafiz|yarim]
 ## Düz alan, kenarlı sahanlık, duvar; gerçek Player, Hud, Duel, Trespass; tuşlar gerçekten basılır. Satırlar: KACIN …; sonuç KACINMADENE PASS/FAIL.
 var hud: Hud
 var player: Player
@@ -15,6 +15,8 @@ func _ready() -> void:
 	for i in 6:                                              # basamaklar: aşağı doğru +x yönünde, 0,28 m derin, 0,18 m yüksek
 		_kutu(Vector3(-40.0 - i * 0.28, 0.09 + i * 0.09, 0), Vector3(0.28, 0.18 * (i + 1), 6))
 	_kutu(Vector3(-43.0, 0.54, 0), Vector3(3.04, 1.08, 6))
+	_kutu(Vector3(60, 0.45, 30), Vector3(4, 0.9, 6))         # alçak seki: üstü y=0,9, kenarı x=62
+	_kutu(Vector3(100, 1.5, 0), Vector3(4, 3, 4))            # tırmanılacak duvar: x 98..102, z −2..2, üstü y=3
 	hud = Hud.new()
 	add_child(hud)
 	hud.set_fade(0.0)
@@ -129,7 +131,7 @@ func _kos() -> void:
 	var ne := OS.get_cmdline_user_args()
 	Engine.time_scale = 3.0
 	Engine.physics_ticks_per_second = 180          # adım yine 1/60 sn
-	for ad: String in ["his", "kenar", "kapali", "hiz", "bot", "duello", "kare", "nan", "dost", "muhafiz"]:
+	for ad: String in ["his", "kenar", "tirman", "kapali", "hiz", "bot", "duello", "kare", "nan", "dost", "muhafiz", "yarim"]:
 		if (ne.is_empty() or ad in ne) and has_method("_" + ad):
 			await call("_" + ad)
 			_birak()
@@ -170,19 +172,89 @@ func _kenar() -> void:
 			await _koy(Vector3(63.0 - uz, 4.05, 0))
 			var o := await _at([["move_right", 1.0]], 0.35)
 			var dustu: bool = o["en_az_y"] < 3.7
-			_bak("kenara %.2f %s" % [uz, "nisan" if tehdit else "serbest"], (not dustu and not (tehdit and o["zipladi"])) or (not tehdit and not o["basladi"]),
+			_bak("kenara %.2f %s" % [uz, "nisan" if tehdit else "serbest"], not dustu and not o["zipladi"] and o["basladi"] == (uz > 0.8),
 				"atildi=%s yol=%.2f zipladi=%s dustu=%s kalan=%.2f" % [o["basladi"], o["yol"], o["zipladi"], dustu, 63.0 - player.global_position.x])
 		for uz: float in [0.4, 0.8, 1.3, 2.0]:
 			await _koy(Vector3(29.7 - uz, 0.05, 0))
 			var o := await _at([["move_right", 1.0]], 0.35)
 			_bak("duvara %.2f %s" % [uz, "nisan" if tehdit else "serbest"], player.global_position.x < 29.45 and (uz < 0.95) == (not o["basladi"]), "atildi=%s yol=%.2f x=%.2f" % [o["basladi"], o["yol"], player.global_position.x])
 	player.dive_ready = 0
+	# Yönü basılı tutup Boşluk'a art arda basan (saniyede 6) kenardan düşmez; ileri basıp zıplayan atlar
+	for u: Array in [[0.35, 10], [0.9, 10], [1.5, 10], [2.2, 10], [0.9, 24], [1.5, 32]]:      # [uzaklık, basışlar arası adım (60 = 1 sn)]
+		var uz: float = u[0]
+		await _koy(Vector3(63.0 - uz, 4.05, 0))
+		Input.action_press("move_right")
+		var en_az := INF
+		for i in 300:
+			if i % int(u[1]) == 0:
+				Input.action_press("jump")
+			elif i % int(u[1]) == 6:
+				Input.action_release("jump")
+			await get_tree().physics_frame
+			en_az = minf(en_az, player.global_position.y)
+		_birak()
+		_bak("kenara %.2f art arda basan (%.2f sn)" % [uz, int(u[1]) / 60.0], en_az > 3.9, "en_az_y=%.2f kalan=%.2f" % [en_az, 63.0 - player.global_position.x])
+	await _koy(Vector3(62.4, 4.05, 0), -PI * 0.5)
+	var w := await _at([["move_forward", 1.0]], 0.5, 1.8)
+	_bak("kenardan ileri ziplayan atlar", w["zipladi"] and w["en_az_y"] < 3.0, _yaz(w))
+	await _koy(Vector3(61.6, 0.95, 30))
+	w = await _at([["move_right", 1.0]], 0.5, 1.8)
+	_bak("alcak sekiden yana ziplayip iner", w["zipladi"] and player.global_position.y < 0.2, _yaz(w))
 	await _koy(Vector3(-42.2, 1.15, 0))
 	var b := await _at([["move_right", 1.0]], 0.35)
 	_bak("basamaktan asagi", b["basladi"] and b["yol"] > 1.9 and player.global_position.y > -0.1, _yaz(b) + " engel=" + player.kacinma.engel)
 	await _koy(Vector3(-39.0, 0.05, 0))
 	b = await _at([["move_left", 1.0]], 0.35)
 	_bak("basamaga dogru", not player.global_position.is_equal_approx(Vector3.ZERO) and player.is_on_floor(), _yaz(b) + " y=%.2f" % player.global_position.y)
+
+
+# ---------------------------------------------------------------- atılırken duvara tutunma: atılma biter, kamera doğrulur, damda kaymaz
+
+func _tirman() -> void:
+	player.enable_climb()
+	for kip: String in ["W", "tik"]:
+		await _koy(Vector3(97.35, 0.05, 2.5), -PI * 0.5)      # yüzü duvara, ucunun yarım metre dışında: sola atılınca önüne duvar girer
+		player.held = 0
+		player.hands_free = true
+		var s0: int = player.kacinma.sayi
+		Input.action_press("move_left")
+		await get_tree().physics_frame
+		Input.action_press("jump")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		Input.action_release("jump")
+		var t := 0.0
+		var tuttu := -1.0
+		var ust_z := INF
+		var kayma := 0.0
+		var yatis := 0.0
+		var suren := false
+		while t < 3.0:
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			if t > 0.13 and tuttu < 0.0:
+				Input.action_release("move_left")
+				Input.action_press("move_forward" if kip == "W" else "kick")
+			if t > 0.3:
+				Input.action_release("kick")
+			if player.traversal.state != "":
+				if tuttu < 0.0:
+					tuttu = t
+				suren = suren or (t > tuttu + 0.05 and player.diving())
+			if tuttu >= 0.0 and t > tuttu + 0.5:
+				yatis = maxf(yatis, absf(rad_to_deg(player.camera.rotation.z)))
+			if tuttu >= 0.0 and player.traversal.state == "" and player.global_position.y > 2.9:
+				Input.action_release("move_forward")
+				if ust_z == INF:
+					ust_z = player.global_position.z
+				kayma = maxf(kayma, absf(player.global_position.z - ust_z))
+		_birak()
+		Input.action_release("kick")
+		_bak("atilirken tutunma " + kip, player.kacinma.sayi > s0 and tuttu > 0.0 and not suren and yatis < 1.5 and (kip == "tik" or (ust_z != INF and kayma < 0.15)),
+			"tuttu=%.2f suren=%s yatis=%.1f damda=%s kayma=%.2f" % [tuttu, suren, yatis, ust_z != INF, kayma])
+		player.traversal.cancel()
+		await _bekle(0.5)
+	player.can_climb = false
 
 
 # ---------------------------------------------------------------- atılmanın kapalı olduğu yerler
@@ -414,7 +486,7 @@ func _muhafiz() -> void:
 	Engine.physics_ticks_per_second = 120
 	var tr_ := Trespass.attach(self, player, hud, func(p: Vector3) -> bool: return p.x > 80.0, func() -> Vector3: return Vector3(74, 0.05, 0), Vector3(92, 0, 0))
 	await _bekle(0.5)
-	for ad: String in ["durur", "yurur", "kosar", "uzaklasir", "sert doner", "yana atilir", "geri atilir", "gec atilir", "atilip cikar", "bot"]:
+	for ad: String in ["durur", "yurur", "kosar", "uzaklasir", "sert doner", "yana atilir", "geri atilir", "gec atilir", "atilip cikar", "her hamlede", "bot"]:
 		tr_.enabled = false
 		await _koy(Vector3(74, 0.05, 0), -PI * 0.5)      # yüzü içeri (+x)
 		await _bekle(1.4)
@@ -432,7 +504,12 @@ func _muhafiz() -> void:
 		var cikti := false
 		var hamle := 0
 		var onceki := ""
-		while t < 9.0:
+		var geri := 9.0              # mızrak ne kadar geri çekildi, ne kadar uzandı (h), öne yatma ağırlığı
+		var ileri := -9.0
+		var yatik := 0.0
+		var aci := -1.0              # hamle boşa gidince öbürlerinin yüzü oyuncudan kaç derece ayrı
+		var bos := 0.0
+		while t < (9.0 if ad != "her hamlede" else 24.0):
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
 			if Input.is_action_pressed("jump"):
@@ -453,6 +530,15 @@ func _muhafiz() -> void:
 						atildi = true
 						Input.action_press("move_right")
 						Input.action_press("jump")
+				"her hamlede":
+					if tr_._hamle == "kalk" and onceki != "kalk":
+						atildi = false
+					if tr_._hamle == "kalk" and tr_._hamle_t > 0.2 and not atildi:
+						atildi = true
+						Input.action_press("move_left" if hamle % 2 == 0 else "move_right")
+						Input.action_press("jump")
+					elif tr_._hamle in ["tokez", ""]:
+						Input.action_release("move_left")
 				"geri atilir":
 					if tr_._hamle == "kalk" and tr_._hamle_t > 0.15 and not atildi:
 						atildi = true
@@ -468,7 +554,17 @@ func _muhafiz() -> void:
 				Input.action_release("move_back")
 			kacis = maxi(kacis, tr_.kurtuldu)
 			hamle += int(tr_._hamle == "kalk" and onceki != "kalk")
+			if ad == "her hamlede" and tr_._hamle != onceki:
+				var ne := ""
+				for g in tr_._guards:
+					ne += " %s(%.1f,%.1f)" % ["*" if g == tr_._hamleci else "", g.global_position.x, g.global_position.z]
+				print("KACIN iz t=%.2f %s oyuncu=(%.1f,%.1f) atilma=%d yol=%.2f engel=%s hedef=%s%s" % [t, tr_._hamle, player.global_position.x, player.global_position.z, player.kacinma.sayi, player.kacinma.yol, player.kacinma.engel, tr_._hamle_hedef.snapped(Vector3.ONE * 0.1) if tr_._hamle_hedef != Vector3.INF else "-", ne])
 			onceki = tr_._hamle
+			var sp: Dictionary = tr_._saplar.get(tr_._hamleci, {})
+			if tr_._hamle in ["kalk", "at"] and not sp.is_empty():
+				geri = minf(geri, sp["m"].h)
+				ileri = maxf(ileri, sp["m"].h)
+				yatik = maxf(yatik, sp["m"].k)
 			if ad == "atilip cikar" and kacis > 0:      # kurtulunca koşarak dışarı
 				Input.action_release("move_right")
 				player.rotation.y = PI * 0.5
@@ -477,13 +573,25 @@ func _muhafiz() -> void:
 				if player.global_position.x < 79.5:
 					cikti = true
 					break
-			elif kacis > 0 or tr_.caught > 0:
+			elif tr_.caught > 0:
 				break
+			elif kacis > 0 and ad != "her hamlede":
+				bos += get_physics_process_delta_time()
+				if bos > 0.7:
+					for g in tr_._guards:
+						if g != tr_._hamleci:
+							var v := player.global_position - g.global_position
+							aci = maxf(aci, absf(rad_to_deg(wrapf(atan2(v.x, v.z) - g.global_rotation.y, -PI, PI))))
+					break
 		_birak()
-		var o := "tutuldu=%d kacis=%d hamle=%d t=%.2f can=%.0f" % [tr_.caught, kacis, hamle, t, player.hp - hp0]
+		var o := "tutuldu=%d kacis=%d hamle=%d t=%.2f can=%.0f mizrak geri=%.2f ileri=%.2f yatik=%.2f oburleri=%.0f°" % [tr_.caught, kacis, hamle, t, player.hp - hp0, geri, ileri, yatik, aci]
+		if ad != "bot" and hamle > 0:      # koşanı süre dolunca tutarlar: hamle yok. Muhafıza doğru koşan mızrak uzanmadan üstüne gelir
+			_bak("mizrak: " + ad, geri < -0.9 and (ileri > 0.7 or ad == "uzaklasir") and yatik > 0.95 and aci < 50.0, "")
 		match ad:
 			"durur", "yurur", "kosar", "uzaklasir", "gec atilir", "bot":
 				_bak("muhafiz: " + ad, tr_.caught == 1 and kacis == 0 and (hamle > 0 or ad in ["kosar", "bot"]), o)
+			"her hamlede":      # hamle başına bir atılış yeter, ama sonsuza dek değil (SABIR)
+				_bak("muhafiz: " + ad, hamle >= 8 and hamle <= 11 and t > 13.0 and t < 19.0 and tr_.caught == 1, o)
 			"sert doner":
 				print("KACIN bilgi muhafiz: sert doner ", o)
 			"atilip cikar":
@@ -493,6 +601,38 @@ func _muhafiz() -> void:
 				_bak("muhafiz: " + ad, tr_.caught == 0 and kacis == 1, o)
 		await _bekle(2.6)
 	GameState.autotest = false
+	tr_.queue_free()
+	Engine.time_scale = 3.0
+	Engine.physics_ticks_per_second = 180
+
+
+# ---------------------------------------------------------------- hamlenin ortasında donan, kapatılan: yazı ve duruş asılı kalmaz
+
+func _yarim() -> void:
+	Engine.time_scale = 2.0
+	Engine.physics_ticks_per_second = 120
+	var tr_ := Trespass.attach(self, player, hud, func(p: Vector3) -> bool: return p.x > 80.0, func() -> Vector3: return Vector3(74, 0.05, 0), Vector3(92, 0, 0))
+	await _bekle(0.5)
+	for kip: String in ["donar", "kapatilir"]:
+		tr_.enabled = true
+		await _koy(Vector3(84, 0.05, 0), -PI * 0.5)
+		var t := 0.0
+		while not (tr_._hamle == "kalk" and tr_._hamle_t > 0.2) and t < 8.0:
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+		var once := hud._qte.text
+		if kip == "donar":
+			player.frozen = true
+		else:
+			tr_.enabled = false
+		await _bekle(1.2)
+		_bak("yarida %s: yazi ve mizrak iner" % kip, once != "" and tr_._hamle == "" and not hud._qte.visible and tr_._saplar.is_empty(), "once='%s' sonra='%s' mizrak=%d" % [once, hud._qte.text if hud._qte.visible else "", tr_._saplar.size()])
+		if kip == "donar":
+			player.frozen = false
+			await _bekle(0.05)
+			_bak("yarida donar: cozulunce uyari geri gelir", hud._qte.visible, hud._qte.text)
+			await _koy(Vector3(74, 0.05, 0), -PI * 0.5)
+			await _bekle(3.0)
 	tr_.queue_free()
 	Engine.time_scale = 3.0
 	Engine.physics_ticks_per_second = 180
