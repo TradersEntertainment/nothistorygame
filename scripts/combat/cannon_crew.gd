@@ -93,6 +93,13 @@ var _help_t := 0.0
 ## on_help yine hemen çağrılır, adamı bölüm yürütür. Denemede beklenmez
 var yamak_hazir: Callable
 var _yamak_bekler := false
+## () -> Node3D: tokmak şu an kimin elinde (kimse tutmuyorsa null). Doluyken boş sehpadan ikinci bir tokmak alınmaz; tutanın yanına
+## giden onun elinden alır: `alindi("rammer")` gelir, bölüm o kişinin elini boşaltır
+var tokmak_kimde: Callable
+var _tokmak_im := Vector3.INF
+## devret'ten sonra topun başındaki oyuncuya yazılacak istem (çevrilmiş; boş: yok). Bölüm yazar, geri alma kararı da onundur
+var devir_istem := ""
+var _devir_istemi_acik := false
 ## Bölümün kendi hedefi ("… nişan al (atış 1/3)"): doluysa adım ipucunun üstünde ilk satırda durur, nişan alırken de kalır ve işaret
 ## hedefi gösterir. Boşsa eskisi gibi yalnız adım ipucu yazılır (bölümün drill.start'tan önceki yazısı aynı karede eziliyordu)
 var objective_head := ""
@@ -397,7 +404,7 @@ func _spot() -> Vector3:
 				return muzzle.global_position
 			return muzzle.global_position if carrying != "" else supplies.get(state, muzzle.global_position)
 		"ram":
-			return muzzle.global_position if carrying == "rammer" else supplies.get("rammer", muzzle.global_position)
+			return muzzle.global_position if carrying == "rammer" else _tokmak_yeri()
 		"aim":
 			return aim_spot
 	return muzzle.global_position
@@ -430,6 +437,9 @@ func _yaz_hedef() -> void:
 	if _aiming or state == "fly" or (state == "aim" and master_aims):
 		hud.set_objective(objective_head, target.call() if _aiming and aim_mark and objective_head != "" else null)
 	else:
+		if state == "ram" and carrying != "rammer" and tokmak_kimde.is_valid():      # tokmağı taşıyan yürür: işaret onu izler
+			hud.set_objective(hint() if objective_head == "" else objective_head + "\n" + hint(), func() -> Vector3: return _tokmak_yeri() + Vector3.UP)
+			return
 		var sp := _spot()      # namlu ağzı zaten göz hizasında: işaret 1 m üstte gökyüzünde kalıyordu
 		hud.set_objective(hint() if objective_head == "" else objective_head + "\n" + hint(), sp + Vector3(0, 0.38 if sp.is_equal_approx(muzzle.global_position) else 1.0, 0))
 
@@ -476,7 +486,8 @@ func _process(delta: float) -> void:
 	if _marker and _marker.visible and not _spot().is_equal_approx(muzzle.global_position):
 		_marker.rotate_y(delta * 1.5)
 	if _yamakta():
-		hud.set_prompt("")
+		hud.set_prompt(devir_istem if devredildi else "")
+		_devir_istemi_acik = devredildi and devir_istem != ""
 		if state == "ball" and hoist_prompt != "":      # makarayı da yamaklar çeker: gülle yoktan belirmez, askıda iner
 			_hoist(delta)
 			return
@@ -518,8 +529,11 @@ func _process(delta: float) -> void:
 					_load()
 		"ram":
 			if carrying != "rammer":
-				var sp: Vector3 = supplies.get("rammer", muzzle.global_position)
-				var near := _near(sp, 2.0)
+				var yer := _tokmak_yeri()
+				if tokmak_kimde.is_valid() and _marker and not yer.is_equal_approx(_tokmak_im):      # yer halkası da boş sehpada kalmaz
+					_tokmak_im = yer
+					_marker.global_position = Vector3(yer.x, (yer.y if tokmak_kimde.call() != null else _floor_y(yer)) + 0.06, yer.z)
+				var near := _near(yer, 2.0)
 				hud.set_prompt(("[E] " + tr("UI_CREW_TAKE_RAMMER")) if near else "")
 				if near and pressed:
 					_take("rammer")
@@ -530,8 +544,11 @@ func _process(delta: float) -> void:
 				if near and pressed:
 					_ram_stroke()
 		"aim":
-			if master_aims:
-				pass                       # usta nişan alıyor (_master_shot)
+			if master_aims:                # usta nişan alıyor (_master_shot)
+				var ist := devir_istem if devredildi else ""
+				if ist != "" or _devir_istemi_acik:      # yalnız kendi yazdığını siler
+					hud.set_prompt(ist)
+				_devir_istemi_acik = ist != ""
 			elif not _aiming:
 				var near := _near(aim_spot, 1.8)
 				hud.set_prompt(("[E] " + tr("UI_CREW_GO_AIM")) if near else "")
@@ -599,10 +616,27 @@ func geri_al() -> bool:
 		return false
 	_devir_birak()
 	_yamak_bekler = false
+	_cooldown = maxf(_cooldown, 0.25)      # geri alan E, önündeki torbayı da aldırmasın
 	if state == "ram":
 		ram_good = 0
 	_update_marker()
 	return true
+
+
+## Devir sürerken hedef satırı (çevrilmiş): doldurma bitip nişan sırası gelince "dolduruyorlar" yazısı kalmasın
+func devir_yaz(yazi: String) -> void:
+	if not devredildi:
+		return
+	_devir_yazi = yazi
+	set_head(yazi)
+
+
+## Tokmağın alınacağı yer: sehpası ya da onu şu an tutan kişi
+func _tokmak_yeri() -> Vector3:
+	var kim: Node3D = null
+	if tokmak_kimde.is_valid():
+		kim = tokmak_kimde.call()
+	return kim.global_position if is_instance_valid(kim) else supplies.get("rammer", muzzle.global_position)
 
 
 ## Devirden önceki ayar geri gelir (yeni atış da buradan geçer: eski atışın devri kalmaz)
@@ -610,6 +644,7 @@ func _devir_birak() -> void:
 	if not devredildi:
 		return
 	devredildi = false
+	devir_istem = ""
 	yamak_adim = _devir_once[0]
 	master_aims = _devir_once[1]
 	if objective_head == _devir_yazi:      # bölüm bu arada yeni görev yazdıysa o kalır
