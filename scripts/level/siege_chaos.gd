@@ -20,16 +20,19 @@ const DUSEN := 7              # bozgunda en çok bu kadar kişi düşüp yerde k
 const KADRO := [["biz_mizrakci", "mizrak"], ["ceneviz_asker", "kilic_kalkan"], ["biz_muhafiz", "mizrak_kalkan"], ["biz_mizrakci2", "mizrak"],
 	["biz_okcu", "kilic"], ["biz_muhafiz2", "kilic"], ["biz_okcu2", "kilic"], ["ceneviz_asker", "mizrak"]]
 const HALK := ["biz_erkek", "biz_kadin", "biz_erkek3", "biz_kadin2", "biz_erkek4"]
-const DURAK_ALAN := 15.0      # m²: bu kadar yere bir durak
-const DURAK_ARA := 2.7        # m: iki durağın en az arası
+const DURAK_ALAN := 7.0       # m²: bu kadar yere bir durak
+const DURAK_ARA := 2.0        # m: iki durağın en az arası
 const YOL_BOY := Vector2(6.0, 24.0)
+const YOL_KISA := 3.5         # m: uzun yol çıkmayan durağın en kısa yolu (dar geçit, kümelerin arası)
+const AG_BOY := 25.0          # m: yolları toplamı bundan kısa kalan kopuk parçada kimse koşmaz (tek çizgide gidip gelirlerdi)
+const KOSAN_ARA := 1.5        # m: koşanlar başta birbirinden bu kadar açık; ağa sığmayan konmaz
 const KOMSU := 4              # duraktan çıkan yol
 const SOLUK := 0.24           # durağa varanın durup çömelme olasılığı
 const CIV_COATS := [Color("5a4a3a"), Color("6a5a4a"), Color("3a3430"), Color("7a6a5a"), Color("4a4038")]
 
 var area := Rect2(-44.0, 1.4, 88.0, 10.6)     # XZ: koşulan kuşak
 var avoid: Array = []                          # [[Vector3, yarıçap]]: yol buralara girmez (etkileşim yerleri, merdiven ayağı)
-var avoid_lines: Array = []                    # [[a, b, yarı en]]: yerinde kalanlar bu çizgilere konmaz (oyuncunun yolu)
+var avoid_lines: Array = []                    # [[a, b, yarı en]]: bu çizgilerde durulmaz (oyuncunun yolu); koşanlar geçer
 var start_active := true                       # false: koşanlar başta yok, set_active(true) ile görüş dışından katılır
 var n_run := 96
 var n_static := 44
@@ -49,6 +52,7 @@ var _rng := RandomNumberGenerator.new()
 var _segs: Array = []        # [a, b, ys (PackedFloat32Array), len]
 var _durak: Array[Vector3] = []
 var _komsu: Array = []       # durak başına çıkan yollar [[_segs sırası, yön (1 a'dan b'ye), vardığı durak], ...]
+var _gecit: Array[bool] = [] # durak canlı bölüklerin (BattleExtras) şeridinde ya da oyuncunun yolunda: geçilir, durulmaz
 var _dolu := {}              # durak → orada soluklanan koşan
 var _hucre := {}             # 0,5 m'lik kare → zeminin yüksekliği; NAN: girilmez (sorulunca ölçülür)
 var _run: Array[Kosan] = []
@@ -103,9 +107,14 @@ func _build() -> void:
 		await get_tree().physics_frame
 	if not is_inside_tree():
 		return
+	# Koşup geçenler (BattleExtras) durduğu yer sayılmaz: o anda bastıkları kare yola kapanıyordu
+	var gecen := {}
+	for bx in get_tree().get_nodes_in_group("battle_extras"):
+		for r in bx.get("_runners"):
+			gecen[r["p"]] = true
 	for n in get_tree().get_nodes_in_group("persons"):
 		var p := n as Node3D
-		if p and p.is_visible_in_tree() and area.grow(2.0).has_point(Vector2(p.global_position.x, p.global_position.z)):
+		if p and not gecen.has(p) and p.is_visible_in_tree() and area.grow(2.0).has_point(Vector2(p.global_position.x, p.global_position.z)):
 			_people.append(p.global_position)
 	# Canlı koşanların (BattleExtras) şeritleri: donmuş kalabalığın katı gövdesi şeridin yanına düşerse koşanlar yana
 	# kaçamaz, bir yere sıkışıp iç içe giriyordu (VISAUDIT overlap)
@@ -129,36 +138,71 @@ func _build() -> void:
 # ---------------------------------------------------------------- yollar
 
 func _make_segments() -> void:
-	var want := clampi(int(area.get_area() / DURAK_ALAN), 16, 64)
+	var want := clampi(int(area.get_area() / DURAK_ALAN), 16, 96)
 	for deneme in want * 14:
 		if _durak.size() >= want:
 			break
 		var q := Vector3(_rng.randf_range(area.position.x, area.end.x), 0, _rng.randf_range(area.position.y, area.end.y))
 		if is_nan(_kare(q.x, q.z)) or _durak.any(func(o: Vector3) -> bool: return Vector2(o.x - q.x, o.z - q.z).length() < DURAK_ARA):
 			continue
-		if _lanes.any(func(ln: Array) -> bool: return Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z),      # canlı koşanların (BattleExtras) yolunda durulmaz
-				Vector2(ln[0].x, ln[0].z), Vector2(ln[1].x, ln[1].z)).distance_to(Vector2(q.x, q.z)) < float(ln[2]) + 0.3):
-			continue
+		# Şeritte durulmaz, içinden geçilir. (Oraya hiç durak konmuyordu: 26'nın sur içi şeritle kaplı, 13 durak 1 yol kalmış,
+		# 96 kişi aynı köşede birbirini bekliyordu; 0'da 4 yol.)
+		_gecit.append(_lanes.any(func(ln: Array) -> bool: return Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z),
+				Vector2(ln[0].x, ln[0].z), Vector2(ln[1].x, ln[1].z)).distance_to(Vector2(q.x, q.z)) < float(ln[2]) + 0.3))
 		_durak.append(q)
 		_komsu.append([])
 	for i in _durak.size():
-		var adaylar: Array = range(_durak.size()).filter(func(j: int) -> bool:
-			var u := _durak[i].distance_to(_durak[j])
-			return j != i and u >= YOL_BOY.x and u <= YOL_BOY.y)
-		for _k in mini(adaylar.size(), 12):
-			if (_komsu[i] as Array).size() >= KOMSU:
-				break
-			var no := _rng.randi() % adaylar.size()
-			var j: int = adaylar[no]
-			adaylar.remove_at(no)
-			if (_komsu[i] as Array).any(func(k: Array) -> bool: return k[2] == j):
-				continue
-			var ys := _clear_line(_durak[i], _durak[j])
-			if ys.is_empty():
-				continue
-			_segs.append([_durak[i], _durak[j], ys, _durak[i].distance_to(_durak[j]), i, j])
-			(_komsu[i] as Array).append([_segs.size() - 1, 1.0, j])
-			(_komsu[j] as Array).append([_segs.size() - 1, -1.0, i])
+		_yollar(i, YOL_BOY.x, YOL_BOY.y, KOMSU, 24)
+	for i in _durak.size():
+		if (_komsu[i] as Array).size() < KOMSU:
+			_yollar(i, YOL_KISA, YOL_BOY.x, KOMSU, 12)
+	_kopuklari_at()
+
+
+## i durağından, boyu alt..ust m olan boş yollar (en çok `en_cok` komşuya dek, `deneme` aday)
+func _yollar(i: int, alt: float, ust: float, en_cok: int, deneme: int) -> void:
+	var adaylar: Array = range(_durak.size()).filter(func(j: int) -> bool:
+		var u := _durak[i].distance_to(_durak[j])
+		return j != i and u >= alt and u <= ust)
+	for _k in mini(adaylar.size(), deneme):
+		if (_komsu[i] as Array).size() >= en_cok:
+			return
+		var no := _rng.randi() % adaylar.size()
+		var j: int = adaylar[no]
+		adaylar.remove_at(no)
+		if (_komsu[i] as Array).any(func(k: Array) -> bool: return k[2] == j):
+			continue
+		var ys := _clear_line(_durak[i], _durak[j])
+		if ys.is_empty():
+			continue
+		_segs.append([_durak[i], _durak[j], ys, _durak[i].distance_to(_durak[j]), i, j])
+		(_komsu[i] as Array).append([_segs.size() - 1, 1.0, j])
+		(_komsu[j] as Array).append([_segs.size() - 1, -1.0, i])
+
+
+## Ağın öbür yollarına bağlanmayan kısa parçaların duraklarını yolsuz bırakır (koşan oraya konmaz); hepsi kısaysa en uzunu kalır
+func _kopuklari_at() -> void:
+	var parca := PackedInt32Array()
+	parca.resize(_durak.size())
+	parca.fill(-1)
+	var boy: Array[float] = []
+	for i in _durak.size():
+		if parca[i] >= 0:
+			continue
+		var sira: Array[int] = [i]
+		parca[i] = boy.size()
+		var u := 0.0
+		while not sira.is_empty():
+			for k: Array in _komsu[sira.pop_back()]:
+				u += float(_segs[k[0]][3]) * 0.5      # iki ucundan da sayılır
+				if parca[k[2]] < 0:
+					parca[k[2]] = boy.size()
+					sira.append(k[2])
+		boy.append(u)
+	var en: float = boy.max() if not boy.is_empty() else 0.0
+	for i in _durak.size():
+		if boy[parca[i]] < minf(AG_BOY, en):
+			_komsu[i] = []
 
 
 ## Karenin (0,5 m) zemini: ışınla bulunur; bir şeyin üstü (> 1,2 m), gövde boyunda dolu yer, kaçınılacak çember ya da duran insanın dibi NAN.
@@ -239,16 +283,36 @@ func _make_runners() -> void:
 	agi = KosuAgi.new()
 	agi.name = "Kosanlar"
 	add_child(agi)
-	var sirali: Array = range(_durak.size()).filter(func(d: int) -> bool: return not (_komsu[d] as Array).is_empty())
+	# Yollara boyuna göre, aralıklı dağılırlar. Dar kuşağa sığmayan konmaz: üst üste binip birbirinin önünü kapatıyorlardı
+	var acik: Array = range(_segs.size()).filter(func(q: int) -> bool: return not (_komsu[_segs[q][4]] as Array).is_empty())
+	var top := 0.0
+	for q: int in acik:
+		top += float(_segs[q][3])
+	var yerler: Array[Vector3] = []
 	for i in n_run:
 		var r := Kosan.new()
+		var kondu := false
+		for deneme in 40:
+			var z := _rng.randf() * top
+			for q: int in acik:
+				z -= float(_segs[q][3])
+				if z <= 0.0:
+					r.seg = q
+					break
+			r.yon = 1.0 if _rng.randf() < 0.5 else -1.0
+			r.durak = _segs[r.seg][5 if r.yon > 0.0 else 4]
+			r.t = _rng.randf()      # yolun ortasında bir yerde
+			var p := _seg_point(_segs[r.seg], r.t)
+			if not yerler.any(func(o: Vector3) -> bool: return Vector2(o.x - p.x, o.z - p.z).length() < KOSAN_ARA):
+				yerler.append(p)
+				kondu = true
+				break
+		if not kondu:
+			break
 		r.sivil = _rng.randf() < civ_ratio
 		r.gorunur = start_active
 		r.hiz = _rng.randf_range(3.0, 4.7) if not r.sivil else _rng.randf_range(2.6, 3.8)
 		r.serit = _rng.randf_range(0.25, 1.0)
-		var komsu: Array = _komsu[sirali[i % sirali.size()]]
-		_yola(r, komsu[_rng.randi() % komsu.size()])
-		r.t = _rng.randf()      # yolun ortasında bir yerde
 		_run.append(r)
 		var k: Array = [HALK[i % HALK.size()], ""] if r.sivil else KADRO[i % KADRO.size()]
 		agi.gizle(agi.ekle({"model": k[0], "silah": k[1], "ton": _rng.randi() % 6}), not start_active)
@@ -427,10 +491,15 @@ func _step(i: int, delta: float) -> void:
 	var s: Array = _segs[r.seg]
 	var acik: float = agi.serbest(i)
 	r.tikali = r.tikali + delta if acik < 0.15 else 0.0
-	if r.tikali > 1.0 and not _rout and int(s[4]) >= 0:      # önü kapandı, açılmıyor: geri döner, başka yoldan gider
-		r.tikali = -2.0
+	if r.tikali > 0.6 and not _rout and int(s[4]) >= 0:      # önü kapandı, açılmıyor: geri döner, başka yoldan gider
+		r.tikali = -1.2
 		r.yon = -r.yon
 		r.durak = s[5 if r.yon > 0.0 else 4]
+		# İstenen yeri kalabalığın öbür yanında kalmıştı: dönen onu yine karşısında buluyor, herkes yerinde bekliyordu. Durduğu yerden döner
+		var g: Vector3 = agi.yer(i)
+		var a := Vector2(s[0].x, s[0].z)
+		var ab := Vector2(s[1].x, s[1].z) - a
+		r.t = clampf((Vector2(g.x, g.z) - a).dot(ab) / maxf(ab.length_squared(), 0.01), 0.02, 0.98)
 	r.t += r.yon * r.hiz * delta * acik / float(s[3])
 	if r.t >= 1.0 or r.t <= 0.0:
 		r.t = clampf(r.t, 0.0, 1.0)
@@ -444,11 +513,13 @@ func _step(i: int, delta: float) -> void:
 				agi.gizle(i, true)
 				return
 			dur = not _kac(r, uc, _pp) and not _surdur(r)
-		elif r.durak >= 0 and not _dolu.has(r.durak) and _rng.randf() < SOLUK:
+		elif r.durak >= 0 and not _gecit[r.durak] and not _dolu.has(r.durak) and _rng.randf() < SOLUK:
 			_solukla(r, i, Vector2(1.6, 5.0))
 			dur = false
 		else:
 			dur = not _surdur(r)
+		if dur and not _rout and r.durak >= 0 and (_gecit[r.durak] or _dolu.has(r.durak)):      # çıkmazda durulacak yer yok ya da dolu: hemen döner
+			dur = not _surdur(r, true)
 		if dur:      # çıkmaz: durur, soluklanır, sonra başka yola döner
 			_solukla(r, i, Vector2(1.2, 3.0))
 		if r.bekle > 0.0:
