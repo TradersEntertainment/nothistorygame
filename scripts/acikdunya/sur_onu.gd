@@ -123,7 +123,8 @@ func _acik(q: Vector3, p: Vector3) -> bool:
 func _seslen(q: Vector3) -> void:
 	_adam = null
 	var en := 24.0
-	for n in y.get_tree().get_nodes_in_group("soldiers"):
+	# Surdakilerin çoğu Garrison.man (Person): yalnız "soldiers" aranınca hiçbiri bulunmuyor, konuşma kartı yüzsüz kalıyordu
+	for n in y.get_tree().get_nodes_in_group("soldiers") + y.get_tree().get_nodes_in_group("persons").filter(func(k: Node) -> bool: return k.has_meta("garrison")):
 		var s := n as Node3D
 		if s == null or not s.is_visible_in_tree() or absf(s.global_position.y + 1.6 - q.y) > 2.5:
 			continue

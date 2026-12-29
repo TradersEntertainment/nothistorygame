@@ -43,6 +43,7 @@ const AYAR := {
 	"bot_durur": false,            # test botu çekmez (kızağı başkası çekecek)
 	"once": Callable(),            # oyuncu halatı ya da kütüğü tutmadan hemen önce (bölüm elindekini bıraktırır)
 	"hedef_yaz": true,             # görev yazısını bu parça yazar
+	"hedef_al": Callable(),        # (yazı, yer): görev yazısı ekrana konmaz, bölüme verilir (o an ekranda başka yazı kalmalıysa)
 	"ses": {"hey": "heave_shout", "cekis": "ship_haul", "gicirti": "wood_creak", "dusme": "land_thud", "davul": "drum_boom"},
 	"soz": {},                     # "kutuk", "kayma", "kondu" -> [konuşan, söz, sn]; kondu bir kez söylenir
 	"yazi": {"cek": "UI_KIZAK_CEK", "asil": "UI_KIZAK_ASIL", "kutuk": "UI_KIZAK_KUTUK", "kutuk_koy": "UI_KIZAK_KUTUK_KOY", "yardimci": "UI_KIZAK_YARDIMCI",
@@ -116,6 +117,7 @@ var cekici_m := 0.0                   # onun çektiği yol
 var cekici_bekle := false             # hayvan yolda: halat verilmez, bölük bekler
 var bensiz_mi := false                # bölük oyuncusuz çekiyor
 var bensiz_kaydi := false             # oyuncu yokken kızak bir kez kaydı
+var bensiz_m := 0.0                   # bölüğün oyuncusuz çektiği yol
 var _tw_yol: Tween                    # süren adım ya da kayma: bitmeden başka çekiş başlamaz (kızak geri sıçrar)
 var _bensiz_t := 0.0
 var _kutuk_bos := 0.0                 # kütük kaç sn'dir alınmadı
@@ -535,7 +537,7 @@ func _process(delta: float) -> void:
 			_kangal = _kangal.move_toward(KANGAL_GERI, delta * 1.6)
 		if cekici > 0.0:
 			_cekici_yuru(delta)
-		elif bensiz_mi:
+		elif bensiz_mi and not cekici_bekle:
 			_bensiz_yuru(delta)
 	if (calisiyor or _hazir) or on_rope:
 		_halat_ser()
@@ -564,6 +566,16 @@ func _bot_oyna(delta: float) -> void:
 
 func _hayvanda() -> bool:
 	return cekici > 0.0 or cekici_bekle
+
+
+## Hayvan çağrıldı, yolda: halat verilmez, bölük onu bekler (oyuncusuz çekiyorduysa da durur)
+func cekici_cagir() -> void:
+	if bitti:
+		return
+	bensiz(false)
+	halat_birak()
+	cekici_bekle = true
+	_istem("")
 
 
 ## Koşumlu hayvan kızağı m/sn hızla çeker; bölük halatı bırakmaz, hafif asılır. Süren çekiş biter, sonra yürür
@@ -789,6 +801,8 @@ func _cek(tam: bool) -> void:
 		kaydi.emit()
 		return
 	var to := minf(yol + float(a["adim"]) * (float(a["tam_carpan"]) if tam else 1.0), float(a["mesafe"]))
+	if bensiz_mi:
+		bensiz_m += to - yol
 	_soyle("tam" if tam else "iyi", _y("tam" if tam else "iyi") % (to - yol), IYI if tam else Color("fff3d6"))
 	_ses("cekis", -8.0, randf_range(0.9, 1.1))
 	_sars(0.12)
@@ -1190,7 +1204,12 @@ func _kalanli(k: String, yedek: String) -> String:
 
 
 func _hedef(yazi: String, at: Variant = null) -> void:
-	if hud and a["hedef_yaz"]:
+	if hud == null or not a["hedef_yaz"]:
+		return
+	var al: Callable = a["hedef_al"]
+	if al.is_valid():
+		al.call(yazi, at)
+	else:
 		hud.set_objective(yazi, at)
 
 
