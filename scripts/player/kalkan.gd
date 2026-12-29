@@ -305,6 +305,14 @@ func _dustu(yer: Vector3, id: int) -> void:
 	_darbe(bas, 1.6 if tas else 1.0, "tas" if tas else "ok")
 
 
+## Şu an yer'den gelen darbe kalkanda kalır mı (Nisanci isabet anında sorar). Oka göre karar verilir: tahmini uçuş süresi bir kare
+## erken bitince "kalkan_yukari" yöne bakmadan açık kalıyor, arkadan gelen oku da tutuyordu
+func tutar(yer: Vector3) -> bool:
+	if is_instance_valid(_dovus):
+		return bool(_dovus.get("blocking"))
+	return yukari and _kapsar(yer)
+
+
 ## Bakılan yan (ya da çok dik gelen) örtülür
 func _kapsar(yer: Vector3) -> bool:
 	var to := yer - oyuncu.camera.global_position

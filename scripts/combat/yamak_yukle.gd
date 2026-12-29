@@ -124,7 +124,10 @@ func _al(ad: String, nereden: Vector3) -> void:
 	_kap.name = "YamakYuk"
 	kisi.add_child(_kap)
 	_kap.position = nereden
-	_kap.add_child(top.call("_item_mesh", ad))
+	var esya: Node3D = top.call("_item_mesh", ad)
+	_kap.add_child(esya)
+	if ad == "powder":      # torbanın ağzı +Z'de (namluya öyle girer): kucakta ağız yukarı, barut dökülmez
+		esya.rotation.x = -PI * 0.5
 	Stage.grip_hold(kisi, _kap, [Vector3(-EL, 0, 0), Vector3(EL, 0, 0)], -1.0, 0.05, {"top": true})
 	if nereden != KUCAK:
 		create_tween().tween_property(_kap, "position", KUCAK, 0.02 if Stage.fast() else 0.3).set_trans(Tween.TRANS_SINE)
@@ -142,5 +145,7 @@ func _egil(e: bool) -> void:
 	var h := (top.get("muzzle") as Node3D).global_position.y - kisi.global_position.y
 	Olay.is_ver(kisi, "crouch" if e and h < ALCAK else "")
 	if e and is_instance_valid(_kap):
+		if _kap.get_child_count() > 0:      # namluya sürülecek: torba ağzın önünde yatırılır
+			create_tween().tween_property(_kap.get_child(0), "rotation:x", 0.0, 0.02 if Stage.fast() else 0.35).set_trans(Tween.TRANS_SINE)
 		var y := clampf(h + 0.22, 0.45, 1.2)
 		create_tween().tween_property(_kap, "position", Vector3(0, y, 0.5), 0.02 if Stage.fast() else 0.4).set_trans(Tween.TRANS_SINE)

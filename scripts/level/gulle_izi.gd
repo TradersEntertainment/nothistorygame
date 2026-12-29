@@ -160,7 +160,8 @@ static func ucur(parent: Node3D, kaynak: Vector3, yer: Vector3, sn: float, r: fl
 				Vfx.dust(parent, b, 0.7 * float(h[1]) + 0.3)
 				Audio.sfx_at("dus_govde", n, -13.5, 0.96))
 		p = b
-	n.add_to_group("yatan_gulle")
-	var hepsi := parent.get_tree().get_nodes_in_group("yatan_gulle")
-	if hepsi.size() > DURAN:
-		(hepsi[0] as Node).queue_free()
+	tw.tween_callback(func():      # yuvarlanış bitti: artık yerde yatan gülle (havadaki gruba girmez)
+		n.add_to_group("yatan_gulle")
+		var hepsi := parent.get_tree().get_nodes_in_group("yatan_gulle")
+		if hepsi.size() > DURAN:
+			(hepsi[0] as Node).queue_free())

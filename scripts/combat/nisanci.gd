@@ -632,7 +632,14 @@ func _mizrak_adim(delta: float, istek: bool) -> void:
 func _kalkanli() -> bool:
 	if kalkan.is_valid():
 		return bool(kalkan.call())
-	return is_instance_valid(oyuncu) and bool(oyuncu.get_meta("kalkan_yukari", false))
+	return kalkan_tutar(oyuncu, kisi.global_position + Vector3(0, 1.4, 0))
+
+
+## Oyuncunun kalkanı yer'den gelen darbeyi tutar mı (yalnız baktığı yan örtülür)
+static func kalkan_tutar(o: Player, yer: Vector3) -> bool:
+	if not is_instance_valid(o):
+		return false
+	return bool(o.kalkan.call("tutar", yer)) if is_instance_valid(o.kalkan) else bool(o.get_meta("kalkan_yukari", false))
 
 
 # ------------------------------------------------------------------ görüş, yer, ses
@@ -821,7 +828,7 @@ class Ucan extends Node3D:
 			var tepe := clampf((oyuncu.camera.global_position.y - o.y + 0.12) if oyuncu.camera else 1.75, 0.5, 1.9)
 			var c := Geometry3D.get_closest_points_between_segments(a, b, o + Vector3(0, 0.15, 0), o + Vector3(0, tepe, 0))
 			var d := c[0].distance_to(c[1])
-			if d < (0.55 if tas else 0.36) and (hasar > 0.0 or (bana and bool(oyuncu.get_meta("kalkan_yukari", false)))) \
+			if d < (0.55 if tas else 0.36) and (hasar > 0.0 or (bana and bool(load(PATH).call("kalkan_tutar", oyuncu, a - v.normalized() * 4.0)))) \
 					and _carp(a, c[0]).is_empty() and _acik(c[0], c[1]):      # aradaki siper oku tutar
 				_oyuncuya(c[0])
 				return
@@ -884,7 +891,7 @@ class Ucan extends Node3D:
 		if kalkan.is_valid():
 			korunur = bool(kalkan.call())
 		else:
-			korunur = bool(oyuncu.get_meta("kalkan_yukari", false))
+			korunur = bool(load(PATH).call("kalkan_tutar", oyuncu, at - v.normalized() * 4.0))
 		var s := sahip if is_instance_valid(sahip) else null
 		if korunur:
 			Audio.sfx("tas" if tas else "ok_tahta", -9.0 if tas else -5.0)
