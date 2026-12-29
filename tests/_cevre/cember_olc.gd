@@ -36,7 +36,7 @@ func _ready() -> void:
 	for c: Node in t.gun.find_children("*", "Node3D", true, false):
 		if n.is_empty() or not (c == n[0] or n[0].is_ancestor_of(c) or c.is_ancestor_of(n[0])):
 			(c as Node3D).visible = false
-	dok("35o", t.gun, 0.8, [-0.33, -0.2, 0.0, 0.1, 0.32])
+	dok("35o", t.gun, 0.8, [-0.33, -0.2, 0.0, 0.1, 0.32, 0.89, 1.0, 1.1, 1.2, 1.31, 1.67, 1.8])      # 1,1 ve 1,8: dökme bilezikler
 	t.queue_free()
 	var w: Node3D = load("res://scripts/level/land_walls.gd").new()      # ağaca girmeden: yalnız top kurulsun
 	var g: Node3D = w._great_gun_model()

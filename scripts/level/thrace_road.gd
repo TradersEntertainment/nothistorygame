@@ -1107,6 +1107,8 @@ func _araba_kati(w: Node3D, orta: Vector3) -> void:
 
 ## G30c: Şahi'nin (model) konvoy düğümündeki z kaydırması (m)
 const TOP_Z := -0.7
+## Ağza yakın üç çember (z, yarıçap): ilki z 1,1'deki dökme bileziğin gerisinde, ikisi önünde (34o ve 20o'daki gibi)
+const AGIZ_CEMBER := [Vector2(0.89, 0.773), Vector2(1.31, 0.786), Vector2(1.67, 0.796)]
 
 
 ## G30b: Şahi namlusu ve iki yatağı model (bkz. _build_convoy). false: model yok (eski düz silindir kurulur).
@@ -1127,10 +1129,15 @@ func _top_model() -> bool:
 	return true
 
 
-## Topun yarası: namlunun ortasında üç demir çember ve aralarında sıkı ip sargısı (35o çağırır). Yarıçaplar modelden
-## ölçüldü (tests/_cevre/cember_olc.gd): kulplarla ağız bileziğini de sayan kutu ölçüsü 6-10 cm havada duruyordu
-func cember_sar() -> void:
+## Topun yarası. Yarıçaplar modelden ölçüldü (tests/_cevre/cember_olc.gd): kulplarla ağız bileziğini de sayan kutu ölçüsü 6-10 cm
+## havada duruyordu. agizda: dökümhanede geçirilmiş üç çember, ağza yakın (34o avlusu ve 20o bataryasıyla aynı yer: çatlağın üstü);
+## yoksa namlunun ortasında üç çember ve aralarında sıkı ip sargısı
+func cember_sar(agizda := false) -> void:
 	var model := GModel.acik() and GModel.var_mi("esya_bombard_namlu")
+	if agizda:
+		for c: Vector2 in AGIZ_CEMBER:
+			NamluCember.halka(gun, c.x, c.y if model else 0.62, 0.8)
+		return
 	for c: Vector2 in [Vector2(-0.33, 0.742), Vector2(0.0, 0.748), Vector2(0.32, 0.753)]:      # kulplar z 0,4'te başlar
 		NamluCember.halka(gun, c.x, c.y if model else 0.62, 0.8)
 	NamluCember.sargi(gun, -0.26, -0.07, 0.734 if model else 0.62, 0.738 if model else 0.62, 0.8)
