@@ -12,6 +12,7 @@ extends Node3D
 ##   --autotest[=creative|pass|singed|letter]   (varsayılan: 23.1)
 
 const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
+const OnuneGec := preload("res://scripts/npc/onune_gec.gd")
 const HALL := ByzCity.EMPEROR_POS
 ## Muhafız sıraları (HALL'a göre). Salonda sütunlar x -0,5 · 3,1 · 6,7'de; mangala masasının önü boş
 const SALON_NOBET := [{"x": [0.55, 2.05, 3.95, 5.55, 7.55], "z": -3.75, "yon": 0.0}, {"x": [3.95, 5.55, 7.55, 9.05], "z": 3.75, "yon": PI}]
@@ -497,37 +498,51 @@ func _heyet_yerine(yer: Vector3) -> void:
 		ismail.look_target = city.emperor
 
 
-## Açık kapının ağzındaki görünmez duvar yerine nöbetçi: görüşme sürerken eşiğe gelenin önüne geçer, uzaklaşınca yerine döner
+## Görüşme sürerken eşiğe gelenin önüne kapı nöbetçisi, tahtın dibine sokulanın önüne taht muhafızları geçer. Tahta söz taşınan
+## yer (3,6 m) serbesttir; muhafızlar İmparator'un iki adım önünü kapatır
+var _taht: Node
+
 func _kapi_bekci() -> void:
-	if _kapici == null or GameState.autotest:
-		return
-	var ev := _kapici.global_position
-	var yon := _kapici.rotation.y
-	var onde := false
-	while is_inside_tree() and is_instance_valid(_kapici):
-		await get_tree().process_frame
-		if not is_inside_tree():
-			return
-		var acik := not is_instance_valid(_engel) or _engel.is_queued_for_deletion()
-		var p := player.global_position - HALL
-		var ister := not acik and absf(p.z) < 2.0 and p.x > (9.0 if onde else 9.7)
-		if ister != onde:
-			onde = ister
-			if onde:
-				hud._toast(tr("UI_23_KAPI"), Color("ffd98a"), 2.6)
-				await Stage.approach(_kapici, HALL + Vector3(11.8, 0, 0.0), 0.0, 1.8)
-				_kapici.rotation.y = -PI * 0.5
-			else:
-				await Stage.approach(_kapici, ev, 0.0, 1.5)
-				_kapici.rotation.y = yon
-		if acik and not onde:
-			return
+	var bot := GameState.autotest
+	if _kapici != null and not bot:
+		OnuneGec.kur(self, player, hud, {"kisi": [_kapici], "yer": [HALL + Vector3(11.8, 0, 0.0)], "yon": -PI * 0.5, "yazi": tr("UI_23_KAPI"),
+			"acik": func() -> bool: return not is_instance_valid(_engel) or _engel.is_queued_for_deletion(),
+			"gir": func(p: Vector3, onde: bool) -> bool: return absf(p.z - HALL.z) < 2.0 and p.x - HALL.x > (9.0 if onde else 9.7)})
+	if _muhafiz.size() == 2 and (not bot or GameState.autotest_variant == "taht"):
+		var on := city.emperor.global_position + Vector3(1.05, 0, 0)
+		_muhafiz.sort_custom(func(x: Person, y: Person) -> bool: return x.global_position.z < y.global_position.z)
+		_taht = OnuneGec.kur(self, player, hud, {"kisi": _muhafiz, "yer": [on + Vector3(0, 0, -0.42), on + Vector3(0, 0, 0.42)], "yon": PI * 0.5,
+			"yazi": tr("UI_23_TAHT"), "goster": true, "hiz": 2.4, "engel": {"yer": on + Vector3(0.25, 1.2, 0), "boy": Vector3(0.5, 2.4, 4.4)},
+			"gir": func(p: Vector3, onde: bool) -> bool: return p.x < on.x + (1.9 if onde else 1.35) and absf(p.z - on.z) < 3.2})
+
+
+## Bot: tahtın dibine yürür; muhafızlar önüne geçmeli, geçilememeli, çekilince yerlerine dönmeli
+func _bot_taht() -> void:
+	var e := city.emperor.global_position
+	var ev := _muhafiz[0].global_position
+	player.frozen = false
+	player.global_position = e + Vector3(4.6, 0.05, 0)
+	player.face(e + Vector3(0, 1.5, 0))
+	Input.action_press("move_forward")
+	await get_tree().create_timer(4.0, false).timeout
+	Input.action_release("move_forward")
+	var u := player.global_position.distance_to(e)
+	var kesti: bool = _taht.onde and _taht.kez == 1
+	player.global_position = e + Vector3(4.6, 0.05, 0)
+	await get_tree().create_timer(4.0, false).timeout
+	_taht_ok = kesti and u > 1.2 and not _taht.onde and _muhafiz[0].global_position.distance_to(ev) < 0.3
+	print("TAHT kesti=%s uzaklik=%.2f dondu=%s" % [kesti, u, _taht_ok])
+
+
+var _taht_ok := false
 
 
 ## Tercümanın işi: duyduğu sözü karşı tarafa taşır. Oyuncu iki heyetin arasında döner ya da yürür, muhatabın önünde E'ye
 ## basar. Susarsa salon bekler: önce Theodoros işaret eder, sonra erkân mırıldanır, en son söz kendiliğinden ondan beklenir.
 func _sozu_tasi(kime: Person, yazi: String) -> void:
 	if GameState.autotest:
+		if GameState.autotest_variant == "taht" and not _taht_ok and kime == city.emperor:
+			await _bot_taht()
 		return
 	hud.set_objective(tr(yazi), kime, 1.9)
 	var t := 0.0
@@ -908,6 +923,9 @@ func _autotest_report() -> void:
 		ok = false
 	if _singed != (v == "singed") or _letter != (v == "letter"):
 		printerr("AUTOTEST: kaş=%s mektup=%s" % [_singed, _letter])
+		ok = false
+	if v == "taht" and not _taht_ok:
+		printerr("AUTOTEST: tahtın önü kesilmedi")
 		ok = false
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s kadraj=%s muhafız=%d)" % [expected, _outcome, not page.is_empty(), _kadraj, _muhafiz.size()])
