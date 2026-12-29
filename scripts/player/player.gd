@@ -240,6 +240,7 @@ func _ready() -> void:
 	kalkan = (load("res://scripts/player/kalkan.gd") as GDScript).new(self)
 	kalkan.name = "Kalkan"
 	add_child(kalkan)
+	yuz_ara = (load("res://scripts/npc/yuz_ara.gd") as GDScript).kur(self)
 	_ray = RayCast3D.new()
 	_ray.target_position = Vector3(0, 0, -2.4)
 	_ray.collision_mask = 2
@@ -842,7 +843,7 @@ func _separate_from_persons() -> void:
 	var push := Vector3.ZERO
 	# İki elle taşınan kişi itmez (26'da ayaklarından tutulan komutan oyuncuyu her karede geri itiyor, kapıya hiç varılamıyordu)
 	var elde: Node = _both_target.get_ref() if _both_target != null else null
-	for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):      # Soldier ayrı grupta: içinden geçiliyordu
+	for n in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("persons_hikmet") + Unclip.askerler(get_tree()):      # Hikmet ve Soldier ayrı grupta: içlerinden geçiliyordu
 		var o := n as Node3D
 		if o == null:
 			continue
@@ -1102,6 +1103,7 @@ func disable_climb() -> void:
 ## kayınca çok kötü, yürüyerek kayıyoruz; atlama gibi bir şey olmalı". Bu üçü ince kapı: tüfekçi, kalkan, 37o ve sınamalar çağırır.
 const Kacinma := preload("res://scripts/player/kacinma.gd")
 var kacinma: Kacinma
+var yuz_ara: Node                # npc/yuz_ara.gd: konuşan kişi oyuncunun burnunun dibinde durmaz, geri çekilir
 var dive_ready := 0                 # tehdit sayacı (Gunner, Kalkan nişan alınırken +1)
 var _kac_yatis := 0.0               # atılmanın kameraya eklediği yatış (sonraki karede geri alınır)
 

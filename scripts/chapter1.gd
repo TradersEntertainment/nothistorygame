@@ -392,7 +392,8 @@ func _kumanda_kopya() -> Node3D:
 	return n
 
 
-## Hikmet'in ayağında fırlattığı terliğin eşi (mavi ekose): Tolga'nın getirdiği terlik onun (iki ayağında da gri terlik vardı)
+## Hikmet'in ayağında fırlattığı terliğin eşi (mavi ekose): Tolga'nın getirdiği terlik onun (iki ayağında da gri terlik vardı).
+## Öbür teki Tolga'da olduğu için o ayağına ayakkabı giymiş; terlikli ayağında ayakkabı yok, çıplak ayak var (terlik ayakkabının üstüne geçmişti)
 func _ayaga_terlik() -> void:
 	for i in 12:
 		await get_tree().process_frame
@@ -424,6 +425,13 @@ func _ayaga_terlik() -> void:
 		orta.y = hikmet.global_position.y + 0.003
 		var k := kutu.get_center()
 		t.global_transform = Transform3D(taban, orta - taban * Vector3(k.x, kutu.position.y, k.z))
+		var el := -1
+		for e: Dictionary in gd._zincir:
+			if e["tur"] == "kol":
+				el = e["kem"][2]
+		var kac: int = preload("res://scripts/npc/ayak_ciplak.gd").uygula(gd.skel, [z["kem"][2], gd.skel.find_bone(ad.replace("Foot", "ToeBase"))],
+				el, hikmet.global_position.y, olcu)
+		print("TERLIKLI AYAK kose=%d" % kac)
 		return
 
 
@@ -987,6 +995,7 @@ func _slipper_demo() -> void:
 	fly.tween_method(arc, 0.0, 1.0, 0.05 if GameState.autotest else 0.7)
 	await fly.finished
 	Audio.sfx("land_thud", -10.0)
+	_hikmet_git(Garage.HIKMET_POS, 0.0)      # kolu çekecek oyuncunun önünden çekilir (gövdesi ekranın yarısını kapatıyordu)
 	await _kol_cek()
 	await _terlik_gider()
 	hud.set_fade(0.8, Color("d8f8ff"))
@@ -1148,7 +1157,7 @@ func _kol_cek() -> void:
 func _hikmet_yanas() -> void:
 	var d := player.global_position - hikmet.global_position
 	d.y = 0.0
-	if d.length() < ELDEN_ARA + 0.1:
+	if absf(d.length() - ELDEN_ARA) < 0.12:
 		return
 	player.frozen = true
 	await _hikmet_git(player.global_position, ELDEN_ARA)
@@ -1369,13 +1378,7 @@ func _hikmet_gel() -> void:
 	hikmet.rig.activity = ""
 	if _hikmet_tw and _hikmet_tw.is_valid():
 		_hikmet_tw.kill()
-	var ac := hikmet.global_position - player.global_position
-	ac.y = 0.0
-	if ac.length() < ELDEN_ARA - 0.15:
-		ac = ac.normalized() if ac.length() > 0.1 else Vector3(-0.6, 0, 0.8)
-		await _hikmet_git(player.global_position + ac * ELDEN_ARA, 0.0)
-	else:
-		await _hikmet_git(player.global_position, ELDEN_ARA)
+	await _hikmet_git(player.global_position, ELDEN_ARA)      # dibindeyse geri çekilir (Stage.approach)
 	await Stage.oyuncu_don(player, hikmet.global_position + Vector3(0, 1.35, 0), 0.3)
 
 
@@ -1863,6 +1866,8 @@ func _process(delta: float) -> void:
 			red_hold = maxf(0.0, red_hold - delta * 2.0)
 			hud.set_red_progress(red_hold / RED_HOLD_SECONDS)
 			player.press_red(red_hold / RED_HOLD_SECONDS)
+	elif remote_given and phase in ["remote", "panel"] and not _panel_busy and not GameState.autotest and Input.is_action_just_pressed("red_button"):
+		_kirmizi_erken()
 
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused \
 			and phase in ["explore", "ver", "lever", "ok", "bag", "remote", "panel", "platform"] and Input.is_action_just_pressed("advance"):
@@ -2093,6 +2098,25 @@ func _update_bag_objective() -> void:
 		ids.append("item:" + id)
 	hud.set_objective(tr("UI_OBJ1_BAG") % GameState.bag.size(), null, 1.6,
 		hud.spots(ids, func(iid): return not str(iid).trim_prefix("item:") in _yakin_uc, {}, 0.25))
+
+
+## Kırmızı düğmeye anlatım bitmeden basıldı: düğme cızırdar ve nedeni yazar (hiçbir şey olmuyordu, oyuncu bozuk sanıyordu)
+var _erken_yaz := false
+
+func _kirmizi_erken() -> void:
+	if _erken_yaz:
+		return
+	_erken_yaz = true
+	Audio.sfx("radio_static", -14.0, 0.8)
+	player.press_red(0.35)
+	hud.set_prompt(tr("UI_RED_BEKLE"))
+	await _wait_seconds(0.25)
+	if red_hold <= 0.0:
+		player.press_red(0.0)
+	await _wait_seconds(2.4)
+	_erken_yaz = false
+	_tv_istemde = false      # televizyonun istemi (varsa) yeniden yazılır
+	_on_focus(player.focus_id)
 
 
 func _flash_prompt(text: String, seconds: float) -> void:

@@ -18,6 +18,12 @@ static func approach(who: Node3D, target: Vector3, stop := 1.3, speed := 1.6, si
 	var flat := Vector3(target.x - from.x, 0.0, target.z - from.z)
 	var d := flat.length()
 	if d <= stop + 0.05 and side == Vector3.ZERO:
+		# Oyuncunun yanına çağrılan kişi zaten burnunun dibindeyse geri çekilir (yüzü ekranı kaplıyordu)
+		var oy := who.get_tree().get_first_node_in_group("player") as Player
+		if d < stop - 0.2 and oy != null and Vector2(oy.global_position.x - target.x, oy.global_position.z - target.z).length() < 0.1:
+			await oy.yuz_ara.cek(who, stop)
+			if not is_instance_valid(who):
+				return
 		face(who, target)
 		return
 	var to := from + flat.normalized() * maxf(0.0, d - stop) + side

@@ -401,7 +401,37 @@ static func _ekle(ust: Node3D, ad: String, m: Material, katman := KATMAN) -> Mes
 	mi.set_meta("model", true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ust.add_child(mi)
+	if ad == "panel":
+		panel_dili(mi)
 	return mi
+
+
+## Panelin plakalarındaki yazılar dokuya pişmiş (Türkçe): İngilizcede hazır "panel_en_renk.jpg" varsa o, yoksa DokuYazi basar.
+## [yazı, dokudaki yeri (0–1)]
+const PANEL_YAZI := [
+	["HEDEF YIL", Rect2(0.236, 0.3565, 0.176, 0.028)],
+	["ZAMANATÖR 3000 · MOD. 7", Rect2(0.004, 0.4835, 0.264, 0.032)],
+	["GÜÇ", Rect2(0.8915, 0.665, 0.058, 0.030)],
+	["FAZ", Rect2(0.8915, 0.701, 0.058, 0.030)],
+	["DEVİR", Rect2(0.8915, 0.7525, 0.060, 0.030)],
+]
+const PLAKA := Color("1d1f21")
+const PLAKA_YAZI := Color("ece6d4")
+
+
+## Garajın paneli ve (Bölüm 13'te) delil rafındaki aynı panel
+static func panel_dili(mi: MeshInstance3D) -> void:
+	if mi == null or not TranslationServer.get_locale().begins_with("en"):
+		return
+	var m := mi.material_override
+	var ad := "renk" if m is ShaderMaterial else "albedo_texture"
+	var en := MM.doku(YOL, "panel_en", "renk")
+	if en == null:
+		preload("res://scripts/level/doku_yazi.gd").bas(mi, m, ad, PANEL_YAZI, PLAKA, PLAKA_YAZI)
+	elif m is ShaderMaterial:
+		(m as ShaderMaterial).set_shader_parameter(ad, en)
+	else:
+		m.set(ad, en)
 
 
 static func _gizle(n: Node, kalan: Array) -> void:

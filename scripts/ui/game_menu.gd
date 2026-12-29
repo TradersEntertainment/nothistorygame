@@ -489,14 +489,7 @@ static func chapter_title(n: int, scene := "") -> String:
 			# "BÖLÜM 9 — TEKLİFLER" → "Teklifler"
 			if "—" in t:
 				t = t.split("—")[-1].strip_edges()
-			if t != t.to_upper():
-				return t
-			var out := t.substr(0, 1)
-			var kucuk := BolumSirasi.lower(t)      # harf harf sorulmaz
-			for i in range(1, t.length()):
-				var prev: String = t[i - 1]
-				out += t[i] if (prev.is_valid_int() or prev == "-") else kucuk[i]
-			return out
+			return BolumSirasi.baslik(t)      # tire ve büyük harf tek yerde: İngilizcede "The chrono-Matic" yazıyordu
 	return GameState.display_no(n)
 
 

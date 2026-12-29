@@ -52,6 +52,7 @@ func kur(mercek: float) -> void:
 	_kam.fov = MERCEK
 	_kam.near = YAKIN
 	_kam.far = 400.0
+	_kam.cull_mask = LivePortrait.KATMAN      # oyuncunun elleri ve aynadaki yansıması arkada görünmesin
 	_vp.add_child(_kam)
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * 2.0 * UZAK * tan(deg_to_rad(mercek * 0.5)) * 1.01

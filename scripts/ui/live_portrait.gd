@@ -15,6 +15,13 @@ const FRAME := 0.2
 const PAD := 0.05
 ## Modelin baş kemiği kafatasının dibindedir: bakılan nokta (AIM_UP eklenmeden) bunun bu kadar üstünde
 const BAS_PAY := 0.113
+## ÖNÜ KESİK ÇEKİM: kamerayla yüz arasında duran şey (makinenin dönen halkası, duvar, öndeki kişi) çizilmez: yakın düzlem yüzün bu kadar (m)
+## önünde. Garajda halka kartı bulanık doldurunca kamera yana, enseye kaçıyordu. Bundan yakındaki engelde kamera eskisi gibi döner (swing)
+const KES := 0.5
+const EL_PAY := 0.3              # m: kişinin yüzünün önüne uzattığı kendi eli ve elindeki şey kesilmez, kesim onun önüne alınır
+const YAKIN := 0.05
+## Kartta çizilmeyen katmanlar: oyuncunun elleri (Player.VM_LAYER) ve aynadaki yansıması (Mirror.REFLECT_LAYER)
+const KATMAN := 0xFFFFF & ~(1 << 18) & ~(1 << 19)
 
 var target: Node3D
 var box: Control          # altyazı kutusu: kapanınca çekim durur
@@ -108,8 +115,9 @@ func _init() -> void:
 	msaa_3d = Viewport.MSAA_2X
 	_cam = Camera3D.new()
 	_cam.fov = 24.0
-	_cam.near = 0.05
+	_cam.near = YAKIN
 	_cam.far = 400.0
+	_cam.cull_mask = KATMAN
 	add_child(_cam)
 
 
@@ -131,6 +139,7 @@ func _son() -> void:
 	_gecen = 0.0
 	_cam.global_position = swung(p, _swing)
 	_cam.look_at(p[1], p[2])
+	_kes_uygula(p[1])
 	_cam.force_update_transform()
 
 
@@ -238,6 +247,35 @@ func _place(delta: float) -> void:
 				_kapali = 0
 	_cam.global_position = swung(p, _swing)
 	_cam.look_at(p[1], p[2])
+	_kes_uygula(p[1])
+
+
+## Yakın düzlemi yüzün KES kadar önüne koyar
+func _kes_uygula(bas: Vector3) -> void:
+	var y := maxf(YAKIN, _cam.global_position.distance_to(bas) - maxf(KES, _el_onde(target, _cam.global_position, bas)))
+	if absf(y - _cam.near) > 0.004:
+		_cam.near = y
+
+
+## Kişinin kendi eli karede yüzünün ne kadar önünde (m, EL_PAY katılmış); karede değilse 0
+static func _el_onde(n: Node3D, cam: Vector3, bas: Vector3) -> float:
+	var g = n.get_node_or_null("GDeri")
+	if g == null or not (g.get("skel") is Skeleton3D) or not (g.skel as Skeleton3D).is_inside_tree():
+		return 0.0
+	var sk := g.skel as Skeleton3D
+	var yol := cam - bas
+	var uz := yol.length()
+	yol /= maxf(uz, 0.01)
+	var en := 0.0
+	for ad: String in ["L_Hand", "R_Hand"]:
+		var i := sk.find_bone(ad)
+		if i < 0:
+			continue
+		var v: Vector3 = sk.global_transform * sk.get_bone_global_pose(i).origin - bas
+		var onde := v.dot(yol)
+		if onde > KES - EL_PAY and (v - yol * onde).length() < FRAME * 1.4 * (1.0 - onde / uz) + 0.12:
+			en = maxf(en, onde + EL_PAY)
+	return en
 
 
 ## Kartın kamerası: [konum, bakılan nokta, yukarı yönü]. Hud'un görüş denetimi de aynısını kullanır.
@@ -390,7 +428,8 @@ static func swung(p: Array, s: Vector2) -> Vector3:
 ## sınırlar sayılmaz. Kare yalnız yüz değil, başın çevresi de: ışınlar başın ortasından ve kareyi dolduran dört yanından
 ## (21o'da tek ışın açıktı ama lağımcının yanındaki kaya kartın yarısını kapatıyordu). Önce çarpışma, sonra kişiler, sonra
 ## çarpışması olmayan görünen ağlar (33o'da yapımı süren kulenin silindiri: kamera içinde kalıyor, kart boş görünüyordu).
-static func blocker(n: Node3D, cam: Vector3, head: Vector3, people: Variant = null, pad := 0.0) -> Node:
+## kes: başın bu kadar (m) önünden ötesine bakılmaz, kart kamerası orayı çizmez (KES); 0: göze kadar hepsine (tespit kamerası)
+static func blocker(n: Node3D, cam: Vector3, head: Vector3, people: Variant = null, pad := 0.0, kes := KES) -> Node:
 	var space := n.get_world_3d().direct_space_state
 	var d := (cam - head).normalized()
 	var a := d.cross(Vector3.UP)
@@ -400,10 +439,11 @@ static func blocker(n: Node3D, cam: Vector3, head: Vector3, people: Variant = nu
 	var b := a.cross(d).normalized()
 	var r := FRAME * clampf(cam.distance_to(head) / DIST, 0.3, 1.0)
 	var from: Array[Vector3] = [head, head + a * r, head - a * r, head + b * r, head - b * r]
+	var pay := minf(1.0, kes / maxf(cam.distance_to(head), 0.01)) if kes > 0.0 else 1.0
 	for o in from:
 		var ex: Array[RID] = []
 		for i in 6:
-			var q := PhysicsRayQueryParameters3D.create(o, cam)
+			var q := PhysicsRayQueryParameters3D.create(o, o.lerp(cam, pay))
 			q.exclude = ex
 			var hit := space.intersect_ray(q)
 			if hit.is_empty():
@@ -412,11 +452,11 @@ static func blocker(n: Node3D, cam: Vector3, head: Vector3, people: Variant = nu
 			if c is Node and _occludes(c):
 				return c
 			ex.append(hit["rid"])
-	var who := _person_blocker(from, cam, head, people if people != null else near_people(n, head), pad)
+	var who := _person_blocker(from, cam, head, people if people != null else near_people(n, head), pad, pay)
 	if who:
 		return who
 	for o in from:
-		var m := _mesh_blocker(n, cam, o)
+		var m := _mesh_blocker(n, o.lerp(cam, pay), o)
 		if m:
 			return m
 	return null
@@ -441,7 +481,7 @@ static func near_people(n: Node3D, head: Vector3) -> Array:
 
 ## Kişi bir kapsül: ayağından gövdenin yukarı yönünde başlığın tepesine (yatan için yatay), yarıçapı omuz kadar. Başı
 ## kapsülün içinde kalan (onu taşıyan, iç içe duran) sayılmaz: ondan kaçılamaz.
-static func _person_blocker(from: Array[Vector3], cam: Vector3, head: Vector3, people: Array, pad := 0.0) -> Node:
+static func _person_blocker(from: Array[Vector3], cam: Vector3, head: Vector3, people: Array, pad := 0.0, yol_pay := 1.0) -> Node:
 	var ileri := (cam - head).normalized()
 	for p in people:
 		if not is_instance_valid(p):
@@ -463,7 +503,7 @@ static func _person_blocker(from: Array[Vector3], cam: Vector3, head: Vector3, p
 		if Geometry3D.get_closest_point_to_segment(head, foot, top).distance_to(head) < r:
 			continue
 		for o in from:
-			var c := Geometry3D.get_closest_points_between_segments(o, cam, foot, top)
+			var c := Geometry3D.get_closest_points_between_segments(o, o.lerp(cam, yol_pay), foot, top)
 			# Omuz omuza duran (konuşanla aynı derinlikte) yüzü örtemez, karenin kenarında omzu görünür: yalnız ortadaki ışına bakılır
 			if o != head and (c[1] - head).dot(ileri) < 0.2:
 				continue
@@ -562,8 +602,9 @@ static func _engel_turu(mi: MeshInstance3D) -> int:
 		return 0
 	var gs := (mi.global_transform.basis.get_scale() * mi.get_aabb().size).abs()
 	var en := maxf(gs.x, maxf(gs.y, gs.z))
-	# Birleşik mobilya da (salonun taht takımı: 9 m'lik kutuda taht, şamdanlar ve aradaki boş yer) üçgenleriyle denenir
-	if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")):
+	# Birleşik mobilya da (salonun taht takımı: 9 m'lik kutuda taht, şamdanlar ve aradaki boş yer) üçgenleriyle denenir; içi boş
+	# birleşik ağlar da (zaman makinesinin halkası: kutusu dolu sayılıp yanında duran Hikmet'in kartı enseye dönüyordu)
+	if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")) or (en > 1.0 and mi.has_meta("birlesik")):
 		return 2
 	return 0 if minf(gs.x, minf(gs.y, gs.z)) < 0.03 else 1
 

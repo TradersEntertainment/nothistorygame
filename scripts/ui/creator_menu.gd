@@ -411,7 +411,7 @@ func _title_of(keys: Array) -> Array:
 		if i > 0 and t.ends_with(")"):
 			paren = t.substr(i + 2, t.length() - i - 3)
 			t = t.substr(0, i)
-			paren = paren.substr(0, 1) + BolumSirasi.lower(paren.substr(1)) if paren == paren.to_upper() else paren
+			paren = BolumSirasi.baslik(paren)
 		return [t, paren]
 	return ["?", ""]
 

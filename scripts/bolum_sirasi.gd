@@ -85,6 +85,11 @@ static func upper(s: String) -> String:
 	return Siege.upper(s)
 
 
+## Bölüm adı menüde: "THE CHRONO-MATIC" -> "The Chrono-Matic"
+static func baslik(s: String) -> String:
+	return Siege.baslik(s)
+
+
 # ---------------------------------------------------------------- sonuç ve dosya sayfası
 
 ## Bölümün oynanmış sonucu ("36.2"); oynanmadıysa ""

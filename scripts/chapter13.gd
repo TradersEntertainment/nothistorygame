@@ -1993,6 +1993,8 @@ func _evidence_machine() -> void:
 		mi.position = yer
 		mi.set_meta("model", true)
 		ust.add_child(mi)
+		if ad == "panel":
+			preload("res://scripts/level/garaj_model.gd").panel_dili(mi)
 	koy.call(o, "makine", -Garage.PLATFORM_POS)
 	koy.call(o, "panel", -Garage.PLATFORM_POS)
 	_ev_halka.clear()

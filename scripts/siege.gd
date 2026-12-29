@@ -226,6 +226,31 @@ static func lower(s: String) -> String:
 	return s.to_lower()
 
 
+## Büyük harfle yazılmış bölüm adının okunur hâli: "BÜYÜK ATIŞ" -> "Büyük Atış", "THE CHRONO-MATIC" -> "The Chrono-Matic", "VAKA 1453-T" ->
+## "Vaka 1453-T", "BIRD'S-EYE" -> "Bird's-Eye". İngilizcenin küçük sözcükleri (of, in, the) başta değilse küçük kalır. Karışık yazılmış ad değişmez.
+const KUCUK_SOZ := ["the", "a", "an", "of", "in", "on", "at", "to", "and", "or", "for", "ve", "ile"]
+
+static func baslik(s: String) -> String:
+	if s != s.to_upper():
+		return s
+	var kucuk := lower(s)
+	var out := ""
+	var i := 0
+	while i < s.length():
+		if s[i] in [" ", "-", "("]:
+			out += s[i]
+			i += 1
+			continue
+		var j := i
+		while j < s.length() and not s[j] in [" ", "-", "("]:
+			j += 1
+		var bas: bool = i == 0 or s[i - 1] != " " or (i > 1 and s[i - 2] in [":", "."])
+		var soz := kucuk.substr(i, j - i)
+		out += soz if soz in KUCUK_SOZ and not bas else s[i] + soz.substr(1)
+		i = j
+	return out
+
+
 ## Işınlanma girdabının (v0.99.6) hedef yazısı: kuşatma sayfasıysa tarihi ("28 NİSAN 1453"), kuşatma bittiyse ve dönüş
 ## sahnesiyse Tolga'nın ayrıldığı an; yoksa "" (girdap yok).
 static func jump_label(path: String) -> String:

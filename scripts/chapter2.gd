@@ -35,6 +35,7 @@ var warranty := true
 var _warned := false
 var _edge_said := false
 var _after_warranty_said := false
+var _red_son := -10.0
 var _stumble_i := 0
 var _outcome := ""
 ## Yakalayan askerlerin durduğu yer (oyuncuya göre: ileri, yan) ve bkz. _seize
@@ -679,6 +680,13 @@ func _red_button(delta: float) -> void:
 				GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
 				hud.set_signal(GameState.telsiz_bag)
 				hud.bark("SPK_HIKMET", "D4_H_RED", 3.5)
+			_red_son = _now()
+		elif Input.is_action_just_pressed("red_button") and _now() - _red_son > 6.0:
+			# Sonraki basışlar da karşılıksız kalmaz (Bölüm 4'teki gibi)
+			_red_son = _now()
+			player.press_red(1.0)
+			get_tree().create_timer(0.3, false).timeout.connect(func(): player.press_red(0.0))
+			hud.bark("SPK_HIKMET", "D4_H_RED_AGAIN", 3.0)
 		return
 	if pressed:
 		red_hold += delta

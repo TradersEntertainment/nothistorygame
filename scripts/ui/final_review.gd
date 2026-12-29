@@ -434,17 +434,7 @@ static func _chapter_title(n: int, outcome_id := "") -> String:
 
 ## "BÜYÜK ATIŞ" -> "Büyük Atış" (Türkçe I/İ doğru küçülür)
 static func _cap(s: String) -> String:
-	var tr_ := TranslationServer.get_locale().begins_with("tr")
-	var out: PackedStringArray = []
-	for w in s.split(" ", false):
-		if w.to_upper() != w or w.is_valid_int() or w.contains("-") and w.to_upper() == w and w.length() < 7:
-			out.append(w)
-			continue
-		var low := BolumSirasi.lower(w)
-		var first := low.substr(0, 1)
-		first = ("İ" if first == "i" else ("I" if first == "ı" else first.to_upper())) if tr_ else first.to_upper()
-		out.append(first + low.substr(1))
-	return " ".join(out)
+	return BolumSirasi.baslik(s)
 
 
 ## Türkçe ek sayının okunuşuna uyar (1–49): 5'ten, 10'dan, 13'ten, 26'dan

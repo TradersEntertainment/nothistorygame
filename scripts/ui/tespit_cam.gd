@@ -187,7 +187,7 @@ func _audit_frame() -> void:
 				continue
 			if pn.global_position.distance_to(eye) < 8.0 or pn.global_position.distance_to(head) < 4.0:
 				people.append(pn)
-	var b := LivePortrait.blocker(subj, eye, head, people)
+	var b := LivePortrait.blocker(subj, eye, head, people, 0.0, 0.0)      # oyuncunun gözü önü kesik çekmez
 	if b != null:
 		var at := (b as Node3D).global_position if b is Node3D else Vector3.ZERO
 		var kind: String = b.get_script().resource_path.get_file().get_basename() if b.get_script() else b.get_class()

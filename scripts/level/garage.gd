@@ -107,6 +107,40 @@ func _process(delta: float) -> void:
 var _orbit_a := [0.0, 0.0, 0.0]
 var _unwind := 0.0
 
+## HALKA ALANI: dik duran halkaların süpürdüğü yer oyuncuya doludur (içinden yürünüyor, halka kafasının içinden geçiyordu). Halkalar
+## yatınca (occupied: platforma çıkılacak) ve makine gizliyken açılır. Halkaların arasında kalmış oyuncuyu itmez, çıkmasını bekler.
+const HALKA_ALAN := 1.1        # m: en dış halkanın dış yarıçapı
+const OYUNCU_PAY := 0.3        # m: oyuncu gövdesinin yarıçapı
+var _halka_alani: CollisionShape3D
+
+
+func _halka_alani_kur(m: Node3D) -> void:
+	var b := StaticBody3D.new()
+	b.name = "HalkaAlani"
+	b.add_to_group("player_only")
+	b.set_meta("no_climb", true)
+	_halka_alani = CollisionShape3D.new()
+	var c := CylinderShape3D.new()
+	c.radius = HALKA_ALAN
+	c.height = 2.5
+	_halka_alani.shape = c
+	_halka_alani.position.y = 1.25
+	b.add_child(_halka_alani)
+	m.add_child(b)
+
+
+func _physics_process(_delta: float) -> void:
+	if _halka_alani == null:
+		return
+	var acik := occupied or not rings[0].is_visible_in_tree()
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if not acik and p != null:
+		var o := (_halka_alani.get_parent() as Node3D).global_position
+		var d := Vector2(p.global_position.x - o.x, p.global_position.z - o.z).length()
+		acik = d < (HALKA_ALAN + OYUNCU_PAY + 0.01 if _halka_alani.disabled else HALKA_ALAN - 0.1)
+	if _halka_alani.disabled != acik:
+		_halka_alani.disabled = acik
+
 
 func _orbit_rings(delta: float) -> void:
 	if _core:
@@ -324,6 +358,7 @@ func _build_machine() -> void:
 				var ang := deg_to_rad(a)
 				Props.box(pivot, Vector3(0.15, 0.15, 0.15), Vector3(cos(ang) * (rr + 0.04), sin(ang) * (rr + 0.04), 0), C_TAPE, Vector3(0, 0, a))
 		rings.append(pivot)
+	_halka_alani_kur(m)
 	_core = Props.ball(m, 0.12, Vector3(0, 1.3, 0), Color("bff8ff"), Vector3.ONE, 12, 3.0)
 	_core.material_override = Props.mat(Color("bff8ff"), 3.0, false, "", false)
 	# Girdap: halkaların ortasında, odaya dönük disk (Bölüm 1 kalkışı, Hikmet'in terliği)

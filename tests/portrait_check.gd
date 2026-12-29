@@ -133,7 +133,7 @@ func _ready() -> void:
 	live.show_for(digger, get_viewport())
 	var dc: Camera3D = live.get("_cam")
 	var dh := LivePortrait.head_of(digger)
-	if LivePortrait.blocker(digger, front, dh) == null:
+	if LivePortrait.blocker(digger, front, dh, null, 0.0, 0.0) == null:
 		print("PORTRAITCHECK duvar denemesi kurulamadı (yüzün önü açık)")
 		ok = false
 	elif LivePortrait.blocker(digger, dc.global_position, dh) != null:
@@ -157,7 +157,7 @@ func _ready() -> void:
 		live.show_for(mason, get_viewport())
 		var mc: Camera3D = live.get("_cam")
 		var mh := LivePortrait.head_of(mason)
-		if LivePortrait.blocker(mason, mfront, mh) == null:
+		if LivePortrait.blocker(mason, mfront, mh, null, 0.0, 0.0) == null:
 			print("PORTRAITCHECK görünen duvar denemesi kurulamadı")
 			ok = false
 		elif LivePortrait.blocker(mason, mc.global_position, mh) != null:
@@ -182,7 +182,7 @@ func _ready() -> void:
 	var rh := LivePortrait.head_of(rank)
 	live.show_for(rank, get_viewport())
 	var rc: Camera3D = live.get("_cam")
-	if LivePortrait.blocker(rank, rfront, rh) != mate:
+	if LivePortrait.blocker(rank, rfront, rh, null, 0.0, 0.0) != mate:
 		print("PORTRAITCHECK önde duran kişi kart kamerasının engeli sayılmadı")
 		ok = false
 	elif LivePortrait.blocker(rank, rc.global_position, rh) != null:
@@ -210,7 +210,7 @@ func _ready() -> void:
 	var sh := LivePortrait.head_of(miner)
 	live.show_for(miner, get_viewport())
 	var sc: Camera3D = live.get("_cam")
-	if LivePortrait.blocker(miner, sfront, sh) == null:
+	if LivePortrait.blocker(miner, sfront, sh, null, 0.0, 0.0) == null:
 		print("PORTRAITCHECK başın yanındaki kaya kareyi kapatırken engel sayılmadı")
 		ok = false
 	elif LivePortrait.blocker(miner, sc.global_position, sh) != null:
