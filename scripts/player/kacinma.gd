@@ -4,6 +4,8 @@ extends RefCounted
 ## Ayarlar AYAR'da (yol m, süre sn, dikey hız m/sn, bekleme sn, yatış derece, uçarken baş ne kadar iner m, en kısa yol m). Çağ, bölüm, taraf bilmez.
 ## Dört an: itiş (ayak yeri iter) → uçuş (ayaklar yerden kesik, hız sabit) → iniş (ayak yere DEĞİNCE ses, toz, diz) → yürüyüşe bağlanma.
 ## Önü kapalıysa ya da yer bitiyorsa oraya kadar kısalır; en kısa yoldan az kalıyorsa atılınmaz (kenardan düşürmez, duvara gömmez).
+## Derin kenarın (DERIN) dibinde yana ve geri basış hiçbir şey yapmaz: ayak kenarı yoklar, durur. Aşağı atlamak isteyen ileri (W) basıp zıplar; alçak yerden
+## (sandık, basamak) her yöne inilir. Duvara tutunma, merdiven, at, uçuş başlayınca atılma biter (Player._fizik_adim).
 ## Işınlar yalnız tuşa basılan karede. Sınama: tests/_cevre/kacinma_dene.tscn
 
 const YerSor := preload("res://scripts/level/yer_sor.gd")
@@ -20,13 +22,15 @@ const BAG := 0.08             # yürüyüşe bağlanma (sn)
 const BIRAKINCA := 0.9        # tuş bırakıldıysa son adımın hızı (m/sn); gerisini yürüyüşün kendi durması siler
 const ARALIK := 0.35          # zemin ışınlarının aralığı (m)
 const BASAMAK := 0.45         # iki ışın arasında en çok bu kadar inilir ya da çıkılır (m)
+const DERIN := 1.6            # kenarın altında bu kadar yakında zemin varsa alçaktır: oradan zıplanıp inilir (m)
 const TAMPON := 0.25          # bekleme bitmeden bu kadar önce basılan sayılır (sn)
-const KENAR_TUT := 0.4        # kenarda kısalan atılmadan sonra aynı tuş oyuncuyu bu süre kenardan aşağı yürütmez (sn)
+const KENAR_TUT := 0.6        # kenarda kısalan atılmadan sonra aynı tuş oyuncuyu bu süre kenardan aşağı yürütmez (sn); beklemelerden uzun olmalı, her basış yeniler
 
 var p: Player
 var acik := true
 var tur := ""                 # süren atılmanın AYAR satırı ("" : yok)
 var engel := ""               # son yol_bul neden kısaldı: "bosluk" | "duvar" | "su" | ""
+var derin := false            # o boşluğun altında DERIN içinde zemin yok (sur, dam, uçurum)
 var yon := Vector3.ZERO
 var yol := 0.0                # atılırken aşılması beklenen yol (m)
 var yan := 0.0                # +1 sağa, -1 sola, 0 geri
@@ -82,6 +86,8 @@ func iste(girdi: Vector2, basildi: bool) -> bool:
 		return false
 	if not p.is_on_floor():
 		return false          # havada basılan zıplamanın tamponuna gider
+	if _kenar > 0.0:
+		_kenar = KENAR_TUT      # kenarda art arda basan, iki atılmanın arasında aşağı yürümesin
 	var d := p.global_transform.basis * (Vector3(signf(girdi.x), 0, 0) if yana and tehdit else Vector3(girdi.x, 0, maxf(0.0, girdi.y)))
 	d.y = 0.0
 	if duel != null:
@@ -111,15 +117,22 @@ func iste(girdi: Vector2, basildi: bool) -> bool:
 		_tampon = TAMPON if basildi else _tampon
 		return true
 	_tampon = 0.0
-	return basla(d, tr_)
+	if basla(d, tr_):
+		return true
+	if engel != "bosluk" or not derin:
+		return false          # yanı sandık, alçak basamak: bugünkü zıplama
+	_kenarda(d)              # surun, damın kenarı: art arda atılan oyuncu zıplayıp düşüyordu
+	return true
 
 
-## Kenar yüzünden atılamadı: basılı tuş oyuncuyu bir an aşağı yürütmez
+## Kenar yüzünden atılamadı: basılı tuş oyuncuyu bir an aşağı yürütmez; ayak kenarı yoklar, gövde hafifçe geri çöker
 func _kenarda(d: Vector3) -> void:
 	if engel == "bosluk" and d.length() > 0.1:
 		yon = d.normalized()
 		_kenar = KENAR_TUT
 		_sakin = false
+		Audio.step(p.step_voice if p.step_voice != "" else p.hand_style, p)
+		p.his._cok_v = minf(p.his._cok_v, -0.4)
 
 
 ## Basılı yön atılma yönü mü: yana ya da geri, ileri itilmiyor (çubukta tam sıfır olmaz)
@@ -326,6 +339,7 @@ func yurume(d: Vector3) -> Vector3:
 ## O yöne takılmadan, yerden kesilmeden gidilebilecek yol (m, en çok istenen). Nedeni `engel`e yazar
 func yol_bul(d: Vector3, istenen: float) -> float:
 	engel = ""
+	derin = false
 	var space := p.get_world_3d().direct_space_state
 	var bas := p.global_position
 	var su_sor := YerSor.su
@@ -345,6 +359,7 @@ func yol_bul(d: Vector3, istenen: float) -> float:
 				son = orta
 				iz.append(Vector3(bas.x + d.x * orta, oy, bas.z + d.z * orta))
 			engel = "bosluk"
+			derin = is_nan(_zemin(space, bas + d * r, son_y, DERIN))
 			break
 		var n := Vector3(bas.x + d.x * r, y, bas.z + d.z * r)
 		if su_sor.is_valid() and not suda and bool(su_sor.call(n)):
@@ -375,8 +390,8 @@ func yol_bul(d: Vector3, istenen: float) -> float:
 	return sonuc
 
 
-func _zemin(space: PhysicsDirectSpaceState3D, yer: Vector3, y: float) -> float:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(yer.x, y + 0.95, yer.z), Vector3(yer.x, y - BASAMAK, yer.z), p.collision_mask, [p.get_rid()])
+func _zemin(space: PhysicsDirectSpaceState3D, yer: Vector3, y: float, alt := BASAMAK) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(yer.x, y + 0.95, yer.z), Vector3(yer.x, y - alt, yer.z), p.collision_mask, [p.get_rid()])
 	var h := space.intersect_ray(q)
 	return NAN if h.is_empty() else (h["position"] as Vector3).y
 

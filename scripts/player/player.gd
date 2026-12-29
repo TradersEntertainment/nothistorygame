@@ -647,6 +647,9 @@ func _fizik_adim(delta: float) -> void:
 		_after_move(delta)
 		return
 	if can_climb and traversal and traversal.physics(delta):
+		if kacinma.t >= 0.0:
+			kacinma.birak()      # atılırken duvara tutundu: atılma donuyor, kamera yatık kalıyor, damın üstünde kaldığı yerden sürüyordu
+		_zipla_tampon = 0.0      # tutunmadan hemen önce basılan Boşluk damda kendiliğinden zıplatmasın
 		_after_move(delta)
 		return
 	if _ladder_physics(delta):
