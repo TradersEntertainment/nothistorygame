@@ -53,6 +53,8 @@ var fight: WallFight
 var chaos: SiegeChaos
 var attackers: Array[Node3D] = []
 var ladders: Array[Node3D] = []
+const HucumAni := preload("res://scripts/level/hucum_ani.gd")
+var hucum: Node3D
 var banner: Node3D
 var fatih: Person
 var axeman: Node3D
@@ -89,6 +91,8 @@ var ok_yeri := ""                  # "gedik" | "sur" | "bos" (oyuncu oyalandı, 
 var _nisancilar: Array = []        # bizim okçular (gedik ve sur)
 var _tepe_okculari: Array = []     # gediğin tepesine çıkan azap okçular: [kişi, nişancı]
 var _bos_t := 0.0                  # oyuncunun iş yapmadan geçirdiği süre
+const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
+var nobet: Node                    # gedikten dışarı çıkana azapların karşılığı
 var gec_kaldi := 0                 # oyalanınca dövüşe fazladan gelenler
 var _yukler: Array[String] = []    # 2. dalgada barikata konanlar (gülle toprağı yutar, fıçıyı ve kalası dağıtır)
 var dagilan := 0
@@ -128,10 +132,11 @@ func _ready() -> void:
 		# ok sandığından (x −4,6) gediğe giden yol çitin ortasından geçer; boydan boya kapalıyken yük gediğe götürülemiyordu
 		(walls as SurSetSahne).cit_gecidi(Vector2(-3.7, -1.7))
 	walls.set_repair(LandWalls.STAGES)
-	# Dalga arasında gedikten çıkıp hendeğe, ovaya yürüyen savunucu: azaplar üstüne yürür, dövüşür; yenilirse gedikteki yerine çekilir
-	preload("res://scripts/combat/sur_nobeti.gd").tak(self, player, hud, {"taraf": "O",
-		"icerde": func(p: Vector3) -> bool: return p.z > (sur.hendek_z0() if not sur.eski_mi else LandWalls.OUTER_Z1 + 4.0) + 0.6,
-		"musait": func() -> bool: return phase in ["wave1", "wave2", "wave3"]})
+	# Dalga arasında gedikten çıkan, surdan aşağı atlayan savunucu: azaplar üstüne yürür, dövüşür; yenilirse gedikteki yerine çekilir
+	nobet = SurNobeti.tak(self, player, hud, {"taraf": "O",
+		"icerde": func(p: Vector3) -> bool: return p.z > (sur.moloz_sirti().z if not sur.eski_mi else LandWalls.OUTER_Z1 + 2.0) + 2.4 and p.y < (sur.dis_yol_y() if not sur.eski_mi else LandWalls.OUTER_H) - 1.0,
+		"musait": func() -> bool: return phase in ["wave1", "wave2", "wave3"], "izler": func() -> Array: return attackers,
+		"disari": func() -> Vector3: return Person.clear_spot(get_tree(), sur.on_rubble(sur.gedik_onu()), null, 0.8) + Vector3(0, 0.05, 0) if not sur.eski_mi else LandWalls.BREACH + Vector3(0, 0.05, -5.0)})
 	# HIZ 44: hücumda ve düellolarda ilk kez görünenler
 	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri_kirmizi", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build_walls_scene()
@@ -626,6 +631,11 @@ func _build_walls_scene() -> void:
 		assault.intensity = 1.5        # son hücum: ova baştan başa koşan asker (eskiden çevre boş görünüyordu)
 		add_child(assault)
 		assault.build()
+		if not sur.eski_mi:
+			var on := Vector3(0, sur.ova_y(), sur.hendek_z1() + 8.0)
+			hucum = HucumAni.kur(self, {"ordu": assault, "oyuncu": player, "zemin": sur.zemin_y, "muzik": "walls_night", "dalga": [3, 3, 7],
+				"merdiven_vurus": 1, "ses_yer": on, "sarsinti": 0.35})
+			hucum.bekle()      # ilk dalgaya dek ova saf saf bekler
 		# Surda canlı savunanlar (gediğin iki yanında; sancağın çıkacağı burç boş), peribolosta yedek bölükler
 		# Sur yolu dolu (her iki savunanın arasında mazgala eğilen, dürten, taş atan) ve iç surun üstü de (eskiden boştu)
 		if sur.eski_mi:
@@ -835,9 +845,17 @@ func _wave_start(n: int) -> void:
 	if n < 3 and walls:
 		walls.dawn_to([0.0, 0.12, 0.38][n], 110.0)
 	Audio.sfx("crowd_camp", 0.0, 0.8 + n * 0.1)
-	Audio.intensity(mini(n, 2), "walls_night")
+	# Yeni dalganın merdivenleri ovadan kalkıp vuruşta sura dayanır (bir karede beliriyorlardı)
+	var yeni: Array = []
 	for i in ladders.size():
-		ladders[i].visible = i < n + 2
+		if i < n + 2 and not ladders[i].visible and hucum:
+			yeni.append(ladders[i])
+		else:
+			ladders[i].visible = i < n + 2
+	if hucum:
+		hucum.basla({"duzey": mini(n, 2), "merdiven": yeni})
+	else:
+		Audio.intensity(mini(n, 2), "walls_night")
 	_spawn_attackers(_dalga_sayisi(n), n)
 	hud.bark("SPK_LOOKOUT", "D26_L_WAVE_%d" % n, 3.5)
 	_pour_loop("wave%d" % n)
@@ -1224,7 +1242,7 @@ func _gun_hazir(atis: Dictionary) -> void:
 
 ## Oyuncu serbestken `sn` boyunca hiçbir şey teslim etmediyse true (bir kez; sayaç yeniden başlar)
 func _oyalandi(sn: float) -> bool:
-	if get_tree().paused or player.frozen or GameState.autotest:
+	if get_tree().paused or player.frozen or GameState.autotest or SurNobeti.mesgul(self):
 		return false
 	_bos_t += get_process_delta_time()
 	# elinde yükle yürüyen iş yapıyordur: iki katı süre
@@ -1687,6 +1705,8 @@ func _ayaklanan(kisi: Node3D) -> Duelist:
 func _repelled(key: String) -> void:
 	hud.set_objective("")
 	Audio.intensity(0)
+	if hucum:
+		hucum.sondur()
 	Audio.stinger("victory", -5.0)
 	for i in 3:
 		Gecit.gulle_duser(walls, sur, -10.0, 12.0, 0.7)
@@ -3964,7 +3984,8 @@ func _process(delta: float) -> void:
 		return
 	# Kucağında yaralıyla ya da yükle merdivene çıkılmaz (yanından geçerken W tutunduruyordu)
 	IcMerdiven.elde_yuk(ic_merdiven, _carrying_giust or carrying != "")
-	if phase in ["wave1", "wave2", "wave3"]:
+	# Dalga dövüşü ve sahneler sürerken gedikten çıkılmaz; iş arasında çıkan azapların karşılığını bulur (bir saniyede geri ışınlanıyordu)
+	if phase in ["wave1", "wave2", "wave3"] and not (is_instance_valid(nobet) and nobet.acik()):
 		Gecit.iceride_tut(player, hud, sur, delta)
 	if is_instance_valid(gunner) and gunner.has_meta("nisanda"):
 		_nisan_durusu(gunner)
