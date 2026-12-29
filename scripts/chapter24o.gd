@@ -14,6 +14,7 @@ const YOL := preload("res://scripts/acikdunya/yol.gd")
 const FIRES := [Vector3(-12.0, 0.0, -2.0), Vector3(11.0, 0.0, -3.0), Vector3(-4.0, 0.0, 9.0)]
 const ECLIPSE_TIME := 75.0
 const YATISMA := ["calm", "moon_back"]      # son ateş de yatışsın: sözü bitince evre hemen değişiyor, iki asker ayakta kalıyordu
+const IpCek := preload("res://scripts/npc/ip_cek.gd")
 const TENTS := [Vector3(-33.0, 0.0, -13.0), Vector3(-33.5, 0.0, -5.5), Vector3(-33.0, 0.0, 2.0)]   # ordugâhın batı kenarı, mutfak ambarları
 const HOLD_TIME := 2.2
 const Mutfak = preload("res://scripts/level/mutfak.gd")
@@ -976,11 +977,11 @@ func _firtina_kisileri() -> void:
 		y.look_target = null
 		y.global_position = _gy((TENTS[i] as Vector3) + YARDIM_YON * 3.6)
 		_turn(y, TENTS[i])
-		y.set_activity("haul")
 		_yardim[i] = y
 		var ust := _gy(TENTS[i]) + YARDIM_YON * 1.8 + Vector3(0, 1.5, 0)
 		var el := y.global_position - YARDIM_YON * 0.45 + Vector3(0, 1.05, 0)
 		_yardim_ip[i] = Stage.rope(self, to_local(ust), to_local(el), 0.05, 0.03, Color("c09a68"))
+		IpCek.kur(y, ust, _yardim_ip[i], {"zemin": _gy})
 
 
 func _erzak(p: Vector3) -> void:
@@ -1022,7 +1023,8 @@ func _beze_asil(s: Person, yer: Vector3, orta: Vector3) -> void:
 	elif is_instance_valid(s) and phase == "storm":
 		s.set_meta("bos", true)
 		_turn(s, orta)
-		s.set_activity("haul")
+		var v := (s.global_position - orta) * Vector3(1, 0, 1)      # devrilen çadırın kenar ipine asılır, bez uçmasın
+		IpCek.kur(s, _gy(orta + v.limit_length(1.0)) + Vector3(0, 0.3, 0), null, {"zemin": _gy})
 
 
 ## Çuvalı kucaklar, mutfağa koşar, boş döner
@@ -1089,9 +1091,9 @@ func _ipe_gec(s: Person) -> void:
 		s.look_target = tents[i] if tent_state[i] == -1 else null
 		return
 	_turn(s, _gy(TENTS[i]))
-	s.set_activity("haul")
 	Audio.sfx_at("ip_ger", s, -3.0, 1.1)
 	_tutuldu(i)
+	IpCek.kur(s, _rope_top[i], _rope_taut[i], {"r": 0.036, "zemin": _gy})
 
 
 func _yuk_birak(s: Person) -> void:
@@ -1145,6 +1147,7 @@ func _storm() -> void:
 			tent_state[i] = -2
 			_bez[tents[i]].devril()
 			_rope_taut[i].visible = false
+			_rope_loose[i].visible = false      # ip bezle indi (ucu havada dik duruyordu)
 			if _yardim_ip[i]:
 				(_yardim_ip[i] as Node3D).visible = false
 	for b in _tut_kutu:
@@ -1168,7 +1171,11 @@ func _storm() -> void:
 			if s.visible:
 				if s.activity == "carry":
 					_yuk_birak(s)
-				s.set_activity("")
+				if not _tutan.has(s):      # ipi tutan bırakmaz, önce kazığa sarar
+					s.set_activity("")
+	for i in 3:
+		if _tutan[i] != null and tent_state[i] == 1:
+			_asker_sarar(i)
 	var bekle := 0.0
 	while _uctu_soz and bekle < 6.0:      # "Gitti!" bitmeden "ikisi uçtu" başlamaz
 		await get_tree().process_frame
@@ -1278,8 +1285,9 @@ func _rope(i: int, k: float) -> void:
 	var r := _rope_taut[i] as MeshInstance3D
 	r.visible = k > 0.0
 	var b: Vector3
-	if _tutan[i] != null and tent_state[i] == 1:      # askerin ellerinde
-		b = (_tutan[i] as Person).global_transform * Vector3(0, 1.05, 0.42)
+	if _tutan[i] != null and tent_state[i] == 1:      # askerin ellerinde: ipi IpCek çizer
+		_rope_loose[i].visible = false
+		return
 	elif tent_state[i] == 1 or k >= 1.0:
 		b = _rope_knot[i].to_global(_rope_knot[i].get_meta("end", Vector3.ZERO))
 	else:
@@ -1358,6 +1366,22 @@ func _tie(i: int) -> void:
 	tw.tween_property(_stakes[i], "position:y", _stakes[i].position.y - 0.18, 0.25).set_trans(Tween.TRANS_BACK)
 	Audio.sfx("tokmak", -7.0, 0.96)
 	Audio.sfx("tokmak", -14.0, 1.14)
+
+
+## Rüzgâr dindi: ipi elinde tutan asker onu kazığa sarar, doğrulur
+func _asker_sarar(i: int) -> void:
+	var s: Person = _tutan[i]
+	await get_tree().create_timer(1.0 + 0.5 * i, false).timeout
+	if not is_instance_valid(s) or _tutan[i] != s:
+		return
+	s.set_activity("")
+	_tutan[i] = null
+	_rope(i, 1.0)
+	_rope_knot[i].visible = true
+	Audio.sfx_at("tokmak", _stakes[i], -9.0, 1.05)
+	await Stage.reach(s, _stakes[i].to_global(Vector3(0, 0.12, 0)), 0.7)
+	if is_instance_valid(s):
+		s.look_target = player
 
 
 ## Çadır kurtuldu (kazığa sarıldı, bantlandı ya da bir asker asıldı)
@@ -1439,6 +1463,7 @@ func _sabah_kisileri() -> void:
 		_cadir_say(k)
 	for i in 3:
 		if _tutan[i] != null and tent_state[i] == 1:      # askerin tuttuğu ip fırtınadan sonra kazığa sarılmıştır
+			(_tutan[i] as Person).set_activity("")
 			_tutan[i] = null
 			_rope(i, 1.0)
 			_rope_knot[i].visible = true
