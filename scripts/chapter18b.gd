@@ -19,6 +19,9 @@ const DECK_Y := 0.7
 const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
 const KIYI := preload("res://scripts/level/kiyi.gd")
 const MU := preload("res://scripts/level/mutfak.gd")
+const KarsiAtes := preload("res://scripts/combat/karsi_ates.gd")
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")
+const HALKA_R := 1.9      # sur yolu 5 m derin: KarsiAtes'in 2,4'lük halkası kenardan taşar; bu, yolun içinde kalır, iki yanından koşup çıkılır
 ## Ağızdan dolan top doldurulurken mazgaldan geride durur, dolunca mazgala sürülür (ağzı suyun üstündeyken dolduruluyordu)
 const TOP_ON := Vector3(-0.25, WALK_Y, WALL_Z - 1.4)
 const TOP_GERI := Vector3(0.1, WALK_Y, WALL_Z + 0.4)
@@ -1161,8 +1164,30 @@ func _dise_carpti(x: float) -> void:
 	add_child(mi)
 
 
-## Köprüdeki top karşılık verir. Topu düzeltip doldururlar, fitil parlar; usta dişin ardına çöker, oyuncu da E ile çökebilir.
-## İlk gülle surun dibinde suya iner (sepet devrilir), ikincisi yandaki dişi kırar. Ayakta kalan taşı ve tozu yer; can gitmez.
+## Fitil parlarken oyuncunun durduğu yer kızıl halkayla görünür (KarsiAtes'in halkası): suyun, harcın, kopan taşın döküleceği yer.
+## Surdan inmişse halka yok
+func _halka_koy() -> Node3D:
+	if GameState.autotest or player.global_position.y < WALK_Y - 1.0:
+		return null
+	if _karsi == null:
+		_karsi = KarsiAtes.kur(self, player, hud, null, {"r": HALKA_R})      # yalnız halkası için: kendi başına ateş etmez (ac çağrılmaz)
+	var h: Node3D = SavasAlani.isaret(self, Vector3(clampf(player.global_position.x, -12.0, 12.0), WALK_Y + 0.02, clampf(player.global_position.z, WALL_Z - 0.4, WALL_Z + 1.0)), HALKA_R)
+	_karsi._perde(h)
+	h.scale = Vector3.ONE * 0.6
+	h.create_tween().tween_property(h, "scale", Vector3.ONE, 1.2)
+	return h
+
+
+func _halkada(h: Node3D) -> bool:
+	return h != null and _uzak(h.global_position) < HALKA_R and player.global_position.y > WALK_Y - 1.0
+
+
+## Köprüdeki top karşılık verir. Topu düzeltip doldururlar, fitil parlar; usta dişin ardına çöker. Oyuncu E ile çöker ya da
+## kızıl halkadan koşarak çıkar. İlk gülle surun dibinde suya iner (sepet devrilir), ikincisi oyuncuya yakın dişi kırar. Halkada
+## ayakta kalan taşı ve tozu yer; can gitmez.
+var _karsi: Node3D
+var _kirik_dis := 3.5      # ikinci karşı güllenin kırdığı diş; yarışta öbürü kırılır
+
 func _reply(n: int) -> void:
 	phase = "karsi"
 	var hizli := GameState.autotest
@@ -1179,14 +1204,25 @@ func _reply(n: int) -> void:
 	gunner.look_target = bridge_gun
 	gunner.set_activity("crouch")
 	_siper_al("cover")
-	hud.set_objective(tr("UI_OBJ18B_COK"))
-	hud.set_prompt("[E] " + tr("UI_18B_COK"))
+	var halka := _halka_koy()
+	var egilen: Array[Person] = []      # halkanın içindeki okçu da çöker (gülle gelirken dimdik ok atıyordu)
+	for o in _okcular:
+		var ok := o.get_parent() as Person
+		if halka != null and ok != null and Vector2(ok.global_position.x - halka.global_position.x, ok.global_position.z - halka.global_position.z).length() < HALKA_R + 0.5:
+			ok.set_activity("crouch")
+			egilen.append(ok)
 	var coktu := [false]
+	var yazili := [null]
 	var egil := func(kalan: float) -> void:
-		if not coktu[0] and Input.is_action_just_pressed("interact"):
+		var ic: bool = _halkada(halka) or hizli
+		if yazili[0] != (ic and not coktu[0]):      # halkadan çıkınca uyarı kalkar, geri girerse yine yazar
+			yazili[0] = ic and not coktu[0]
+			hud.set_objective(tr("UI_OBJ18B_KAC" if halka else "UI_OBJ18B_COK") if yazili[0] else "")
+			hud.set_prompt(("[E] " + tr("UI_18B_COK")) if yazili[0] else "")
+		if ic and not coktu[0] and Input.is_action_just_pressed("interact"):
 			coktu[0] = true
-			hud.set_prompt("")
 			player.duck(0.62, kalan + 0.7)
+	egil.call(2.7)
 	var t := 0.0
 	while t < (1.7 if not hizli else 0.1):
 		await get_tree().process_frame
@@ -1196,8 +1232,9 @@ func _reply(n: int) -> void:
 		egil.call(2.7 - t)
 	f.queue_free()
 	var bitti := [false]
-	var sx := randf_range(-3.0, 3.0)
-	var hedef := Vector3(sx, 0.03, WALL_Z - 9.0) if n == 0 else Vector3(3.5, WALK_Y + 0.75, WALL_Z - 2.7)
+	var sx := randf_range(-3.0, 3.0) if halka == null else clampf(halka.position.x, -5.0, 5.0)
+	var dis := -4.0 if halka != null and halka.position.x < -0.5 else 3.5      # ardında kimsenin durmadığı iki dişten oyuncuya yakını
+	var hedef := Vector3(sx, 0.03, WALL_Z - 9.0) if n == 0 else Vector3(dis, WALK_Y + 0.75, WALL_Z - 2.7)
 	(func() -> void:
 		await _karsi_gulle(hedef)
 		bitti[0] = true).call()
@@ -1217,8 +1254,14 @@ func _reply(n: int) -> void:
 		Audio.sfx_at("sutun", Vector3(sx, 0.03, WALL_Z - 9.0), 2.5, 0.91)
 		_sepeti_devir()
 	else:
-		_dise_carpti(3.5)
-	if coktu[0]:
+		_dise_carpti(dis)
+		_kirik_dis = dis
+	var icinde := _halkada(halka) or hizli
+	if halka != null:      # kopan taş ve harç halkanın içine dökülür
+		GulleIzi.tas(self, halka.global_position + Vector3(0, 0.15, 0), 0.7, Vector3(0, 1.0, 0.2))
+		Vfx.dust(self, halka.global_position + Vector3(0, 0.5, 0), 0.6)
+		halka.queue_free()
+	if coktu[0] or not icinde:
 		player.shake(0.3)
 	else:      # ayakta kaldı: sarsılır, yüzüne taş tozu gelir
 		player.shake(0.9)
@@ -1232,6 +1275,8 @@ func _reply(n: int) -> void:
 	await get_tree().create_timer(1.0 if not hizli else 0.05, false).timeout
 	# "Kimse yaralı değil mi?": çökenler doğrulur, usta başını sallar
 	_siper_al("idle")
+	for ok in egilen:
+		ok.set_activity("")
 	gunner.set_activity("")
 	gunner.look_target = player
 	gunner.emote("nod")
@@ -1242,8 +1287,9 @@ func _reply(n: int) -> void:
 func _yaris_atesi() -> void:
 	_yaris_ates = true
 	_siper_al("cover")
-	await _karsi_gulle(Vector3(-4.0, WALK_Y + 0.75, WALL_Z - 2.7))
-	_dise_carpti(-4.0)
+	var dis := -4.0 if _kirik_dis > 0.0 else 3.5
+	await _karsi_gulle(Vector3(dis, WALK_Y + 0.75, WALL_Z - 2.7))
+	_dise_carpti(dis)
 	player.shake(0.7)
 	Fx.edge(Color("cdbfa4"), 0.4, 0.5)
 	if drill.active and not gun_crew.state in ["fly", "done"]:
