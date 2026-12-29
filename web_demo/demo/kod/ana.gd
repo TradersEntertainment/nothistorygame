@@ -18,10 +18,12 @@ var gos: Gosterge
 var soz: Soz
 var oyuncu: Oyuncu
 var nisangah: Nisangah
+var dokme: Dokme
 var akis: Akis
 var bot: Bot
 var olcer: Olcer
 var kalite: Kalite
+var sayac: Sayac
 var kisiler := {}
 var kalabalik: Kalabalik
 var engeller: Array = []     # [Vector2 merkez, Vector2 yarı boy, dönüş] (dünya x-z)
@@ -67,10 +69,13 @@ func _ready() -> void:
 	efekt.kur(saha)
 	top = _ekle(Top.new(), "Top")
 	top.kur(tanim["top"], saha)
+	dokme = Dokme.new()
+	add_child(dokme)
+	dokme.kur(top)
 	_engeller()
 	await _adim(0.50, "kisi")
 	kalabalik = _ekle(Kalabalik.new(), "Kalabalik")
-	kalabalik.kur(tanim.get("kalabalik", []), saha)
+	kalabalik.kur(tanim.get("kalabalik", []), saha, self)
 	for k: Dictionary in tanim["kisiler"]:
 		var n := Figuran.new()
 		_ekle(n, k["ad"])
@@ -79,16 +84,19 @@ func _ready() -> void:
 		await _adim(0.50 + 0.02 * kisiler.size(), "kisi")
 	ses = _ekle(Ses.new(), "Ses")
 	ses.kur()
+	ses.dokum = kopru.param("dokum") != ""
 	for s in Ses.efektler():
 		ses.yukle(s)
 	await _adim(0.62, "ses")
 	var mz := {}
 	for a: Dictionary in tanim["adimlar"]:
-		if a.has("muzik"):
-			mz[a["muzik"]] = true
+		for k: String in ["muzik", "muzik_son"]:
+			if a.has(k):
+				mz[a[k]] = true
 	ses.hazirla(mz.keys(), ["savas_uzak"], tanim["sozler"])
 	await _adim(0.66, "ses")
 	girdi = _ekle(Girdi.new(), "Girdi")
+	kopru.kilit_degisti.connect(func(v: bool) -> void: girdi.kilitsiz = not v)
 	oyuncu = _ekle(Oyuncu.new(), "Oyuncu")
 	oyuncu.kur(tanim["oyuncu"], saha, girdi, efekt, ses)
 	oyuncu.engeller = engeller
@@ -102,10 +110,14 @@ func _ready() -> void:
 	soz.kur(tanim["konusanlar"], gos, ses, girdi)
 	soz.basladi.connect(_konusuyor)
 	olcer = _ekle(Olcer.new(), "Olcer")
+	olcer.dokum = kopru.param("dokum") != ""
 	kalite = _ekle(Kalite.new(), "Kalite")
 	kalite.kur(self)
 	akis = _ekle(Akis.new(), "Akis")
 	akis.adim_basladi.connect(func(ad: String) -> void: olcer.bas(ad))
+	sayac = _ekle(Sayac.new(), "Sayac")
+	sayac.kur(self)
+	akis.adim_basladi.connect(func(ad: String) -> void: KareGonder.seri(self, ad))
 	if kopru.param("bot") == "1":
 		bot = _ekle(Bot.new(), "Bot")
 		bot.kur(self)
@@ -136,29 +148,22 @@ func _oyna() -> void:
 		return
 	await akis.kos(self, kopru.param("adim", tanim["basla"]["adim"]))
 	olcer.toplam()
+	sayac.dur()
 	kalite.acik = false
 	gos.hedef("")
 	gos.arti = false
-	await gos.perde(1.0, 0.25)
-	_bitis_kamerasi()
-	await gos.perde(0.0, 0.4)
-	await bekle(1.2)
+	if not durum.has("bitis_hazir"):      # geri sarma kamerayı namluda bıraktıysa kart onun üstüne gelir
+		await gos.perde(1.0, 0.25)
+		_bitis_kamerasi()
+		await gos.perde(0.0, 0.4)
+		await bekle(1.2)
 	kare("bitis")
 	await bekle(0.6)
-	kopru.bitti(_tutanak())
+	kopru.bitti(sayac.tutanak(tanim["bitis"]["tutanak"]))
 	print("OLC BITTI")
-
-
-## Bitiş kartının verisi (kabuk çizer): satırlar ve ipucu tanımdan
-func _tutanak() -> Dictionary:
-	var t: Dictionary = tanim["bitis"]["tutanak"]
-	var s: Array = []
-	for r: Dictionary in t["satirlar"]:
-		var v: Variant = durum.get(r["kaynak"], "")
-		s.append([Tanim.s(r["etiket"]), Tanim.s(r["deger"].get(v, "")) if r.has("deger") else str(v)])
-	var ip: Dictionary = t.get("ipucu", {})
-	return {"satirlar": s, "ipucu": Tanim.s(ip[durum.get(ip.get("kaynak", ""), "")]) if ip.has(durum.get(ip.get("kaynak", ""), "")) else "",
-		"dugmeler": t["dugmeler"], "indir": t.get("indir_adres", "")}
+	if not OS.has_feature("web") and KareGonder.acik():      # tarayıcı dışı deneme kendini kapatır
+		await bekle_gercek(0.5)
+		get_tree().quit()
 
 
 ## Yazılar, portreler ve paneller de perde arkasında bir kez çizilir (harfler ilk çizimde dokuya işlenir, oyun başında takılmasın)
@@ -251,9 +256,21 @@ func bekle_gercek(sn: float) -> void:
 func kare(ad: String) -> void:
 	if KareGonder.acik():
 		KareGonder.cek(self, ad)
+		_seri(ad)
+
+
+## ?seri=ad/0.15/8: o kareden sonra 0,15 sn arayla 8 kare daha (hareketli işe bakmak için)
+func _seri(ad: String) -> void:
+	for x in kopru.param("seri").split(";", false):
+		var q := x.split("/")
+		if q.size() < 3 or q[0] != ad:
+			continue
+		for i in int(q[2]):
+			await bekle(float(q[1]))
+			KareGonder.cek(self, "%s_%02d" % [ad, i + 1])
 
 
 func kare_sonra(ad: String, sn: float) -> void:
 	if KareGonder.acik():
 		await bekle_gercek(sn)
-		KareGonder.cek(self, ad)
+		kare(ad)

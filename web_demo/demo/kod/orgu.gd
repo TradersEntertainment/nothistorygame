@@ -61,6 +61,44 @@ func kaya(o: Vector3, b: float, rng: RandomNumberGenerator, renk: Color, tas := 
 				uv[u + int(q[0])] = tas.position + tas.size * (q[1] as Vector2)
 
 
+## Kopmuş taş parçası: köşeleri kırılmış, eğri büğrü çokyüzlü (80 yüz, düz yüzey). tas: dokuda tek taşın alanı
+func kirik(o: Vector3, b: float, rng: RandomNumberGenerator, renk: Color, tas: Rect2) -> void:
+	var g := (1.0 + sqrt(5.0)) * 0.5
+	var k: Array[Vector3] = [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]
+	var y: Array = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	var kes: Array = []      # kırılma yüzeyleri: taş bu düzlemlerden kopmuş, iri düz yüzleri var
+	for i in 9:
+		kes.append([Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.30, 0.46)])
+	var ye := func(p: Vector3) -> Vector3:
+		var d := p.normalized()
+		var r := 0.62
+		for q: Array in kes:
+			var c: float = d.dot(q[0])
+			if c > 0.05:
+				r = minf(r, float(q[1]) / c)
+		return o + d * r * b * Vector3(1.15, 0.82, 0.95)
+	for f: Array in y:
+		var a: Vector3 = k[f[0]].normalized()
+		var c2: Vector3 = k[f[1]].normalized()
+		var d2: Vector3 = k[f[2]].normalized()
+		var m: Array = [(a + c2).normalized(), (c2 + d2).normalized(), (d2 + a).normalized()]
+		for u: Array in [[a, m[0], m[2]], [m[0], c2, m[1]], [m[2], m[1], d2], [m[0], m[1], m[2]]]:
+			var p0: Vector3 = ye.call(u[0])
+			var p1: Vector3 = ye.call(u[1])
+			var p2: Vector3 = ye.call(u[2])
+			var nr := (p2 - p0).cross(p1 - p0).normalized()
+			if nr.dot(p0 - o) < 0.0:
+				nr = -nr
+			var an := nr.abs()
+			for p: Vector3 in [p0, p1, p2]:
+				v.append(p)
+				n.append(nr)
+				c.append(renk)
+				var h := (p - o) / b
+				var w := Vector2(h.x, -h.y) if an.z >= an.x and an.z >= an.y else Vector2(h.z, -h.y) if an.x >= an.y else Vector2(h.x, h.z)
+				uv.append(tas.position + tas.size * (w * 0.8 + Vector2(0.5, 0.5)).clamp(Vector2.ZERO, Vector2.ONE))
+
+
 func ag(m: Material) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)

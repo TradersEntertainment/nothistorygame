@@ -13,6 +13,7 @@ var hedef := Vector3.ZERO
 var sur := {}
 var asama := 0                 # gediğin aşaması (zemindeki moloz yığını buna bakar)
 var gunes: DirectionalLight3D
+var hal_ := "gunduz"
 var golge_menzil := 22.0
 
 
@@ -26,14 +27,35 @@ func kur(tanim: Dictionary) -> void:
 	set_ = Set.new(self, t["hal"])
 	set_.golge_menzil = golge_menzil
 	set_.golge_dilim = int(t["golge"][1])
-	set_.hal(t["hal"])
+	hal(t["hal"])
 	gunes = set_.gunes
 	if (t["golge"] as Array).size() > 2:      # yakın dilimin payı: büyüdükçe elin altındaki gölge kenarı incelir (haritanın yarısı ona ayrılır)
 		gunes.directional_shadow_split_1 = t["golge"][2]
 
 
+## Günün hâli: "gunduz" ya da "gece". Gecenin parçaları (gece, halka_gece) baştan kurulur, yalnız görünürlük değişir: geçişte yükleme yok
+func hal(ad: String) -> void:
+	hal_ = ad
+	set_.lamba_dugum = false
+	set_.hal(ad)
+	for p: String in set_.parca:
+		if p in ["gece", "halka_gece"]:
+			set_.parca[p].visible = ad == "gece"
+		elif p == "halka":
+			set_.parca[p].visible = ad != "gece"
+	NoktaIsik.temizle()
+
+
+## Parçayı gizler ya da gösterir (koşuda arkada kalan ordugâh ve batarya boşuna çizilmesin)
+func goster(ad: String, acik: bool) -> void:
+	if set_.parca.has(ad):
+		set_.parca[ad].visible = acik
+
+
 func parca(ad: String) -> void:
 	set_.koy([ad])
+	if ad in ["gece", "halka_gece"]:
+		set_.parca[ad].visible = hal_ == "gece"
 
 
 ## Patlama anı: ortam ışığı x kadar ısınıp açılır (0: olağan)

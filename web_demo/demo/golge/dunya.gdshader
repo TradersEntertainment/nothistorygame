@@ -18,6 +18,7 @@ void fragment() {
 	METALLIC = 0.0;
 	float ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	vec3 e = mix(is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * ny) * mix(vec3(1.0), is_ust.w * is_tendolgu(t), ten * is_tenmi(t, true));
+	e += is_nokta((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	IRRADIANCE = vec4(e, 1.0);
 	RADIANCE = vec4(vec3(0.004), 1.0);
 	is_l = dog(ALBEDO) * e;

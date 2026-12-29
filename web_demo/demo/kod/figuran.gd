@@ -11,6 +11,7 @@ const YURU := 1.5
 const KOS := 3.6
 
 static var _toplu := {}        # figür adı → Topluluk
+static var goz := Vector3.INF   # oyuncunun yeri (Oyuncu yazar): yürüyen çevresinden dolanır
 
 var ad := ""
 var saha: Saha
@@ -40,6 +41,26 @@ static func topluluk(kok: Node, figur: String, ek := "", yer := 12) -> Node3D:
 		_toplu[a].name = "Topluluk_" + a.replace("|", "_")
 		kok.add_child(_toplu[a])
 	return _toplu[a]
+
+
+## Nokta görünen bir kişinin içindeyse dışarı iter (oyuncu, kamera). r: iki gövdenin arası (m)
+static func it(p: Vector3, r := 0.62) -> Vector3:
+	for a: String in _toplu:
+		if not is_instance_valid(_toplu[a]) or _toplu[a].seyrek > 1:      # seyrek yazılanlar uzaktadır
+			continue
+		for k in _toplu[a].kisiler:
+			var dx: float = p.x - k.yer.x
+			if absf(dx) > r or not k.gorunur or absf(p.y - k.yer.y) > 1.5:
+				continue
+			var dz: float = p.z - k.yer.z
+			var u := sqrt(dx * dx + dz * dz)
+			if u < r:
+				if u < 0.01:
+					dx = 0.01
+					u = 0.01
+				p.x = k.yer.x + dx / u * r
+				p.z = k.yer.z + dz / u * r
+	return p
 
 
 func kur(d: Dictionary, s: Saha) -> void:
@@ -107,7 +128,8 @@ func yuru(p: Vector3, kos := false) -> void:
 	kos = kos and _kos != ""      # elinde uzun sap olan koşmaz, hızlı yürür
 	_hiz = KOS if kos else YURU * (1.25 if _kos == "" else 1.0)
 	var a := _kos if kos else _yuru
-	oyna(a, 0.2, _hiz / maxf(0.2, k.klip_hizi("kos" if kos else "yuru")))      # ayak kaymasın: klip yürüyüş hızına uyar
+	var kh: float = k.klip_hizi(a)
+	oyna(a, 0.2, _hiz / maxf(0.2, kh if kh > 0.2 else k.klip_hizi("kos" if kos else "yuru")))      # ayak kaymasın: klip yürüyüş hızına uyar
 
 
 func yuruyor() -> bool:
@@ -125,6 +147,15 @@ func konus(sn: float) -> void:
 	_kon_t = sn
 	if not _kon.is_empty() and not yuruyor():
 		oyna(_kon.pick_random(), 0.35)
+
+
+## Öbür adlı kişilerden 1,5 m içindekiler
+func _yakin() -> Array:
+	var o: Array = []
+	for n: Node in get_parent().get_children():
+		if n is Figuran and n != self and (n as Figuran).position.distance_squared_to(position) < 2.3:
+			o.append((n as Figuran).position)
+	return o
 
 
 func _yaz() -> void:
@@ -151,7 +182,13 @@ func _process(dt: float) -> void:
 		else:
 			ist = atan2(-d.x, -d.z)
 			var h := clampf(1.0 - absf(angle_difference(rotation.y, ist)) / 1.4, 0.15, 1.0)
-			position += d / u * minf(u, _hiz * h * dt)
+			var y := d / u
+			position += y * minf(u, _hiz * h * dt)
+			for q: Vector3 in [goz] + _yakin():      # oyuncunun ve öbür kişilerin çevresinden dolanır, içlerinden geçmez
+				var f := Vector3(position.x - q.x, 0, position.z - q.z)
+				if f.length() < 0.95 and f.dot(y) < 0.3:
+					var yan := Vector3(-y.z, 0, y.x)
+					position += (yan * (1.0 if f.dot(yan) >= 0.0 else -1.0) * 1.6 + (f.normalized() * 1.2 if f.length() < 0.7 else Vector3.ZERO)) * dt
 			position.y = saha.zemin_y(position.x, position.z)
 	elif not _gez.is_empty() and _simdi == _is:
 		_gez_bek -= dt

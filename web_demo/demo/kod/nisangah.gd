@@ -66,7 +66,7 @@ func kur() -> void:
 	add_child(_yay)
 	_hm = _mal(Color("ffd24a"))
 	_halka = _dugum(_halka_ag(0.76, 1.0), _hm)
-	_hedef = _dugum(_halka_ag(0.91, 1.0, 48, true), _mal(Color(1, 1, 1, 0.8)))
+	_hedef = _dugum(_halka_ag(0.93, 1.0, 48, true), _mal(Color(1, 1, 1, 0.85)))
 	_km = _mal(Color(1.0, 0.16, 0.08, 0.85))
 	_kizil = _dugum(_halka_ag(0.90, 1.0), _km)
 
@@ -81,15 +81,15 @@ func goster(y: Dictionary, hedef: Vector3, top: Top) -> void:
 	var b := kam.global_transform.basis
 	for i in N:
 		var u := lerpf(0.10, 0.97, i / float(N - 1))
-		var p := top.konum(y["p"], y["v"], float(y["t"]) * u)
+		var p := top.konum(y["p"], y["v"], float(y.get("t_halka", y["t"])) * u)
 		var m := kam.global_position.distance_to(p)
 		_mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * (0.35 + m * 0.017)), p))
 		_mm.set_instance_color(i, Color(1, 1, 1, 0.45 + 0.5 * u))
 	var iyi: bool = y["isabet"]
 	_hm.set_shader_parameter("renk", Color("5fe07c") if iyi else Color("ffb03a"))
 	var r := 1.9 + 0.12 * sin(_t * 7.0)
-	_halka.global_transform = Transform3D(b.scaled(Vector3.ONE * r), y["yer"] + Vector3(0, 0, 0.3))
-	_hedef.global_transform = Transform3D(Basis(Vector3.BACK, _t * 0.5).scaled(Vector3.ONE * 5.0), Vector3(hedef.x, hedef.y, hedef.z + 1.8))
+	_halka.global_transform = Transform3D(b.scaled(Vector3.ONE * r), y.get("halka", y["yer"]) + Vector3(0, 0, 0.3))
+	_hedef.global_transform = Transform3D(Basis(Vector3.BACK, _t * 0.5).scaled(Vector3.ONE * float(top.a["yaricap"])), Vector3(hedef.x, hedef.y, hedef.z + 1.8))
 
 
 func gizle() -> void:

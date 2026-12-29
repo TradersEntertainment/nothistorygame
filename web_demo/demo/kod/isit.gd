@@ -4,13 +4,18 @@ extends RefCounted
 ##   1) Gölgelendiriciler oyun inerken kabukta koşut derlenir (kabuk/derle.js + derleme.json.gz); burada bitmesi beklenir, çubuk ilerler.
 ##   2) Demonun gezdiği bakışlar, efektler, eldeki eşyalar, gediğin bütün aşamaları bir kez çizilir (dokular ekran kartına gider).
 ## Demoda tek ışık hâli var: güneş + gölge (patlama ışığı ortamla yapılır, bak: Efekt.isik). Nokta ışık eklenirse hali() listesine girer.
-## Gölgelendirici, ışık ya da motor değişince: bash C:/oyun/web/demo/alet/kaydet.sh (listeyi yeniler).
+## Gölgelendirici, ışık ya da motor değişince: bash alet/kaydet.sh (listeyi yeniler).
 ## ?dokum=1 kare sürelerini, ?dokum=2 her görüntünün ayrı ayrı derleme süresini yazar.
 
 const HAL := ["gunes"]
+static var _betik: Array = []      # adım betikleri burada açılır ve tutulur: "Başla" denince ya da adım değişince dosya açılıp derlenmesin
 
 static func kos(d: Demo, bildir: Callable) -> void:
 	var bas := Time.get_ticks_msec()
+	for a: Dictionary in d.tanim["adimlar"]:
+		var y := "res://kod/adim/%s.gd" % a["tur"]
+		if ResourceLoader.exists(y):
+			_betik.append(load(y))
 	var t := d.top
 	var e := d.efekt
 	var kam := d.oyuncu.kam
@@ -20,6 +25,10 @@ static func kos(d: Demo, bildir: Callable) -> void:
 		ust.call(d.saha.nokta("agiz_yani")),
 		[d.saha.nokta("nisan") + Vector3(0, 2.4, 3), t.position + Vector3(0, 1.5, -2)],
 		[t.position + Vector3(4, 2.5, -6), t.position + Vector3(0, 2, 30)],
+		[t.position + Vector3(2.6, 2.3, -4.6), t.position + Vector3(0.9, 1.6, -2.2)],      # çatlak, bant: ordugâha doğru
+		[t.position + Vector3(0.4, 2.1, -6.0), t.position + Vector3(0, 1.5, -4.4)],          # ağzın önü
+		[t.position + Vector3(-2.5, 2.1, -5.8), t.position + Vector3(0.1, 1.3, -4.4)],
+		[t.position + Vector3(2.3, 1.7, -2.0), t.position + Vector3(0, 1.6, -2.4)],
 		[Vector3(d.saha.hedef.x + 3, 4, float(d.saha.sur["dis_z"][1]) + 16.0), d.saha.hedef],
 	]
 	d.oyuncu.set_process(false)
@@ -45,7 +54,10 @@ static func kos(d: Demo, bildir: Callable) -> void:
 			e.puf(p, Vector3.ZERO, 1.0, 2.0, 9.0, Color.WHITE)
 			e.alev(p, 1.0, 9.0)
 			e.kirik(p, Vector3.ZERO, 0.3, Color.WHITE, 9.0)
-			e.akit(p, p + Vector3(0, -1, 0))
+			d.dokme.buhar(p, 1.0)
+			d.dokme.isima(1.0)
+			d.dokme.golge(p + Vector3(0, -0.4, 0), 1.0, 0.5)
+			d.dokme.dok(p, {"yer": p, "aci": 1.0, "z": -2.4, "sure": 0.3, "hiz": Vector3(0.5, 0, 0)}, 0.5)
 			d.nisangah.goster(t.yol(d.yikim.kalan_simdi), d.saha.hedef, t)
 			d.nisangah.yer_halka(p, 2.0, 0.5)
 			d.yikim.hepsi()
@@ -58,6 +70,8 @@ static func kos(d: Demo, bildir: Callable) -> void:
 					print("OLC ISIT hal=%d bakis=%d kare=%d %d ms" % [hal, gor.find(g), k, Time.get_ticks_msec() - x])
 			n += 1
 			bildir.call(0.7 + 0.3 * n / float(gor.size() * HAL.size()))
+	d.dokme.isima(0.0)
+	d.dokme.golge(Vector3.ZERO, 0.0, 0.0)
 	d.yikim.kur_asama(0)
 	t.bant_sar(0)
 	t.gulle.visible = false

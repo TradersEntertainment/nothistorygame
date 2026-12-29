@@ -4,18 +4,20 @@ extends Node3D
 ## tek, kırıntılar tek; hepsi baştan kurulur (oyun sırasında yeni malzeme derlenmez, donma olmaz).
 ## Yeni etki = var olan puf()/alev()/kirik() çağrılarının yeni bir dizilişi; yeni malzeme değil.
 
-const PUF_N := 84
+const PUF_N := 128
 const ALEV_N := 10
-const KIRIK_N := 60
+const KIRIK_N := 96
 const YAG_N := 12
 const TOZ := Color(1.0, 0.92, 0.79)
 const DUMAN := Color(1.0, 0.98, 0.95)
 const KIR := Color(0.60, 0.50, 0.39)
+const TOPRAK := Color(0.74, 0.66, 0.53)      # güneşte kuru ova tozu
 
 var kenar_renk := Color.WHITE
 var kenar := 0.0                     # 0..1 ekran kenarı (Gosterge çizer)
 var sars := 0.0                      # birikmiş sarsıntı 0..1 (Oyuncu okur)
 var fov_ek := 0.0
+var ruzgar := Vector3(4.0, 0.25, 1.0)      # toz bununla açılır (puf'un son sayısı: rüzgârdan aldığı pay)
 var yogunluk := 1.0                  # kalite: puf sayısı katı
 var saha: Saha
 var _puf: Array = []
@@ -31,7 +33,7 @@ var _yag: MultiMeshInstance3D
 var _akit_t := 0.0
 var _kenar_hiz := 0.0
 var _fov_hiz := 0.0
-var _yavas_bit := 0
+var _yavas_t := 0.0
 var _yavas := 1.0
 var _bos_p := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
@@ -41,17 +43,16 @@ func kur(s: Saha) -> void:
 	saha = s
 	_pm = _havuz(PUF_N, "res://golge/puf.gdshader", "res://doku/duman.png")
 	_am = _havuz(ALEV_N, "res://golge/alev.gdshader", "res://doku/alev.png")
-	var o := Orgu.new()
 	var r := RandomNumberGenerator.new()
-	r.seed = 4
-	o.kaya(Vector3.ZERO, 1.0, r, Orgu.ton(1.0), Rect2(0.03, 0.55, 0.18, 0.065))
+	r.seed = 9
 	_km = MultiMesh.new()
 	_km.transform_format = MultiMesh.TRANSFORM_3D
 	_km.use_colors = true
-	_km.mesh = o.ag(Malzeme.dunya("res://doku/moloz.jpg", Color(1.1, 1.03, 0.9), 2.0, 0.6))
+	_km.mesh = Tas.ag(r, Malzeme.dunya("res://doku/tas.jpg", Color(0.98, 0.93, 0.82), 2.0, 0.75))
 	_km.instance_count = KIRIK_N
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _km
+	_dg[2] = mi
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 200, 800))
 	add_child(mi)
@@ -93,15 +94,23 @@ func _havuz(n: int, kod: String, doku: String) -> MultiMesh:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 200, 800))
 	add_child(mi)
+	_dg[0 if mm.instance_count == PUF_N else 1] = mi
 	return mm
 
 
+## Gece dumanı: ay ışığı renginde ve loş; meşalenin, patlamanın ışığını gölgelendiricisi kendisi ekler
+func gece(evet: bool) -> void:
+	var m := (_pm.mesh as QuadMesh).material as ShaderMaterial
+	m.set_shader_parameter("gunes", Vector3(0.105, 0.125, 0.19) if evet else Vector3(1.0, 0.95, 0.87))
+	m.set_shader_parameter("golge", Vector3(0.035, 0.042, 0.072) if evet else Vector3(0.57, 0.52, 0.47))
+
+
 # ------------------------------------------------------------------ parçalar
-## b0→b1: başta ve sonda boy (m); isi: 0 soğuk … 1,5 ak kor; bek: gecikme (sn)
-func puf(p: Vector3, h: Vector3, b0: float, b1: float, omur: float, renk: Color, alfa := 0.8, isi := 0.0, bek := 0.0, surt := 2.2, yuk := 0.5) -> void:
+## b0→b1: başta ve sonda boy (m); isi: 0 soğuk … 1,5 ak kor; bek: gecikme (sn); ruz: rüzgârdan aldığı pay; uza: hızı yönünde uzama (sn: kıvılcım çizgisi)
+func puf(p: Vector3, h: Vector3, b0: float, b1: float, omur: float, renk: Color, alfa := 0.8, isi := 0.0, bek := 0.0, surt := 2.2, yuk := 0.5, ruz := 0.0, uza := 0.0) -> void:
 	if _puf.size() >= PUF_N:
 		_puf.pop_front()
-	_puf.append([p, h, b0, b1, omur, 0.0, renk, alfa, isi, bek, surt, yuk, _rng.randf() * TAU, _rng.randf_range(-0.35, 0.35), _rng.randi() % 4])
+	_puf.append([p, h, b0, b1, omur, 0.0, renk, alfa, isi, bek, surt, yuk, _rng.randf() * TAU, _rng.randf_range(-0.35, 0.35), _rng.randi() % 4, ruz, uza])
 
 
 func alev(p: Vector3, boy: float, sn: float, h := Vector3.ZERO, bek := 0.0, bas := 6.0, son := 46.0) -> void:
@@ -113,7 +122,7 @@ func alev(p: Vector3, boy: float, sn: float, h := Vector3.ZERO, bek := 0.0, bas 
 func kirik(p: Vector3, h: Vector3, boy: float, renk: Color, omur := 1.6) -> void:
 	if _kirik.size() >= KIRIK_N:
 		_kirik.pop_front()
-	_kirik.append([p, h, boy, renk, omur, Basis.from_euler(Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU), Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized(), _rng.randf_range(4.0, 12.0)])
+	_kirik.append([p, h, boy, renk, omur, Basis.from_euler(Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU), Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized(), _rng.randf_range(4.0, 12.0), 0])
 
 
 ## Patlama ışığı: ayrı lamba değil, ortam ışığının bir an sıcak parlaması. Ayrı lamba her malzemeyi ikinci kez derletir (ölçüldü: +1,9 sn yükleme)
@@ -129,8 +138,8 @@ func sarsinti(x: float) -> void:
 
 
 func fov(derece: float, sn := 0.35) -> void:
-	fov_ek = -derece
-	_fov_hiz = derece / sn
+	fov_ek = -absf(derece)
+	_fov_hiz = absf(derece) / sn
 
 
 func kenar_vur(renk: Color, guc: float, sn: float) -> void:
@@ -142,11 +151,11 @@ func kenar_vur(renk: Color, guc: float, sn: float) -> void:
 ## Ağır çekim: gerçek saniyeyle
 func yavas(oran: float, sn: float) -> void:
 	_yavas = oran
-	_yavas_bit = Time.get_ticks_msec() + int(sn * 1000.0)
+	_yavas_t = sn
 
 
 func yavas_bitir() -> void:
-	_yavas_bit = 0
+	_yavas_t = 0.0
 
 
 # ------------------------------------------------------------------ dizilişler
@@ -208,42 +217,65 @@ func uzak_vurus(p: Vector3) -> void:
 		puf(p + Vector3(_r(-0.8, 0.8), _r(-0.8, 0.8), 0.6), Vector3(_r(-2.5, 2.5), _r(0.0, 2.4), _r(2.0, 5.0)), 1.0, _r(4.0, 6.5), _r(4.0, 6.0), TOZ * _r(0.80, 0.95), 0.66, 0.0, i * 0.05, 1.9, -0.05)
 
 
-## Güllenin sura vuruşu
+## Taş güllenin sura vuruşu: patlama yok, alev yok. Taş unu öne fışkırır, yüz boyunca bir halka toz kalkar, kırık taş saçılır, vuran taştan
+## bir tutam kıvılcım çıkar. Hepsi kısa ömürlüdür: rüzgâr 2 saniyede açar, açılan yara görünür. g: güç 0,6 … 2
 func sur_vur(p: Vector3, g: float) -> void:
-	alev(p + Vector3(0, 0, 1.2), 7.5 * g, 0.26, Vector3(0, 0, 5), 0.0, 2.0, 30.0)
-	isik(0.6 * g, 0.22)
-	for i in _say(9):      # öne fışkıran tozun çekirdeği
-		var d := Vector3(_r(-0.8, 0.8), _r(-0.35, 0.95), _r(0.5, 1.2)).normalized()
-		puf(p + d * 0.8, d * _r(9.0, 20.0) * g, _r(1.2, 2.0), _r(6.0, 9.5) * g, _r(2.6, 4.2), TOZ * _r(0.85, 1.0), 0.88, 0.0, 0.0, _r(2.6, 3.6), 0.4)
-	for i in _say(14):      # yüz boyunca yayılan perde
-		var a := i / 14.0 * TAU
+	var k := sqrt(g)
+	isik(0.16 * g, 0.10)
+	kivilcim_sac(p + Vector3(0, 0, 0.25), Vector3(0, 0.25, 1.0), _say(int(12 + 8 * g)), 13.0 * k)
+	for i in _say(int(6 + 4 * g)):      # öne fışkıran taş unu
+		var d := Vector3(_r(-0.8, 0.8), _r(-0.35, 0.75), _r(0.55, 1.2)).normalized()
+		puf(p + d * 0.4, d * _r(6.0, 24.0) * k, _r(0.5, 1.0), _r(2.4, 5.4) * k, _r(0.8, 1.7), TOZ * _r(0.74, 0.98), 0.80, 0.0, 0.0, _r(2.6, 4.4), 0.1, 0.7)
+	for i in _say(int(7 + 4 * g)):      # yüz boyunca yayılan halka
+		var a := (i + _r(0.0, 0.6)) / (7.0 + 4.0 * g) * TAU
 		var d := Vector3(cos(a) * 1.15, sin(a) * 0.85, 0.25)
-		puf(p + d * 1.2, d * _r(4.0, 9.0) * g + Vector3(0, 0, _r(0.5, 2.5)), _r(1.6, 2.6), _r(7.0, 11.0) * g, _r(4.0, 6.5), TOZ * _r(0.80, 0.98), 0.72, 0.0, _r(0.0, 0.12), 2.1, 0.25)
-	for i in 34:
+		puf(p + d * 0.7, d * _r(4.0, 13.0) * k + Vector3(0, 0, _r(0.5, 2.2)), _r(0.7, 1.3), _r(3.0, 6.2) * k, _r(1.1, 2.2), TOZ * _r(0.72, 0.92), 0.50, 0.0, _r(0.0, 0.08), 2.4, 0.0, 1.0)
+	for i in int(22 + 14 * g):
 		var d := Vector3(_r(-0.9, 0.9), _r(-0.3, 1.0), _r(0.5, 1.4)).normalized()
-		kirik(p + d * 0.4, d * _r(8.0, 24.0) * g, _r(0.08, 0.34), Color.WHITE * _r(0.8, 1.15), 2.2)
-	sarsinti(0.75)
+		kirik(p + d * 0.4, d * _r(7.0, 24.0) * k, 0.05 + 0.24 * pow(_r(0.0, 1.0), 2.0), Color.WHITE * _r(0.85, 1.2), 3.0)
+	sarsinti(0.45 + 0.28 * g)
 
 
-## Çöken duvarın dibinden kabaran toz (yarıçap r)
+## Çöken duvarın dibinden kabaran toz (yarıçap r): alçak ve geniş, rüzgârla yana açılır
 func cokme_tozu(p: Vector3, r: float, g: float) -> void:
-	for i in _say(int(9 + 7 * g)):
+	for i in _say(int(7 + 6 * g)):
 		var d := Vector3(_r(-1, 1), 0, _r(0.15, 1.0))
-		puf(p + Vector3(d.x * r * 0.7, _r(0.2, 1.4), d.z * 2.0), d * _r(2.0, 5.5) + Vector3(0, _r(0.4, 2.2) * g, 0), _r(2.0, 3.2), _r(7.0, 12.0), _r(5.0, 8.0), TOZ * _r(0.78, 0.95), 0.72, 0.0, _r(0.0, 0.7), 1.5, 0.35)
+		puf(p + Vector3(d.x * r * 0.7, _r(0.2, 1.0), d.z * 2.0), d * _r(2.5, 6.0) + Vector3(0, _r(0.3, 1.5) * g, 0), _r(1.4, 2.4), _r(4.5, 7.5), _r(1.7, 2.9), TOZ * _r(0.74, 0.92), 0.55, 0.0, _r(0.0, 0.5), 1.8, 0.1, 1.0)
 
 
-## Toprağa düşen gülle
+## Toprağa düşen gülle: geniş, alçak bir çanak. Dik sütun yok
 func yer_vur(p: Vector3, g := 1.0) -> void:
-	for i in _say(8):
-		puf(p + Vector3(_r(-0.4, 0.4), 0.3, _r(-0.4, 0.4)), Vector3(_r(-1.6, 1.6), _r(6.0, 13.0), _r(-1.6, 1.6)) * g, _r(0.6, 1.1), _r(2.6, 4.4) * g, _r(1.5, 2.6), KIR * _r(0.8, 1.05), 0.8, 0.0, 0.0, 2.6, -1.0)
-	for i in _say(7):      # sütunun gövdesi: yerden kopuk bir top gibi durmasın
-		puf(p + Vector3(_r(-0.3, 0.3), 0.2, _r(-0.3, 0.3)), Vector3(_r(-0.9, 0.9), i * 1.15 + 0.6, _r(-0.9, 0.9)) * g, _r(0.9, 1.3), _r(2.4, 3.6) * g, _r(1.7, 2.7), KIR * _r(0.78, 1.0), 0.78, 0.0, 0.0, 2.6, -0.6)
-	for i in _say(8):
-		var a := i / 8.0 * TAU
-		puf(p + Vector3(cos(a), 0.2, sin(a)) * 0.6, Vector3(cos(a), 0.12, sin(a)) * _r(4.0, 7.5) * g, 0.8, _r(2.8, 4.2) * g, _r(1.6, 2.8), KIR * _r(1.0, 1.25), 0.55, 0.0, 0.0, 2.6, 0.2)
-	for i in 22:
-		kirik(p + Vector3(0, 0.2, 0), Vector3(_r(-5, 5), _r(5, 13), _r(-5, 5)) * g, _r(0.06, 0.26), Color(0.55, 0.42, 0.30) * _r(0.8, 1.2), 2.0)
-	sarsinti(0.45 * g)
+	yer_yar(p, Vector3.ZERO, g)
+
+
+## Tepeden inen ağır taş: toprağı yukarı fırlatır (yer_vur'un üstüne eklenir). Öbek öbek yükselir, kesekleriyle geri düşer; alev yok
+func toprak_fiskiyesi(p: Vector3, g := 1.0) -> void:
+	for i in _say(int(7 * g)):
+		var a := _r(0.0, TAU)
+		var d := Vector3(cos(a), 0, sin(a)) * _r(0.2, 1.5)
+		puf(p + d * 0.3 + Vector3(0, 0.3, 0), d + Vector3(0, _r(5.0, 10.5) * sqrt(g), 0), _r(0.35, 0.7), _r(1.3, 2.5) * g, _r(0.9, 1.5), TOPRAK * _r(0.62, 0.95), 0.82, 0.0, _r(0.0, 0.05), 2.1, -6.5, 0.3)
+	for i in int(16 * g):
+		var a := _r(0.0, TAU)
+		kirik(p + Vector3(0, 0.2, 0), Vector3(cos(a) * _r(0.5, 3.6), _r(4.5, 9.5) * sqrt(g), sin(a) * _r(0.5, 3.6)), 0.07 + 0.24 * pow(_r(0.0, 1.0), 2.0), Color(0.55, 0.42, 0.29) * _r(0.7, 1.1), 2.4)
+
+
+## Yatık gelen gülle toprağı yarıp kayar: önünde alçak bir toz yelpazesi, iki yana savrulan kesek. v: gülle hızı (sıfırsa her yana eşit)
+func yer_yar(p: Vector3, v: Vector3, g := 1.0) -> void:
+	var yon := Vector3(v.x, 0, v.z)
+	var kay := clampf(yon.length() / 40.0, 0.0, 1.0)
+	yon = yon.normalized() if kay > 0.05 else Vector3.FORWARD
+	var yan := Vector3(-yon.z, 0, yon.x)
+	for i in _say(int(9 + 5 * g)):      # yelpaze: yanlara geniş, öne uzun, boyu eninden hep küçük
+		var a := _r(-1.0, 1.0) * lerpf(PI, 1.25, kay)
+		var d := yon * cos(a) + yan * sin(a)
+		puf(p + d * _r(0.3, 1.2) + Vector3(0, 0.15, 0), d * _r(4.0, 10.5) * g + Vector3(0, _r(0.8, 3.0), 0), _r(0.5, 1.0), _r(2.2, 3.8) * g, _r(1.0, 2.0), TOPRAK * _r(0.86, 1.14), 0.66, 0.0, _r(0.0, 0.06), 2.7, -0.7, 0.6)
+	for i in _say(int(5 * kay * g)):      # yarığın üstünde yatan toz
+		puf(p + yon * i * 1.1 + Vector3(0, 0.2, 0), yon * 5.0 + Vector3(0, 0.5, 0), 0.6, _r(1.8, 2.8), _r(0.9, 1.6), TOPRAK, 0.5, 0.0, i * 0.035, 2.2, -0.1, 0.8)
+	for i in int(20 * g):
+		var a := _r(-1.0, 1.0) * lerpf(PI, 1.5, kay)
+		var d := yon * cos(a) + yan * sin(a)
+		kirik(p + Vector3(0, 0.15, 0), d * _r(2.0, 9.0) * g + Vector3(0, _r(2.0, 6.5), 0), 0.05 + 0.22 * pow(_r(0.0, 1.0), 2.0), Color(0.60, 0.46, 0.32) * _r(0.75, 1.15), 2.6)
+	sarsinti(0.42 * g)
 
 
 func buhar(p: Vector3, boy := 1.0) -> void:
@@ -282,6 +314,13 @@ func kivilcim(p: Vector3, n := 3) -> void:
 		puf(p, Vector3(_r(-1.4, 1.4), _r(0.8, 2.6), _r(-0.6, 1.6)), 0.055, 0.02, _r(0.2, 0.45), Color(2.4, 0.95, 0.20), 1.0, 1.0, 0.0, 0.5, -3.0)
 
 
+## Taştan sıçrayan kıvılcım: hızı yönünde uzayan ince çizgiler
+func kivilcim_sac(p: Vector3, yon: Vector3, n: int, hiz: float) -> void:
+	for i in n:
+		var d := (yon.normalized() + Vector3(_r(-0.9, 0.9), _r(-0.7, 0.9), _r(-0.5, 0.5))).normalized()
+		puf(p, d * hiz * _r(0.5, 1.3), _r(0.05, 0.09), 0.02, _r(0.18, 0.42), Color(2.4, 1.2, 0.35), 1.0, 1.3, 0.0, 1.8, -9.0, 0.0, 0.055)
+
+
 func dinle() -> int:
 	return _puf.size() + _alev.size() + _kirik.size()
 
@@ -305,8 +344,8 @@ func _isigi_yaz() -> void:
 
 # ------------------------------------------------------------------ sürüş
 func _process(dt: float) -> void:
-	var an := Time.get_ticks_msec()
-	var olc := _yavas if an < _yavas_bit else 1.0
+	_yavas_t -= dt / maxf(Engine.time_scale, 0.05)
+	var olc := _yavas if _yavas_t > 0.0 else 1.0
 	Engine.time_scale = move_toward(Engine.time_scale, olc, 0.02 + dt / maxf(Engine.time_scale, 0.05) * 4.0)
 	var gdt := dt / maxf(Engine.time_scale, 0.05)
 	sars = maxf(0.0, sars - gdt * 0.85)
@@ -328,7 +367,8 @@ func _process(dt: float) -> void:
 			_puf.remove_at(i)
 			continue
 		var h: Vector3 = q[1]
-		h *= exp(-q[10] * dt)
+		var rz: Vector3 = ruzgar * (q[15] * smoothstep(0.15, 1.1, q[5]))
+		h = rz + (h - rz) * exp(-q[10] * dt)
 		h.y += q[11] * dt
 		q[1] = h
 		q[0] += h * dt
@@ -346,21 +386,31 @@ func _process(dt: float) -> void:
 	for i in range(_kirik.size() - 1, -1, -1):
 		var q: Array = _kirik[i]
 		q[4] -= dt
-		q[1].y -= 11.0 * dt
-		q[0] += q[1] * dt
-		q[5] = Basis(q[6], q[7] * dt) * (q[5] as Basis)
+		if q[8] < 2:
+			q[1].y -= 11.0 * dt
+			q[0] += q[1] * dt
+			q[5] = Basis(q[6], q[7] * dt) * (q[5] as Basis)
+			if q[1].y < 0.0:      # yere değen seker, sonra durur (içinden geçip kaybolmaz)
+				var yer: float = saha.zemin_y(q[0].x, q[0].z) + q[2] * 0.3
+				if q[0].y < yer:
+					q[0].y = yer
+					q[8] = 2 if q[8] == 1 or q[1].y > -2.0 else 1
+					q[1] = Vector3(q[1].x * 0.45, -q[1].y * 0.28, q[1].z * 0.45)
+					q[7] *= 0.6
 		if q[4] <= 0.0:
 			_kirik.remove_at(i)
 	_yaz()
 
 
 var _son := [-1, -1, -1]
+var _dg: Array = [null, null, null]      # puf, alev, kırık düğümleri: boşken gizlenir (Compatibility çizicisi örneksiz MultiMesh'i de bir kez çiziyor)
 
 func _yaz() -> void:
 	# puf: arkadan öne sıralı (saydam üst üste doğru görünsün)
 	if _puf.size() > 0 or _son[0] != 0:
 		var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		var kp := kam.global_position if kam else Vector3.ZERO
+		var kb := kam.global_transform.basis if kam else Basis.IDENTITY
 		var sira: Array = []
 		for q: Array in _puf:
 			if q[9] <= 0.0:
@@ -374,6 +424,12 @@ func _yaz() -> void:
 			var o := i * 20
 			t[o] = b
 			t[o + 5] = b
+			var don: float = q[12]
+			if q[16] > 0.0:      # çizgi: hızı yönünde uzar, ekranda o yöne yatar
+				var hv: Vector3 = q[1]
+				var ek := Vector2(hv.dot(kb.x), hv.dot(kb.y))
+				t[o + 5] = maxf(b, ek.length() * float(q[16]))
+				don = atan2(-ek.x, ek.y)
 			t[o + 10] = b
 			t[o + 2] = saha.zemin_y(q[0].x, q[0].z)      # puf.gdshader: toprağa değen puf dibinden erir, düz kesilmez
 			t[o + 3] = q[0].x
@@ -384,12 +440,13 @@ func _yaz() -> void:
 			t[o + 13] = r.g
 			t[o + 14] = r.b
 			t[o + 15] = q[7] * smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.35, 1.0, u))
-			t[o + 16] = q[12]
+			t[o + 16] = don
 			t[o + 17] = q[14]
 			t[o + 18] = u * 0.55
 			t[o + 19] = q[8] * maxf(0.0, 1.0 - u * 7.0)
 		_pm.buffer = t
 		_pm.visible_instance_count = sira.size()
+		_dg[0].visible = sira.size() > 0
 		_son[0] = sira.size()
 	if _alev.size() > 0 or _son[1] != 0:
 		var n := 0
@@ -401,11 +458,13 @@ func _yaz() -> void:
 			_am.set_instance_custom_data(n, Color(lerpf(q[6], q[7], u), q[8], 1.0 - smoothstep(0.7, 1.0, u), saha.zemin_y(q[0].x, q[0].z)))
 			n += 1
 		_am.visible_instance_count = n
+		_dg[1].visible = n > 0
 		_son[1] = n
 	if _kirik.size() > 0 or _son[2] != 0:
 		for i in _kirik.size():
 			var q: Array = _kirik[i]
-			_km.set_instance_transform(i, Transform3D((q[5] as Basis).scaled(Vector3.ONE * q[2]), q[0]))
+			_km.set_instance_transform(i, Transform3D((q[5] as Basis).scaled(Vector3.ONE * q[2] * smoothstep(0.0, 0.3, q[4])), q[0]))
 			_km.set_instance_color(i, q[3])
 		_km.visible_instance_count = _kirik.size()
+		_dg[2].visible = _kirik.size() > 0
 		_son[2] = _kirik.size()

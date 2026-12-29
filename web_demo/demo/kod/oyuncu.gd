@@ -27,7 +27,10 @@ var _gur := FastNoiseLite.new()
 var _t := 0.0
 var _itme := Vector3.ZERO
 var fov := 0.0                    # adımın istediği görüş açısı (0: olağan)
+var uzan := Vector3.ZERO          # yürürken gözün ek kayması (dünya): namlunun üstüne uzanma, yere sinme
 var _fov := 0.0
+var salinim := 0.0                # koşu sallantısı 0..1 (gece hücumu): baş iki yana yatar, omuzlar gider gelir
+var adim_sesi := "adim"
 
 
 func kur(ayar: Dictionary, s: Saha, g: Girdi, e: Efekt, se: Ses) -> void:
@@ -88,6 +91,7 @@ func _process(dt: float) -> void:
 	var gdt := dt / maxf(Engine.time_scale, 0.05)
 	_t += gdt
 	hiz = 0.0
+	Figuran.goz = yer
 	if not _f.is_valid():
 		var f: float = a["fare"]
 		bas_yon -= deg_to_rad(girdi.bakis.x * f)
@@ -101,7 +105,11 @@ func _process(dt: float) -> void:
 	if _f.is_valid():
 		d = _f.call(dt)
 	else:
-		d = Transform3D(Basis.from_euler(Vector3(bas_egim, bas_yon, 0)), goz() + Vector3(0, absf(sin(_faz)) * 0.045 - 0.02, 0) * clampf(hiz / 3.0, 0.0, 1.0))
+		d = Transform3D(Basis.from_euler(Vector3(bas_egim, bas_yon, 0)), goz() + uzan + Vector3(0, absf(sin(_faz)) * 0.045 - 0.02, 0) * clampf(hiz / 3.0, 0.0, 1.0))
+		if salinim > 0.0:
+			var k := salinim * clampf(hiz / 5.0, 0.0, 1.0)
+			d.basis = d.basis * Basis.from_euler(Vector3(absf(sin(_faz)) * -0.016, sin(_faz) * 0.012, sin(_faz) * 0.020) * k)
+			d.origin += d.basis * Vector3(sin(_faz) * 0.05, absf(sin(_faz)) * 0.055 - 0.03, 0.0) * k
 	if _gec_t < 1.0:
 		_gec_t = minf(1.0, _gec_t + gdt / _gec_sn)
 		d = _gec_bas.interpolate_with(d, smoothstep(0.0, 1.0, _gec_t))
@@ -133,7 +141,7 @@ func _yuru(dt: float) -> void:
 	_adim += hiz * dt
 	if _adim > (1.55 if h > 4.0 else 1.25):
 		_adim = 0.0
-		ses.cal("adim", -17.0, 0.9 if agir else 1.0)
+		ses.cal(adim_sesi, -17.0 + 6.0 * salinim, 0.9 if agir else 1.0)
 
 
 func _it(p: Vector3, d: Vector3) -> Vector3:
@@ -149,8 +157,24 @@ func _it(p: Vector3, d: Vector3) -> Vector3:
 				y.x = k.x * (1.0 if y.x >= 0.0 else -1.0)
 			else:
 				y.y = k.y * (1.0 if y.y >= 0.0 else -1.0)
+				y.x += _dolan(e, k, y, d)
 			var g := y.rotated(float(e[2])) + (e[0] as Vector2)
 			q.x = g.x
 			q.z = g.y
+	q = Figuran.it(q)      # kişilerin içinden geçilmez
 	q.y = saha.zemin_y(q.x, q.z)
 	return q
+
+
+## Adım "dolan" verdiyse (0..1): engelin yüzüne yüklenen oyuncu orada kalmaz, yakın ucuna doğru kayıp yanından geçer
+func _dolan(e: Array, k: Vector2, y: Vector2, d: Vector3) -> float:
+	var g: float = a.get("dolan", 0.0)
+	var h := Vector2(d.x, d.z).rotated(-float(e[2]))
+	if g <= 0.0 or absf(h.y) < absf(h.x):
+		return 0.0
+	var yn := 1.0 if y.x >= 0.0 else -1.0
+	var s: Array = a["sinir"]
+	var uc := Vector2(k.x * yn, y.y).rotated(float(e[2])) + (e[0] as Vector2) - Vector2(saha.top_yeri.x, saha.top_yeri.z)
+	if uc.x < s[0] or uc.x > s[1]:      # o uç sahanın dışında: öbür yandan
+		yn = -yn
+	return yn * g * h.length()

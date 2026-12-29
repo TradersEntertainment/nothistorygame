@@ -1,6 +1,8 @@
 class_name Gosterge
 extends CanvasLayer
 ## GÖSTERGE: ekrandaki bütün yazı ve ibreler (oyunun ui/ renk ve biçimi). Adımlar yalnız bu işlevleri çağırır, kendileri çizmez.
+## Kıpırdamayan oyuncu: adım bir şey beklerken (Demo.istek dolu) 20 sn hiç tuş ya da fare gelmezse kutular ve işaret parlar; yardim("D_YRD_X")
+## ile ya da tanımdaki "yardim" tablosuyla (adım: metin) büyük bir ipucu da çıkar. Oyuncu kıpırdayınca söner.
 
 const KREM := Color("f2e6c9")
 const PIRINC := Color("c9a24a")
@@ -8,6 +10,9 @@ const YESIL := Color("4fb56a")
 const KIRMIZI := Color("d8503a")
 const ALTIN := Color("ffd24a")
 const ZEMIN := Color(0.062, 0.046, 0.034, 0.88)
+const YARDIM_SN := 20.0
+const YRD_ALT := 236.0      # büyük ipucunun alttan payı
+const ARAMA_SN := 14.0      # bu kadar süre aynı hedefte kalan, kıpırdasa da büyük ipucunu görür
 
 var yazi: Font
 var kalin: Font
@@ -18,6 +23,8 @@ var _hedef: PanelContainer
 var _hedef_y: Label
 var _ipucu: PanelContainer
 var _ipucu_y: Label
+var sol_dolu := 0.0                 # sol alttaki konuşma kutusunun sağ kenarı (yoksa 0): ipucu onun yanında durur, üstüne binmez
+var sol_ek := 0.0                   # solda duran başka bir yazının (künye) sağ kenarı
 var _buyuk: Label
 var _buyuk_t := 0.0
 var _liste: PanelContainer
@@ -38,6 +45,16 @@ var ritim_alan := Vector2(0.38, 0.62)
 var ritim_iyi := 0
 var ritim_kac := 3
 var ilerleme := -1.0                # basılı tutma halkası
+var _yrd := ""                      # kıpırdamayana gösterilecek metnin anahtarı (boş: yalnız parlama)
+var _yrd_yer := Vector3.INF
+var _aranan := 0.0                  # aynı hedefte geçen süre: dolaşıp bulamayana da büyük ipucu çıkar
+var _yrd_sn := YARDIM_SN
+var _yrd_adim := ""
+var _yrd_a := 0.0                   # 0..1 parlama
+var _yrd_k: PanelContainer
+var _yrd_y: Label
+var _isaret_p := Vector2.INF         # sarı işaretin ekrandaki yeri (yoksa INF)
+var _yrd_alt := YRD_ALT
 
 
 static func kutu(renk := ZEMIN, kenar := Color(0.79, 0.64, 0.29, 0.55), k := 1.0, yar := 7) -> StyleBoxFlat:
@@ -136,6 +153,19 @@ func kur() -> void:
 	_ipucu.add_child(_ipucu_y)
 	_ipucu.visible = false
 	_kok.add_child(yerlestir(_ipucu, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, 172))
+	# kıpırdamayana büyük ipucu (orta)
+	_yrd_k = PanelContainer.new()
+	var yk := kutu(Color(0.09, 0.062, 0.03, 0.94), ALTIN, 3, 9)
+	yk.content_margin_left = 28
+	yk.content_margin_right = 28
+	yk.content_margin_top = 15
+	yk.content_margin_bottom = 16
+	_yrd_k.add_theme_stylebox_override("panel", yk)
+	_yrd_y = etiket("", 27, ALTIN, kalin)
+	_yrd_y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_yrd_k.add_child(_yrd_y)
+	_yrd_k.visible = false
+	_kok.add_child(yerlestir(_yrd_k, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, int(YRD_ALT)))
 	# büyük geri bildirim
 	_buyuk = etiket("", 40, ALTIN, baslik)
 	_buyuk.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.9))
@@ -158,7 +188,7 @@ func kur() -> void:
 	_sec = HBoxContainer.new()
 	_sec.add_theme_constant_override("separation", 26)
 	_sec.visible = false
-	_kok.add_child(yerlestir(_sec, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, 236))
+	_kok.add_child(yerlestir(_sec, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, 40))      # altta: oyuncu neye karar verdiğini görsün
 	_perde = ColorRect.new()
 	_perde.color = Color(0, 0, 0, 0)
 	_perde.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -172,12 +202,80 @@ func hedef(p: String) -> void:
 	_hedef.visible = p != ""
 	if _hedef_y.text != p:
 		_hedef_y.text = p
+		yardim("")      # hedef değişti: eski ipucu artık yanlış
+		_aranan = 0.0
+
+
+## Kıpırdamayan oyuncuya: sn saniye hiçbir şey yapmazsa bu metin büyük ve parlak çıkar; yer verilirse orada halka nabız gibi atar.
+## Beklemeye başlarken bir kez çağrılır (hedef() çağrısından SONRA); adım ya da hedef değişince kendiliğinden silinir.
+func yardim(anahtar: String, yer := Vector3.INF, sn := YARDIM_SN) -> void:
+	_yrd = anahtar
+	_yrd_yer = yer
+	_yrd_sn = sn
+
+
+func _yardim_isle(gdt: float) -> void:
+	var d := Demo.o
+	if d.akis == null:
+		return
+	if _yrd_adim != d.akis.simdi:
+		_yrd_adim = d.akis.simdi
+		yardim("")
+	var ad := _yrd if _yrd != "" else String(d.akis.ayar.get("yardim", (d.tanim.get("yardim", {}) as Dictionary).get(_yrd_adim, "")))
+	_aranan = _aranan + gdt if not d.istek.is_empty() and _hedef.visible else 0.0
+	var ac: bool = _yrd_adim != "" and not d.istek.is_empty() and (d.girdi.durgun > _yrd_sn or ad != "" and _aranan > ARAMA_SN)
+	_yrd_a = move_toward(_yrd_a, 1.0 if ac else 0.0, gdt * (1.6 if ac else 5.0))
+	_yrd_k.visible = _yrd_a > 0.01 and ad != ""
+	if _yrd_k.visible:
+		var y := Tanim.s(ad)
+		if _yrd_y.text != y:
+			_yrd_y.text = y
+		_yrd_yerles(gdt)
+		_yrd_k.pivot_offset = _yrd_k.size * 0.5
+		_yrd_k.scale = Vector2.ONE * (1.0 + 0.035 * _nabiz())
+		_yrd_k.modulate.a = _yrd_a
+	_ipucu.modulate.a = 1.0 - _yrd_a if ad != "" else 1.0      # büyüğü çıkınca küçüğü çekilir: iki ipucu alt alta durmaz
+
+
+## Büyük ipucu sarı işaretin üstüne binmez: işaret kutuya değecekse kutu yukarı ya da aşağı çekilir ("sarı işarete yürü" yazısı işareti örtüyordu)
+func _yrd_yerles(gdt: float) -> void:
+	var hed := YRD_ALT
+	var boy := _yrd_k.size.y
+	var ust := _kok.size.y - YRD_ALT - boy
+	if _isaret_p != Vector2.INF and absf(_isaret_p.x - _kok.size.x * 0.5) < _yrd_k.size.x * 0.5 + 40.0 and _isaret_p.y > ust - 52.0 and _isaret_p.y < ust + boy + 62.0:
+		hed = _kok.size.y - (_isaret_p.y - 62.0) if _isaret_p.y > ust + boy * 0.5 else _kok.size.y - (_isaret_p.y + 52.0 + boy)
+	_yrd_alt = hed if _yrd_a < 0.1 else move_toward(_yrd_alt, hed, gdt * 420.0)
+	var m := _yrd_k.get_parent() as MarginContainer
+	if m.get_theme_constant("margin_bottom") != int(_yrd_alt):
+		m.add_theme_constant_override("margin_bottom", int(_yrd_alt))
+
+
+## 0..1 nabız (parlayan her şey birlikte atar)
+func _nabiz() -> float:
+	return 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0052)
+
+
+## Bir kutunun çevresine dışa doğru sönen altın ışıma
+func _parla(r: Rect2) -> void:
+	var g := _yrd_a * (0.45 + 0.55 * _nabiz())
+	for i in 7:
+		var k := StyleBoxFlat.new()
+		k.draw_center = false
+		k.set_border_width_all(2)
+		k.set_corner_radius_all(8 + i * 2)
+		k.border_color = Color(ALTIN, g * pow(1.0 - i / 7.0, 2.0))
+		_ciz.draw_style_box(k, r.grow(1.0 + i * 2.0))
 
 
 func ipucu(p: String) -> void:
 	_ipucu.visible = p != ""
 	if _ipucu_y.text != p:
 		_ipucu_y.text = p
+
+
+## İpucunun alt kenardan uzaklığı (sayısız: olağan yeri)
+func ipucu_alt(px := 172) -> void:
+	(_ipucu.get_parent() as MarginContainer).add_theme_constant_override("margin_bottom", px)
 
 
 func uyari(p: String) -> void:
@@ -230,10 +328,10 @@ func secim(ler: Array) -> void:
 	_sec_k.clear()
 	for i in ler.size():
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(370, 128)
+		p.custom_minimum_size = Vector2(370, 104)
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_theme_constant_override("separation", 8)
+		v.add_theme_constant_override("separation", 3)
 		var n := etiket(str(i + 1), 26, ALTIN, baslik)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var l := etiket(ler[i], 21, Color.WHITE, kalin)
@@ -257,6 +355,13 @@ func secili(i: int) -> void:
 
 # ------------------------------------------------------------------ çizim
 func _process(dt: float) -> void:
+	_yardim_isle(dt / maxf(Engine.time_scale, 0.05))
+	if _ipucu.visible:      # ortada durur; konuşma kutusuna değecekse yalnız gerektiği kadar sağa kayar
+		var sd := maxf(sol_dolu, sol_ek)
+		var sol := int(maxf(24.0, 2.0 * (sd + 16.0) + _ipucu.get_combined_minimum_size().x + 24.0 - _kok.size.x)) if sd > 0.0 else 24
+		var m := _ipucu.get_parent() as MarginContainer
+		if m.get_theme_constant("margin_left") != sol:
+			m.add_theme_constant_override("margin_left", sol)
 	var e: Efekt = Demo.o.efekt
 	_kenar.visible = e.kenar > 0.01
 	if _kenar.visible:
@@ -293,6 +398,21 @@ func _cizim() -> void:
 	if ilerleme >= 0.0:
 		_ciz.draw_arc(o, 21, 0, TAU, 40, Color(0, 0, 0, 0.5), 6.0)
 		_ciz.draw_arc(o, 21, -PI * 0.5, -PI * 0.5 + TAU * clampf(ilerleme, 0.0, 1.0), 40, ALTIN, 4.0)
+	if _yrd_a > 0.01:
+		if _hedef.visible:
+			_parla(_hedef.get_global_rect())
+		if _ipucu.visible and not _yrd_k.visible:
+			_parla(_ipucu.get_global_rect())
+		if _sec.visible:
+			_parla((_sec as Control).get_global_rect())
+		var yy := _yrd_yer if _yrd_yer != Vector3.INF else isaret
+		var ky := _ciz.get_viewport().get_camera_3d()
+		if yy != Vector3.INF and ky and not ky.is_position_behind(yy):
+			var py := ky.unproject_position(yy)
+			for i in 2:      # içten dışa açılan iki halka
+				var u := fmod(Time.get_ticks_msec() * 0.0007 + i * 0.5, 1.0)
+				_ciz.draw_arc(py, lerpf(14.0, 62.0, u), 0.0, TAU, 48, Color(ALTIN, _yrd_a * (1.0 - u)), 4.0, true)
+	_isaret_p = Vector2.INF
 	if isaret != Vector3.INF:
 		_isaret(b)
 	if isi >= 0.0:
@@ -334,6 +454,7 @@ func _isaret(b: Vector2) -> void:
 	var k := Rect2(Vector2(60, 90), b - Vector2(120, 330))
 	if not ark and k.has_point(p):
 		var z := sin(Time.get_ticks_msec() * 0.005) * 3.0
+		_isaret_p = p
 		_elmas(p + Vector2(0, z), 11, Color(0.05, 0.03, 0.02, 0.8))
 		_elmas(p + Vector2(0, z), 8, ALTIN)
 		if m > 3.0:
@@ -345,5 +466,6 @@ func _isaret(b: Vector2) -> void:
 	var o := k.get_center()
 	var q := o + v * minf(k.size.x * 0.5 / maxf(0.01, absf(v.x)), k.size.y * 0.5 / maxf(0.01, absf(v.y)))
 	var t := v.orthogonal()
+	_isaret_p = q
 	_ciz.draw_colored_polygon(PackedVector2Array([q + v * 17, q - v * 9 + t * 13, q - v * 3, q - v * 9 - t * 13]), ALTIN)
 	_yaz(q - v * 28 + Vector2(0, 6), yz, 15, ALTIN)

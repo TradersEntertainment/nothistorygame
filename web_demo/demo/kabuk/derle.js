@@ -24,7 +24,7 @@ window.Derle = (function () {
     const t = saat(); o.n++;
     if (prog) {
       const a = p.gol.map(s => bilinen.get(s.metin)).join('|'), h = prog.get(a);
-      if (h) { prog.delete(a); if (h.k) { p.es = h.q; o.hazir++ } else { p.es = bosP; p.bosMu = true; o.bos++ } o.bag += saat() - t; return }
+      if (h) { prog.delete(a); if (h.k) { p.es = h.ver(); o.hazir++ } else { p.es = bosP; p.bosMu = true; o.bos++ } o.bag += saat() - t; return }
       for (const s of p.gol) gercek(this, s);
       o.kacak++;
     }
@@ -34,6 +34,12 @@ window.Derle = (function () {
   sar('deleteProgram', e => function (p) { if (p && p.es) { if (!p.bosMu) e.call(this, p.es) } e.call(this, p) });
   for (const ad of ['getUniformLocation', 'getActiveUniform', 'getActiveAttrib', 'getAttribLocation', 'getUniformBlockIndex', 'uniformBlockBinding', 'getActiveUniformBlockParameter', 'getActiveUniformBlockName', 'getActiveUniforms', 'getUniformIndices', 'getUniform', 'getProgramInfoLog', 'getFragDataLocation', 'getTransformFeedbackVarying', 'validateProgram'])
     sar(ad, e => function (p, ...a) { return e.call(this, p && p.es || p, ...a) });
+  // KIRPMA SORUSU: motor her karenin sonunda "kırpma açık mı" diye sorar (emscripten blitOffscreenFramebuffer). Yanıt ekran kartı sürecinden gelir;
+  // o ana dek ana kol bekler, iki süreç hiç yan yana çalışamaz. Hâli burada tutulur, soru sorulmaz. Gerçekten beklemek isteyen Derle.bekle(gl) der.
+  sar('enable', e => function (x) { if (x === 3089) this.kirpma = true; e.call(this, x) });
+  sar('disable', e => function (x) { if (x === 3089) this.kirpma = false; e.call(this, x) });
+  sar('getParameter', e => function (x) { return x === 3089 ? !!this.kirpma : e.call(this, x) });
+  o.bekle = g => ham.getParameter.call(g, 3089);      // ekran kartı süreci sıradakileri bitirmeden dönmez
   const cizim = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'];
   o.gozle = () => { for (const ad of cizim) sar(ad, e => function (...a) { if (simdi) { if (simdi.bosMu) console.error('Derle: bos program cizildi, kayit eksik'); simdi.cizildi = true } e.apply(this, a) }) };      // yalnız kayıt ve denemede: her çizime iş ekler
   o.oku = () => { const r = [o.n, o.cev, o.bag, o.hazir, o.bos, o.kacak].map(x => Math.round(x * 10) / 10).join('|'); o.n = o.cev = o.bag = 0; return r };
@@ -51,12 +57,20 @@ window.Derle = (function () {
       if (tf) ham.transformFeedbackVaryings.call(g, q, tf[0], tf[1]); ham.linkProgram.call(g, q); return q };
     const k = g.getExtension('KHR_parallel_shader_compile'); o.bitti = false;
     bosP = kur(null, [g.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(0.);}'], [g.FRAGMENT_SHADER, '#version 300 es\nprecision lowp float;out vec4 c;void main(){c=vec4(0.);}']);
-    bilinen = new Map(metin.map((m, i) => [m, i])); prog = new Map(); const l = [];
-    for (const p of [...d.prog].sort((a, b) => b.t - a.t)) { const h = { k: p.k }; if (p.k) l.push(h.q = kur(p.tf, ...p.s)); prog.set(p.s.map(s => s[1]).join('|'), h) }      // ağır olan önce
-    const bak = () => { let h = 0; for (const q of l) if (!k || ham.getProgramParameter.call(g, q, k.COMPLETION_STATUS_KHR)) h++;
-      if (bildir) bildir(h, l.length);
-      if (h < l.length) return setTimeout(bak, 25);
-      o.bitti = true; o.hal = { program: l.length, bos: d.prog.length - l.length, ms: Math.round(saat() - t0), hata: l.filter(q => !ham.getProgramParameter.call(g, q, g.LINK_STATUS)).length, kosut: !!k }; bit(o.hal) };
+    bilinen = new Map(metin.map((m, i) => [m, i])); prog = new Map(); const l = [], is = [];
+    for (const p of [...d.prog].sort((a, b) => b.t - a.t)) {      // ağır olan önce
+      const h = { k: p.k, ver: () => { if (!h.q) l.push(h.q = kur(p.tf, ...p.s)); return h.q } };      // sırası gelmeden motor isterse o an derlenir
+      if (p.k) is.push(h.ver); prog.set(p.s.map(s => s[1]).join('|'), h) }
+    const son = () => { o.bitti = true; o.hal = { program: is.length, bos: d.prog.length - is.length, ms: Math.round(saat() - t0), hata: l.filter(q => !ham.getProgramParameter.call(g, q, g.LINK_STATUS)).length, kosut: !!k }; bit(o.hal) };
+    if (k) for (const f of is) f();
+    let n = 0;
+    const bak = () => {
+      let h = 0;
+      if (k) { for (const q of l) if (ham.getProgramParameter.call(g, q, k.COMPLETION_STATUS_KHR)) h++ }
+      else if (n < is.length) { ham.getProgramParameter.call(g, is[n](), g.LINK_STATUS); h = ++n }      // koşut derleme yok (Firefox): hepsi birden istenirse sayfa 5-9 sn donar; birer birer, arada sayfaya soluk
+      if (bildir) bildir(h, is.length);
+      if (h < is.length) return setTimeout(bak, k ? 25 : 0);
+      son() };
     setTimeout(bak, 0) });
   ham.createProgram = P.createProgram;
   return o;

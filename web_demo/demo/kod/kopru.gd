@@ -5,6 +5,7 @@ extends Node
 
 signal baslat
 signal durum_degisti(durdu: bool)
+signal kilit_degisti(var_mi: bool)      # tarayıcı fareyi kilitledi mi (Girdi okur)
 
 var basladi := false
 var durdu := false
@@ -19,7 +20,7 @@ func _init() -> void:
 	_js = JavaScriptBridge.get_interface("demo")
 	if _js == null:
 		return
-	for a: Array in [["basla", _basla], ["durdur", _durdur], ["surdur", _surdur], ["kare_iste", _kare_iste]]:
+	for a: Array in [["basla", _basla], ["durdur", _durdur], ["surdur", _surdur], ["kare_iste", _kare_iste], ["kilit", _kilit]]:
 		var c := JavaScriptBridge.create_callback(a[1])
 		_tut.append(c)      # tutulmazsa toplanır, kabuk boşa seslenir
 		_js[a[0]] = c
@@ -72,6 +73,25 @@ func agir() -> void:
 		_js.agir()
 
 
+## Karenin gerçek işi: başladı, çizildi, oku (ms; ölçülemiyorsa -1). Bak: Olcer
+func olc_bas() -> void:
+	if _js != null:
+		_js.olc_bas()
+
+
+func olc_son() -> void:
+	if _js != null:
+		_js.olc_son()
+
+
+func olc_oku() -> float:
+	return float(_js["is_ms"]) if _js != null else -1.0
+
+
+func _kilit(a: Array) -> void:
+	kilit_degisti.emit(bool(a[0]))
+
+
 func _basla(_a: Array) -> void:
 	if not basladi:
 		basladi = true
@@ -90,8 +110,15 @@ func _surdur(_a: Array) -> void:
 	durum_degisti.emit(false)
 
 
-## "Kareyi kaydet": o anki görüntü kabuğa gider; kabuk oyunun adını yazıp indirir
+## Kabuk o anki kareyi istedi: çizim biter bitmez haber verilir, resmi kabuk ekrandan kendi alır (kareyi geri okumak ve JPEG'e
+## çevirmek oyunu 100 ms'den uzun durduruyordu)
 func _kare_iste(_a: Array) -> void:
 	await RenderingServer.frame_post_draw
-	var r := get_viewport().get_texture().get_image()
-	_js.kare(Marshalls.raw_to_base64(r.save_jpg_to_buffer(0.92)))
+	_js.kare(false)
+
+
+## Bu kareyi sakla: bitiş kartının ve "Kareyi kaydet"in resmi odur
+func kare_tut() -> void:
+	await RenderingServer.frame_post_draw
+	if _js != null:
+		_js.kare(true)

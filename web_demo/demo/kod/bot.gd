@@ -1,7 +1,7 @@
 class_name Bot
 extends Node
 ## BOT (?bot=1): demoyu kendi kendine oynar. Oyuncunun girdisini (Girdi) yazar, adımların "istek" sözlüğünü okur; ayrı bir yol yoktur.
-## Seçenekler: ?sec=bant|birak · ?yag=1 (halkadan kayarak dökmeyi bitirir) · ?iska=1 (her adımda ilk atışı bilerek kısa düşürür) · ?dur=1 (hiçbir şey yapmaz)
+## Seçenekler: ?sec=bant|birak · ?yag=1 (halkadan kayarak dökmeyi bitirir) · ?iska=1 (her adımda ilk atışı bilerek kısa düşürür; 11.5: surların üstünden aşırır) · ?atla=60 (koşuda o z'den sonra Boşluğu basılı tutar) · ?dur=1 (hiçbir şey yapmaz)
 
 var d: Demo
 var _bek := 0.0
@@ -24,6 +24,8 @@ func _process(dt: float) -> void:
 	g.ver("kullan", false)
 	g.ver("sec1", false)
 	g.ver("sec2", false)
+	if d.kopru.param("atla") != "" and d.akis.simdi == "kosu":
+		g.ver("gec", d.oyuncu.yer.z < float(d.kopru.param("atla")))
 	var i := d.istek
 	_bek -= dt
 	if i.is_empty() or d.kopru.param("dur") == "1":
@@ -39,6 +41,11 @@ func _process(dt: float) -> void:
 		if _dol > 1.4:
 			_dol = 0.0
 			g.ver("sec2" if d.kopru.param("sec", "bant") == String(i["sec"][1]) else "sec1", true)
+	elif i.get("vur", false):      # tekrar tekrar basılacak iş (tepedeki kalkan)
+		_dol += dt
+		if _dol > 0.42:
+			_dol = 0.0
+			g.ver("kullan", true)
 	elif i.has("kac") and (d.oyuncu.yer - i["kac"]).length() < float(i["kac_r"]) + (0.5 if d.kopru.param("yag") == "1" else 4.0):
 		var k: Vector3 = d.oyuncu.yer - i["kac"]
 		k.y = 0
@@ -54,7 +61,7 @@ func _process(dt: float) -> void:
 			_yol_t -= dt
 			if _yol_t <= 0.0:
 				_yol_t = 0.3
-				_yol = Yol.bul(d.oyuncu.yer, i["git"])[0]
+				_yol = i["git"] if i.get("duz", false) else Yol.bul(d.oyuncu.yer, i["git"])[0]
 			var h := _yol - d.oyuncu.yer
 			h.y = 0
 			_git(h.normalized() if h.length() > 0.05 else f.normalized(), true)
@@ -73,8 +80,8 @@ func _process(dt: float) -> void:
 
 func _nisan(i: Dictionary, dt: float) -> void:
 	var h: Vector2 = i["nisan"]
-	if d.kopru.param("iska") == "1" and not _iska.has(d.akis.simdi):
-		h.y = -1.0
+	if d.kopru.param("iska") != "" and not _iska.has(d.akis.simdi):      # iska=1: kısa düşer · iska=<derece>: o açıyla (11.5: surların üstünden)
+		h.y = -1.0 if d.kopru.param("iska") == "1" else float(d.kopru.param("iska"))
 	var f: Vector2 = h - (i["simdi"] as Vector2)
 	var k: Dictionary = d.tanim["top"]
 	var hz := 5.0 * dt

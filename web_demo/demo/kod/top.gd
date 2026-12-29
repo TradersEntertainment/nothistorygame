@@ -4,10 +4,12 @@ extends Node3D
 ## combat/cannon_crew.gd'siyle aynı: hız, tasarım açısında (5°) tam hedefe düşecek biçimde seçilir.
 
 const AGIZ := Vector3(0, 0, -4.62)
-const GOLGE_INCE := 0.93
+const GOLGE_INCE := 0.965
+const INCE := "res://pismis/namlu_ince.res"      # yuvarlatılmış ağ ve ölçülmüş kesit (alet/namlu_ince.gd); yoksa pişmiş ağ kullanılır
 const ADIM := 1.0 / 120.0
-const KAT := [-2.85, -2.40, -1.97]      # koli bandı katlarının namlu boyunca yeri
-const KESIT := [[-3.20, 1.066], [-2.42, 1.047], [-2.34, 1.092], [-2.16, 1.092], [-2.08, 1.037], [-1.70, 1.024]]      # namlunun yarıçapı [z, r] (ağdan ölçüldü; ortadaki kabarık bilezik): bant buna yapışır
+const DILIM := 12                       # namlu boyunca ısı dilimi (golge/namlu.gdshader: islak)
+const ISI_Z := Vector2(-0.2, -4.65)
+const BANT := {"z0": -1.77, "z1": -2.93, "dolam": 10, "parca": 40, "en": 0.128}      # koli bandı: arkadan ağza doğru kesintisiz sarmal
 
 var a: Dictionary
 var saha: Saha
@@ -19,7 +21,12 @@ var mil := Vector3.ZERO        # milin topun yerelindeki yeri
 var geri := 0.0                # geri tepme (m)
 var tep_aci := 0.0
 var mal: ShaderMaterial
-var bantlar: Array[MeshInstance3D] = []
+var islak := PackedFloat32Array()
+var _kesit: Array = [Vector2(-4.6, 1.10), Vector2(0.0, 1.0)]      # namlunun yarıçapı (z, r)
+var _bant: MultiMesh
+var _bant_t: Array[Transform3D] = []
+var _bant_d: Node3D
+var _bant_n := 0
 var gulle: MeshInstance3D
 var _tw: Tween
 var _kor := 0.0
@@ -33,9 +40,14 @@ func kur(ayar: Dictionary, s: Saha) -> void:
 	position = s.top_yeri
 	pivot = s.set_.parca["batarya"].get_node("Namlu")
 	mil = pivot.position - position
+	var ince: Resource = load(INCE) if ResourceLoader.exists(INCE) else null
+	if ince:
+		_kesit = ince.get_meta("kesit")
 	for mi: MeshInstance3D in pivot.find_children("*", "MeshInstance3D", false, false):
 		var es := mi.get_active_material(0) as ShaderMaterial
-		if es == null:      # pişmiş gölge ağı: biraz daha inceltilir ki on iki köşeli namlunun kendi üstüne düşen gölgesi üçgen üçgen durmasın
+		if ince:
+			mi.mesh = ince.get_meta("golge" if es == null else "ag")
+		if es == null:      # gölge ağı biraz incedir: namlunun kendi üstüne düşen gölgesi leke yapmasın
 			mi.scale = Vector3(GOLGE_INCE, GOLGE_INCE, 1.0)
 			continue
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -43,23 +55,9 @@ func kur(ayar: Dictionary, s: Saha) -> void:
 		mal.shader = load("res://golge/namlu.gdshader")
 		mal.set_shader_parameter("dizi", es.get_shader_parameter("dizi"))
 		mi.set_surface_override_material(0, mal)
-	for k in KAT.size():
-		var o := Orgu.new()
-		for dl in 4:      # her kat, üst üste binen dört dolam (bant eni 14 cm, hafif sarmal)
-			for i in 44:
-				var u := i / 44.0 * TAU
-				var w := (i + 1) / 44.0 * TAU
-				var z: float = KAT[k] + 0.19 - dl * 0.125
-				var r := _yaricap(z + 0.07) + 0.007 + dl * 0.003
-				var r1 := _yaricap(z - 0.07) + 0.007 + dl * 0.003
-				var a0 := Vector3(0, 0, sin(u) * 0.022)
-				var a1 := Vector3(0, 0, sin(w) * 0.022)
-				var tn := Orgu.ton([0.97, 1.03, 0.99, 1.05][(dl + k) % 4])
-				o.dort(Vector3(sin(u) * r, cos(u) * r, z + 0.07) + a0, Vector3(sin(w) * r, cos(w) * r, z + 0.07) + a1, Vector3(sin(w) * r1, cos(w) * r1, z - 0.07) + a1, Vector3(sin(u) * r1, cos(u) * r1, z - 0.07) + a0, tn)
-		var b := o.dugum(Malzeme.duz(Color(0.80, 0.81, 0.83)))
-		b.visible = false
-		pivot.add_child(b)
-		bantlar.append(b)
+	islak.resize(DILIM)
+	mal.set_shader_parameter("islak", islak)
+	_bant_kur()
 	gulle = MeshInstance3D.new()
 	var g := Malzeme.esya("gulle", Vector3.ONE)
 	var gm: MeshInstance3D = g.find_children("*", "MeshInstance3D", true, false)[0]
@@ -73,11 +71,85 @@ func kur(ayar: Dictionary, s: Saha) -> void:
 	yaz()
 
 
-func _yaricap(z: float) -> float:
-	for i in range(1, KESIT.size()):
-		if z <= float(KESIT[i][0]) or i == KESIT.size() - 1:
-			return lerpf(KESIT[i - 1][1], KESIT[i][1], clampf((z - float(KESIT[i - 1][0])) / (float(KESIT[i][0]) - float(KESIT[i - 1][0])), 0.0, 1.0))
+## Namlunun o yerdeki yarıçapı (topun ağından ölçülmüş)
+func yaricap(z: float) -> float:
+	for i in range(1, _kesit.size()):
+		var q: Vector2 = _kesit[i]
+		if z <= q.x or i == _kesit.size() - 1:
+			var p: Vector2 = _kesit[i - 1]
+			return lerpf(p.y, q.y, clampf((z - p.x) / maxf(0.001, q.x - p.x), 0.0, 1.0))
 	return 1.0
+
+
+## Namlunun yüzeyinde nokta (yerel): aci 0 tepe, + sağ yan (radyan)
+func yuzey(ac: float, z: float, pay := 0.0) -> Vector3:
+	var r := yaricap(z) + pay
+	return Vector3(sin(ac) * r, cos(ac) * r, z)
+
+
+func _bant_kur() -> void:
+	var n: int = BANT["dolam"] * BANT["parca"]
+	var o := Orgu.new()
+	# birim parça: x çevre boyunca, y namlu boyunca (−0,5 … 0,5), z dışarı; kenarında ince koyu çizgi (üst üste binen kat okunur)
+	for q: Array in [[-0.5, -0.43, 0.62], [-0.43, 0.36, 1.0], [0.36, 0.5, 1.12]]:
+		o.dort(Vector3(-0.5, q[0], 0), Vector3(0.5, q[0], 0), Vector3(0.5, q[1], 0), Vector3(-0.5, q[1], 0), Orgu.ton(q[2]))
+	_bant = MultiMesh.new()
+	_bant.transform_format = MultiMesh.TRANSFORM_3D
+	_bant.use_colors = true
+	_bant.mesh = o.ag(Malzeme.duz(Color(0.98, 1.00, 1.05)))
+	_bant.instance_count = n + 1
+	var r := RandomNumberGenerator.new()
+	r.seed = 9
+	for i in n + 1:
+		var t := _bant_duz(bant_yeri(i / float(n)), bant_yeri((i + 1) / float(n)), 0.004 + 0.003 * (i / float(n)))
+		_bant_t.append(t)
+		_bant.set_instance_transform(i, t)
+		var k := 0.94 + 0.10 * r.randf() + 0.05 * sin(i * 0.31)
+		_bant.set_instance_color(i, Color(k, k, k))
+	_bant.visible_instance_count = 0
+	var mi := MultiMeshInstance3D.new()
+	mi.visible = false
+	_bant_d = mi
+	mi.multimesh = _bant
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-1.6, -1.6, -5.0), Vector3(3.2, 3.2, 5.0))
+	pivot.add_child(mi)
+
+
+## Bant sarmalının x payındaki (0..1) açı ve z'si: tepeden başlar, oyuncudan yana iner
+func bant_yeri(x: float) -> Vector2:
+	var ac := 0.35 + x * TAU * float(BANT["dolam"])
+	return Vector2(ac, lerpf(BANT["z0"], BANT["z1"], x) + 0.016 * sin(ac + x * 9.0) + 0.008 * sin(x * 47.0))      # elle sarıldı: cetvel gibi değil
+
+
+## İki sarmal yeri arasını kaplayan parça; eni boyunca namlunun kabarığına yatar
+func _bant_duz(a0: Vector2, a1: Vector2, pay: float) -> Transform3D:
+	var e: float = BANT["en"]
+	var p := yuzey(a0.x, a0.y, pay)
+	var q := yuzey(a1.x, a1.y, pay)
+	var on := yuzey((a0.x + a1.x) * 0.5, (a0.y + a1.y) * 0.5 - e * 0.5, pay)
+	var ar := yuzey((a0.x + a1.x) * 0.5, (a0.y + a1.y) * 0.5 + e * 0.5, pay)
+	var x := (q - p) * 1.06
+	var y := (on - ar).normalized() * e      # x × y dışarı bakar
+	var z := x.cross(y).normalized()
+	var o := (on + ar) * 0.5
+	return Transform3D(Basis(x, y, z), o)
+
+
+## Bandın x payı (0..1) sarılı; ucu verilirse (namlunun yerelinde) son parçadan oraya gergin şerit uzanır
+func bant_oran(x: float, ucu := Vector3.INF) -> void:
+	var n := _bant_t.size() - 1
+	_bant.set_instance_transform(_bant_n, _bant_t[_bant_n])
+	_bant_n = clampi(int(x * n), 0, n)
+	if ucu != Vector3.INF and _bant_n < n:
+		var b := bant_yeri(_bant_n / float(n))
+		var p := yuzey(b.x, b.y, 0.006)
+		var sx := ucu - p
+		var y := Vector3(0, 0, -float(BANT["en"]))
+		var z := sx.cross(y).normalized()
+		_bant.set_instance_transform(_bant_n, Transform3D(Basis(sx, y, z), (p + ucu) * 0.5))
+	_bant.visible_instance_count = _bant_n + (1 if ucu != Vector3.INF else 0)
+	_bant_d.visible = _bant.visible_instance_count > 0      # boş topluluk da çiziliyor: gizlenir
 
 
 func yaz() -> void:
@@ -145,12 +217,13 @@ func konum(p: Vector3, v: Vector3, t: float) -> Vector3:
 
 
 ## Şu anki nişanın yolu: {"p", "v", "t", "yer", "tur", "sapma", "isabet"}
-func yol(kalan: Callable) -> Dictionary:
+func yol(kalan: Callable) -> Dictionary:      # tur: sur · ic · yer · hendek · asti (surların üstünden)
 	var p := _p0(yon, aci)
 	var v := yon_vek(yon, aci) * hiz()
 	var t := 0.0
 	var on := p
 	var dz: float = float(saha.sur["dis_z"][1])      # dış surun yüzü
+	var gec := {}      # dış surun hizasını geçtiği an (aşan güllede halka orada durur)
 	while t < 9.0:
 		t += ADIM * 2.0
 		var b := konum(p, v, t)
@@ -159,6 +232,15 @@ func yol(kalan: Callable) -> Dictionary:
 			var r: float = a["yaricap"]
 			if absf(q.x - saha.hedef.x) <= r and q.y > saha.ova_y + 0.5 and q.y < saha.hedef.y + r:
 				return {"p": p, "v": v, "t": t, "yer": q, "tur": "sur", "sapma": q.x - saha.hedef.x, "isabet": true}
+		if on.z >= dz and b.z < dz:
+			gec = {"halka": b, "t_halka": t}
+		if b.z < float(saha.sur["ic_z"][0]) - 26.0 and b.y > saha.ova_y:      # iki surun da üstünden aştı: şehrin içi kurulu değil, orada düştüğü görülmez
+			var s := t
+			var q := b
+			while q.y > saha.ova_y and s < 12.0:
+				s += ADIM * 4.0
+				q = konum(p, v, s)
+			return {"p": p, "v": v, "t": t, "yer": b, "tur": "asti", "sapma": b.x - saha.hedef.x, "isabet": false, "fazla": dz - q.z}.merged(gec)
 		var c := saha.carp(on, b, kalan)
 		if not c.is_empty():
 			return {"p": p, "v": v, "t": t, "yer": c["yer"], "tur": c["tur"], "sapma": c["yer"].x - saha.hedef.x, "isabet": false}
@@ -171,7 +253,7 @@ func siperlik(acik: bool, sn := 1.1) -> void:
 	var t := create_tween()
 	t.tween_method(func(x: float) -> void:
 		_siper = x
-		saha.set_.siperlik(x), _siper, 1.0 if acik else 0.0, sn).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT if acik else Tween.EASE_IN)
+		saha.set_.siperlik(x), _siper, float(a.get("siper_ac", 1.0)) if acik else 0.0, sn).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT if acik else Tween.EASE_IN)
 
 
 func tep() -> void:
@@ -203,6 +285,21 @@ func kor(v: float) -> void:
 	mal.set_shader_parameter("kor", v)
 
 
+## Yağ o yere değer: oradaki dilimler çabuk soğur (yalnız görüntü; ibreyi adım tutar). z: namlunun yereli
+func islat(z: float, miktar: float) -> void:
+	var q := (z - ISI_Z.x) / (ISI_Z.y - ISI_Z.x) * (DILIM - 1)
+	for i in DILIM:
+		islak[i] = clampf(islak[i] + miktar * exp(-(i - q) * (i - q) * 0.55), 0.0, 1.0)
+	mal.set_shader_parameter("islak", islak)
+
+
+## Bütün namlu ağır ağır yeniden ısınır (x: bu karede silinen pay); 1: hepsi kurur
+func kuru(x: float) -> void:
+	for i in DILIM:
+		islak[i] = maxf(0.0, islak[i] - x)
+	mal.set_shader_parameter("islak", islak)
+
+
 func catlak(v: float) -> void:
 	mal.set_shader_parameter("catlak", v)
 
@@ -211,11 +308,16 @@ func yagli(v: float) -> void:
 	mal.set_shader_parameter("yag", v)
 
 
+## Çatlağa bakış: ağız yanından geriye doğru; çatlak ortada, namlu boydan boya, arkada koşup gelen usta. x: 0 yakın … 1 biraz geri
+func catlak_bakis(x: float) -> Transform3D:
+	var c := catlak_yeri()
+	return Transform3D(Basis.IDENTITY, c + Vector3(2.05, 0.10, -1.55).lerp(Vector3(2.30, 0.14, -1.85), smoothstep(0.0, 1.0, x))).looking_at(c + Vector3(0.10, -0.26, 0.25), Vector3.UP)
+
+
 ## Çatlağın dünyadaki yeri (yağ, bant ve kart kamerası buraya bakar)
 func catlak_yeri() -> Vector3:
 	return pivot.global_transform * Vector3(0.68, 0.84, -2.4)
 
 
 func bant_sar(n: int) -> void:
-	for i in bantlar.size():
-		bantlar[i].visible = i < n
+	bant_oran(clampf(n / 3.0, 0.0, 1.0))

@@ -6,6 +6,7 @@ extends Node
 
 signal adim_basladi(ad: String)
 var simdi := ""
+var ayar := {}               # koşan adımın tanımdaki satırı
 
 
 func kos(d: Demo, bas: String) -> void:
@@ -29,6 +30,7 @@ func kos(d: Demo, bas: String) -> void:
 		if t == null:
 			print("HATA adim turu yok: ", a["tur"])
 			continue
+		ayar = a
 		simdi = a["ad"]
 		adim_basladi.emit(simdi)
 		if a.has("muzik"):
@@ -36,6 +38,7 @@ func kos(d: Demo, bas: String) -> void:
 		await t.call("kos", d, a)
 		d.istek = {}
 	simdi = ""
+	ayar = {}
 
 
 func _tur(a: Dictionary) -> Object:

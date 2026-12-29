@@ -9,6 +9,7 @@ const ORTAM_DB := -20.0
 
 var _aile := {}
 var _sozler := {}
+var _duzey := {}          # söz → dB: kayıtların güç farkı çalarken dengelenir (alet/soz_duzey.py yazar)
 var _tut: Array = []
 var _p: Array[AudioStreamPlayer] = []
 var _p3: Array[AudioStreamPlayer3D] = []
@@ -18,6 +19,12 @@ var _mad := ""
 var _ortam: AudioStreamPlayer
 var _soz: AudioStreamPlayer
 var _kis := 0.0
+var dokum := false        # ?dokum=1: her sesin anı, dosyası ve düzeyi yazılır; alet/karisim.py bundan karışımı kurup tepe ve söz payını ölçer
+
+
+func _yaz(tur: String, s: AudioStream, ad: String, db: float, perde := 1.0) -> void:
+	if dokum:
+		print("OLC SES %d %s %s %.1f %.3f" % [Time.get_ticks_msec(), tur, s.resource_path.get_file() if s != null and s.resource_path != "" else ad, db, perde])
 
 
 func kur() -> void:
@@ -64,9 +71,10 @@ func _ac(s: AudioStream) -> void:
 
 ## Müzikler, ortam sesi ve bu demonun sözleri de önceden açılır
 func hazirla(muzikler: Array, ortamlar: Array, sozler: Array) -> void:
+	if FileAccess.file_exists("res://tanim/soz_duzey.json"):
+		_duzey = Tanim.oku("res://tanim/soz_duzey.json")
 	for m: String in muzikler:
-		var s := load("res://ses/muzik/%s.mp3" % m) as AudioStreamMP3
-		s.loop = true
+		var s := _muzik_ac(m)
 		_ac(s)
 		_tut.append(s)      # tutulmazsa kayıt silinir, ilk çalışta yeniden açılır
 	for m: String in ortamlar:
@@ -83,6 +91,14 @@ func hazirla(muzikler: Array, ortamlar: Array, sozler: Array) -> void:
 		s.data = b
 		_ac(s)
 		_sozler[k] = s
+
+
+## Müzik dosyası ogg ya da mp3 olabilir
+static func _muzik_ac(ad: String) -> AudioStream:
+	var y := "res://ses/muzik/%s." % ad
+	var s: AudioStream = load(y + ("ogg" if ResourceLoader.exists(y + "ogg") else "mp3"))
+	s.set("loop", true)
+	return s
 
 
 static func efektler() -> PackedStringArray:
@@ -110,6 +126,8 @@ func cal(ad: String, db := -6.0, perde := 1.0, yer := Vector3.INF) -> void:
 				a.pitch_scale = pr
 				a.global_position = yer
 				a.play()
+				var km := get_viewport().get_camera_3d()
+				_yaz("efekt", s, ad, minf(db - 20.0 * log(maxf(0.1, km.global_position.distance_to(yer) / a.unit_size)) / log(10.0), 3.0) if km else db, pr)
 				return
 		return
 	var en: AudioStreamPlayer = _p[0]
@@ -121,6 +139,7 @@ func cal(ad: String, db := -6.0, perde := 1.0, yer := Vector3.INF) -> void:
 	en.volume_db = db
 	en.pitch_scale = pr
 	en.play()
+	_yaz("efekt", s, ad, db, pr)
 
 
 func ortam(ad: String, db := ORTAM_DB) -> void:
@@ -129,18 +148,24 @@ func ortam(ad: String, db := ORTAM_DB) -> void:
 	_ortam.stream = s
 	_ortam.volume_db = db
 	_ortam.play()
+	_yaz("ortam", s, ad, db)
 
 
 func muzik(ad: String, gecis := 1.6) -> void:
 	if ad == _mad:
 		return
 	_mad = ad
+	_yaz("muzik", _muzik_ac(ad) if ad != "" else null, "-", MUZIK_DB, gecis)
 	var eski := _m[_mi]
+	if ad == "":      # yalnız susar
+		if eski.playing:
+			var t2 := create_tween().set_ignore_time_scale(true)
+			t2.tween_property(eski, "volume_db", -50.0, gecis)
+			t2.tween_callback(eski.stop)
+		return
 	_mi = 1 - _mi
 	var y := _m[_mi]
-	var s := load("res://ses/muzik/%s.mp3" % ad) as AudioStreamMP3
-	s.loop = true
-	y.stream = s
+	y.stream = _muzik_ac(ad)
 	y.volume_db = -40.0
 	y.play()
 	var t := create_tween().set_ignore_time_scale(true).set_parallel(true)
@@ -152,6 +177,7 @@ func muzik(ad: String, gecis := 1.6) -> void:
 
 ## Büyük gürültüde müzik bir an çekilir
 func kis(db: float, sn: float) -> void:
+	_yaz("kis", null, "-", db, sn)
 	var y := _m[_mi]
 	var t := create_tween().set_ignore_time_scale(true)
 	t.tween_property(y, "volume_db", MUZIK_DB + db, 0.05)
@@ -165,10 +191,21 @@ func soz(anahtar: String) -> float:
 	if s == null:
 		return 0.0
 	_soz.stream = s
-	_soz.volume_db = 1.0
+	_soz.volume_db = 1.0 + float((_duzey.get(Tanim.dil, {}) as Dictionary).get(anahtar, 0.0))
 	_soz.play()
+	_yaz("soz", null, anahtar, _soz.volume_db)
 	return s.get_length()
 
 
+## Bütün sesler birden kesilir (donan kare); müzik sonra yeniden istenir
+func sus() -> void:
+	for a: Node in _p + _p3 + _m + [_ortam]:
+		a.call("stop")
+	_yaz("sus", null, "-", 0.0)
+	_mad = ""
+
+
 func soz_sus() -> void:
+	if _soz.playing:
+		_yaz("soz_sus", null, "-", 0.0)
 	_soz.stop()
