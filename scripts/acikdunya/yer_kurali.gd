@@ -9,6 +9,7 @@ extends Trespass
 ##   var yk := YerKurali.kur(self, player, hud)                      # bölgeler kurulu dünyadan (v2 ya da eski) kendiliğinden gelir
 ##   var yk := YerKurali.kur(self, player, hud, {"bolgeler": [...], "saat": func(): return 21.5, "cadir": {"O": Vector3(...)}})
 ##   var yk := YerKurali.trespass_gibi(self, player, hud, içeride_mi, güvenli_yer, muhafız_çıkışı)      # Trespass.attach ile aynı
+##   var yk := YerKurali.ordugah(self, player, hud, ["otag"])      # ordugâhlı bölüm (CampDay): tek satır; dizi: görevin gerektirdiği yer
 ##   yk.olay("calma") · yk.gorev_izni(["otag"]) · yk.saman_arabasi(yer, aci) · yk.bank(yer, aci)
 ##   yk.sustur() (ara sahneden ÖNCE) · yk.enabled = false: ikisi de saklananı kaldırır, çubuğu, uyarıyı, istemi ve müziği toplar
 ## ops: bolgeler, saat (func -> 0..24), donem ("once"|"kusatma"|"fetih"), taraf ("O"|"B"|""), cerceve (Transform3D yerel → bölge
@@ -42,6 +43,7 @@ const UYARI_SN := 3.0           # yasak yerde "Dur!"dan kovalamaya kadar en az b
 const ETKILESIM := "yer_kurali:gizle"
 const ACIK_M := 0.5              # nöbetçinin bir kerede denediği yol (m); ince duvar da atlanamaz (gövde 0,22)
 const KOV_HIZ := 4.7            # oyuncunun koşusundan (5.2) az: kaçılabilir
+const ORDUGAH_YERI := ["ordugah", "otag", "cephane", "halic_osmanli"]
 const NOBET := {"JAN": "O", "OSMSOL": "O", "AZAP": "O", "BYZSOL": "B", "GENMERC": "G"}
 const AF := 12.0                # salındıktan sonra kimse üstüne gelmez (sn)
 const ESLIK_M := 90.0           # çıkış bundan uzaksa nöbetçi götürmez, uyarıp salar (yavaş yürüyüşle bir dakikayı bulur)
@@ -167,7 +169,44 @@ static func trespass_gibi(sahne: Node, p_player: Player, p_hud: Hud, p_inside :=
 	return t
 
 
+## ORDUGÂH (sahnesinde CampDay olan bölümler): otağın çevresi ve topun barut fıçıları izinsiz girilmez, gerisi serbesttir. Serbest
+## yerde koşana karışılmaz (görev tıkanmasın), elinde çekili kılıçla dolaşana "Dur!" denir, kılıcı kınına sokturulur.
+## izinli: görevin oyuncuyu yolladığı yerler ("otag", "cephane"). Bölüm bitip yol açılınca otağ da serbesttir (sıradaki görev orada olabilir)
+## ek: ops'un geri kalanı; "kapi_z": otağın önünde kapı ya da iş varsa yasak yer bu z'nin ardından başlar (otağın yanı ve arkası)
+static func ordugah(sahne: Node3D, p_player: Player, p_hud: Hud, izinli := [], ek := {}) -> Node:
+	var izin2 := [Yer.IZIN, Yer.IZIN]
+	var acik := [Yer.SERBEST, Yer.SERBEST]
+	var ot := CampDay.OTAG_POS
+	var kz := float(ek.get("kapi_z", INF))
+	var bf := Vector3(3.0, 0, -21.0) + CampDay.BARUT_FICI
+	var y := func(k: Array) -> Dictionary: return {"sahip": "O", "O": k, "B": k, "": k, "kagit": ["tezkire"] if k == izin2 else [], "kilik": false}
+	var t := kur(sahne, p_player, p_hud, {"taraf": "O", "donem": "kusatma", "bolum": true, "bolgeler": [
+		Yer.yap("otag", "otag", func(p: Vector3) -> bool: return p.z < kz and Vector2(p.x - ot.x, p.z - ot.z).length() < 15.5, 90, {"cikis": Vector3(0, 0, ot.z + 26.0), "kural": y.call(izin2)}),
+		Yer.yap("cephane", "cephane", Yer.daire(Vector2(bf.x, bf.z), 2.1), 80, {"cikis": Vector3(0.0, 0, bf.z + 9.0), "kural": y.call(izin2)}),
+		Yer.yap("ordugah", "ordugah", func(p: Vector3) -> bool: return absf(p.x) < 75.0 and p.z > -100.0 and p.z < 50.0, 20, {"kural": y.call(acik)})]}.merged(ek, true))
+	t.gorev_izni(izinli)
+	var yol: Node = load("res://scripts/acikdunya/yol.gd").dugum()
+	if yol != null:
+		yol.serbest.connect(func(_m: Node) -> void:
+			if is_instance_valid(t):
+				t.gorev_izni(["otag"] + izinli), CONNECT_ONE_SHOT)
+	return t
+
+
+## SUR ÖNÜ (kuşatmada ovadaki bölümler, yeni sur seti): hendeğe sokulana surun üstünden seslenilir, uyarı oku düşer, dinlemeyen
+## yaylımla geri çekilir. sur: SurSet.sec("…"); gozcu_x: seslenenin x'i (func() -> float), verilmezse oyuncunun hizası
+static func sur_onu(sahne: Node3D, p_player: Player, p_hud: Hud, sur, gozcu_x := Callable()) -> Node:
+	if sur == null or sur.eski_mi:
+		return null
+	return kur(sahne, p_player, p_hud, {"taraf": "O", "donem": "kusatma", "bolum": true, "bolgeler": [Yer.yap("sur_onu", "sur_onu",
+		func(p: Vector3) -> bool: return p.z < sur.hendek_z1() + 9.0 and p.z > sur.dis_sur_z1() - 1.0 and p.y > sur.ova_y() - 1.5, -1,
+		{"uzaktan": true, "it": true, "gozcu": func(p: Vector3) -> Vector3: return Vector3(gozcu_x.call() if gozcu_x.is_valid() else p.x, sur.dis_yol_y() + 1.6, sur.dis_sur_z1() - 0.4)})]})
+
+
 func _ready() -> void:      # Trespass'ın üç hazır savunucusu kurulmaz: nöbetçi bölgenin sahibine göre, gerekince kurulur
+	for y in get_tree().get_nodes_in_group("yer_kurali"):      # yolun kendi kuralı kurulunca biten bölümünki susar
+		if bool(y._ops.get("bolum", false)):
+			y.enabled = false
 	add_to_group("yer_kurali")
 	_goz = Goz.new()
 	hud.add_child(_goz)
@@ -573,7 +612,7 @@ func _tara_adim() -> void:
 	var pp := player.global_position
 	var son := mini(_li + 24, _liste.size())
 	var sahip := _sahip()
-	var ctx := {"place": "CAMP" if String(bolge.get("tur", "")) in ["ordugah", "otag", "halic_osmanli"] else "BYZ"}
+	var ctx := {"place": "CAMP" if String(bolge.get("tur", "")) in ORDUGAH_YERI else "BYZ"}
 	while _li < son:
 		var n = _liste[_li]
 		_li += 1
@@ -848,7 +887,7 @@ func _salver(af_sn: float) -> void:
 
 func _eslik_et(g: Node3D) -> void:
 	var id := String(bolge.get("id", ""))
-	var s := "eslik_sehir" if _sahip() == "O" and String(bolge.get("tur", "")) not in ["ordugah", "otag", "halic_osmanli"] else "eslik"
+	var s := "eslik_sehir" if _sahip() == "O" and String(bolge.get("tur", "")) not in ORDUGAH_YERI else "eslik"
 	_soyle(g, s, true)
 	_cikis = _cikis_bul()
 	if not _yakin_mi(_cikis):

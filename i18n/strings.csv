@@ -11530,3 +11530,38 @@ FLOW34O_TAM,"Tam barut, nişan sende","Full charge, your own aim"
 FLOW34O_USTA,"Nişanı Urban aldı, övgüyü de","Urban took the aim, and the praise"
 UI_34O_CUKURDAN,Çukurda kaldın: işçiler seni yukarı aldı,You stayed down in the pit: the workers brought you up
 UI_TRESPASS_CAUGHT_O,"Osmanlı askerleri seni yakaladı, kalkanlarla dövüp kendi tarafına geri attı.","The Ottoman soldiers caught you, beat you with their shields and threw you back to your own side."
+UI_OYALA_KANDIL,E: kandili devir,E: knock over the lamp
+UI_OYALA_HAYVAN,E: katırı çöz,E: untie the mule
+UI_OYALA_TAS,E: yerden taş al,E: pick up a stone
+UI_OYALA_AT,"E: taşı at, nöbetçi düştüğü yere bakar","E: throw the stone, the guard goes to look where it lands"
+UI_OBJ25_LISTEN3,Meclisi otağın arkasından ya da yan perdeden dinle; nöbetçiyi oyala ya da saklan,"Listen to the council from behind the tent or the side curtain; distract the guards, or hide"
+UI_KURAL_SAMAN,E: samana saklan,E: hide in the straw
+UI_KURAL_CIK,E: çık,E: come out
+UI_KURAL_DISARI,Nöbetçiler kolundan tutup seni dışarı çıkardı.,The guards took you by the arm and walked you out.
+UI_PROMPT24O_BANT,"[E basılı] İpi kazığa sar   ·   ya da bantla: %d, sonra sağ tık","[Hold E] Wind the rope round the peg   ·   or tape it: %d, then right-click"
+UI_PROMPT24O_BANT_PAD,"[E basılı] İpi kazığa sar   ·   ya da bantla: RB ile bandı seç, RT","[Hold E] Wind the rope round the peg   ·   or tape it: pick the tape with RB, then RT"
+UI_PROMPT24O_TUT,E: askere ipi tutmasını söyle,E: tell the soldier to hold a rope
+UI_23_TAHT,Tahta bu kadar yaklaşılmaz: iki adım geride dur,No one comes this close to the throne: stand two paces back
+UI_DENIZ_HALAT,Halata yüz,Swim to the rope
+UI_PROMPT_DENIZ_TUT,E: halata tutun,E: grab the rope
+UI_19_DENIZ_FENER,Devriyenin feneri suyu tarıyor: ışık sana gelince dal (CTRL),The patrol's lantern is sweeping the water: dive when the light reaches you (CTRL)
+UI_19_DENIZ_GORDU,Devriye seni suda gördü: şüphelendi,The patrol saw you in the water: now they are suspicious
+UI_OBJ19_KANCA,"Kıça koş, kancanın ipini kes (E basılı)",Run to the stern and cut the grappling rope (hold E)
+UI_19_KANCA,Kancayla çekiliyoruz,They are hauling us in
+UI_17O_PALAMAR,"Palamar kesildi: gemi açığa dönüyor, rüzgâr ateşi denize savuruyor",Mooring cut: the ship swings out and the wind blows the fire off the deck
+UI_17O_PALAMAR_YOL,"Başka yol: denize gir, kadırganın iki palamarını kes",Another way: get in the water and cut the galley's two mooring ropes
+UI_RED_BEKLE,Düğme henüz çalışmıyor: önce Hikmet Amca'yı dinle,The button isn't live yet: hear Hikmet out first
+UI_GEDIGE_DON,Gediğe dön: hat seni bekliyor,Back to the breach: the line is waiting for you
+UI_GEDIGE_GETIR,Savunanlar seni almaya geliyor,The defenders are coming to get you
+UI_OBJ18B_KAC,Karşı ateş: kızıl halkadan kaç ya da çök (E),Return fire: run out of the red ring or get down (E)
+UI_OBJ20_FETCH2,Depodan ya da gediğin yanındaki döküntüden getir: %s (barikat %d/%d),Fetch from the depot or the debris by the breach: %s (stockade %d/%d)
+UI_OBJ36_BURN_IP,Tahta kalkanları yak ya da arkadan dayak iplerini kes (%d/3),Burn the wooden screens or cut their stay ropes from behind (%d/3)
+UI_PROMPT36_IP,E: Dayak ipini kes,E: Cut the stay rope
+UI_PROMPT36_IP_PAD,X: Dayak ipini kes,X: Cut the stay rope
+UI_OBJ21_BOWLS_E,Lağım nerede? Kap koy (E) ya da kulağını toprağa daya (E basılı) · %d kap,Where is the mine? Put a bowl down (E) or your ear to the ground (hold E) · %d bowls
+UI_QTE21_KULAK,Kulağın toprakta: dinle,Ear to the ground: listen
+UI_QTE21_YON,Bir tıkırtı var: sesin geldiği yöne dön,Something is tapping: turn towards the sound
+UI_QTE21_UZAK,"Kazma sesi bu yönde, uzakta","Digging this way, far off"
+UI_QTE21_ORTA,"Kazma sesi bu yönde, yaklaştın","Digging this way, closer now"
+UI_QTE21_YAKIN,Kazma sesi çok yakın: kabı buralara koy,The digging is very close: put a bowl around here
+UI_OYALA_ESEK,E: yük eşeğini çöz,E: untie the pack donkey
