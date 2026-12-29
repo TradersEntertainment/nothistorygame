@@ -247,9 +247,15 @@ func _build_walls_scene() -> void:
 		# dekor merdivenleri tırmanış merdiveninin ve dibindeki Turgut'un (x + 1,5) yanına düşmesin (VISAUDIT overlap)
 		assault.merdiven_kacin = [CLIMB_X, CLIMB_X + 1.5]
 	assault.keep = Rect2(-32.0, 36.4 + OO.z, 64.0, 41.6)
+	# Koşanlar bekleyen bölüklerin iki yanından: uzak geçitlerden gelenler hendek kıyısından, yakındakiler iki bölüğün arasından (hepsi kıyıda tek
+	# sıraya diziliyor, 3 sn'den çok önü kapalı kalan 45 saniyede 242 kişiydi)
+	assault.yollar = {"sag": [[Vector2(30.5, 38.8), Vector2(13, 37.6), Vector2(6.0, 37.1)], [Vector2(29.5, 41.0), Vector2(13, 41.2), Vector2(4.1, 40.6)]],
+		"sol": [[Vector2(-30.5, 38.2), Vector2(-13, 37.6), Vector2(-6.0, 37.1)], [Vector2(-30.0, 45.6), Vector2(-19, 44.0), Vector2(-12.5, 41.4), Vector2(-4.1, 40.6)]]}
 	assault.intensity = 1.4        # son hücum: ova baştan başa asker (Bölüm 26 ile aynı yoğunluk)
 	add_child(assault)
 	assault.build()
+	hucum = HucumAni.kur(self, {"ordu": assault, "oyuncu": player, "zemin": _zemin_o, "muzik": "walls_night", "duzey": 2, "dalga": [3, 3, 7]})
+	hucum.bekle()      # dalga başlayana dek ova saf saf bekler
 	# Hendekte hasır kalkanını başına kaldırıp ilerleyen azaplar, yay ve mızrakla yeniçeri ve sipahiler; surdan inen
 	# oklarla devrilenler; hendekte ve sur dibinde yatanlar (azaplar hücumun ilk dalgasıydı, kayıpları ağırdı)
 	var serit: Array = [[Vector3(-26.0, 0, 27.5), Vector3(26.0, 0, 27.5), 5.0, 12, 8], [Vector3(-24.0, 0, 17.9), Vector3(24.0, 0, 17.9), 0.6, 0, 6]]
@@ -368,7 +374,7 @@ func _o_wave_start(n: int) -> void:
 	if n < 3 and walls:
 		walls.dawn_to([0.0, 0.12, 0.38][n], 110.0)
 	Audio.sfx("crowd_camp", 0.0, 0.8 + n * 0.1)
-	Audio.intensity(2, "walls_night")      # her dalgada hücum marşı; dalga arasında bekleyiş (wave_runner)
+	hucum.basla()      # her dalgada hücum marşı (dalga arasında bekleyiş: wave_runner); ova da, dalga da marşın kırıldığı vuruşta kopar
 	_dalga_geri()
 	_spawn_attackers(_dalga_sayisi(n), n)
 	# Önceden kurulanın yerine o arada biri gelmiş olabilir
@@ -394,6 +400,8 @@ func _dalga_ileri(a: Node3D, i: int) -> void:
 	if sur.eski_mi:
 		return
 	var ev := phase
+	if hucum.evre == HucumAni.NEFES and not Stage.fast():
+		await hucum.koptu
 	await get_tree().create_timer(0.3 + i * 0.4, false).timeout
 	if not is_instance_valid(a) or not a in attackers:
 		return
@@ -604,6 +612,7 @@ func _o_wave1() -> void:
 	hud.set_objective("")
 	_dalga_hazirla(_dalga_sayisi(2), 2, 4)
 	_dalga_geri()
+	hucum.sondur()
 	await _zincir([["SPK_SOLDIER", "D26O_S_BACK1"]])
 
 
@@ -731,6 +740,7 @@ func _o_wave2() -> void:
 	_drop()
 	hud.set_objective("")
 	_dalga_geri()
+	hucum.sondur()
 	await _zincir([["SPK_SOLDIER", "D26O_S_BACK2"]])
 
 
@@ -937,6 +947,7 @@ func _wall_climb() -> void:
 	# Talimin hocası Hızır (41o) 37o'da kurtarıldıysa arkadan aynı merdivenle çıkan azaplardan biri odur
 	var w1 := {"specs": specs, "max_active": 2, "skill": 0.45, "limit": 60.0, "allies": 2, "ally_ladder": al, "rally_foes": 1}
 	w1["intro"] = func(): _hasan_dovus()
+	hucum.carp()
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [
 		w1,
 		{"specs": more, "max_active": 2, "skill": 0.45, "limit": 60.0, "allies": 2, "ally_ladder": al,
@@ -1755,7 +1766,13 @@ func _process(delta: float) -> void:
 	if _fx_t <= 0.0:
 		_fx_t = randf_range(0.8, 2.0)
 		Gecit.gulle_duser(walls, sur, -14.0, 18.0, randf_range(0.4, 0.7))
-	if phase == "o2" and not player.frozen and not GameState.autotest:
+	if phase == "o2" and Trespass.SurNobeti.mesgul(self):      # sura girmiş, dövüşüyor: "sipere gir" uyarısı ve yaylım bekler
+		if _vwarn >= 0.0:
+			_vwarn = -1.0
+			hud.set_qte("")
+			_update_objective()
+		_volley = maxf(_volley, 5.0)
+	elif phase == "o2" and not player.frozen and not GameState.autotest:
 		if _vwarn >= 0.0:
 			var before := _vwarn
 			_vwarn += delta

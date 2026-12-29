@@ -156,6 +156,16 @@ func build_calm() -> void:
 	_smoke()
 
 
+## Yalnız sura koşanlar ve sur dibindeki takımları (ovası, topu, ordusu bölümün kendisinden olan gece akını): kaldir() bekler
+func build_akin() -> void:
+	rng.seed = 5291453
+	_sakin = true
+	_ova_kur()
+	_yerlesim()
+	_wave_runners()
+	tut(true)
+
+
 # ---------------------------------------------------------------- modeller
 
 ## Uzak asker (kaftan rengi pişirilmiş): şalvar ve çizme, kaftan eteği, gövde, kuşak, kollar, baş, bıyık, börk,
@@ -469,7 +479,7 @@ func _army() -> void:
 				# Aynı birlikte de giysi tek tip değil: iki-üç ton karışık, silah sırası sıraya göre
 				_army_pts.append(p)
 				army.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.15, 0.15) + (h2 - 0.5) * 0.7 + (1.5 * signf(h2 - 0.5) if h1 > 0.9 else 0.0)).scaled(Vector3.ONE * rng.randf_range(0.93, 1.09)), p),
-					{"side": "O", "coat": coats[(i * 3 + j * 5 + rng.randi() % 2) % coats.size()], "hat": kind["hat"], "arm": arms[j % arms.size()]}])
+					{"side": "O", "coat": coats[(i * 3 + j * 5 + rng.randi() % 2) % coats.size()], "hat": kind["hat"], "arm": arms[j % arms.size()], "cosku": true}])
 		# Her sıra ayrı alçak kutu: saflar arasından yürünür, askerin içinden geçilmez
 		for j in 5:
 			var s: Array = dolu[j]
@@ -523,6 +533,8 @@ func _tug(bp: Vector3) -> void:
 ## yeniden arkadan başlar. Tek MultiMesh, her kare dönüşüm güncellenir.
 func _wave_runners() -> void:
 	var n := int(140 * intensity) + 40
+	var dip := _dip_yerleri() if _yeni() else []
+	var acik: Takim = null
 	var kadro: Array = ILK_KADRO if ilk_dalga else KADRO
 	var gedige := 0
 	agi = KosuAgi.new()
@@ -557,12 +569,24 @@ func _wave_runners() -> void:
 				to = Vector3(to.x, 0, sur.gedik().z)
 			# Çıkış yeri blokların arasındaki geçitte: oradan hendeğin kıyısına iner, kıyı boyunca dolguya koşar. (Eskiden
 			# askerlerin ve kalkan siperlerinin içinden geçiyorlardı; 26o'da yarısı 6 m'lik hendeğin dibinden başlıyordu.)
+			var yeni_takim := false
+			if absf(x) >= 18.0 and (acik != null or not dip.is_empty()):
+				# Sur dibine giden bir takıma girer; işi hangi yandaysa ovada da o yandan çıkar (dolgunun ağzında karşıya geçenler tıkıyordu)
+				if acik == null:
+					acik = _takim_ac(dip, to.x)
+					yeni_takim = true
+				x = acik.yer.x
 			var ayni: Array = _serit.filter(func(s: Dictionary) -> bool: return (float(s["x"]) < 0.0) == (x < 0.0))
-			var sr: Dictionary = ayni[rng.randi() % ayni.size()]
+			var pay := rng.randf()      # yakın geçit çok, uzaktakiler az kullanılır: hendek boyunca tek sıra yığılmasınlar
+			var sr: Dictionary = ayni[mini(0 if pay < 0.5 else 1 if pay < 0.8 else 2, ayni.size() - 1)]
 			if ayni.size() == 4:
 				sr = ayni[clampi(int(absf(x) / 18.0), 0, 3)]
 			var sx := float(sr["x"])
 			var yan := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(1.1, maxf(1.15, float(sr["yari"]) - 0.9))
+			var yl: Array = yollar.get("sag" if sx > 0.0 else "sol", [])
+			var bitisik := not yl.is_empty() and absf(sx) < keep.end.x + 4.0      # boş ovanın hemen kıyısındaki geçit: iç yanı açıktır, geniş kalkarlar
+			if bitisik:
+				yan = -signf(sx) * rng.randf_range(-1.1, 3.0)
 			from = Vector3(sx + yan, 0, rng.randf_range(44.5, float(sr["z"])) + _oz())
 			from.y = ground_y(from.x, from.z)
 			to.y = ground_y(to.x, to.z)
@@ -573,20 +597,45 @@ func _wave_runners() -> void:
 						var yari := maxf(float(g["en"]) * 0.5 - 0.9, 0.3)
 						for k: int in [1, 2]:
 							var q: Vector3 = path[k]
-							q.x = clampf(q.x + (fposmod(i * 0.618 + k * 0.17, 1.0) - 0.5) * yari * 1.5, float(g["x"]) - yari, float(g["x"]) + yari)
+							# Sağdan gelen dolgunun sağından; gediğe gidenler ortadan, sur dibine sapacaklar dıştan (dolgunun ucunda çaprazlaşıp tıkanıyorlardı)
+							var ser := fposmod(i * 0.618 + k * 0.17, 1.0)
+							q.x = float(g["x"]) + signf(sx) * yari * (lerpf(0.5, 1.0, ser) if absf(x) >= 18.0 else lerpf(0.06, 0.45, ser))
 							q.y = ground_y(q.x, q.z)
 							path[k] = q
 			var ara: Array = []
 			var ic := -signf(sx)
-			if absf(sx) > 30.0:
+			if bitisik:
+				var v0: Vector2 = yl[_ic_yol(yl, _takim_no if yeni_takim else i)][0]
+				ara = [Vector3(sx + yan, 0, minf(v0.y + 1.0, from.z - _oz() - 0.2))]
+			elif absf(sx) > 30.0:
 				ara = [Vector3(sx + yan, 0, 42.2), Vector3(sx + yan * 0.5, 0, 38.6), Vector3(sx + ic * 2.4 + yan * 0.4, 0, 36.7 + 0.25 * absf(yan))]
 			elif from.z - _oz() > 47.6:
 				ara = [Vector3(sx + yan, 0, 47.4 + fposmod(i * 0.618, 1.0) * clampf(from.z - _oz() - 47.6, 0.0, 1.8))]      # kıyıda hepsi aynı çizgiye dizilmez
+			if not yl.is_empty():      # bölümün ovasında duranların arasından geçen yollar, sırayla; uzak geçitlerden gelenler hendek kıyısındadır, ilkini tutar
+				for v: Vector2 in yl[_ic_yol(yl, _takim_no if yeni_takim else i) if bitisik else 0]:
+					ara.append(Vector3(v.x + rng.randf_range(-0.4, 0.4), 0, v.y + rng.randf_range(-0.35, 0.35)))
+			_takim_no += int(yeni_takim)
 			for k in ara.size():
 				var q: Vector3 = ara[k] + Vector3(0, 0, _oz())
 				q.y = ground_y(q.x, q.z)
 				path.insert(1 + k, q)
-			_run.append([from, to, sp, rng.randf(), path, _poly_len(path), _parca_boylari(path)])
+			var faz := rng.randf()
+			if absf(x) >= 18.0 and acik != null:      # takımın ilk adamı yolu açar, ötekiler yanından koşar
+				if yeni_takim:
+					path[path.size() - 1] = acik.yer
+					acik.yol = path
+					acik.hiz = sp
+					acik.faz = faz
+				path = _yol_yana(acik.yol, acik.ara * (float(acik.k.size()) - (acik.en - 1) * 0.5))
+				from = path[0]
+				to = path[path.size() - 1]
+				sp = acik.hiz
+				faz = acik.faz
+				acik.k.append(i)
+				_takimi[i] = acik
+				if acik.k.size() >= acik.en:
+					acik = null
+			_run.append([from, to, sp, faz, path, _poly_len(path), _parca_boylari(path)])
 		else:
 			_run.append([from, to, sp, rng.randf()])
 		var kd: Array = kadro[i % kadro.size()]
@@ -596,8 +645,296 @@ func _wave_runners() -> void:
 		agi.ekle({"model": kd[0], "silah": kd[1], "ton": (i * 7 + i / 8) % 6})
 	_kosan_zemini()
 	agi.kur()
+	_takim_kur()
 	agi.adimla = _kosan_adim
 	_gece_kosan = agi.alev_mi      # gece hücumunda her beş koşandan birinin elinde meşale
+
+
+# ---- SUR DİBİNDEKİ İŞ. Sahibi: "duvarın üstüne koşan askerler var, bazıları sadece koşuyor". Koşan çıplak duvara varmaz: ya üçü bir tahta
+# siperin (level/hucum_tasi.gd) ardında gelir, sur dibinde onu başlarının üstüne eğip altına siner, ya da ikisi bir merdivenin ayağını tutar.
+# Siper isabet aldıkça adamları teker teker düşer; son kalan siperi atıp gerisin geri kaçar, takım arkada yeniden toplanır.
+const Tasi := preload("res://scripts/level/hucum_tasi.gd")
+const MERDIVEN_X := [-44.0, -33.0, -24.0, -12.0, 12.0, 22.0, 31.0, 42.0]
+const DIP_ARA := 2.7              # iki siperin arası (m)
+var tasi: Node3D
+var dip_bos: Array = []           # Rect2: bölümün sur dibinde boş isteyeceği yer (build()'den önce verilir)
+## Bölümün ovasında bekleyenler hendeğin ağzını daraltıyorsa: {"sag": [[Vector2(x, z), …], …], "sol": […]} geçitten dolguya giden yollar, takımlar
+## sırayla kullanır; ilki hendek kıyısından gider, yalnız uzak geçitlerden gelenler onu tutar (z eski ova ölçüsünde, ova kayması ayrıca eklenir; build()'den önce verilir)
+var yollar := {}
+var _takim_no := 0
+
+## Boş ovanın kıyısındaki geçitten çıkan hangi yoldan gider: hendek kıyısındaki ilk yol uzaktan gelenlerindir (dar, ikisi birden sığmıyordu)
+func _ic_yol(yl: Array, no: int) -> int:
+	return 0 if yl.size() < 2 else 1 + no % (yl.size() - 1)
+
+var _takimi := {}                 # koşan no -> Takim
+
+
+class Takim:
+	var k := PackedInt32Array()
+	var en := 3                   # kaç kişi
+	var ara := 0.58               # omuz arası
+	var s := -1                   # siper no (-1: merdiven tutanlar)
+	var yer := Vector3.ZERO       # adamların duracağı yerin ortası
+	var cati := false
+	var evre := 0                 # 0 koşar, 1 dipte, 2 döner
+	var sn := 0.0
+	var bekle := 0.0
+	var yol: Array = []
+	var hiz := 4.0
+	var faz := 0.0
+
+
+## Sur dibindeki iş yerleri [{yer, siper, cati, en}]: önce merdivenlerin ayağı, sonra surun dibi (siper başın üstünde), sonra onun gerisi
+func _dip_yerleri() -> Array:
+	var out: Array = []
+	var z1 := sur.dis_sur_z1()
+	var son: float = sur.teras()["z1"]
+	var md: Array = sur.hucum_merdivenleri(MERDIVEN_X, wall_len * 0.45, merdiven_kacin)
+	for m: Dictionary in md:
+		var a: Vector3 = m["ayak"]
+		if absf(a.x) >= 18.0 and _dip_acik(a):
+			out.append({"yer": a + Vector3(0, 0, 0.42), "siper": false, "cati": false, "en": 2})
+	for sira in 2:
+		var z := z1 + (0.95 if sira == 0 else 4.4)
+		if z + 1.6 > son:
+			break
+		for yan: float in [-1.0, 1.0]:
+			var x := 19.8 + sira * DIP_ARA * 0.5
+			while x < wall_len * 0.45:
+				var q := Vector3(x * yan, 0, z)
+				x += DIP_ARA
+				if absf(sur.dis_yol_x(q.x) - q.x) > 0.01 or not _dip_acik(q):
+					continue
+				if md.any(func(m: Dictionary) -> bool: return absf(float(m["x"]) - q.x) < (1.75 if sira == 0 else 2.3)):
+					continue
+				if merdiven_kacin.any(func(k: float) -> bool: return absf(k - q.x) < 2.6):
+					continue
+				out.append({"yer": q + Vector3(0, 0, 0.8), "siper": true, "cati": sira == 0, "en": 3})
+	return out
+
+
+func _dip_acik(p: Vector3) -> bool:
+	return not dip_bos.any(func(r: Rect2) -> bool: return r.has_point(Vector2(p.x, p.z)))
+
+
+## Aynı yandaki en yakın boş iş yeri (o yanda kalmadıysa öbür yandan)
+func _takim_ac(dip: Array, x: float) -> Takim:
+	var iyi := 0
+	var en := INF
+	for j in dip.size():
+		var y: Vector3 = dip[j]["yer"]
+		var u := absf(y.x - x) + (200.0 if signf(y.x) != signf(x) else 0.0)
+		if u < en:
+			en = u
+			iyi = j
+	var d: Dictionary = dip[iyi]
+	dip.remove_at(iyi)
+	var t := Takim.new()
+	t.yer = d["yer"]
+	t.yer.y = ground_y(t.yer.x, t.yer.z)
+	t.cati = d["cati"]
+	t.en = d["en"]
+	t.ara = 0.58 if d["siper"] else 1.25      # merdivenin iki dikmesinde birer kişi
+	t.s = 0 if d["siper"] else -1
+	return t
+
+
+## Yolun yana kaydırılmış eşi
+func _yol_yana(yol: Array, yan: float) -> Array:
+	var out: Array = []
+	for k in yol.size():
+		var a: Vector3 = yol[maxi(k - 1, 0)]
+		var b: Vector3 = yol[mini(k + 1, yol.size() - 1)]
+		var f := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var q: Vector3 = yol[k] + (Vector3(-f.z, 0, f.x) if k < yol.size() - 1 else Vector3.RIGHT) * yan
+		q.y = ground_y(q.x, q.z)
+		out.append(q)
+	return out
+
+
+func _takim_kur() -> void:
+	if _takimi.is_empty():
+		return
+	tasi = Tasi.new()
+	tasi.name = "HucumTasi"
+	tasi.agi = agi
+	tasi.zemin = agi.zemin
+	add_child(tasi)
+	for t: Takim in _takimlar():
+		if t.s >= 0:
+			t.s = tasi.siper(t.k, to_global(t.yer + Vector3(0, 0, -0.8)), PI + global_rotation.y, t.cati)
+	tasi.kur()
+
+
+func _takimlar() -> Array:
+	var out: Array = []
+	for i in _takimi:
+		if (_takimi[i] as Takim).k[0] == i:
+			out.append(_takimi[i])
+	return out
+
+
+## Bütün adamları düşmüş ya da kaçmış takım arkada yeniden kurulur; göz önündeki devrik siper önce toprağa iner
+func _takim_yeniden(t: Takim, delta: float) -> void:
+	for j in t.k:
+		if not _sirada.has(j):
+			return
+	if tutuluyor and not _izin.has(t.k[0]) or _goz_onunde(_run[t.k[0]][0], 24.0 if _izin.has(t.k[0]) else 40.0):
+		return
+	if t.s >= 0:
+		if _goz_onunde(t.yer) and not tasi.gomuldu(t.s):
+			t.bekle += delta
+			if t.bekle > 4.0:
+				tasi.gom(t.s)
+			return
+		tasi.dik(t.s, false)
+		tasi.tasiyan(t.s, t.k)
+	t.bekle = 0.0
+	t.evre = 0
+	for j in t.k:
+		_basa_al(j)
+
+
+# ---- Hücum anının (level/hucum_ani.gd) kumandası: sura koşanlar tutulur, müziğin vuruşlarında dalga dalga salınır, boruyla döner
+var tutuluyor := false
+var _izin := {}                   # tutulurken salınan koşanlar (takımda ilk adam)
+var _kac_gedik := {}              # gediğe koşarken dönenler
+
+
+func tut(t: bool) -> void:
+	tutuluyor = t
+	_izin.clear()
+	if t and _t < 0.4:      # sahne daha açılmadı: herkes geride toplanmış başlar
+		for i in _run.size():
+			_down.erase(i)
+			_sirada[i] = true
+			agi.gizle(i, true)
+
+
+## Geride toplanmış koşanların n dilimi birden kalkar (yedi dilim hepsidir). Dönen: kalkan kişi
+func kaldir(n := 1) -> int:
+	var l: Array = []
+	for i in _run.size():
+		if _takimi.has(i) and (_takimi[i] as Takim).k[0] != i or _izin.has(i):
+			continue
+		if _sirada.has(i):
+			l.append(i)
+	var say := 0
+	for k in l.size():
+		if (k * 3) % 7 < n or l.size() < 6:
+			_izin[l[k]] = true
+			say += (_takimi[l[k]] as Takim).k.size() if _takimi.has(l[k]) else 1
+	return say
+
+
+func geri_cekil() -> void:
+	tut(true)
+	for i in _run.size():
+		if _takimi.has(i):
+			var t: Takim = _takimi[i]
+			if t.evre == 1 and t.s >= 0:
+				tasi.dik(t.s, false)
+			t.evre = 2
+		else:
+			_kac_gedik[i] = true
+
+
+## p'nin (dünya) çevresinde koşanlardan en çok n kişi vurulur (yaylım indi). Dönen: düşen
+func vurul(p: Vector3, yaricap: float, n: int) -> int:
+	var say := 0
+	var bas := rng.randi() % maxi(_run.size(), 1)
+	for k in _run.size():
+		if say >= n:
+			break
+		var i := (bas + k * 7) % _run.size()
+		if _down.has(i) or _sirada.has(i) or float(_run[i][3]) < 0.08 or float(_run[i][3]) >= 1.0:
+			continue
+		var q: Vector3 = agi.yer(i)
+		if Vector2(q.x - p.x, q.z - p.z).length() < yaricap:
+			_down[i] = DOWN_TIME
+			say += 1
+	return say
+
+
+func _basa_al(i: int) -> void:
+	var r: Array = _run[i]
+	_sirada.erase(i)
+	_izin.erase(i)
+	_kac_gedik.erase(i)
+	agi.gizle(i, false)
+	r[3] = 0.0
+	var b := _run_pos(r, 0.0)
+	agi.isinla(i, to_global(Vector3(b.x, 0, b.z)), _kosan_yon(r, b, _run_pos(r, 0.01)), -1.8, float(r[2]))
+
+
+## Geldiği yoldan kaçar; çıktığı yere varınca gözden çıkar, sırasını bekler
+func _kos_geri(i: int, r: Array, delta: float) -> void:
+	var d := maxf(_run_len(r), 1.0)
+	var u := float(r[3]) - delta * 3.9 / d * float(agi.serbest(i))
+	r[3] = maxf(u, 0.0)
+	if u <= 0.0:
+		_kac_gedik.erase(i)
+		_sirada[i] = true
+		agi.gizle(i, true)
+		return
+	var g := _run_pos(r, r[3])
+	agi.koy(i, to_global(g), _kosan_yon(r, _run_pos(r, minf(r[3] + ILERI / d, 1.0)), g), "kac", 0.0, _kosan_ek(r, g, r[3] * d))
+
+
+func _takim_adim(i: int, r: Array, t: Takim, delta: float) -> void:
+	var d := maxf(_run_len(r), 1.0)
+	var u := float(r[3])
+	if t.evre == 2:      # siperi attı, geldiği yoldan kaçar
+		_kos_geri(i, r, delta)
+		return
+	if u < 1.0:
+		var h := clampf((1.0 - u) * d / 1.4 + 0.3, 0.3, 1.0)      # son adımlarda yavaşlar
+		var b := t.k[0]
+		if i != b and not _down.has(b) and not _sirada.has(b):      # öndekiyle omuz omuza: siper üçünün arasında
+			h *= clampf(1.0 + (float(_run[b][3]) - u) * d * 0.7, 0.6, 1.35)
+		u = minf(u + delta * float(r[2]) / d * float(agi.serbest(i)) * h, 1.0)
+		r[3] = u
+		var p := _run_pos_ileri(r, u, minf(u + ILERI / d, 1.0))
+		agi.koy(i, to_global(p), _kosan_yon(r, p, _run_ileri), "kos", 0.0, _kosan_ek(r, p, u * d))
+		return
+	var ilk := -1      # ayakta kalanların ilki takımın saatini yürütür
+	var sag := 0
+	var gelen := true
+	for j in t.k:
+		if _down.has(j) or _sirada.has(j):
+			continue
+		sag += 1
+		ilk = j if ilk < 0 else ilk
+		gelen = gelen and float(_run[j][3]) >= 1.0
+	if i == ilk:
+		if t.evre == 0 and gelen:
+			t.evre = 1
+			t.sn = 5.0 + 9.0 * fposmod(_t * 0.37 + i * 0.618, 1.0)
+			if t.s >= 0:
+				tasi.dik(t.s, true)
+		elif t.evre == 1:
+			t.sn -= delta
+			if t.sn <= 0.0:
+				t.sn = 1.6 + 4.0 * fposmod(_t * 0.73 + i * 0.382, 1.0)
+				if t.s >= 0:
+					tasi.darbe(t.s)
+					if _kam != null and _kam.global_position.distance_to(to_global(t.yer)) < 24.0:
+						Audio.sfx_at("kalkan_darbe", to_global(t.yer + Vector3(0, 1.4, 0)), -4.0, 0.85)
+				if sag > 1:
+					var sagl: Array = Array(t.k).filter(func(j: int) -> bool: return not _down.has(j) and not _sirada.has(j))
+					_down[sagl[int(_t * 7.0) % sagl.size()]] = DOWN_TIME
+				else:
+					t.evre = 2
+					if t.s >= 0:
+						tasi.dik(t.s, false)
+						tasi.tasiyan(t.s, PackedInt32Array())
+	if _down.has(i):
+		return
+	var dur := "comel"
+	if t.s < 0 and fposmod(_t * 0.13 + i * 0.618, 1.0) < 0.6 or t.s >= 0 and t.evre > 0 and fposmod(_t * 0.11 + i * 0.618, 1.0) < 0.14:
+		dur = "dur"      # merdiveni tutan çoğu zaman ayaktadır; siperdeki arada doğrulup bakar (siperi daha gelmeyen çömelip arkadaşlarını bekler)
+	agi.koy(i, to_global(r[1]), PI + global_rotation.y, dur)
 
 
 ## Koşanın gövdesi (kosu_agi.gd) yana açılırken bastığı yer; yeni sette dolgunun kenarından hendeğe, geçidin yanından alçak sura girilmez
@@ -766,16 +1103,23 @@ func _goz_kare(p: Vector3, goz: Vector3, dunya: Transform3D, uzak := 40.0) -> bo
 ## Koşanın bir adımı (kosu_agi.gd saniyede on kez sorar). Sura varan ya da okla vurulan düşer, bir süre yatar, sonra arkadan yeniden koşar.
 func _kosan_adim(i: int, delta: float) -> void:
 	var r: Array = _run[i]
+	var tk: Takim = _takimi.get(i)
 	if _sirada.has(i):
-		if _goz_onunde(r[0]):
+		if tk != null:
+			if tk.k[0] == i:
+				_takim_yeniden(tk, delta)
 			return
-		_sirada.erase(i)
-		agi.gizle(i, false)
-		r[3] = 0.0
-		var b := _run_pos(r, 0.0)
-		agi.isinla(i, to_global(Vector3(b.x, 0, b.z)), _kosan_yon(r, b, _run_pos(r, 0.01)), -1.8, float(r[2]))
+		if tutuluyor and not _izin.has(i) or _goz_onunde(r[0], 24.0 if _izin.has(i) else 40.0):
+			return
+		_basa_al(i)
 	if _down.has(i):
 		_kosan_yatan(i, r, delta)
+		return
+	if tk != null:
+		_takim_adim(i, r, tk, delta)
+		return
+	if _kac_gedik.has(i):
+		_kos_geri(i, r, delta)
 		return
 	var d := maxf(_run_len(r), 1.0)
 	var t := float(r[3]) + delta * float(r[2]) / d * float(agi.serbest(i))
@@ -851,7 +1195,7 @@ func _ilerleme(i: int) -> float:
 func _ladders() -> void:
 	# Merdiven ayağı korkuluğun (z 18.8–19.6) önündeki sette, dış sur kulelerinin (x 13.5–18.5) dışında. Eskiden ayak
 	# korkuluğun içindeydi ve ince direkler uzaktan görünmüyordu: tırmananlar duvarda süzülüyor gibiydi.
-	var xs := [-44.0, -33.0, -24.0, -12.0, 12.0, 22.0, 31.0, 42.0]
+	var xs := MERDIVEN_X
 	var yer: Array = sur.hucum_merdivenleri(xs, wall_len * 0.45, merdiven_kacin) if _yeni() else []
 	if _yeni():
 		for e: Dictionary in ek_merdiven:
@@ -1837,7 +2181,7 @@ func _update_archers(delta: float) -> void:
 	var i := -1
 	for tries in 8:
 		var c := rng.randi() % _run.size()
-		if _down.has(c):
+		if _down.has(c) or float(_run[c][3]) >= 1.0:      # sur dibindeki siperin altında: oku tahta yer
 			continue
 		var r: Array = _run[c]
 		var p := _run_pos(r, _ilerleme(c))

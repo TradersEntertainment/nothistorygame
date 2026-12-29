@@ -4,6 +4,7 @@ extends Node
 ## izle: true → sura varmak üzere olan bir koşan seçilir, varışı ve sonraki saniyeleri yandan çekilir (onek, kare, ara)
 const KosuAgi := preload("res://scripts/npc/kosu_agi.gd")
 const ADIM := 0.25
+const KOSU := [KosuAgi.KOS, KosuAgi.HUCUM, KosuAgi.KAC, KosuAgi.SENDELE, KosuAgi.BAK]
 var _o := {}
 var _ch: Node
 var _pl: Node3D
@@ -75,6 +76,7 @@ func _say(sn: float) -> void:
 		iz.append(k)
 	var t := 0.0
 	var yerinde := 0
+	var takili := 0
 	var issiz := 0
 	var duvar := 0
 	var varis := {}
@@ -84,6 +86,8 @@ func _say(sn: float) -> void:
 		await get_tree().create_timer(ADIM, false).timeout
 		t += ADIM
 		bak += 1
+		if _o.has("dok") and fposmod(t, 5.0) < ADIM * 0.5:
+			_dok(l, t)
 		var md := _merdivenler()
 		for ai in l.size():
 			var a: Node3D = l[ai]
@@ -101,6 +105,8 @@ func _say(sn: float) -> void:
 				if kos != z.get("kos", not kos):      # yeni kalkan ya da yeni duran: saniyelik yolu baştan ölçülür
 					z["kos"] = kos
 					(z["y"] as Array).clear()
+					z["kapali"] = 0.0
+					z["kosu_klip"] = 0.0
 				(z["y"] as Array).append(p)
 				if (z["y"] as Array).size() > 5:
 					(z["y"] as Array).pop_front()
@@ -111,11 +117,21 @@ func _say(sn: float) -> void:
 					z["kosuyor"] = true
 					z["yerinde"] = false
 					z["issiz"] = false
+					z["kapali"] = 0.0
+					z["kosu_klip"] = 0.0
 					kosan += 1.0
-				elif kos and yol < 0.25 and not z["yerinde"]:
-					z["yerinde"] = true
-					yerinde += 1
-					print("SAYIM yerinde koşan no %d %s sn %.1f" % [i, p, t])
+				elif kos and yol < 0.25:
+					# Çizilen klip koşu mu (önü kapalı kalan durur çizilir), yoksa yalnız yolunun açılmasını mı bekliyor
+					z["kapali"] = float(z.get("kapali", 0.0)) + ADIM
+					var cizilen: int = k.a if k.w1 >= 0.5 else k.b
+					z["kosu_klip"] = float(z.get("kosu_klip", 0.0)) + ADIM if cizilen in KOSU else 0.0
+					if z["kosu_klip"] >= 0.75 and not z["yerinde"]:
+						z["yerinde"] = true
+						yerinde += 1
+						print("SAYIM yerinde koşan no %d %s sn %.1f" % [i, p, t])
+					if is_equal_approx(z["kapali"], 3.0):
+						takili += 1
+						print("SAYIM 3 sn önü kapalı no %d %s sn %.1f %s" % [i, p, t, _hali(a, i)])
 				elif not kos and yol < 0.25 and not z["issiz"]:
 					z["issiz"] = true
 					var isi := _isi(a, i, p, md)
@@ -125,18 +141,50 @@ func _say(sn: float) -> void:
 						issiz += 1
 						var d := _duvar(p, k.d1)
 						duvar += 1 if d else 0
-						print("SAYIM işsiz duran no %d %s hal %s duvar %s sn %.1f" % [i, p, KosuAgi.KLIP[k.hal], d, t])
+						print("SAYIM işsiz duran no %d %s hal %s duvar %s sn %.1f %s" % [i, p, KosuAgi.KLIP[k.hal], d, t, _hali(a, i)])
+					elif isi == "" and z["kosuyor"]:
+						print("SAYIM çömelen, işi yakında değil no %d %s sn %.1f %s" % [i, p, t, _hali(a, i)])
 					z["kosuyor"] = false
 	var n := 0
 	for a in l:
 		n += a.sayi()
-	print("SAYIM %.0f sn, koşan kişi %d, aynı anda koşan ortalama %.0f: yerinde koşan %d, işsiz duran %d, çıplak duvara varan %d, varışlar %s" % [sn, n, kosan / maxi(bak, 1), yerinde, issiz, duvar, varis])
+	print("SAYIM %.0f sn, koşan kişi %d, aynı anda koşan ortalama %.0f: yerinde koşan %d, 3 sn önü kapalı %d, işsiz duran %d, çıplak duvara varan %d, varışlar %s" % [sn, n, kosan / maxi(bak, 1), yerinde, takili, issiz, duvar, varis])
 
 
 ## Koşanın yolda ne kadarını aldığı (assault.gd dizi, night_army.gd nesne)
 func _yol(u: Node, i: int) -> float:
 	var r: Variant = u.get("_run")[i]
 	return float(r[3]) if r is Array else float(r.ph)
+
+
+## Bütün koşanların ve çevredeki engellerin o anki yeri, hedefi, hızı: tıkanıklık çözümlemesi için dosyaya (satır başına bir an)
+func _dok(l: Array, t: float) -> void:
+	var f := FileAccess.open(str(_o["dok"]), FileAccess.READ_WRITE if FileAccess.file_exists(str(_o["dok"])) else FileAccess.WRITE)
+	f.seek_end()
+	for ai in l.size():
+		var a: Node3D = l[ai]
+		var kisi: Array = []
+		for i in a.sayi():
+			var k = a._kisi[i]
+			var y: float = _yol(a.get_parent(), i) if a.get_parent().get("_run") != null and not a.get_parent() is SiegeChaos else 0.0
+			kisi.append([i, snappedf(k.y1.x, 0.01), snappedf(k.y1.z, 0.01), snappedf(k.h.x, 0.01), snappedf(k.h.z, 0.01), snappedf(k.v, 0.01), k.hal, int(k.gizli or k.taze), int(a.dususuyor(i)), snappedf(y, 0.001)])
+		var eng: Array = []
+		for j in range(a._n, a._px.size()):
+			if a._hc[j] >= 0:
+				eng.append([snappedf(a._px[j], 0.01), snappedf(a._pz[j], 0.01), snappedf(a._pr[j], 0.01)])
+		f.store_line(JSON.stringify({"t": t, "agi": ai, "sahip": a.get_parent().get_script().resource_path.get_file(), "kisi": kisi, "engel": eng}))
+
+
+## Dökümde: yolun neresinde, neyi bekliyor, siperi ne kadar uzakta
+func _hali(a: Node3D, i: int) -> String:
+	var u := a.get_parent()
+	if u.get("_run") == null:
+		return ""
+	var r: Variant = u.get("_run")[i]
+	if r is Array:
+		return str(r)
+	var s: Variant = u.get("_siper")[r.siper]
+	return "yol %.2f gec %.1f evre %d siper %d hız %.1f" % [r.ph, r.gec, s.evre, r.siper, r.hiz]
 
 
 func _izle() -> void:
