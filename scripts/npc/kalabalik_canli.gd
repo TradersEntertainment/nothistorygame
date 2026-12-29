@@ -46,8 +46,24 @@ const KLIP_SAF := {
 	"dur": {"tur": "rig", "n": 73, "sn": DUR_SN, "d": true, "isin": 2.0, "ek": {"bas": [[0.0, 0.0, 0.0], [0.2, 0.1, 0.02], [0.42, 0.08, 0.0], [0.6, -0.04, 0.05], [0.82, -0.1, 0.0], [1.0, 0.0, 0.0]],
 		"agir": 0.013, "ayak": [0.03, -0.02]}},
 }
-const EVRE := [0.0, 0.0, 0.25, 0.3, 0.0]      # kliplerin "evre"si (ağırlığın başladığı yer)
-const IS_KLIP := ["dur", "konus_r", "konus_l", "ufuk", "yasla"]      # kalabalik_duzen.gd sırası
+## HÜCUMU BEKLEYEN SAF (kişi tanımında "cosku": true): `cosku` yükselince sıra sıra bağırır, silahını havaya kaldırır, öne abanıp çekilir;
+## sönünce yine safında durur. Kişinin coşkuya katıldığı eşik kendine özgüdür: hepsi aynı anda aynı şeyi yapmaz.
+const C_DUR := [0.02, -0.06, 0.08, 0.1, 0.08, -0.14, -0.2, -0.3, -0.35, 0.03, -0.01]
+const C_ONE := [0.16, -0.26, 0.2, 0.34, 0.12, -0.3, -0.5, -0.6, -0.8, 0.05, -0.05]
+const C_KAL := [-0.1, -0.1, 0.1, 0.12, 0.1, -0.4, -2.7, -0.9, -0.3, 0.13, 0.0]
+const C_IN := [0.06, -0.16, 0.14, 0.2, 0.12, -0.5, -2.1, -1.0, -0.65, 0.1, -0.03]
+const KLIP_COSKU := {
+	"dur": KLIP_SAF["dur"],
+	"cosku_a": {"tur": "poz", "sn": DUR_SN, "n": 97, "d": true, "p": [[0.0, C_DUR], [0.05, C_KAL], [0.085, C_IN], [0.12, C_KAL], [0.155, C_IN], [0.19, C_KAL], [0.26, C_ONE], [0.34, C_DUR], [0.42, C_ONE],
+		[0.47, C_KAL], [0.51, C_IN], [0.55, C_KAL], [0.62, C_ONE], [0.72, C_DUR], [0.79, C_KAL], [0.825, C_IN], [0.86, C_KAL], [0.93, C_ONE], [1.0, C_DUR]]},
+	"cosku_b": {"tur": "poz", "sn": DUR_SN, "n": 97, "d": true, "p": [[0.0, C_DUR], [0.06, C_ONE], [0.11, C_DUR], [0.16, C_ONE], [0.21, C_DUR], [0.3, C_ONE], [0.35, C_KAL], [0.4, C_IN], [0.45, C_KAL], [0.54, C_DUR],
+		[0.6, C_ONE], [0.65, C_DUR], [0.7, C_ONE], [0.75, C_DUR], [0.84, C_KAL], [0.88, C_IN], [0.92, C_KAL], [1.0, C_DUR]]},
+}
+const EVRE := [0.0, 0.0, 0.25, 0.3, 0.0, 0.0, 0.0]      # kliplerin "evre"si (ağırlığın başladığı yer)
+const IS_KLIP := ["dur", "konus_r", "konus_l", "ufuk", "yasla", "cosku_a", "cosku_b"]      # ilk beşi kalabalik_duzen.gd sırası
+const COSKU_GEC := 0.9        # sn: duruştan coşkuya geçiş
+static var cosku := 0.0       # 0..1: "cosku" işaretli safların ne kadarı coşkun (level/hucum_ani.gd yürütür, sahneden çıkınca sıfırlar)
+var _cosku := 0.0
 const SAKLI := 0.001          # canlı çizilen kopyanın donuk ağı bu ölçeğe iner (yeri ve yönü okunabilir kalır)
 
 static var ACIK := not OS.has_environment("CROWDCANLI0")
@@ -102,6 +118,26 @@ static func _kaydet(mmi: MultiMeshInstance3D, t: Dictionary) -> void:
 	k.kume.append({"mmi": mmi, "t": t, "canli": {}, "var": false, "dur": 0.0, "xf": Transform3D(), "yer": PackedVector3Array(), "orta": Vector3.INF, "r": 0.0})
 
 
+## kok'un altında hücum düzeninde dizilmiş hazır bölükler de coşkuya katılır (tanımına "cosku" yazılmadan kurulmuş olanlar). Dönen: küme sayısı
+static func coskulu(kok: Node, taraf := "O") -> int:
+	var n := 0
+	for mmi: MultiMeshInstance3D in kok.find_children("*", "MultiMeshInstance3D", true, false):
+		if str(mmi.get_meta("crowd_duzen", "")) != "saf" or not mmi.has_meta("crowd_spec"):
+			continue
+		var spec: Dictionary = (mmi.get_meta("crowd_spec") as Dictionary).duplicate()
+		if str(spec.get("side", "O")) != taraf or spec.get("cosku", false):
+			continue
+		spec["cosku"] = true
+		mmi.set_meta("crowd_spec", spec)
+		n += 1
+		if not mmi.has_meta("canli_dugum") or not is_instance_valid(mmi.get_meta("canli_dugum")):
+			continue
+		for q: Dictionary in mmi.get_meta("canli_dugum").kume:
+			if is_same(q["mmi"], mmi) and (q["canli"] as Dictionary).is_empty():
+				q["t"] = tanim(mmi)
+	return n
+
+
 ## Kopyayı gerçek kişiye çeviren ya da gizleyen kod önce bunu çağırır (i < 0: bütün küme): kopya asıl dönüşümüne döner ve artık
 ## canlanmaz. Çağrılmazsa saklanan küçük ölçek "asıl yeri" sanılıp öyle geri yazılır.
 static func birak(mmi: MultiMeshInstance3D, i := -1) -> void:
@@ -142,7 +178,7 @@ static func tanim(mmi: MultiMeshInstance3D) -> Dictionary:
 			_dinler_k = _dinler(k)
 		k = _dinler_k
 	if str(mmi.get_meta("crowd_duzen", "")) == "saf":
-		k = KLIP_SAF
+		k = KLIP_COSKU if spec.get("cosku", false) else KLIP_SAF
 	return {"model": ad, "silah": SILAH[kol], "yalniz": k.keys(), "klip": k, "kisi": {"coat": _duz_renk()}}
 
 
@@ -188,6 +224,9 @@ func _process(dt: float) -> void:
 	_ele()
 	if _yi >= 0 or _yok_t <= 0.0:
 		_yokla()
+	if absf(cosku - _cosku) > 0.12 or cosku != _cosku and (cosku == 0.0 or cosku == 1.0):
+		_cosku = cosku
+		_t0 = -INF
 	if _saat - _t0 >= ADIM:
 		_yaz()
 	if sayi > 0:
@@ -370,7 +409,12 @@ func _canlan(q: Dictionary, j: int, d: float) -> bool:
 	var isler: Array = mmi.get_meta("crowd_is", [])
 	var bu: Array = isler[j] if j < isler.size() else [0, 0]
 	var e := {"ic": ic, "yer": g.origin, "yon": atan2(g.basis.z.x, g.basis.z.z), "boy": olc.y, "sade": d > AYRINTI, "is": int(bu[0]), "mizrak": str(q["t"]["silah"]).begins_with("mizrak"),
-		"faz": float(h % 997) / 997.0, "hiz": 1.0 + HIZ * (float((h / 997) % 1000) / 500.0 - 1.0), "renk": Esleme.TONLAR[Esleme.ton(hash(coat.to_html()))]}
+		"faz": float(h % 997) / 997.0, "hiz": 1.0 + HIZ * (float((h / 997) % 1000) / 500.0 - 1.0), "renk": Esleme.TONLAR[Esleme.ton(hash(coat.to_html()))],
+		"cos": 0, "esik": 0.05 + 0.85 * float((h / 13) % 101) / 100.0, "once": 0, "gec": -INF}
+	if (q["t"]["klip"] as Dictionary).has("cosku_a"):
+		e["cos"] = 5 if (h / 7) % 3 else 6
+		if float(e["esik"]) < _cosku:
+			e["is"] = e["cos"]
 	_evre_ver(e, int(bu[1]))
 	(q["canli"] as Dictionary)[j] = e
 	var m: Dictionary = mmi.get_meta("vary_busy", {})
@@ -553,8 +597,20 @@ func _yaz() -> void:
 			if e["is"] == Duzen.YASLA:      # klibin ilk yarısında ağırlık mızrak yanındadır: orada gidip gelir
 				f0 = _yasla(e, _saat)
 				f1 = _yasla(e, _saat + ADIM)
+			if e["cos"] > 0:
+				var yeni: int = e["cos"] if float(e["esik"]) < _cosku else 0
+				if yeni != e["is"]:
+					e["once"] = e["is"]
+					e["is"] = yeni
+					e["gec"] = _saat
 			var s := Figur.satir(yer, e["yon"], z["no"][e["is"]], f0, e["boy"], e["renk"])
 			s[10] = f1
+			if e["cos"] > 0 and _saat - float(e["gec"]) < COSKU_GEC:      # iki duruş arasında yumuşak geçiş (gölgelendirici sınırlar)
+				s[11] = float(z["no"][e["once"]]) + fposmod(s[11], 1.0)
+				s[16] = f0
+				s[17] = f1
+				s[18] = (_saat - float(e["gec"])) / COSKU_GEC
+				s[19] = s[18] + ADIM / COSKU_GEC
 			var l := 1 if e["sade"] else 0
 			var kt := AABB(yer - Vector3(1.6, 0.6, 1.6), Vector3(3.2, 4.2, 3.2))
 			var b: PackedFloat32Array = dizi[l]
