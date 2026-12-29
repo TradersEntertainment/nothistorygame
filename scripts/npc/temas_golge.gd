@@ -95,6 +95,7 @@ var _yer_t := 0.0
 ## GDERI_LEKEHEP=1: eskisi
 var _ara := {}                  # GDeri kimliği → görünmediği süre
 static var _hepsi := OS.has_environment("GDERI_LEKEHEP")
+var _katilar := {}              # bu turda sorulan zeminler: basılır mı (Unclip.floor_hit onb)
 var esya := Esya.new()
 static var _aday := {}          # katı kimliği → [[dünya kutusu, ağ], …]
 static var _duvar_ag := {}      # düğüm kimliği → çocuk ağlar
@@ -185,6 +186,7 @@ func guncelle(dt: float) -> void:
 			_dizi[i] = esya.dizi[i]
 	var n: int = esya.sayi
 	_yer_t -= dt
+	_katilar.clear()
 	for e: Array in l:
 		if n + 5 > EN_COK:
 			break
@@ -220,20 +222,22 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 		var h: Array = z[s]
 		h[3] += dt
 		if h[3] > 0.4 or absf(p.x - (h[0] as Vector3).x) + absf(p.z - (h[0] as Vector3).z) > es or absf(p.y - (h[0] as Vector3).y) > 0.1:
-			var f: Array = Unclip_.floor_hit(g.kisi, p, 0.25, 0.7, true)
+			var f: Array = Unclip_.floor_hit(g.kisi, p, 0.25, 0.7, true, _katilar)
 			if f.is_empty():
 				f = _yedek(g.kisi, p, 0.085 * sc)
 			h[0] = p
 			h[1] = float(f[0]) if not f.is_empty() else NAN
 			h[2] = f[1] if not f.is_empty() else Vector3.UP
 			h[3] = 0.0
-			h[4] = not f.is_empty() and _duz(g.kisi, Vector3(p.x, h[1], p.z), ileri, (GOVDE if s == 1 else AYAK) * 0.4 * sc)
+			h[4] = null      # dört köşesinin zemini yalnız leke çizilecekse aranır (havadaki ayak için boşuna dört ışın atılıyordu)
 		if is_nan(h[1]) or (h[2] as Vector3).y < 0.6:
 			continue
 		var acik: float = p.y - h[1] - 0.085 * sc          # tabanın yerden kalkışı (bilek payı düşülmüş)
 		var a := 1.0 - smoothstep(0.03, 0.2, acik)
 		if a <= 0.01 or acik < -0.25:
 			continue
+		if h[4] == null:
+			h[4] = _duz(g.kisi, Vector3((h[0] as Vector3).x, h[1], (h[0] as Vector3).z), ileri, (GOVDE if s == 1 else AYAK) * 0.4 * sc)
 		yer.append([p, h[1], h[2], a])
 		# Taban bileğin önünde uzanır: lekenin ortası 7 cm ileride; ayak kalkarken büyüyüp solar
 		var by := 1.0 + (1.0 - a) * 0.5

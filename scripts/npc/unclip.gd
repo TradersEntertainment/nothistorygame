@@ -382,8 +382,9 @@ static func gorunen(col: Object, p: Vector3) -> float:
 
 
 ## G34 (GDeri ayak zemin uyumu): floor_y'nin aynı ölçüsü (yalnız görünen/basılabilir zemin, karakterler atlanır);
-## [yükseklik, yüz normali] döner, zemin yoksa boş dizi.
-static func floor_hit(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0, gor := false) -> Array:
+## [yükseklik, yüz normali] döner, zemin yoksa boş dizi. onb: çağıranın o an için tuttuğu sözlük; aynı zemine basan herkes için
+## "basılır mı" bir kez sorulur (yalnız sahnenin arada değişmediği yerde verilir: çizimden önceki temas gölgesi turu)
+static func floor_hit(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0, gor := false, onb: Variant = null) -> Array:
 	if ctx == null or not ctx.is_inside_tree():
 		return []
 	var space := ctx.get_world_3d().direct_space_state
@@ -393,11 +394,20 @@ static func floor_hit(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0, gor := fa
 		if h.is_empty():
 			return []
 		var col: Object = h["collider"]
-		if col is CollisionObject3D and not standable(col, int(h.get("shape", 0))):
+		if col is CollisionObject3D and not (standable(col, int(h.get("shape", 0))) if onb == null else _basilir(onb, col, int(h.get("shape", 0)))):
 			q.exclude = q.exclude + [(col as CollisionObject3D).get_rid()]
 			continue
 		return [gorunen(col, h["position"]) if gor else (h["position"] as Vector3).y, h["normal"]]
 	return []
+
+
+static func _basilir(onb: Dictionary, col: Object, shape: int) -> bool:
+	var k := col.get_instance_id() ^ (shape << 40)
+	if onb.has(k):
+		return onb[k]
+	var r := standable(col, shape)
+	onb[k] = r
+	return r
 
 
 ## Testte sürekli "içinden geçme" denetimi (v0.91): sahne betiğinin yürüttüğü karakter iki kare arasında görünen bir

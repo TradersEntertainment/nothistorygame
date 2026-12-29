@@ -849,10 +849,30 @@ func _kare_no() -> int:
 	return k - _durak_k - (maxi(k - _pr_kare - 1, 0) if _pr_kare >= 0 else 0)
 
 
+## Ele o karede takılan (kuşanılan, verilen, gösterilen) eşya aynı karede tutulmuş sayılır. Rig eldekini 12 karede bir sayar: kılıcını çeken
+## nöbetçinin kılıcı o arada elinin yanında havada duruyordu (30o; yavaş makinede saniyeler). Yalnız ön kolun son çocuğu değişince sayılır.
+## Anahtar düğümün metasında: üye değişken eklemek pişmiş kalabalığın kod imzasını eskitir (arac/kod_imza.py)
+func _el_izle() -> void:
+	if rig == null or not rig._ext_ready:
+		return
+	for i in 2:
+		var el: Node3D = rig.elbow_l if i == 0 else rig.elbow_r
+		if el == null:
+			continue
+		var n := el.get_child_count()
+		var k := n + 64 * int(el.get_child(n - 1).get_instance_id()) if n > 0 else 0
+		if k != el.get_meta(&"el_son", 0):
+			el.set_meta(&"el_son", k)
+			rig._holding[i] = rig._el_dolu(i)
+			for z: Dictionary in _zincir:
+				z.erase("tut_n")      # sapın ekseni yeni eşyadan ölçülür (yalnız çocuk sayısına bakıyordu)
+
+
 func _process(delta: float) -> void:
 	if _yerel != null:
 		_yerel.call(&"g_deri__process", self, delta)
 		return
+	_el_izle()
 	var pk := Engine.get_process_frames()
 	if _pr_kare >= 0:
 		_durak_k += maxi(pk - _pr_kare - 1, 0)
@@ -2496,6 +2516,7 @@ func _kur() -> void:
 		_uyarildi["+" + ad] = true
 		print("GDERI giydi %s (%s)" % [ad, c[1]])
 	_son()
+	_sark_hazirla()
 	_sira_yaz()
 
 
@@ -3256,6 +3277,7 @@ const AG_DIZIN := "user://gderi_ag"
 static var _ag_tuz := ""
 static var _prof_tuz := ""
 const KodImza := preload("res://scripts/veri/kod_imza.gd")
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const ModelVeriIz := preload("res://scripts/npc/model_veri_iz.gd")
 
 ## 28 Aralık: ağın adında artık dosyanın tamamı değil, ağı ÜRETEN kodun imzası var (kod_imza.gd): bu dosyada alakasız bir satır değişince
@@ -11570,24 +11592,77 @@ func _sark_en_hesap(y: String, z: Dictionary) -> float:
 ## GDERI_AG0=1 ya da GDERI_SARKDISK0=1: disk önbelleği yok
 func _sark_profil() -> Dictionary:
 	var key := _sark_anahtar()
-	if _sark_prof.has(key):
-		_sark_o = _sark_prof[key]
-		return _sark_o
-	var disk := not OS.has_environment("GDERI_AG0") and not OS.has_environment("GDERI_SARKDISK0")
+	if _sark_is.has(key):
+		_sark_topla(key)
+	if not _sark_prof.has(key):
+		var yol := _sark_yol(key)
+		var od := _sark_oku(yol) if yol != "" and FileAccess.file_exists(yol) else {}
+		_sark_prof[key] = _sark_hesap(_sark_girdi(), yol if _sark_yazilir() else "") if od.is_empty() else od
+	_sark_o = _sark_prof[key]
+	return _sark_o
+
+
+## HIZ (29 Aralık): profil, kolu ilk kez boşta kalan kişide, oyunun ortasında çıkıyordu: diskte yoksa (yeni oyuncu, güncelleme sonrası ilk açılış)
+## ana iş parçacığını 280-1303 ms, varsa kişi başına 4-6 ms tutuyordu. Artık kişi giydirilirken (çoğu yükleme perdesi altında) havuza verilir;
+## _sark_profil gerekince sonucu alır (bitmediyse yalnız Bekle ile). Hesap (_sark_hesap) düğüme dokunmaz, girdisi _sark_girdi'de toplanır.
+## GDERI_SARKON0=1: önden hazırlama yok
+static var _sark_is := {}      # anahtar -> [havuz görevi, kap]
+static var _sark_onden := not OS.has_environment("GDERI_SARKON0")
+
+func _sark_hazirla() -> void:
+	if not _sark_onden or _sark_yok or model == null or skel == null or not _sark_o.is_empty() \
+			or not _b.has_all(["L_Upperarm", "R_Upperarm", "L_Forearm", "R_Forearm", "L_Hand", "R_Hand"]):
+		return
+	var key := _sark_anahtar()
+	if _sark_prof.has(key) or _sark_is.has(key):
+		return
+	var yol := _sark_yol(key)
+	if yol != "" and FileAccess.file_exists(yol):
+		_sark_ver(key, {}, yol)
+	else:
+		_sark_ver(key, _sark_girdi(), yol if _sark_yazilir() else "")
+
+
+## c boşsa yol'daki okunur, değilse hesaplanıp yol'a yazılır. Durağan işlev: kişi iş sürerken silinse de görev kimseye bağlı değil
+static func _sark_ver(key: String, c: Dictionary, yol: String) -> void:
+	var kap := {}
+	_sark_is[key] = [WorkerThreadPool.add_task(func() -> void: kap["o"] = _sark_oku(yol) if c.is_empty() else _sark_hesap(c, yol)), kap]
+
+
+static func _sark_topla(key: String) -> void:
+	var i: Array = _sark_is[key]
+	_sark_is.erase(key)
+	Bekle.gorev(i[0])
+	var o: Dictionary = (i[1] as Dictionary).get("o", {})
+	if not o.is_empty():
+		_sark_prof[key] = o
+
+
+## Diskteki yeri; "" ise disk önbelleği kapalı
+static func _sark_yol(key: String) -> String:
+	if OS.has_environment("GDERI_AG0") or OS.has_environment("GDERI_SARKDISK0"):
+		return ""
 	# W20 FX-A: KUMAS_KOL_PAY profilin içeriğini değiştirir: GDERI_FX3A0 yolda da olmalı (bayraklı koşunun yazdığı profil bayraksız
 	# koşuda okunuyor, biz_kadin2'nin kolu 2,5 yerine 11° açılıyordu)
-	var yol := _ag_yol("sark|" + ("fx3a0|" if _fx3a0 else ("ucg|" if _ucgen else "kum|")) + key).get_basename() + ".prof"
-	if disk and FileAccess.file_exists(yol):
-		var f := FileAccess.open(yol, FileAccess.READ)
-		var v: Variant = f.get_var() if f else null
-		if v is Dictionary and int((v as Dictionary).get("prof_surum", -1)) == PROF_SURUM:
-			var od: Dictionary = v
-			od["bel"] = {}
-			_sark_prof[key] = od
-			_sark_o = od
-			return od
+	return _ag_yol("sark|" + ("fx3a0|" if _fx3a0 else ("ucg|" if _ucgen else "kum|")) + key).get_basename() + ".prof"
+
+
+func _sark_yazilir() -> bool:
+	return not IceIz.yeni("res://assets/models/g/kadro/%s.glb" % ad)
+
+
+static func _sark_oku(yol: String) -> Dictionary:
+	var f := FileAccess.open(yol, FileAccess.READ)
+	var v: Variant = f.get_var() if f else null
+	if not v is Dictionary or int((v as Dictionary).get("prof_surum", -1)) != PROF_SURUM:
+		return {}
+	v["bel"] = {}
+	return v
+
+
+## _sark_hesap'ın girdisi: iskeletin dinlenmesi (gr), kemik adları ve üstleri, görünür deri ağları (dizileriyle)
+func _sark_girdi() -> Dictionary:
 	var ws := maxf(_dunya_olcek(), 0.01)     # model birimi -> m
-	var hip0: Vector3 = (_grest[_hip_i] as Transform3D).origin
 	var lo := (_grest[_b["L_Upperarm"]] as Transform3D).origin
 	var ro := (_grest[_b["R_Upperarm"]] as Transform3D).origin
 	var skel_inv0 := skel.global_transform.affine_inverse()
@@ -11596,6 +11671,47 @@ func _sark_profil() -> Dictionary:
 	var yan := lo - ro
 	yan -= upv * yan.dot(upv) + ileri * yan.dot(ileri)
 	yan = yan.normalized()
+	var gr: Array[Transform3D] = []
+	var adlar := PackedStringArray()
+	var ust := PackedInt32Array()
+	for i in skel.get_bone_count():
+		gr.append(skel.get_bone_global_rest(i))
+		adlar.append(skel.get_bone_name(i))
+		ust.append(skel.get_bone_parent(i))
+	var aglar: Array = []
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or mi.skin == null or not mi.visible:
+			continue
+		var skin := mi.skin
+		var bt: Array = []
+		var bix: Array = []
+		for b in skin.get_bind_count():
+			var bi := skin.get_bind_bone(b)
+			if bi < 0:
+				bi = skel.find_bone(skin.get_bind_name(b))
+			bix.append(bi)
+			bt.append(gr[bi] * skin.get_bind_pose(b) if bi >= 0 else Transform3D())
+		var yuz: Array = []
+		for si in mi.mesh.get_surface_count():
+			yuz.append(mi.mesh.surface_get_arrays(si))
+		aglar.append([bix, bt, yuz])
+	return {"ws": ws, "hip0": (_grest[_hip_i] as Transform3D).origin, "upv": upv, "ileri": ileri, "yan": yan, "b": _b.duplicate(), "gr": gr,
+		"grest": _grest.duplicate(), "adlar": adlar, "ust": ust, "aglar": aglar}
+
+
+## yol "" değilse sonuç diske de yazılır (önce geçici ada: yarım dosya okunmasın, bağlı kopya yerinde değişmesin)
+static func _sark_hesap(ck: Dictionary, yol: String) -> Dictionary:
+	var ws: float = ck["ws"]
+	var hip0: Vector3 = ck["hip0"]
+	var upv: Vector3 = ck["upv"]
+	var ileri: Vector3 = ck["ileri"]
+	var yan: Vector3 = ck["yan"]
+	var _b: Dictionary = ck["b"]
+	var _grest: Array = ck["grest"]
+	var gr: Array[Transform3D] = ck["gr"]
+	var adlar: PackedStringArray = ck["adlar"]
+	var ust: PackedInt32Array = ck["ust"]
 	var izg := {}
 	var hb := 0.01 / ws
 	var zb := 0.02 / ws
@@ -11610,34 +11726,24 @@ func _sark_profil() -> Dictionary:
 	var gozk := {}
 	for yy in ["L", "R"]:
 		if _b.has(yy + "_Forearm") and _b.has(yy + "_Hand") and _b.has(yy + "_Middle1"):
-			gozk[yy] = _goz_duzlem(yy)
+			gozk[yy] = _goz_duzlem(yy, _b, gr)
 		if _b.has(yy + "_Forearm") and _b.has(yy + "_Hand"):
-			var e0 := skel.get_bone_global_rest(_b[yy + "_Forearm"]).origin
-			var h0 := skel.get_bone_global_rest(_b[yy + "_Hand"]).origin
+			var e0 := gr[_b[yy + "_Forearm"]].origin
+			var h0 := gr[_b[yy + "_Hand"]].origin
 			var axl := (h0 - e0).normalized()
 			var e1 := axl.cross(ileri).normalized()
 			orn[yy] = {"e": e0, "h": h0, "ax": axl, "L": e0.distance_to(h0), "e1": e1, "e2": axl.cross(e1), "kol": {}, "gov": {}}
-	for c in model.find_children("*", "MeshInstance3D", true, false):
-		var mi := c as MeshInstance3D
-		if mi.mesh == null or mi.skin == null or not mi.visible:
-			continue
-		var skin := mi.skin
-		var bt: Array = []
+	for ag: Array in ck["aglar"]:
+		var bix: Array = ag[0]
+		var bt: Array = ag[1]
 		var bn: Array = []
-		var bix: Array = []
-		for b in skin.get_bind_count():
-			var bi := skin.get_bind_bone(b)
-			if bi < 0:
-				bi = skel.find_bone(skin.get_bind_name(b))
-			bn.append(skel.get_bone_name(bi) if bi >= 0 else "")
-			bix.append(bi)
-			bt.append(skel.get_bone_global_rest(bi) * skin.get_bind_pose(b) if bi >= 0 else Transform3D())
+		for bi: int in bix:
+			bn.append(adlar[bi] if bi >= 0 else "")
 		var bkol := PackedFloat32Array()      # W20 FX-A: bağın kol zincirinde olması (üst kol, ön kol, el)
 		for nm: String in bn:
 			bkol.append(1.0 if (nm.begins_with("L_") or nm.begins_with("R_")) and (nm.contains("Upperarm") or nm.contains("Forearm") \
 					or nm.ends_with("Hand")) else 0.0)
-		for si in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(si)
+		for arr: Array in ag[2]:
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			if not (arr[Mesh.ARRAY_BONES] is PackedInt32Array):
 				continue
@@ -11694,7 +11800,7 @@ func _sark_profil() -> Dictionary:
 						var kus := 2 if _parmak_kemigi(enn) or tw >= 1.35 else (0 if tw < 1.0 else 1)
 						var rr := rv.length()
 						var kk: Dictionary = ko["kol"]
-						var lp := skel.get_bone_global_rest(enb).affine_inverse() * p
+						var lp := gr[enb].affine_inverse() * p
 						var dk := Vector4i(enb, int(floor(lp.x * ws / ORNEK_VOX)), int(floor(lp.y * ws / ORNEK_VOX)), int(floor(lp.z * ws / ORNEK_VOX)))
 						if rr * ws < (SARK_YEN if kus == 0 else 0.12) and (not kk.has(dk) or float(kk[dk][0]) < rr):
 							kk[dk] = [rr, enb, lp, kus]
@@ -11715,7 +11821,7 @@ func _sark_profil() -> Dictionary:
 				if kolp >= KUMAS_KOL_PAY and not _fx3a0:
 					continue
 				if _ucgen:
-					ugrp[k] = _sark_grup(enb, enw, b2, w2, tab)
+					ugrp[k] = _sark_grup(enb, enw, b2, w2, tab, adlar, ust)
 					uyer[k] = p
 				var d := p - hip0
 				var q := Vector3(d.dot(upv), absf(d.dot(yan)), d.dot(ileri))
@@ -11724,11 +11830,11 @@ func _sark_profil() -> Dictionary:
 				var gy := "L" if d.dot(yan) > 0.0 else "R"
 				if orn.has(gy) and q.x * ws > -0.6 and q.x * ws < 0.15 and enb >= 0:
 					var gk := Vector2i(int(floor(q.x * ws / TABAN_HB)), int(floor(q.z * ws / TABAN_ZB)))
-					var gg: Dictionary = (orn[gy]["gov"] as Dictionary).get_or_add(_sark_grup(enb, enw, b2, w2, tab), {})
+					var gg: Dictionary = (orn[gy]["gov"] as Dictionary).get_or_add(_sark_grup(enb, enw, b2, w2, tab, adlar, ust), {})
 					if not gg.has(gk) or float(gg[gk][0]) < q.y * ws:
 						gg[gk] = [q.y * ws, p]
 			if _ucgen and arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
-				_sark_ucgen(arr[Mesh.ARRAY_INDEX], uyer, ugrp, bo, we, bpv, bix, [hip0, upv, ileri, yan, ws, hb, zb], izg, orn, tab)
+				_sark_ucgen(arr[Mesh.ARRAY_INDEX], uyer, ugrp, bo, we, bpv, bix, [hip0, upv, ileri, yan, ws, hb, zb], izg, orn, tab, adlar, ust)
 			if arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
 				_goz_kesit(arr[Mesh.ARRAY_INDEX], gyer, gsin, gozk, ws)
 	var o := {"ws": ws, "hip0": hip0, "upv": upv, "izg": izg, "hb": hb, "zb": zb, "bel": {}}
@@ -11749,9 +11855,9 @@ func _sark_profil() -> Dictionary:
 		var k2: Array = []
 		for b: int in kg:
 			var g := [b, PackedVector3Array(kg[b][0]), PackedInt32Array(kg[b][1])]
-			if _ata_mi(b, _b[yy + "_Hand"]):
+			if _ata_mi(b, _b[yy + "_Hand"], ust):
 				k2.append(g)
-			elif _ata_mi(b, _b[yy + "_Forearm"]):
+			elif _ata_mi(b, _b[yy + "_Forearm"], ust):
 				k1.append(g)
 		o["kol1_" + yy] = k1
 		o["kol2_" + yy] = k2
@@ -11796,8 +11902,8 @@ func _sark_profil() -> Dictionary:
 				Vector3(-float(al[0]) - 0.5, -float(al[2]) - 0.5, 0.0))
 			# Grup dizisi (_G_*): kemikler, ağırlık, dinlenmelerinin tersi, merkez (dinlenme), yarıçap (m), dizin dönüşümü,
 			# alan, satır tepesi, nz, nh, yükseklik aralığı (m), en dış değer
-			gl.append([gk.x, gk.y, float(gk.z) / 3.0, skel.get_bone_global_rest(gk.x).affine_inverse(),
-				skel.get_bone_global_rest(gk.y).affine_inverse(), mrk, rad * ws, qd * f0, al[4], al[5], al[3], al[1], al[6], al[7]])
+			gl.append([gk.x, gk.y, float(gk.z) / 3.0, gr[gk.x].affine_inverse(),
+				gr[gk.y].affine_inverse(), mrk, rad * ws, qd * f0, al[4], al[5], al[3], al[1], al[6], al[7]])
 		o["gov_" + yy] = gl
 	for kk in kolr:
 		# Kesitin ortancası (koltuk altı/gövde köşeleri dilime girebildiği için 12 cm üstü atılır). W19E: en çok SARK_YEN
@@ -11806,17 +11912,17 @@ func _sark_profil() -> Dictionary:
 		a.sort()
 		o["r_" + kk] = minf(float(a[a.size() / 2]) if a.size() > 5 else 0.04 / ws, SARK_YEN / ws)
 	for yy: String in gozk:
-		o["goz_" + yy] = _goz_eksen(yy, gozk[yy], ws)
-	if disk and not IceIz.yeni("res://assets/models/g/kadro/%s.glb" % ad):
+		o["goz_" + yy] = _goz_eksen(yy, gozk[yy], ws, _b, gr)
+	if yol != "":
 		o["prof_surum"] = PROF_SURUM
 		DirsekDisi._kesit(o)      # dirsek kesiti de dosyada: her açılışta yeniden kurulmasın
 		DirAccess.make_dir_recursive_absolute(AG_DIZIN)
-		var f := FileAccess.open(yol, FileAccess.WRITE)
+		var gec := "%s.gec%d" % [yol, OS.get_process_id()]
+		var f := FileAccess.open(gec, FileAccess.WRITE)
 		if f:
 			f.store_var(o)
 			f.close()
-	_sark_prof[key] = o
-	_sark_o = o
+			DirAccess.rename_absolute(gec, yol)
 	return o
 
 
@@ -11831,8 +11937,8 @@ const GOZ_YEN := 0.085      # m
 const GOZ_EN := 25.0        # derece: kemikten en çok (ön kol; el 1,6 katı)
 
 ## Düzlemler: [nokta, normal, e1, e2, en az, en çok (e1, e2 üzerinde), sınıf]
-func _goz_duzlem(yy: String) -> Array:
-	var o := func(n: String) -> Vector3: return skel.get_bone_global_rest(_b[yy + n]).origin
+static func _goz_duzlem(yy: String, _b: Dictionary, gr: Array[Transform3D]) -> Array:
+	var o := func(n: String) -> Vector3: return gr[_b[yy + n]].origin
 	var e: Vector3 = o.call("_Forearm")
 	var h: Vector3 = o.call("_Hand")
 	var m: Vector3 = o.call("_Middle1")
@@ -11847,7 +11953,7 @@ func _goz_duzlem(yy: String) -> Array:
 	return l
 
 
-func _goz_kesit(ix: PackedInt32Array, yer: PackedVector3Array, sinif: PackedByteArray, gozk: Dictionary, ws: float) -> void:
+static func _goz_kesit(ix: PackedInt32Array, yer: PackedVector3Array, sinif: PackedByteArray, gozk: Dictionary, ws: float) -> void:
 	for t in range(0, ix.size() - 2, 3):
 		var s0 := sinif[ix[t]]
 		if s0 == 0 or sinif[ix[t + 1]] == 0 or sinif[ix[t + 2]] == 0:
@@ -11877,8 +11983,8 @@ func _goz_kesit(ix: PackedInt32Array, yer: PackedVector3Array, sinif: PackedByte
 
 
 ## Dönen: [ön kol yakın (ForearmTwist01 yerelinde), uzak (ForearmTwist02 yerelinde), el ekseni (Hand yerelinde)]; ölçülemezse kemik
-func _goz_eksen(yy: String, l: Array, ws: float) -> Array:
-	var g := func(n: String) -> Transform3D: return skel.get_bone_global_rest(_b[yy + n])
+static func _goz_eksen(yy: String, l: Array, ws: float, _b: Dictionary, gr: Array[Transform3D]) -> Array:
+	var g := func(n: String) -> Transform3D: return gr[_b[yy + n]]
 	var e: Vector3 = (g.call("_Forearm") as Transform3D).origin
 	var h: Vector3 = (g.call("_Hand") as Transform3D).origin
 	var m: Vector3 = (g.call("_Middle1") as Transform3D).origin
@@ -11953,8 +12059,8 @@ func _sark_anahtar() -> String:
 ## yükseklik satırında üçgenin yatay kesiti, kesit boyunca TABAN_ZB adımla (hücre başına bir örnek: ince uzun üçgende de az). Köşeler
 ## aynı gruptaysa satır da onda; değilse üç satırda bir, kesitin ortasında köşelerin ağırlıklarından ara değerle (köşedeki kural).
 ## Yeni grup açılmaz (_sark_es_grup): sorgu maliyeti grup sayısıyla artar
-func _sark_ucgen(ix: PackedInt32Array, yer: PackedVector3Array, kg: Array, bo: PackedInt32Array, we: PackedFloat32Array, \
-		bpv: int, bix: Array, c: Array, izg: Dictionary, orn: Dictionary, tab: Dictionary) -> void:
+static func _sark_ucgen(ix: PackedInt32Array, yer: PackedVector3Array, kg: Array, bo: PackedInt32Array, we: PackedFloat32Array, \
+		bpv: int, bix: Array, c: Array, izg: Dictionary, orn: Dictionary, tab: Dictionary, adlar: PackedStringArray, ust: PackedInt32Array) -> void:
 	var ws: float = c[4]
 	var ihb := 1.0 / (float(c[5]) * ws)
 	var izb := 1.0 / (float(c[6]) * ws)
@@ -12011,7 +12117,7 @@ func _sark_ucgen(ix: PackedInt32Array, yer: PackedVector3Array, kg: Array, bo: P
 					for m in bpv:
 						var w := we[k0 + m] * lj
 						if w > 0.0:
-							var kk := _sark_asil(bix[bo[k0 + m]], tab)
+							var kk := _sark_asil(bix[bo[k0 + m]], tab, adlar, ust)
 							ag[kk] = float(ag.get(kk, 0.0)) + w
 				var b1 := -1
 				var w1 := 0.0
@@ -12027,7 +12133,7 @@ func _sark_ucgen(ix: PackedInt32Array, yer: PackedVector3Array, kg: Array, bo: P
 					elif w > w2:
 						b2 = kk
 						w2 = w
-				grp = _sark_grup(b1, w1, b2, w2, tab)
+				grp = _sark_grup(b1, w1, b2, w2, tab, adlar, ust)
 			if p0.y > p1.y:
 				var x := p0
 				p0 = p1
@@ -12059,7 +12165,7 @@ func _sark_ucgen(ix: PackedInt32Array, yer: PackedVector3Array, kg: Array, bo: P
 
 ## W20 FX-A UZUN ÜÇGEN: köşelerin açtığı gruplardan en yakını: kendisi, aynı kemik çiftinin öbür ağırlığı, ağır / hafif kemiğin tek
 ## grubu, ağır kemiğin en büyük grubu; hiçbiri yoksa kendisi
-func _sark_es_grup(g: Vector3i, gov: Dictionary) -> Vector3i:
+static func _sark_es_grup(g: Vector3i, gov: Dictionary) -> Vector3i:
 	if gov.has(g):
 		return g
 	var agir := g.y if g.z == 2 else g.x
@@ -12079,11 +12185,11 @@ func _sark_es_grup(g: Vector3i, gov: Dictionary) -> Vector3i:
 
 ## W19E: gövde köşesinin deri grubu: Vector3i(A, B, B'nin üçte bir ağırlığı); bükülme kemiği (…Twist01/02) asıl kemiğine
 ## katılır (ayakta dinlenmede kalır: aynı dönüşüm), tek kemik ya da ağırlığı < 1/6 ikinci kemik: (A, A, 0)
-func _sark_grup(b1: int, w1: float, b2: int, w2: float, tab: Dictionary) -> Vector3i:
-	var a := _sark_asil(b1, tab)
+static func _sark_grup(b1: int, w1: float, b2: int, w2: float, tab: Dictionary, adlar: PackedStringArray, ust: PackedInt32Array) -> Vector3i:
+	var a := _sark_asil(b1, tab, adlar, ust)
 	if b2 < 0 or w2 <= 0.0:
 		return Vector3i(a, a, 0)
-	var b := _sark_asil(b2, tab)
+	var b := _sark_asil(b2, tab, adlar, ust)
 	if b == a:
 		return Vector3i(a, a, 0)
 	if b < a:
@@ -12101,29 +12207,29 @@ func _sark_grup(b1: int, w1: float, b2: int, w2: float, tab: Dictionary) -> Vect
 	return Vector3i(a, b, t)
 
 
-func _sark_asil(b: int, tab: Dictionary) -> int:
+static func _sark_asil(b: int, tab: Dictionary, adlar: PackedStringArray, ust: PackedInt32Array) -> int:
 	if tab.has(b):
 		return tab[b]
 	var c := b
-	while c >= 0 and skel.get_bone_name(c).contains("Twist"):
-		c = skel.get_bone_parent(c)
+	while c >= 0 and adlar[c].contains("Twist"):
+		c = ust[c]
 	tab[b] = c if c >= 0 else b
 	return tab[b]
 
 
 ## b kemiği ata kemiğin kendisi ya da altında mı
-func _ata_mi(b: int, ata: int) -> bool:
+static func _ata_mi(b: int, ata: int, ust: PackedInt32Array) -> bool:
 	while b >= 0:
 		if b == ata:
 			return true
-		b = skel.get_bone_parent(b)
+		b = ust[b]
 	return false
 
 
 ## W19E: hücre (yükseklik, derinlik dizini) -> o yanın en dış yeri (m) sözlüğünden genleşmiş alan: her hücre merkezinde
 ## en dış - TABAN_EGIM x (yükseklik ve derinlik farkının TABAN_ZP0 aşanı), TABAN_ERIS penceresinde; boş hücre -1.
 ## [h0, nh, z0, nz, alan, satır çifti tepesi, yükseklik aralığı (m), en dış]
-func _sark_alan(gg: Dictionary) -> Array:
+static func _sark_alan(gg: Dictionary) -> Array:
 	var rh := ceili(TABAN_ERIS / TABAN_HB - 1e-4)
 	var rz := ceili(TABAN_ERIS / TABAN_ZB - 1e-4)
 	var hk0 := 1 << 20
