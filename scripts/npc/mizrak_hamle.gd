@@ -8,7 +8,8 @@ extends RefCounted
 ## GDERI_HAMLE0=1: eski yol
 
 static var ACIK := not OS.has_environment("GDERI_HAMLE0")
-const DONUS := 0.45          # sn: dinlenme duruşu ile nöbet duruşu (sap öne) arası
+const DONUS := 0.45          # sn: dinlenme duruşundan nöbet duruşuna (sap öne)
+const INIS := 0.6            # sn: nöbetten dinlenmeye. Kol bundan önce yerine dönmüş olmalı
 const NOBET := -0.35         # iki dürtüş arasında bekleme yeri (h: −1 en geride, 1 en önde)
 
 var rng := RandomNumberGenerator.new()
@@ -23,6 +24,8 @@ var _guc := 1.0
 var _sap0 := 0.0
 var _sap1 := 0.0
 var _hiz := 1.0              # kişinin temposu
+var _k_son := 0.0
+var _iner := false
 
 
 func _init(tohum := 0) -> void:
@@ -32,7 +35,7 @@ func _init(tohum := 0) -> void:
 
 
 ## Bu kişide modelli dürtüş kurulabilir mi (kadro modeli giyili, mızrak elde)
-static func olur(p: Person, sp: Node3D) -> bool:
+static func olur(p: Node3D, sp: Node3D) -> bool:
 	if not ACIK or sp == null or p.rig == null:
 		return false
 	var g := p.get_node_or_null("GDeri")
@@ -41,7 +44,7 @@ static func olur(p: Person, sp: Node3D) -> bool:
 
 ## Bir kare ilerler. istek: dürtme duruşunda kalsın mı; vur: yeni dürtüş başlayabilir mi (hazır olda yalnız nöbet)
 func ilerle(dt: float, istek: bool, vur := true) -> void:
-	k = move_toward(k, 1.0 if istek else 0.0, dt / DONUS)
+	k = move_toward(k, 1.0 if istek else 0.0, dt / (DONUS if istek else INIS))
 	if k <= 0.0:
 		_faz = 0
 		h = NOBET
@@ -91,11 +94,16 @@ func nobette() -> bool:
 
 
 ## Kişiye yazar: gövde Rig'e, sap ve eller GDeri'ye. egim: sapın yataydan aşağı eğimi (rad)
-func yaz(p: Person, sp: Node3D, egim: float) -> void:
+func yaz(p: Node3D, sp: Node3D, egim: float) -> void:
+	# İnerken kol sapla birlikte döner. Kol en sonda bırakılırdı: sap elden çıkar, bükük dirseğe bağlı kalıp geriye savrulur,
+	# yarım saniye sonra doğrulurdu
+	var iner := k < _k_son or (k == _k_son and _iner)
+	_iner = iner
+	_k_son = k
 	if k > 0.0:
 		p.rig.hamle_h = h
 		p.rig.hamle_e = egim
-		if k > 0.35:
+		if k > (0.95 if iner else 0.35):
 			p.rig.activity = "hamle"
 		elif p.rig.activity == "hamle":
 			p.rig.activity = ""
@@ -104,7 +112,7 @@ func yaz(p: Person, sp: Node3D, egim: float) -> void:
 		birak(p, sp)
 
 
-static func birak(p: Person, sp: Node3D) -> void:
+static func birak(p: Node3D, sp: Node3D) -> void:
 	if p.rig and p.rig.activity == "hamle":
 		p.rig.activity = ""
 	if sp and sp.has_meta("hamle"):
