@@ -11,6 +11,7 @@ extends RefCounted
 ## opts: "from" (rakiplerin koşarak geldiği giriş noktası/noktaları; yoksa kendiliğinden, dar yerde dövüş yerinde),
 ##       "via", "ladders" (WaveRunner'daki gibi), "rally" (alarm yarıçapı, varsayılan 14; 0 kapalı), "rally_foes",
 ##       "cekil" (Callable(Duelist): yenilgide ayakta kalan rakibi bölüm çıkarır; yoksa kendisi geri çekilir),
+##       "hedef" (Callable(String): hedef satırını kendisi yazan çağıran; yoksa Hud.set_objective),
 ##       "allies" (yardıma koşan dost sayısı, varsayılan 2: alarmla kalkanlar sayılır), "max_active" (oyuncuya aynı anda)
 static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade := "spathion", skill := 0.35, limit := 75.0,
 		opts := {}) -> Dictionary:
@@ -33,7 +34,8 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 	for i in specs.size():
 		list.append(WaveRunner._enter(scene, player, melee, specs[i], wopt, skill, i))
 	var hedef: String = TranslationServer.translate("UI_OBJ_DUEL") % list.size()
-	hud.set_objective(hedef)
+	var yaz: Callable = opts.get("hedef", func(y: String) -> void: hud.set_objective(y))
+	yaz.call(hedef)
 	duel.start(player, list, p_blade)
 	duel.gelene_bak()
 	if list.size() > 1 or not list[0].path.is_empty():
@@ -72,7 +74,7 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		var kalan := ceili(limit - t)
 		if kalan != son_kalan and kalan <= 20 and kalan >= 0:
 			son_kalan = kalan
-			hud.set_objective("%s · ⏱ %d" % [hedef, kalan])
+			yaz.call("%s · ⏱ %d" % [hedef, kalan])
 	var won: bool = st["won"]
 	var leaving: Array = []
 	# "yenik" (Callable(Array[Duelist]), beklenir): yenilgiyi ya da dolan süreyi bölüm göz önünde oynatır (30o kulesi)
@@ -102,7 +104,7 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 			else:
 				_cekil(d, opts, leaving)
 		duel.stop()
-	hud.set_objective("")
+	yaz.call("")
 	Audio.intensity(maxi(prev_level, 1))
 	# Ayaklananlar yerlerine, yardıma koşanlar geldikleri yere döner
 	melee.stand_down()

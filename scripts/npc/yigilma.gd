@@ -36,6 +36,9 @@ static var _isin_kalan := 0
 const YERCEKIMI := 13.0
 const DUVAR := 0.1
 const KENAR := 0.6
+## Son bastığı zeminden bu kadar yüksek hücre her zaman duvardır (korkuluk, diş, çit): kişi dibinde yığılır, üstüne çıkmaz. Göğüs ve karın
+## küreleri duvar tanımıyordu: mazgal dibinde ölenin gövdesi bir adımda dişin tepesine kaldırılıyor, havada takla atıyor, orada asılı kalıyordu
+const DUVAR_YUKSEK := 0.5
 
 # Parçacıklar
 const HL := 0
@@ -66,6 +69,9 @@ var p := PackedVector3Array()
 var o := PackedVector3Array()
 var w := PackedFloat32Array()
 var gz := PackedFloat32Array()      # parçacığın son zemini (kenar kuralı)
+var _gkz := PackedFloat32Array([0, 0])      # gövde kürelerinin son zemini
+var _acik := PackedVector2Array()           # parçacığın duvar dışındaki son yeri (x, z)
+var _duv := PackedByteArray()               # 0: hiç açıkta görülmedi, 1: açıkta, 2: duvara dayandı
 var _ca := PackedInt32Array()
 var _cb := PackedInt32Array()
 var _cmin := PackedFloat32Array()
@@ -321,6 +327,10 @@ func _kur(ch: Node3D, rg: Rig, sec: Dictionary) -> void:
 	var kok_y := ch.global_position.y
 	for i in N:
 		gz[i] = kok_y
+	_gkz.fill(kok_y)
+	_acik.resize(N)
+	_duv.resize(N)
+	_duv.fill(0)
 	_aktif.append(self)
 	while _aktif.size() > AZAMI:
 		var en_eski = _aktif[0]
@@ -470,6 +480,8 @@ func indi(v := Vector3.INF) -> void:
 	var ky := kok.global_position.y if kok and is_instance_valid(kok) else p[HL].y - 0.9
 	for i in N:
 		gz[i] = ky
+	_gkz.fill(ky)
+	_duv.fill(0)
 	t = minf(t, 0.3)
 
 
@@ -519,11 +531,13 @@ func _adim() -> void:
 		var gg := _zemin_k(i, p[i].x, p[i].z)
 		var eski := gz[i]
 		var engel := false
+		if _duv[i] == 2:
+			_duv[i] = 1
 		if gg == INF:
 			engel = true          # henüz ışınlanmamış hücre: bu adım yatayda bekler (taşın içine girmesin)
 		elif is_nan(gg):
 			engel = true          # yere indikten sonra (düşüşte de) boşluğa/kenardan sarkmaz
-		elif gg > p[i].y - float(YARICAP[i]) + 0.02 and gg > eski + DUVAR:
+		elif gg > eski + DUVAR_YUKSEK or (gg > p[i].y - float(YARICAP[i]) + 0.02 and gg > eski + DUVAR):
 			engel = true
 		elif gg < eski - KENAR:
 			engel = true
@@ -531,6 +545,20 @@ func _adim() -> void:
 			p[i].x = o[i].x
 			p[i].z = o[i].z
 			gg = _zemin_k(i, p[i].x, p[i].z)
+			if gg != INF and gg > eski + DUVAR_YUKSEK and _duv[i] == 1:      # çubuklar itti: duvarın önündeki son yerine döner (baş, el korkuluğun öbür yüzünden çıkıyordu)
+				gg = eski
+				_duv[i] = 2
+				p[i] = Vector3(_acik[i].x, p[i].y, _acik[i].y)
+				o[i] = Vector3(_acik[i].x, o[i].y, _acik[i].y)
+			elif gg != INF and gg > eski + DUVAR_YUKSEK:      # uzuv baştan taşın içindeydi: tepesine çıkarılmaz, gövdeye doğru sıyrılır
+				gg = eski
+				var ic := (p[HL] + p[HR] + p[SL] + p[SR]) * 0.25 - p[i]
+				ic = Vector3(ic.x, 0.0, ic.z).limit_length(0.05)
+				p[i] += ic
+				o[i] += ic
+		else:
+			_acik[i] = Vector2(p[i].x, p[i].z)
+			_duv[i] = 1
 		if is_nan(gg) or gg == INF:
 			gg = eski
 		_gi[i] = gg
@@ -544,6 +572,10 @@ func _adim() -> void:
 		var gk := _zemin_k(N + k, c.x, c.z)
 		if gk == INF:
 			gk = (gz[SL] + gz[SR]) * 0.5 if k == 0 else (gz[HL] + gz[HR]) * 0.5
+		if gk > _gkz[k] + DUVAR_YUKSEK:
+			gk = _gkz[k]
+		elif not is_nan(gk):
+			_gkz[k] = gk
 		_gk[k] = gk if not is_nan(gk) else -INF
 	var hiz_once := 0.0
 	for i in 5:
@@ -556,6 +588,10 @@ func _adim() -> void:
 	for it in YINELE:
 		_cubuklar()
 		_temas_coz()
+		for i in N:
+			if _duv[i] == 2:
+				p[i].x = _acik[i].x
+				p[i].z = _acik[i].y
 	dbg_s[3] += Time.get_ticks_usec() - _tc
 	# Sürtünme (adım başına bir kez): zemine değen yatayda yavaşlar
 	var ilk := -1
@@ -918,12 +954,14 @@ var _kc := PackedFloat32Array()
 func _topla(k: int) -> void:
 	if k < N:
 		var gg := _isin(Vector3(p[k].x, p[k].y + 0.6, p[k].z), 1.8, false)
-		_ge[k] = gg if not is_nan(gg) else gz[k]
+		_ge[k] = gg if not is_nan(gg) and gg < gz[k] + DUVAR_YUKSEK else gz[k]      # yanındaki korkuluğun tepesi zemin değildir
 	else:
 		var kalca := (p[HL] + p[HR]) * 0.5
 		var omuz := (p[SL] + p[SR]) * 0.5
 		var c := omuz.lerp(kalca, float(KURE[k - N][0]))
 		_kc[k - N] = _isin(Vector3(c.x, c.y + 0.6, c.z), 1.8, false)
+		if _kc[k - N] > _gkz[k - N] + DUVAR_YUKSEK:
+			_kc[k - N] = _gkz[k - N]
 
 
 func _bitir(hemen := false) -> void:

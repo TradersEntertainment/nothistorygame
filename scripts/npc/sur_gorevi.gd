@@ -165,6 +165,7 @@ class Kisi:
 	var yerde_t := 0.0
 	var can := 1
 	var gor := Callable()      # verildiyse: kişi yalnız bu doğruyken görülebilir (surun ardı); değilken ne adım atar ne çizilir
+	var cekildi := false       # yanına gelen oyuncuya, dövüşene yer açtı: o gidince işinin başına döner
 	var vekil := false         # gerçek kişinin uzaktaki yerine geçer (WallGuard): yerini o yönetir
 	var satir := PackedFloat32Array()
 
@@ -198,6 +199,7 @@ var _ses_t := {}
 var block_pts := PackedVector3Array()
 var _blok_t := 0.0
 var _oyuncu: Node3D
+var _engel := PackedVector3Array()      # oyuncu ve yakınındaki düellocular: figürler onların içinden geçmez
 var _hedef_t := -9.0
 var _hedef_k: Array = []
 const ELDE := {"tas": [0.2, 0.755], "istif": [0.2, 0.82], "dok": [0.15, 0.97]}      # elinde bir şey olduğu klip payı
@@ -430,17 +432,83 @@ func _process(dt: float) -> void:
 		_blok()
 
 
-## Oyuncunun yanındakiler kişi gibi yumuşak iter (Player._separate_from_persons)
+## Oyuncunun yanındakiler kişi gibi yumuşak iter (Player._separate_from_persons). Figür de yer açar: işinin başındaki, oyuncunun ya da
+## dövüşenin dibinde kaldıysa bir adım yana çekilir, o gidince döner (ekranı zırh kaplıyor, gövdeler iç içe geçiyordu)
 func _blok() -> void:
 	block_pts.clear()
+	_engel.clear()
 	if not is_instance_valid(_oyuncu):
 		_oyuncu = get_tree().get_first_node_in_group("player") as Node3D
 		if _oyuncu == null:
 			return
 	var o := _oyuncu.global_position
+	_engel.append(o)
+	for n in get_tree().get_nodes_in_group("duellolar"):
+		var d := n as Node3D
+		if d != null and d.visible and absf(d.global_position.x - o.x) < 14.0 and absf(d.global_position.z - o.z) < 14.0 and bool(d.call("alive")):
+			_engel.append(d.global_position)
 	for k in kisiler:
-		if k.hal != "yok" and k.hal != "yerde" and absf(k.yer.x - o.x) < 5.0 and absf(k.yer.z - o.z) < 5.0:
+		if k.hal == "yok" or k.hal == "yerde" or absf(k.yer.x - o.x) > 14.0 or absf(k.yer.z - o.z) > 14.0:
+			if k.cekildi and k.hal in ["is", "dikkat"]:
+				_eve(k)
+			continue
+		if absf(k.yer.x - o.x) < 5.0 and absf(k.yer.z - o.z) < 5.0:
 			block_pts.append(k.yer)
+		if k.g == null or not k.hal in ["is", "dikkat"]:
+			continue
+		if k.cekildi:
+			if _engele(k.ev, 1.7) == Vector3.INF:
+				_eve(k)
+			continue
+		var e := _engele(k.yer, 0.85)
+		if e != Vector3.INF:
+			_cekil(k, e, 1.35)
+
+
+## p'ye r'den yakın, aynı kattaki engel (yoksa INF)
+func _engele(p: Vector3, r: float) -> Vector3:
+	for e in _engel:
+		if absf(e.y - p.y) < 1.3 and Vector2(e.x - p.x, e.z - p.z).length() < r:
+			return e
+	return Vector3.INF
+
+
+func _eve(k: Kisi) -> void:
+	k.cekildi = false
+	if k.yer.distance_to(k.ev) < 0.2:
+		return
+	k.hal = "dikkat"
+	k.bak = Vector3.INF
+	git(k.i, k.ev, 1.7)
+
+
+## e'den en az r uzağa, sıra boyunca yana; başkasının ve katının içine değil
+func _cekil(k: Kisi, e: Vector3, r: float) -> void:
+	var boy := Vector3(cos(k.ev_yon), 0, -sin(k.ev_yon))
+	var s := 1.0 if (k.yer - e).dot(boy) >= 0.0 else -1.0
+	for q: Array in [[s, 0.0], [s, -0.7], [-s, 0.0], [-s, -0.7]]:
+		var h := e + boy * float(q[0]) * r + (k.yer - e) * 0.3 + _on(k.ev_yon) * float(q[1])
+		h.y = k.yer.y
+		if (_engele(h, r * 0.75) != Vector3.INF) or Unclip.in_solid(self, h, 0.2):
+			continue
+		var dolu := false
+		for m in kisiler:
+			if m != k and m.hal != "yok" and absf(m.yer.x - h.x) < 0.6 and absf(m.yer.z - h.z) < 0.6 and absf(m.yer.y - h.y) < 1.5:
+				dolu = true
+				break
+		if dolu:
+			continue
+		var isi := k.hal == "is"
+		git(k.i, h, 2.1)
+		k.cekildi = isi
+		return
+
+
+## c'nin r çevresi boşalır (merdivenden çıkan ineceği yer, surdan atılanın çevresi)
+func yer_ac(c: Vector3, r: float) -> void:
+	for k in kisiler:
+		if k.g != null and k.hal in ["is", "dikkat"] and absf(k.yer.y - c.y) < 1.6 and Vector2(k.yer.x - c.x, k.yer.z - c.z).length() < r:
+			_cekil(k, c, r + 0.3)
 
 
 func _satir_bas(k: Kisi) -> void:
@@ -609,7 +677,19 @@ func _yuru_adim(k: Kisi, dt: float) -> float:
 			k.kal = 0.0
 		return k.yon
 	var y := Vector3(d.x, 0, d.z) / u
-	k.yer += y * k.hiz * dt
+	var n := k.yer + y * k.hiz * dt
+	var e := _engele(n, 0.85) if not _engel.is_empty() else Vector3.INF
+	if e != Vector3.INF and Vector2(n.x - e.x, n.z - e.z).length() < Vector2(k.yer.x - e.x, k.yer.z - e.z).length() + 0.02:
+		if u < 1.1 and k.hal != "kac":      # varacağı yer dolu: burada kalır
+			k.git = Vector3(k.yer.x, k.git.y, k.yer.z)
+			return k.yon
+		var r := Vector3(k.yer.x - e.x, 0, k.yer.z - e.z).normalized()
+		var tg := r.cross(Vector3.UP)
+		if tg.dot(y) < (0.0 if absf(tg.dot(y)) > 0.05 else (-1.0 if k.i % 2 == 0 else 1.0)):
+			tg = -tg
+		n = e + (r * 0.88 + tg * k.hiz * dt).normalized() * 0.88
+		y = tg
+	k.yer = Vector3(n.x, k.yer.y, n.z)
 	if absf(d.y) > 0.02:
 		k.yer.y = move_toward(k.yer.y, k.git.y, absf(d.y) / u * k.hiz * dt)
 	return atan2(y.x, y.z)
@@ -621,7 +701,7 @@ func _yerde_adim(k: Kisi, dt: float) -> void:
 	if k.yerde_t > 0.0:
 		return
 	var cam := get_viewport().get_camera_3d()
-	if not NightArmy._gorulmez(cam, k.yer) or not NightArmy._gorulmez(cam, k.ev):
+	if not NightArmy._gorulmez(cam, k.yer) or not NightArmy._gorulmez(cam, k.ev) or _engele(k.ev, 2.5) != Vector3.INF:      # sırtı dönük oyuncunun içine kalkmaz
 		k.yerde_t = 2.0
 		return
 	_yerde[k.taraf] -= 1
@@ -1083,6 +1163,7 @@ func dikkat(i: int, p: Vector3, irkil := false) -> void:
 			k.hal = "is"
 			k.kal = 0.0
 		return
+	k.cekildi = false
 	if k.hal == "dikkat":
 		return
 	k.hal = "dikkat"
@@ -1095,6 +1176,7 @@ func git(i: int, p: Vector3, hiz := 3.4, kac := false) -> void:
 	var k := kisiler[i]
 	if k.g == null or k.hal in ["yerde", "yok"]:
 		return
+	k.cekildi = false
 	k.git = p
 	if k.hal == "yuru" and k.hiz == hiz and not kac:      # yolda: yalnız varacağı yer değişti
 		return

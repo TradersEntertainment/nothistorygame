@@ -1231,6 +1231,18 @@ func _update_climbers(delta: float) -> void:
 			pass
 		else:
 			c["t"] = float(c["t"]) + float(c["speed"]) * delta
+		# Merdivene gelen oyuncuya sıradakiler bir adım yana açılır, o çıkana ya da gidene dek bekler (dipte yüzü ekranı kaplıyordu)
+		if not _cekiliyor and (float(c["t"]) <= 0.0 or float(c.get("kay", 0.0)) != 0.0):
+			var yana := 0.0
+			if is_instance_valid(oy):
+				var r := to_local(oy.global_position) - lad.position
+				if absf(r.x) < 1.6 and r.z > -0.5 and r.z < 4.4 and r.y < 3.0:
+					if float(c.get("kay", 0.0)) == 0.0:
+						c["kay_y"] = -1.0 if r.x > 0.1 or (r.x > -0.1 and lad.get_index() % 2 == 0) else 1.0
+					yana = 1.05 * float(c["kay_y"])
+			c["kay"] = move_toward(float(c.get("kay", 0.0)), yana, 1.7 * delta)
+			if yana != 0.0 or absf(float(c["kay"])) > 0.05:
+				c["t"] = minf(float(c["t"]), 0.0)
 		var t: float = c["t"]
 		# Sırada ayakta bekler; merdivende el ve ayak sırayla (eskiden her durumda tek bir tırmanma pozunda donuktu:
 		# yerde, sırada bir ayağı havada, eğik duran asker)
@@ -1256,7 +1268,7 @@ func _update_climbers(delta: float) -> void:
 		else:
 			if ca:
 				ca.release(true, "")
-			p.position = lad.position + Vector3(0, 0, 1.0 - t * 0.4)
+			p.position = lad.position + Vector3(float(c.get("kay", 0.0)), 0, 1.0 - t * 0.4)
 			if _cekiliyor:
 				p.rotation.y = 0.0 if t > -84.0 else PI
 			p.position.y = maxf(p.position.y, lad.position.y)

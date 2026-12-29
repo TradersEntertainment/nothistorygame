@@ -28,6 +28,7 @@ const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const YaraSar := preload("res://scripts/npc/yara_sar.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const AtesSepeti := preload("res://scripts/level/ates_sepeti.gd")
+const HucumAni := preload("res://scripts/level/hucum_ani.gd")
 const CLIMB_X := 10.0
 ## Sur dibinde vurulan yaralı: sura boylu boyunca, başı ovaya hafif dönük (başı surun eteğinin içinde kalıyordu)
 const YARALI_AYAK := Vector3(CLIMB_X + 2.4, 0.0, Blachernae.WALL_Z1 + 1.6)
@@ -112,6 +113,7 @@ func _ready() -> void:
 	guards = WallGuard.spawn_all(self, walls.live_spots, player)
 	WallGuard.is_ver(guards, player, {"dost": walls.hedefler(8), "alev": 0.3, "gorev": walls.gorev})
 	_nobet_kur()
+	_hucum_kur()
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.autotest and GameState.autotest_variant in ["kare", "yuru"]:
@@ -203,14 +205,63 @@ func _zemin_y(x: float, z: float) -> float:
 
 # ---------------------------------------------------------------- görev dışında sura çıkan oyuncu
 
+## Hücumun başlangıcı (ortak parça): ordu saf saf bekler; oyuncu merdiveni omuzlayınca boru çalar, müziğin bütün davullarının girdiği
+## vuruşta ön saf kopar ve merdiven ekibinin iki yanından geçer, sonraki vuruşlarda öbür dalgalar; yandaki merdivenler hep birden dikilir
+var hucum: Node3D
+const HUCUM_YOL := [[4.9, 6.0, 7.1], [13.0, 14.1, 15.2]]      # yakın dalganın yolları: merdiven ekibinin iki yanı
+## Önünde saf tutan yarısı yolun dışına siper alır; geriden kopan yarısı aradan geçip sur dibine sokulur
+const HUCUM_ON := [Vector2(3.2, 13.9), Vector2(17.2, 14.4), Vector2(2.1, 16.9), Vector2(18.3, 17.4), Vector2(3.3, 19.8), Vector2(17.1, 20.4)]
+const HUCUM_SON := [Vector2(-0.9, 11.4), Vector2(18.8, 11.6), Vector2(0.6, 15.4), Vector2(16.0, 17.2), Vector2(1.4, 21.4), Vector2(15.6, 23.2)]      # ikinci vuruşta kopanlar
+const HUCUM_ARKA := [Vector2(5.0, 6.2), Vector2(14.7, 6.2), Vector2(6.6, 9.3), Vector2(15.0, 9.6), Vector2(5.4, 12.0), Vector2(15.2, 12.9)]
+
+
+func _hucum_kur() -> void:
+	var ordu: Node3D = walls._ordu
+	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 33.6, "adet": 6, "dip": HUCUM_ON})
+	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 39.2, "adet": 6, "dip": HUCUM_ARKA})
+	ordu.yakin_dalga({"yol": HUCUM_YOL, "z": 44.8, "adet": 6, "dip": HUCUM_SON})
+	hucum = HucumAni.kur(self, {"ordu": ordu, "oyuncu": player, "komutan": zaganos, "komutan_yer": Vector3(8.3, _zemin_y(8.3, 31.6), 31.6), "zemin": _zemin_y,
+		"saflar": [walls], "muzik": "walls_night", "duzey": 2, "dalga": [2, 2, 3], "merdiven": _yan_merdivenler(), "merdiven_vurus": 3, "tirman": _yan_tirman,
+		"ok": Vector3(CLIMB_X, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.8)})
+	hucum.bekle()
+
+
+## Hücumda dikilecek yan merdivenler: her yanda en yakındaki ayakta kalır (sura oradan da çıkılır), sonrakiler vuruşu bekler
+func _yan_merdivenler() -> Array:
+	var l: Array = []
+	for yon: float in [-1.0, 1.0]:
+		var yan: Array = []
+		for c: Dictionary in walls._climbers:
+			var lad: Ladder = c["lad"]
+			if signf(lad.position.x - CLIMB_X) == yon and not yan.has(lad) and absf(lad.position.x - CLIMB_X) < 58.0:
+				yan.append(lad)
+		yan.sort_custom(func(a: Ladder, b: Ladder) -> bool: return absf(a.position.x - CLIMB_X) < absf(b.position.x - CLIMB_X))
+		l.append_array(yan.slice(1, 4))
+	return l
+
+
+func _yan_tirman(lad: Ladder, serbest: bool) -> void:
+	var k := 0
+	for c: Dictionary in walls._climbers:
+		if c["lad"] != lad:
+			continue
+		if serbest:
+			c["speed"] = float(c.get("hiz0", 0.7))
+		else:
+			c["hiz0"] = c["speed"]
+			c["speed"] = 0.0
+			c["t"] = -0.6 - k * 2.0
+		k += 1
+
+
 const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
 var nobet: Node
 
 ## Yandaki merdivenden sura çıkana savunanların karşılığı (ortak parça). Hikâyenin kendi dövüşü, kaçışı sürerken susar;
 ## hikâyenin sayılarına (fell, dalga, hak) dokunmaz
 func _nobet_kur() -> void:
-	nobet = SurNobeti.tak(self, player, hud, {"icerde": _surda_mi, "musait": func() -> bool: return phase in ["intro", "gir", "climb", "retreat"] and not carried and not climbed,
-		"gorev": walls.gorev, "canli": func() -> Array: return guards,
+	nobet = SurNobeti.tak(self, player, hud, {"icerde": _surda_mi, "musait": func() -> bool: return phase in ["intro", "gir", "climb", "retreat"] and not carried and (not climbed or phase == "retreat"),
+		"gorev": walls.gorev, "canli": func() -> Array: return guards + _okcular, "izler": func() -> Array: return reinforcements,
 		"dus": func(p: Vector3) -> Vector3: return walls.dus_yeri(p), "kazandi": func(p: Vector3, _k: int) -> void: walls.gedik_ac(p.x)})
 
 
@@ -222,52 +273,50 @@ func _surda_mi(p: Vector3) -> bool:
 # ---------------------------------------------------------------- surdaki okçular
 
 ## Merdiveni ve yaralıyı taşırken gelen oklar bu adamların yayından çıkar (düştüğü yerde beliriyorlardı): merdivenin iki
-## yanındaki mazgallarda üç okçu; nişan aldıkları ve attıkları görülür. [[Soldier, Nisanci], …]
-var _okcular: Array = []
-const OKCU_X := [14.15, 0.85, 12.25, -1.05, 2.75]      # mazgal açıklıklarının ortası (adım 1,9)
+## yanındaki mazgallarda üç okçu; nişan aldıkları ve attıkları görülür. Onlar da nöbetçidir: yandaki merdivenden çıkanı fark eder,
+## merdivenin ağzından çekilir, kılıca davranır, kaçar (eskiden çıkanın burnunun dibinde yayıyla dikiliyordu)
+var _okcular: Array[WallGuard] = []
+const OKCU_X := [14.15, 2.75, 12.25, -1.05, 0.85]      # mazgal açıklıklarının ortası (adım 1,9); 0,85 merdivenin ağzı: en son o dolar
 
 
 func _okcu_kur() -> void:
 	for i in 3:
-		var s := Soldier.new([Color("5a6a7a"), Color("7a2a24"), Color("6a5a3a")][i], "stand", "helm")
-		s.set_meta("no_talk", true)
-		s.set_meta("climber", true)
-		s.set_meta("no_rally", true)
-		add_child(s)
-		s.position = Vector3(OKCU_X[i], Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.85)
-		s.equip("bow")
-		_okcular.append([s, Nisanci.tak(s, player, {"silah": "yay", "dost": [], "pay": 0.0, "menzil": 60.0, "yurur": false, "alev": 0.35,
-			"bekle": Vector2(2.0, 4.0)})])
+		_okcular.append(WallGuard.okcu(self, _okcu_yer(i), player, [Color("5a6a7a"), Color("7a2a24"), Color("6a5a3a")][i], {"silah": "yay", "dost": [], "pay": 0.0,
+			"menzil": 60.0, "yurur": false, "alev": 0.35, "bekle": Vector2(2.0, 4.0)}))
+		_okcular[i].soldier.set_meta("no_rally", true)
+
+
+func _okcu_yer(i: int) -> Vector3:
+	return Vector3(OKCU_X[i], Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.85)
 
 
 ## Oyuncu merdivenin üst yarısına varınca sur yolunun iki ucuna çekilirler (kılıç dövüşünün ortasında yayla durmazlar)
 func _okcu_cekil() -> void:
-	for e: Array in _okcular:
-		var s: Soldier = e[0]
-		(e[1] as Node).call("dur")
-		if not s.visible:
+	for g in _okcular:
+		if not g.visible or not g.saglam():
 			continue
-		var uc := 15.4 if s.position.x > CLIMB_X else -15.4
-		s.face_toward(Vector3(uc, s.global_position.y, 2.3))
-		var tw := s.create_tween()
-		tw.tween_property(s, "position", Vector3(s.position.x + signf(uc - s.position.x) * 0.8, Blachernae.WALK_Y, 2.3), 0.5)
-		tw.tween_property(s, "position", Vector3(uc, Blachernae.WALK_Y, 2.3), absf(uc - s.position.x) / 4.2)
-		tw.tween_callback(func(): s.visible = false)
+		g.dur()
+		g.set_process(false)
+		if g.nisanci():
+			g.nisanci().call("dur")
+		var uc := 15.4 if g.position.x > CLIMB_X else -15.4
+		g.soldier.look_target = null
+		g.rotation.y = atan2(uc - g.position.x, 2.3 - g.position.z)
+		var tw := g.create_tween()
+		tw.tween_property(g, "position", Vector3(g.position.x + signf(uc - g.position.x) * 0.8, Blachernae.WALK_Y, 2.3), 0.5)
+		tw.tween_property(g, "position", Vector3(uc, Blachernae.WALK_Y, 2.3), absf(uc - g.position.x) / 4.2)
+		tw.tween_callback(func(): g.visible = false)
 
 
 ## Sur yeniden onların: okçular mazgallarına döner (dolu mazgala girmezler)
 func _okcu_don() -> void:
 	var x := 0
-	for e: Array in _okcular:
-		var s: Soldier = e[0]
-		while x < OKCU_X.size() and Unclip.crowded(s, Vector3(OKCU_X[x], Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.85), 0.9):
+	for g in _okcular:
+		while x < OKCU_X.size() and Unclip.crowded(g.soldier if is_instance_valid(g.soldier) else g, _okcu_yer(x), 0.9):
 			x += 1
 		if x >= OKCU_X.size():
 			return
-		s.position = Vector3(OKCU_X[x], Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.85)
-		s.rotation = Vector3.ZERO
-		s.visible = true
-		(e[1] as Node).call("surdur")
+		g.yerles(_okcu_yer(x))
 		x += 1
 
 
@@ -279,9 +328,9 @@ func _ok_yagdir(yon: Vector3, on: float, yan: float) -> void:
 		hiz = yon * (6.0 if phase == "carry" else 5.0)
 	var at := Vector3.INF
 	var v := 0.0
-	for e: Array in _okcular:
-		var n: Node = e[1]
-		if not is_instance_valid(e[0]) or not (e[0] as Node3D).visible:
+	for g in _okcular:
+		var n := g.nisanci()
+		if n == null or not g.visible or not g.saglam():
 			continue
 		if at == Vector3.INF:
 			v = float(n.call("varis_sn", player.global_position + yon * 5.0))
@@ -420,7 +469,7 @@ func _merdivene_gir() -> void:
 ## Eskiden kameraya bağlı iki sopaydı (basamaksız; "merdivenin aralıkları yok"), taşıyanların omzunda bir şey yoktu.
 func _carry_ladder() -> void:
 	phase = "carry"
-	Audio.intensity(2, "walls_night")
+	hucum.basla()      # marş baştan başlar: neredeyse sessiz beş saniye, sonra bütün davullar birden
 	if _carry_lad == null:
 		_merdiven_omuzda()
 	player.speed_mult = 0.7
@@ -454,7 +503,7 @@ func _carry_ladder() -> void:
 		_tasima_don(dt)
 		_carry_pose()
 		_slow_t = maxf(0.0, _slow_t - dt)
-		player.speed_mult = 0.42 if _slow_t > 0.0 else 0.7
+		player.speed_mult = 0.42 if _slow_t > 0.0 or hucum.evre == HucumAni.NEFES else 0.7      # işarete dek ekip yükü omuzunda dengeler, ağır yürür
 		arrows -= dt
 		if arrows <= 0.0:
 			# Surdan ok yağar: düşeceği yer bir an önce kızarır (yana çekilen kurtulur). Çoğu ekibin yolunun üstüne
@@ -806,6 +855,7 @@ func _top_leave() -> void:
 ## 3. Sur yolu: iki dalga, kuleden tüfekçi. Sonra İmparator meşalelerle gelir (tespit karesi).
 func _wall_fight() -> void:
 	phase = "fight"
+	hucum.carp()
 	# Merdiven başındaki savunucu hâlâ oradaysa (oyuncu taşlarla düşüp yukarı varmadan çıkıldıysa) dövüşenlerin
 	# arasında kalmasın: sur yolundan çekilmiş sayılır
 	var top_at := Vector3.INF
@@ -832,9 +882,10 @@ func _wall_fight() -> void:
 	player.face(east[0] + Vector3(0, 1.5, 0))
 	_ekip_cekil()
 	wounded.visible = true      # oyuncu yukarıdayken sur dibinde vurulur (inerken gözünün önünde beliriyordu)
-	for e: Array in _okcular:
-		(e[1] as Node).call("dur")
-		(e[0] as Node3D).visible = false
+	for g in _okcular:
+		if g.nisanci():
+			g.nisanci().call("dur")
+		g.visible = false
 	hud.say_chain([["SPK_TOLGA", "D30O_T_WALL"]])      # karşısında silahlı adam varken donup konuşmaz
 	player.frozen = false
 	var gn := Gunner.spawn(self, _gunner_spot(), player, hud, 6.0, Color("5a2a6a"), "helm", GUNNER_LOOK)
@@ -1674,6 +1725,7 @@ func _boluk_adim(dt: float, t: float) -> bool:
 ## Geri çekilme borusu: Paşa'nın "Boru çaldı, geri!" sözünden önce duyulur (davul ve tıkırtı çalıyordu; 38o'daki boru)
 func _boru() -> void:
 	Audio.sfx("horn", -3.0)
+	hucum.sondur()
 	walls.geri_cekil()      # yalnız bizim bölük değil: ova da döner (boru çalarken herkes sura koşuyordu)
 	await get_tree().create_timer(0.9, false).timeout
 
@@ -1758,8 +1810,9 @@ func _retreat() -> void:
 			_ok_yagdir(Vector3.BACK, randf_range(1.5, 4.0), randf_range(-2.0, 2.0))
 	player.frozen = true
 	hud.set_objective("")
-	for e: Array in _okcular:
-		(e[1] as Node).call("dur")
+	for g in _okcular:
+		if g.nisanci():
+			g.nisanci().call("dur")
 	await _yarali_birak()
 	player.frozen = false
 	if _kestirme():
@@ -2688,9 +2741,9 @@ func _yer_iner(s: Soldier, uzatan: bool) -> void:
 		var ok := o + (yer - o).normalized() * 0.6 + (yer - o).cross(Vector3.UP).normalized() * 0.9
 		ok.y = Blachernae.zemin_y(ok.x, ok.z)
 		var sn := 1.4
-		for e: Array in _okcular:
-			if bool((e[1] as Node).call("at_simdi", ok)):
-				sn = float((e[1] as Node).call("varis_sn", ok))
+		for g in _okcular:
+			if g.nisanci() and bool(g.nisanci().call("at_simdi", ok)):
+				sn = float(g.nisanci().call("varis_sn", ok))
 				break
 		await KolunaGir.el_uzat(s, player, sn)
 		player.shake(0.15)

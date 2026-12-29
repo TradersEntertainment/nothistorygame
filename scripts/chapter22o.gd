@@ -1183,6 +1183,15 @@ func _volley_tick(delta: float) -> void:
 		return
 	if hud.chain_busy():
 		return                       # açılış sözleri sürerken yaylım başlamaz (uyarı sözleri keser)
+	if Trespass.SurNobeti.mesgul(self):      # savunanların arasında dövüşüyor: kendi adamlarının içine yaylım inmez, Hasan 60 m öteden "sipere" demez
+		if _warn >= 0.0:
+			_warn = -1.0
+			_yaylim_ok = false
+			_update_objective()
+		_volley = maxf(_volley, 5.0)
+		for ch in chains:
+			ch.duck = false
+		return
 	if not _sur_atar:
 		_sur_atar = true
 		sur_er.pay_ver(0.25)      # açılış sözleri bitti: surdakiler artık oyuncuya da nişan alır
@@ -2114,7 +2123,7 @@ var _bos_n := 0
 ## Kule işinde boş duran oyuncu: önce Hasan el edip bağırır, sonra ırgatlar sepeti onsuz döker; iş deriye kaldıysa surdakiler
 ## açıkta dikilene yaylım atar. Elindeki, dökülen, çakılan değişince baştan sayılır.
 func _bos_bak(delta: float) -> void:
-	if hud.chain_busy() or hud.line_open:      # Hasan işi anlatırken dinleyen boş durmuyor
+	if hud.chain_busy() or hud.line_open or Trespass.SurNobeti.mesgul(self):      # Hasan işi anlatırken dinleyen, surda dövüşen boş durmuyor
 		_bos_t = 0.0
 		return
 	var iz := [carrying, baskets, hides, wet, snappedf(_hide_p, 0.1)]

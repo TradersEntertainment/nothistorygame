@@ -894,6 +894,9 @@ func _show_review_goal() -> void:
 ## Callable; null dönen seçenek o an gizlenir). Hedef kutusunun altında aynı renklerle seçenek satırı çıkar.
 ## main_label: seçenekler varken altın ana hedefin adı (seçenek satırının başında, işaretin üstünde).
 func set_objective(text: String, target: Variant = null, h := 1.6, choices: Array = [], main_label := "") -> void:
+	if _hedef_tutan != 0 and is_instance_id_valid(_hedef_tutan):      # araya giren iş sürüyor: bölümün yazdığı saklanır, iş bitince o konur
+		_hedef_sakli = [text, target, h, choices, main_label]
+		return
 	_hedef_ham = text
 	_hedef_cagri = [text, target, h, choices, main_label]
 	text = GameState.pad_text(text)        # kolda tuş adları kol düğmesiyle
@@ -930,6 +933,38 @@ func set_objective(text: String, target: Variant = null, h := 1.6, choices: Arra
 
 
 var _hedef_cagri: Array = ["", null, 1.6, [], ""]      # son set_objective'in bütün değerleri: kisiyle_konus sonradan geri koyar
+var _hedef_tutan := 0        # hedef satırını tutan işin kimliği (hedef_tut)
+var _hedef_sakli: Array = []
+
+
+## Görev dışında araya giren iş (surdakilerin karşılığı: combat/sur_nobeti.gd) hedef satırını alır. Bu sürede bölümün set_objective
+## çağrıları ekrana çıkmaz, sonuncusu saklanır; hedef_birak bölümün o anki doğru hedefini koyar. Kendi yazısını hedef_tutan_yaz yazar.
+func hedef_tut(kim: Object) -> void:
+	if _hedef_tutan != 0 and is_instance_id_valid(_hedef_tutan):
+		return
+	_hedef_sakli = _hedef_cagri.duplicate()
+	_hedef_tutan = kim.get_instance_id()
+
+
+func hedef_tutan_yaz(kim: Object, text: String) -> void:
+	if _hedef_tutan != kim.get_instance_id():
+		return
+	_hedef_tutan = 0
+	set_objective(text)
+	_hedef_tutan = kim.get_instance_id()
+
+
+func hedef_birak(kim: Object) -> void:
+	if _hedef_tutan != kim.get_instance_id():
+		return
+	_hedef_tutan = 0
+	var s := _hedef_sakli
+	_hedef_sakli = []
+	if typeof(s[1]) == TYPE_OBJECT and not is_instance_valid(s[1]):
+		s[1] = null
+	callv("set_objective", s)
+
+
 var _hedef_ham := ""         # tuş adları çevrilmemiş hali: oyuncu kola ya da klavyeye geçince yeniden yazılır
 
 

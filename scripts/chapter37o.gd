@@ -1477,6 +1477,10 @@ func _stockade() -> void:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
+		if Trespass.SurNobeti.mesgul(self):      # barikatın ardında dövüşüyor: süre, taş, kanca yazısı bekler
+			meter.enabled = false
+			_kanca_istemi(-1)
+			continue
 		var dt := get_process_delta_time()
 		t += dt
 		_stockade_objective()
@@ -2900,6 +2904,7 @@ func _yuklen() -> void:
 	_haul_off()
 	_kanca_istemi(-1)
 	await get_tree().create_timer(1.3, false).timeout      # örgü göçsün, delik görünsün
+	await preload("res://scripts/level/hucum_ani.gd").vurus_bekle(self, 2.5)      # bölük marşın büyük vuruşunda bağırıp yüklenir
 	_yukleniyor = true
 	if is_instance_valid(_baltaci):
 		_baltaci.look_target = player      # fıçı işi bitti: gediğe bakar (sırtı dönük duruyordu)

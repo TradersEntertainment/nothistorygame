@@ -34,6 +34,7 @@ const LEON_AT_E := Vector3(LANE_X_E + 3.2, 0.0, 45.2)
 const RIDE_TIME := 34.0
 ## Geri dönüş anahtarı (karar 13): true → eski set; komut satırında --eskisur ya da --eskisur=36b
 const ESKI_SUR := false
+const SurNobeti := preload("res://scripts/combat/sur_nobeti.gd")
 var sur: SurSet
 var O := Vector3.ZERO              # ova kaydırması (eski ova → yeni ova) + şeridin x kayması
 var LANE_X := LANE_X_E
@@ -137,7 +138,7 @@ func _ready() -> void:
 	walls.dawn_to(0.05, 0.01)
 	_build()
 	# Baskından sonra tek başına ordugâha yürüyen: nöbetçi azaplar karşılar, dövüşür; yenilirse kazılan siperin başına bırakılır
-	preload("res://scripts/combat/sur_nobeti.gd").tak(self, player, hud, {"taraf": "O", "icerde": func(q: Vector3) -> bool: return q.z > AT_Z2 + O.z,
+	SurNobeti.tak(self, player, hud, {"taraf": "O", "icerde": func(q: Vector3) -> bool: return q.z > AT_Z2 + O.z,
 		"musait": func() -> bool: return phase in ["burn", "photo"]})
 	set_meta("at_isit", HayvanModel.isit("at", Horse.H))      # sipahiler sonda atla çıkar: model oyun ortasında kurulurken takılmasın
 	if GameState.autotest:
@@ -1211,7 +1212,7 @@ func _burn_phase() -> void:
 	var son := burned
 	while burned < 3:
 		await get_tree().process_frame
-		if get_tree().paused:
+		if get_tree().paused or SurNobeti.mesgul(self):      # ordugâhta dövüşen boş durmuyor
 			continue
 		bos = bos + get_process_delta_time() if son == burned else 0.0
 		son = burned
