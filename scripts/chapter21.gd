@@ -84,6 +84,10 @@ var _esir: Node3D                    # EsirDiregi: Kasım'ın bağlı olduğu di
 var _yuz_kose: Array[Vector3] = []
 var _tap_t := 1.5
 const LagimAgzi := preload("res://scripts/acikdunya/lagim_agzi.gd")
+const ToprakDinle := preload("res://scripts/level/toprak_dinle.gd")
+const BAS_SN := 0.28                    # E bundan uzun tutulursa kap konmaz, kulak toprağa dayanır
+var _bas := -1.0                        # E ne zamandır basılı (-1: basılı değil)
+var _kulak: Node                        # ToprakDinle
 const OT_BOY := 12.0                    # Osmanlı lağımının görünen boyu (kazı yüzünün ardı)
 const KOL_Z := -TUN_LEN - 9.2           # yan kolun (lağımcıların "sol kol"u) ekseni
 var _sira_kap: Array[Node3D] = []       # Grant'in yanında sıralı dört çanak
@@ -451,7 +455,7 @@ func _update_objective() -> void:
 	if phase == "take":
 		hud.set_objective(tr("UI_OBJ21_TAKE"), _sira_kap[1].global_position + Vector3(-0.5, 0.3, 0) if not _sira_kap.is_empty() else null)
 		return
-	hud.set_objective(tr("UI_OBJ21_BOWLS_K") % bowls_left if phase == "bowls" else "")
+	hud.set_objective(tr("UI_OBJ21_BOWLS_K" if GameState.autotest else "UI_OBJ21_BOWLS_E") % bowls_left if phase == "bowls" else "")
 
 
 ## Tolga çanakları yerden alır: sıra kalkar, yığın sol eline geçer; kalan sayı elinde görünür
@@ -2080,6 +2084,7 @@ func _process(delta: float) -> void:
 	if phase in ["tunnel"]:
 		for i in _tunnel_lights.size():
 			(_tunnel_lights[i] as OmniLight3D).light_energy = 0.7 + sin(_t * 7.0 + i) * 0.1       # mum yakını aydınlatsın; tünel baştan sona aydınlıktı
+	_kulak_bak(delta)
 	if phase == "bowls" and not player.frozen and not GameState.autotest and not hud.line_open:
 		_bos_t += delta
 		if _bos_t > BOS_SN:          # hiç kap konmazsa Grant yeri kendi kulağıyla bulur (21.2)
@@ -2123,12 +2128,62 @@ func _draw_meter() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Kabı toprağa koymak: bakılan bir şey yokken E
+	# Bakılan bir şey yokken E: kısa basış kabı toprağa koyar, basılı tutmak kulağı toprağa dayar (_kulak_bak)
 	if phase == "bowls" and event.is_action_pressed("interact") and player.focus_id == "" and not player.frozen:
-		var fwd := -player.global_transform.basis.z
-		fwd.y = 0.0
-		_place_bowl(player.global_position + fwd.normalized() * 0.9)
+		_bas = 0.0
 		get_viewport().set_input_as_handled()
+	elif event.is_action_released("interact") and _bas >= 0.0:
+		_bas = -1.0
+		if is_instance_valid(_kulak):
+			_kulak.birak()
+		elif phase == "bowls" and not player.frozen:
+			var fwd := -player.global_transform.basis.z
+			fwd.y = 0.0
+			_place_bowl(player.global_position + fwd.normalized() * 0.9)
+
+
+## İkinci yol: E basılı tutulunca Tolga eğilir, kulağını toprağa dayar; kazma sesi lağımın yönünden, uzaklığa göre gelir. Yalnız
+## yeri daraltır: lağımı yine oraya konan kap gösterir (found_by_bowl). Süre dinlerken de işler
+func _kulak_bak(delta: float) -> void:
+	if _bas >= 0.0:
+		_bas += delta
+		if phase != "bowls" or player.frozen:
+			_bas = -1.0
+		elif _bas > BAS_SN and not is_instance_valid(_kulak) and player.is_on_floor():
+			_kap_indir(true)
+			_kulak = ToprakDinle.kur(self, player, hud, {"kaynak": mine + Vector3(0, -2.2, 0), "menzil": 15.0,
+				"yazi": "UI_QTE21_KULAK", "yonel": "UI_QTE21_YON", "duyulan": ["UI_QTE21_UZAK", "UI_QTE21_ORTA", "UI_QTE21_YAKIN"]})
+			_kulak.kalkti.connect(_kap_indir.bind(false))
+	if is_instance_valid(_kulak) and (phase != "bowls" or player.frozen or _bas < 0.0):
+		_kulak.birak()
+
+
+## Eğilirken elindeki kap yığını yanına konur, doğrulunca geri alınır
+func _kap_indir(yere: bool) -> void:
+	var y := get_node_or_null("DinlerkenKaplar") as Node3D
+	if y:
+		y.name = "DinlerkenEski"
+		y.queue_free()
+	if not yere:
+		_yigin_ciz()
+		if phase == "bowls":
+			_meter.visible = true
+		return
+	_meter.visible = false      # yerde yatarken telefon cepte (ölçerin kutusu duyulanın yazısını örtüyordu)
+	if not is_instance_valid(_yigin):
+		return
+	_yigin.queue_free()
+	_yigin = null
+	player.free_hold = Vector3.INF
+	y = Node3D.new()
+	y.name = "DinlerkenKaplar"
+	add_child(y)
+	y.global_position = _zemin21(player.global_position - player.global_basis.x * 0.62 - player.global_basis.z * 0.55)
+	var by := Mutfak.Boya.new()
+	for i in mini(bowls_left, 4):
+		Mutfak.kase(by, Vector3(0, 0.012 + i * 0.055, 0), i * 1.9, 2.7, false, i)
+	by.kur(y, "Artan")
+	Audio.sfx("kap", -14.0, 1.1)
 
 
 func _auto_bowls() -> void:
