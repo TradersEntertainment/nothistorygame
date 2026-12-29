@@ -34,6 +34,13 @@ func basla(ch: Node, pl: Node3D, o := {}) -> void:
 	get_tree().quit()
 
 
+## once: "betik('res://tests/_cevre/x.gd')" → sahneyi hücum anına getiren küçük betik: kur(ch, pl)
+func betik(yol: String) -> void:
+	var n: Node = load(yol).new()
+	add_child(n)
+	n.kur(_ch, _pl)
+
+
 func agilar() -> Array:
 	return get_tree().root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.get_script() == KosuAgi and (n as Node3D).is_visible_in_tree())
 

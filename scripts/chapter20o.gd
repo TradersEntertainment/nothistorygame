@@ -1097,9 +1097,10 @@ func _akin_kur() -> void:
 		k.ilk_dalga = true
 		k.intensity = 0.32
 		k.keep = Rect2(-7.0, sur.hendek_z1(), 14.0, 10.0)
+		k.saf = [[Vector2(-14.5, 13.0), 5], [Vector2(20.0, 13.0), 5]]      # Tolga'nın sipere indiği yolun iki yanında; emirde iki yanından geçerler (arkası bomboştu)
 		add_child(k)
 		k.build_akin()
-		hucum = HucumAni.kur(self, {"ordu": k, "oyuncu": player, "zemin": sur.dis_zemin_y, "muzik": "walls_night", "dalga": [3, 4]})
+		hucum = HucumAni.kur(self, {"ordu": k, "oyuncu": player, "zemin": sur.dis_zemin_y, "muzik": "walls_night", "dalga": [3, 4], "nefes": 3.0})
 		hucum.bekle()
 	_akin = BattleExtras.new()
 	_akin.side = "osm"
@@ -1164,7 +1165,10 @@ func _akin_cok(r: Dictionary) -> void:
 func _akin_kos() -> void:
 	if hucum:
 		hucum.basla()
-	await HucumAni.vurus_bekle(self, 2.5)      # bölük marşın büyük vuruşunda kalkar
+		if hucum.evre == HucumAni.NEFES:
+			await hucum.koptu      # altı azap da ovadaki kalabalıkla aynı vuruşta kalkar
+	else:
+		await HucumAni.vurus_bekle(self, 2.5)
 	if not is_instance_valid(_akin):
 		return
 	var l: Array = _akin._runners

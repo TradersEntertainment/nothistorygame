@@ -31,6 +31,7 @@ const AYAR := {
 	"muzik": "",                 # Audio.intensity'nin kümesi ("" : çalan küme)
 	"duzey": 2,
 	"dalga": [2, 2, 3],          # art arda büyük vuruşlarda kalkan dalga sayısı
+	"nefes": 6.0,                # sn: işaretten kopuşa en çok bu kadar; büyük vuruş daha uzaksa kopuş ölçü başındadır
 	"merdiven": [],              # vuruşta birlikte kalkacak merdivenler (Ladder)
 	"merdiven_vurus": 3,         # kaçıncı büyük vuruşta (0: kopuş)
 	"tirman": Callable(),        # (lad: Ladder, serbest: bool): o merdivenin tırmananlarını durdurur ya da salar
@@ -48,7 +49,13 @@ const EK_VURUS := {
 	"siege_dread": [3.46, 10.32, 13.74, 20.6, 27.46, 34.32, 41.16, 48.04, 54.88, 61.74, 75.46, 89.28, 102.9],      # 3,42 sn'de bir davul; en ağırları
 	"siege_dread_rise": [5.02, 9.8, 14.66, 19.5, 24.26, 36.28, 45.86, 55.52, 62.1, 74.72, 86.16, 98.74],      # 5,02: davullar girer (−28 → −18 dB)
 }
-const NEFES_EN := 11.0           # sn: vuruş bu kadar gelmezse beklenmez
+## Ölçü başları [ilki, aralık] (sn): büyük vuruşların arası siege_march'ta 22 sn'yi bulur; marş zaten çalarken verilen emirde ordu 10 sn kıpırdamıyordu
+const OLCU := {
+	"siege_march": [4.99, 1.6667],     # 144 vuruş/dk, dört vuruş; ölçülen dokuz büyük vuruşun sekizi ölçü başında (±0,08 sn), 43,77 bir vuruş sonrasında
+	"siege_dread": [3.46, 3.4295],
+}
+const NEFES_AZ := 1.2            # sn: işaretten hemen sonra gelen vuruş atlanır (bir nefeslik ara)
+const DALGA_ARA := [2.5, 8.0]    # sn: iki dalganın arası
 const YAKIN := 15.0              # m: ayak sesi ve titreme bu uzaklıktaki koşanlardan
 const OK_EN := 64
 
@@ -65,6 +72,7 @@ var _vno := 0                    # kaç büyük vuruş geçti
 var _t := 0.0                    # sn: nefesin başından beri (oyun saati)
 var _parca := ""
 var _parca_sn := 0.0
+var _hedef := -1.0               # sn: çalan parçada sıradaki kopuşun ya da dalganın yeri (-1: daha bakılmadı)
 var _kitle_t := 0.0
 var _kitle_yer := Vector3.ZERO
 var _son := PackedVector3Array()      # koşanların bir önceki bakıştaki yeri
@@ -106,17 +114,32 @@ func _exit_tree() -> void:
 	Canli.cosku = 0.0
 
 
-## Çalan parçanın sıradaki büyük vuruşunu bekler (en çok `en` sn; parça bilinmiyorsa ya da vuruş uzaksa beklemez)
+## Çalan parçanın sıradaki vuruşuna kaç sn var: en_az..en_cok içindeki büyük vuruş, yoksa ölçü başı, o da bilinmiyorsa en_cok; parça tanınmıyorsa -1
+static func siradaki(parca: String, sn: float, en_az: float, en_cok: float) -> float:
+	var l: Array = Audio.VURUS.get(parca, EK_VURUS.get(parca, []))
+	if l.is_empty():
+		return -1.0
+	for v: float in l:
+		if v - sn >= en_az:
+			if v - sn <= en_cok:
+				return v - sn
+			break
+	if en_cok == INF:
+		return 1000.0      # bu dönüşte büyük vuruş kalmadı
+	var o: Array = OLCU.get(parca, [])
+	if o.is_empty():
+		return en_cok
+	return float(o[0]) + ceilf((sn + en_az - float(o[0])) / float(o[1])) * float(o[1]) - sn
+
+
+## Çalan parçanın sıradaki büyük vuruşunu (en çok `en` sn; daha uzaksa ölçü başını) bekler; parça bilinmiyorsa beklemez
 static func vurus_bekle(host: Node, en := 3.0) -> void:
 	if Engine.time_scale > 1.05:
 		return
 	var y: Array = Audio.muzik_yeri()
-	for v: float in Audio.VURUS.get(y[0], EK_VURUS.get(y[0], [])):
-		var u := v - float(y[1])
-		if u > 0.05:
-			if u <= en:
-				await host.get_tree().create_timer(u, false).timeout
-			return
+	var u := siradaki(y[0], y[1], 0.05, en)
+	if u > 0.0 and u <= en:
+		await host.get_tree().create_timer(u, false).timeout
 
 
 ## Film ve sınama için: evrenin adı ve sayıları
@@ -160,11 +183,8 @@ func basla(ek := {}) -> void:
 	evre = NEFES
 	_t = 0.0
 	_vno = 0
-	var once: Array = Audio.muzik_yeri()
 	Audio.intensity(int(ayar["duzey"]), str(ayar["muzik"]))
-	var y: Array = Audio.muzik_yeri()
-	_parca = str(y[0])
-	_parca_sn = float(y[1]) if y[0] == once[0] else 0.0
+	_hedef = -1.0
 	if ayar["boru"]:
 		var g: Vector3 = _ses_yeri() - (ayar["yon"] as Vector3) * 14.0
 		Audio.sfx_at("horn", g + Vector3(0, 2.0, 0), 2.0, 0.96)
@@ -224,6 +244,7 @@ func _vur(no: int) -> void:
 
 func carp() -> void:
 	if evre == NEFES:
+		_hedef = -1.0
 		_vur(0)
 		_vno = maxi(_vno, 1)
 	if evre == HUCUM:
@@ -246,30 +267,28 @@ func sondur() -> void:
 
 # ------------------------------------------------------------------ vuruş
 
-## Son bakıştan beri geçen büyük vuruşlar. Kaynak: çalan parçanın yeri; yoksa oyun saati
+## Sıradaki vuruş geldi mi (0 ya da 1). Kaynak: çalan parçanın yeri; yoksa oyun saati
 func _gecen() -> int:
 	var y: Array = Audio.muzik_yeri()
-	var l: Array = Audio.VURUS.get(y[0], EK_VURUS.get(y[0], []))
-	if l.is_empty() or Engine.time_scale > 1.05:
+	var sn := float(y[1])
+	var yeni: bool = y[0] != _parca or sn < _parca_sn - 0.25 or _hedef < 0.0      # parça değişti, başa döndü ya da dalga yeni kalktı
+	_parca = y[0]
+	_parca_sn = sn
+	if yeni:
+		var son := maxi((ayar["dalga"] as Array).size() - 1, int(ayar["merdiven_vurus"]))
+		var u := siradaki(_parca, sn, maxf(NEFES_AZ - _t, 0.05), maxf(float(ayar["nefes"]) - _t, 0.05)) if evre == NEFES \
+			else siradaki(_parca, sn, DALGA_ARA[0], DALGA_ARA[1] if _vno <= son else INF)      # hepsi kalktıktan sonra yalnız büyük vuruşlar
+		_hedef = sn + u if u >= 0.0 else -1.0
+	if _hedef < 0.0 or Engine.time_scale > 1.05:
 		var n := 0
 		for v: float in YEDEK:
 			if v <= _t:
 				n += 1
-		return maxi(n - _vno, 0)
-	var sn := float(y[1])
-	if y[0] != _parca:      # parça değişti (dövüş müziği): baştan sayılır
-		_parca = y[0]
-		_parca_sn = sn
+		return mini(maxi(n - _vno, 0), 1)
+	if sn < _hedef:
 		return 0
-	if sn < _parca_sn - 0.25:      # döndü
-		_parca_sn = sn
-		return 0
-	var n := 0
-	for v: float in l:
-		if v > _parca_sn and v <= sn:
-			n += 1
-	_parca_sn = sn
-	return n
+	_hedef = -1.0
+	return 1
 
 
 func _process(delta: float) -> void:
@@ -282,9 +301,9 @@ func _process(delta: float) -> void:
 			var o := _ordu()
 			if o and "gerilim" in o:
 				o.gerilim = smoothstep(1.2, 4.6, _t)
-			if n == 0 and _t > NEFES_EN:
+			if n == 0 and _t > float(ayar["nefes"]) + 1.0:
 				n = 1
-			n = mini(n, 1)      # aynı karede iki vuruş: ilki kopuştur, ötekiler sırasını bekler
+				_hedef = -1.0
 		for _i in n:
 			_vur(_vno)
 			_vno += 1

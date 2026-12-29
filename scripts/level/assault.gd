@@ -537,6 +537,8 @@ func _wave_runners() -> void:
 	var acik: Takim = null
 	var kadro: Array = ILK_KADRO if ilk_dalga else KADRO
 	var gedige := 0
+	if not saf.is_empty():
+		_saf_kur(n)
 	agi = KosuAgi.new()
 	agi.name = "Kosanlar"
 	agi.alev = 1.5 if night else 0.0
@@ -588,6 +590,9 @@ func _wave_runners() -> void:
 			if bitisik:
 				yan = -signf(sx) * rng.randf_range(-1.1, 3.0)
 			from = Vector3(sx + yan, 0, rng.randf_range(44.5, float(sr["z"])) + _oz())
+			if not saf.is_empty():
+				from = _saf_al(x, acik != null, yeni_takim)
+				sx = from.x
 			from.y = ground_y(from.x, from.z)
 			to.y = ground_y(to.x, to.z)
 			var path: Array = sur.kosu_yolu(from, to)
@@ -604,7 +609,9 @@ func _wave_runners() -> void:
 							path[k] = q
 			var ara: Array = []
 			var ic := -signf(sx)
-			if bitisik:
+			if not saf.is_empty():
+				pass      # saftan dolgunun ağzına düz koşulur
+			elif bitisik:
 				var v0: Vector2 = yl[_ic_yol(yl, _takim_no if yeni_takim else i)][0]
 				ara = [Vector3(sx + yan, 0, minf(v0.y + 1.0, from.z - _oz() - 0.2))]
 			elif absf(sx) > 30.0:
@@ -635,7 +642,7 @@ func _wave_runners() -> void:
 				_takimi[i] = acik
 				if acik.k.size() >= acik.en:
 					acik = null
-			_run.append([from, to, sp, faz, path, _poly_len(path), _parca_boylari(path)])
+			_run.append([from, to, sp, faz, path, _poly_len(path), _parca_boylari(path), not saf.is_empty()])
 		else:
 			_run.append([from, to, sp, rng.randf()])
 		var kd: Array = kadro[i % kadro.size()]
@@ -668,6 +675,78 @@ func _ic_yol(yl: Array, no: int) -> int:
 	return 0 if yl.size() < 2 else 1 + no % (yl.size() - 1)
 
 var _takimi := {}                 # koşan no -> Takim
+
+
+## Koşanların emri beklediği yer: [[Vector2(ön safın ortası x, hendek kıyısından uzaklığı m), yan yana kaç üçlü], …] (build_akin()'dan önce verilir).
+## Boşsa koşanlar yandaki geçitlerden çıkar, beklerken görünmez. Doluysa ovada saf saf görünür; öndekiler önce kopar
+var saf: Array = []
+var gerilim := 0.0                # 0..1: bekleyen saf öne abanır (işaretten önceki nefes)
+var _saf_bos: Array = []          # daha kimsenin durmadığı üçlü yerleri, ön saftan arkaya
+var _safta := {}                  # koşan no -> sn: izin çıkınca bu kadar sonra kalkar
+var _saf_tek := {}                # yan (-1, 1) -> [yer, kaç kişi durdu]
+
+
+func _saf_kur(n: int) -> void:
+	var sira := 0
+	while _saf_bos.size() * 3 < n + 18:      # merdivene giden ikişer kişidir, birkaç üçlü eksik kalır
+		for b: Array in saf:
+			var o: Vector2 = b[0]
+			var en: int = b[1]
+			for c in en:
+				_saf_bos.append(Vector3(o.x + (c - (en - 1) * 0.5) * 2.5 + rng.randf_range(-0.15, 0.15), 0,
+					sur.ova_z0() + o.y + sira * 2.1 + rng.randf_range(-0.22, 0.22)))
+		sira += 1
+
+
+## Takımın ilk adamı ya da tek koşan için saftaki yer: işi hangi yandaysa o yandaki bloktan
+func _saf_al(x: float, takimli: bool, yeni_takim: bool) -> Vector3:
+	var yan := -1.0 if x < 0.0 else 1.0
+	if takimli and not yeni_takim:
+		return Vector3.ZERO      # yeri öndekinin yanıdır
+	if not takimli and _saf_tek.has(yan):
+		var t: Array = _saf_tek[yan]
+		t[1] += 1
+		if t[1] >= 3:
+			_saf_tek.erase(yan)
+		return t[0] + Vector3((t[1] - 2) * 0.66, 0, rng.randf_range(-0.12, 0.12))
+	var no := 0
+	for k in _saf_bos.size():
+		if (_saf_bos[k].x < 0.0) == (yan < 0.0):
+			no = k
+			break
+	var y: Vector3 = _saf_bos[no]
+	_saf_bos.remove_at(no)
+	if not takimli:
+		_saf_tek[yan] = [y, 1]
+		return y + Vector3(-0.66, 0, 0)
+	return y
+
+
+## Safta bekler; izin çıkınca (takım hep birden) kalkar
+func _safta_dur(i: int, r: Array, delta: float) -> void:
+	var tk: Takim = _takimi.get(i)
+	var bas: int = tk.k[0] if tk != null else i
+	if i == bas and (not tutuluyor or _izin.has(i)):
+		_safta[i] = float(_safta[i]) - delta
+		if float(_safta[i]) <= 0.0:
+			for j: int in (Array(tk.k) if tk != null else [i]):
+				if _safta.has(j):
+					_safta.erase(j)
+					_sirada.erase(j)
+					_run[j][3] = 0.0
+				elif _sirada.has(j):
+					_basa_al(j)
+			_izin.erase(i)
+			if tk != null:
+				tk.evre = 0
+				tk.bekle = 0.0
+				if tk.s >= 0:
+					tasi.dik(tk.s, false)
+					tasi.tasiyan(tk.s, tk.k)
+			return
+	var p: Vector3 = r[0]
+	p.z -= gerilim * (0.6 + 0.3 * sin(i * 1.7))
+	agi.koy(i, to_global(p), PI + global_rotation.y + 0.22 * sin(i * 2.3), "comel" if tk == null and i % 6 == 2 and gerilim <= 0.0 else "dur")
 
 
 class Takim:
@@ -809,7 +888,10 @@ func tut(t: bool) -> void:
 		for i in _run.size():
 			_down.erase(i)
 			_sirada[i] = true
-			agi.gizle(i, true)
+			if saf.is_empty():
+				agi.gizle(i, true)
+			else:
+				_safta[i] = 0.5 * fposmod(i * 0.618, 1.0)
 
 
 ## Geride toplanmış koşanların n dilimi birden kalkar (yedi dilim hepsidir). Dönen: kalkan kişi
@@ -821,8 +903,10 @@ func kaldir(n := 1) -> int:
 		if _sirada.has(i):
 			l.append(i)
 	var say := 0
+	if not saf.is_empty():
+		l.sort_custom(func(a: int, b: int) -> bool: return _run[a][0].z < _run[b][0].z)
 	for k in l.size():
-		if (k * 3) % 7 < n or l.size() < 6:
+		if (k * 7 < n * l.size() if not saf.is_empty() else (k * 3) % 7 < n) or l.size() < 6:
 			_izin[l[k]] = true
 			say += (_takimi[l[k]] as Takim).k.size() if _takimi.has(l[k]) else 1
 	return say
@@ -864,6 +948,8 @@ func _basa_al(i: int) -> void:
 	_kac_gedik.erase(i)
 	agi.gizle(i, false)
 	r[3] = 0.0
+	if r.size() > 7:
+		r[7] = false
 	var b := _run_pos(r, 0.0)
 	agi.isinla(i, to_global(Vector3(b.x, 0, b.z)), _kosan_yon(r, b, _run_pos(r, 0.01)), -1.8, float(r[2]))
 
@@ -876,7 +962,11 @@ func _kos_geri(i: int, r: Array, delta: float) -> void:
 	if u <= 0.0:
 		_kac_gedik.erase(i)
 		_sirada[i] = true
-		agi.gizle(i, true)
+		if saf.is_empty():
+			agi.gizle(i, true)
+		else:      # safına döndü: görünür bekler
+			_safta[i] = 0.5 * fposmod(i * 0.618, 1.0)
+			r[7] = true
 		return
 	var g := _run_pos(r, r[3])
 	agi.koy(i, to_global(g), _kosan_yon(r, _run_pos(r, minf(r[3] + ILERI / d, 1.0)), g), "kac", 0.0, _kosan_ek(r, g, r[3] * d))
@@ -1104,6 +1194,9 @@ func _goz_kare(p: Vector3, goz: Vector3, dunya: Transform3D, uzak := 40.0) -> bo
 func _kosan_adim(i: int, delta: float) -> void:
 	var r: Array = _run[i]
 	var tk: Takim = _takimi.get(i)
+	if _safta.has(i):
+		_safta_dur(i, r, delta)
+		return
 	if _sirada.has(i):
 		if tk != null:
 			if tk.k[0] == i:
@@ -1144,6 +1237,8 @@ func _kosan_ek(r: Array, p: Vector3, w: float) -> float:
 	var y := 0.0
 	if r.size() <= 4 and ((p.z > 18.3 and p.z < 20.9) or (p.z > 35.0 and p.z < 36.5)):
 		y += 0.35 * sin(clampf((p.z - 18.3) / 2.6, 0.0, 1.0) * PI)
+	if r.size() > 7 and r[7]:      # safından kalkan yerden yükselmez
+		return y
 	return y - 1.8 * (1.0 - clampf(w / 2.2, 0.0, 1.0))
 
 

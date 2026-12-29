@@ -702,7 +702,7 @@ func _kosan_adim(i: int, delta: float) -> void:
 		r.ph = maxf(r.ph - delta * r.hiz * 0.95 / r.boy * float(agi.serbest(i)), 0.0)
 		hal = "kac"
 	if hal == "dur" and (_cekiliyor and i % 3 != 0 or r.ph <= 0.0 and i % 5 == 2 and gerilim <= 0.0      # toplanırken kimi diz üstünde bekler; işaret gelince kalkar
-			or r.ph >= 1.0 and fposmod(_t * 0.11 + i * 0.618, 1.0) > 0.16):      # siperin ardındaki siner, arada kalkıp sura bakar
+			or r.ph >= 1.0 and (evre == HUCUM or fposmod(_t * 0.11 + i * 0.618, 1.0) > 0.16)):      # siperin ardındaki siner, arada kalkıp sura bakar; siperi daha gelmeyen hep çömelir
 		hal = "comel"
 	var p := _yolda(r, hal == "kac")
 	if hal == "dur" and r.ph <= 0.0 and gerilim > 0.0:
