@@ -103,12 +103,12 @@ func _akin(ad: String, n: int, karsi: bool, gecen := 0, hiz := 1.0) -> void:
 					var g := ys[i] - onceki[i]
 					if Vector2(g.x, g.z).length() > 0.12:
 						var yon: float = lerpf(k.d0, k.d1, 0.5)
-						if not k.kapali and absf(wrapf(atan2(g.x, g.z) - yon, -PI, PI)) > 1.0:
+						if k.get("kapali") != true and absf(wrapf(atan2(g.x, g.z) - yon, -PI, PI)) > 1.0:
 							ters_ += 1
 					for j in range(i + 1, n):
 						var u := Vector2(ys[i].x - ys[j].x, ys[i].z - ys[j].z).length()
 						if u < 0.4:
-							if not k.kapali or not agi._kisi[j].kapali:
+							if k.get("kapali") != true or agi._kisi[j].get("kapali") != true:
 								gor["%d-%d" % [i, j]] = true
 							ic["%d-%d" % [i, j]] = minf(u, ic.get("%d-%d" % [i, j], 9.0))
 						if u < 0.55:
@@ -116,7 +116,7 @@ func _akin(ad: String, n: int, karsi: bool, gecen := 0, hiz := 1.0) -> void:
 					for d in duran.size():
 						if Vector2(ys[i].x - duran[d].position.x, ys[i].z - duran[d].position.z).length() < 0.4:
 							kis["%d-%d" % [i, d]] = true
-							kisg += int(not k.kapali)
+							kisg += int(k.get("kapali") != true)
 					for d in gz.size():
 						var ug := Vector2(ys[i].x - gz[d].position.x, ys[i].z - gz[d].position.z).length()
 						if ug < 1.2:
