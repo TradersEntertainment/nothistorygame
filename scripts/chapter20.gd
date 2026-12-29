@@ -262,9 +262,12 @@ func _build() -> void:
 		for m: Vector3 in sur.siperler():
 			chaos.avoid.append([m + Vector3(0, 0, 0.6), 2.0])
 		chaos.avoid.append([Vector3(-3.6, 0, 5.0), 3.2])
+		chaos.avoid.append([Vector3(2.2, 0, 9.0), 2.2])      # döküntünün üstünde kimse oturmaz, koşmaz
 		SavasAlani.yakin_artik(self, Vector3(-3.6, 0, 5.0))      # açılışta oyuncunun önü bomboştu
 	chaos.avoid_lines = [[sur.depo(), sur.gedik_onu(), 1.6], [arrows_p, archers_p, 1.4]]
 	add_child(chaos)
+	if not sur.eski_mi:
+		_dokuntu_kur()
 	if GameState.autotest and not sur.eski_mi:
 		# yerleşim denetimi: set noktaları SurOyun.engeller()'in (kule + etek, merdiven, sur gövdesi, poterna…) dışında mı
 		var noktalar := {"depo": sur.depo(), "dogus": sur.dogus(), "ok_sandigi": arrows_p, "okcular": archers_p,
@@ -385,7 +388,7 @@ func _update_objective() -> void:
 	var want := tr("UI_ITEM20_" + needed().to_upper())
 	# Sıra yük eldeyken değiştiyse (gülle bir sırayı yıktı, Niko bir sıra getirdi) hedef doğru malzemeyi söyler
 	if carrying == "" or carrying != needed():
-		hud.set_objective(tr("UI_OBJ20_FETCH") % [want, repair, LandWalls.STAGES], sur.depo() + Vector3(0, 1.2, 0))
+		hud.set_objective(tr("UI_OBJ20_FETCH2" if _dokuntu.has(needed()) and not GameState.autotest else "UI_OBJ20_FETCH") % [want, repair, LandWalls.STAGES], sur.depo() + Vector3(0, 1.2, 0))
 	else:
 		hud.set_objective(tr("UI_OBJ20_BRING") % [tr("UI_ITEM20_" + carrying.to_upper()), repair, LandWalls.STAGES], sur.barikat())
 
@@ -518,6 +521,8 @@ func _knock() -> void:
 func _start_assault() -> void:
 	_assault_done = true
 	phase = "assault"
+	if _dokuntu.has("barrel"):      # gedikteki dövüşte ayağa takılmaz
+		_dokuntu["barrel"].get_node("Kati").queue_free()
 	_warn = false
 	_acik = false
 	hud.set_qte("")
@@ -1316,8 +1321,64 @@ func _dawn() -> void:
 	Siege.record(20, _photo, "SIEGE_NOTE_20_%s" % _outcome.split(".")[1])
 
 
+## İkinci malzeme yolu: gündüz yıkılan barikattan gediğin içine saçılanlar. Depodan yakın ama açıklığın tam karşısında: topun
+## gördüğü yer, iki siperin de dışı (_exposed). Her türden bir parça, aynı "repair" sayacı. Top devirince elden düşen geri gelmez
+const DOKUNTU := {"barrel": [Vector3(3.3, 0.3, 9.8), Vector3(0, 0.7, 0.05), 0.95], "earth": [Vector3(0.9, 0.2, 8.5), Vector3(0.1, 0.4, -0.08), 1.0],
+	"plank": [Vector3(2.5, 0.09, 8.6), Vector3(0.05, 1.15, 0.0), 0.85]}
+var _dokuntu := {}      # tür → yerdeki parça
+
+func _dokuntu_kur() -> void:
+	for tur: String in DOKUNTU:
+		var d: Array = DOKUNTU[tur]
+		var n := Node3D.new()
+		n.name = "Dokuntu_" + tur
+		var yer: Vector3 = d[0]
+		n.position = sur.on_rubble(Vector3(yer.x, 0.0, yer.z))
+		add_child(n)
+		var g := Node3D.new()
+		g.position.y = yer.y
+		g.rotation = d[1]
+		g.scale = Vector3.ONE * float(d[2])
+		n.add_child(g)
+		Yuk.model(g, tur)
+		Props.strip_outlines(g)
+		Props.interactable(n, "dokuntu_" + tur, Vector3(1.15, 1.0, 1.0), Vector3(0, 0.5, 0))
+		if tur == "barrel":      # dolu fıçının içinden geçilmez; hücumdakiler yolunu değiştirmez
+			var kati := StaticBody3D.new()
+			kati.name = "Kati"
+			kati.add_to_group("player_only")
+			var sekil := CollisionShape3D.new()
+			var kutu := BoxShape3D.new()
+			kutu.size = Vector3(0.8, 0.6, 0.6)
+			sekil.shape = kutu
+			sekil.position.y = 0.3
+			sekil.rotation.y = (d[1] as Vector3).y
+			kati.add_child(sekil)
+			n.add_child(kati)
+		_dokuntu[tur] = n
+	const MOLOZ := preload("res://scripts/level/moloz.gd")
+	MOLOZ.topak(self, sur.on_rubble(Vector3(3.55, 0, 8.75)), 0.5, Color("6a5a44"), 20)
+	MOLOZ.topak(self, sur.on_rubble(Vector3(1.65, 0, 8.35)), 0.34, Color("8a8070"), 21)
+
+
+func _dokuntu_al(tur: String) -> void:
+	if not _dokuntu.has(tur):
+		return
+	var once := _carry_node
+	_pick(tur)
+	if carrying != tur or _carry_node == once:      # yanlış sıra, el dolu
+		return
+	var n: Node3D = _dokuntu[tur]
+	_dokuntu.erase(tur)
+	n.queue_free()
+	hud.set_prompt("")
+	_update_objective()
+
+
 func _on_focus(id: String) -> void:
 	match id:
+		"dokuntu_barrel", "dokuntu_earth", "dokuntu_plank":
+			hud.set_prompt(tr("UI_PROMPT20_TAKE") % tr("UI_ITEM20_" + id.trim_prefix("dokuntu_").to_upper()) if phase in ["giris", "work"] else "")
 		"ic_merdiven":
 			hud.set_prompt(tr("UI_PROMPT26_DOWN") if _surda() and player.ladder == null else "")
 		"ic_merdiven_alt":
@@ -1335,8 +1396,11 @@ func _on_focus(id: String) -> void:
 
 
 func _on_interact(id: String) -> void:
-	if phase == "giris" and id.begins_with("pile_") and id != "pile_arrows":
-		_pick(id.trim_prefix("pile_"))
+	if phase == "giris" and id != "pile_arrows" and (id.begins_with("pile_") or id.begins_with("dokuntu_")):
+		if id.begins_with("dokuntu_"):
+			_dokuntu_al(id.trim_prefix("dokuntu_"))
+		else:
+			_pick(id.trim_prefix("pile_"))
 		if carrying != "":
 			phase = "work"          # ilk yük alındı: gece saati şimdi başlar
 		return
@@ -1355,6 +1419,9 @@ func _on_interact(id: String) -> void:
 	match id:
 		"pile_barrel", "pile_earth", "pile_plank", "pile_arrows":
 			_pick(id.trim_prefix("pile_"))
+		"dokuntu_barrel", "dokuntu_earth", "dokuntu_plank":
+			if phase == "work":
+				_dokuntu_al(id.trim_prefix("dokuntu_"))
 		"breach":
 			_deliver()
 		"archers":
