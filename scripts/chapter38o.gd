@@ -174,6 +174,8 @@ func _yeni_sur(gizli: Array, esik: StaticBody3D, yol: StaticBody3D, kule_kutu: A
 		"kz": WALL_Z - 2.4, "PT": 0.5, "PH": 0.5, "yol": yt}
 	var lt := QUAY_Y + GATE_H
 	D.govde(gor, -24.0, 24.0, g, [{"a": GATE_X - GATE_HW, "b": GATE_X + GATE_HW, "y0": QUAY_Y - 0.02, "y1": lt}])
+	preload("res://scripts/level/kiyi.gd").deniz_ayagi(self, -24.0, GATE_X - GATE_HW, g)
+	preload("res://scripts/level/kiyi.gd").deniz_ayagi(self, GATE_X + GATE_HW, 24.0, g)
 	var bos: Array = [Vector2(-24.2, -17.9), Vector2(17.9, 24.2), Vector2(-6.65, -5.35)]
 	var xs: Array = D.dis_dizisi(-22.5, 2.5, 22.5, 1.2, bos)
 	var bingi: Array = []
@@ -185,8 +187,10 @@ func _yeni_sur(gizli: Array, esik: StaticBody3D, yol: StaticBody3D, kule_kutu: A
 	D.disler(gor, xs, 1.2, 0.6, g, 3812)
 	for i in 2:
 		var sx := -1.0 if i == 0 else 1.0
-		D.kule(gor, {"cx": sx * 21.0, "w": 6.2, "zi": WALL_Z + 3.1, "zo": WALL_Z - 3.1, "HT": WALK_Y + 5.0, "yb": yt, "pah": 0.45,
-			"bat": 0.2, "tohum": 3813 + i * 11}, g)
+		var ku := {"cx": sx * 21.0, "w": 6.2, "zi": WALL_Z + 3.1, "zo": WALL_Z - 3.1, "HT": WALK_Y + 5.0, "yb": yt, "pah": 0.45,
+			"bat": 0.2, "tohum": 3813 + i * 11}
+		D.kule(gor, ku, g)
+		preload("res://scripts/level/kiyi.gd").deniz_kaidesi(self, ku, g)      # suya taşan görünen ayak da katı (yüzerek dayanan içine giriyordu)
 	# rıhtım (batı ucu suya açık; doğu ucu kulenin dibinde)
 	D.rihtim(gor, QUAY.position.x, QUAY.end.x, QUAY.position.y, zf, QUAY_Y, -2.6, {"lod": 0, "tohum": 3814}, [true, false])
 	# deniz kapısı: mermer söve ve lento, boşaltma kemeri (kanatlar eskisi gibi önde)

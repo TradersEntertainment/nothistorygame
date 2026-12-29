@@ -313,6 +313,9 @@ func _yeni_sur(x0: float, x1: float, gx: float, gw: float, lento_y: float, esik_
 	var D := load(DENIZ_YOL)
 	var g := _kesit()
 	D.govde(_gor, x0, x1, g, [{"a": gx - gw, "b": gx + gw, "y0": esik_y, "y1": lento_y}], "DenizSurYakin")
+	var KIYI := preload("res://scripts/level/kiyi.gd")      # suya taşan görünen ayak da katı: yüzerek dayanan içine giriyordu
+	KIYI.deniz_ayagi(self, x0, gx - gw, g)
+	KIYI.deniz_ayagi(self, gx + gw, x1, g)
 	var bos: Array = []
 	for tx: float in KULELER:
 		bos.append(Vector2(tx - 3.0, tx + 3.0))
@@ -321,8 +324,10 @@ func _yeni_sur(x0: float, x1: float, gx: float, gw: float, lento_y: float, esik_
 	for i in KULELER.size():
 		var tx: float = KULELER[i]
 		# x −6 kulesi rıhtımın batı ucunu kapatır (oyuncu dibinde yürür): pahsız, şevsiz (ayak izi = kutu)
-		D.kule(_gor, {"cx": tx, "w": 6.0, "zi": WALL_Z - 1.2 - 3.25, "zo": WALL_Z - 1.2 + 3.25, "HT": QUAY_Y + WALL_H + 5.0,
-			"yb": QUAY_Y + WALL_H, "pah": 0.0 if tx == -6.0 else 0.45, "bat": 0.0 if tx == -6.0 else 0.2, "tohum": 4300 + i * 17}, g)
+		var ku := {"cx": tx, "w": 6.0, "zi": WALL_Z - 1.2 - 3.25, "zo": WALL_Z - 1.2 + 3.25, "HT": QUAY_Y + WALL_H + 5.0,
+			"yb": QUAY_Y + WALL_H, "pah": 0.0 if tx == -6.0 else 0.45, "bat": 0.0 if tx == -6.0 else 0.2, "tohum": 4300 + i * 17}
+		D.kule(_gor, ku, g)
+		KIYI.deniz_kaidesi(self, ku, g)
 
 
 ## Surun iki yana devamı (-420..420): sudan yükselen gövde, tuğla bantlar, mazgallar, 42 m arayla kuleler,

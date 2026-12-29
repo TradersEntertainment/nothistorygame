@@ -1346,10 +1346,12 @@ static func _duvar_katisi(kati: Array, mid: Vector3, side: Vector3, yaw: float, 
 	var b := Basis(Vector3.UP, yaw)
 	kati.append([Transform3D(b, mid + Vector3(0, (hh - 3.0) * 0.5, 0)), Vector3(3.0, hh + 3.0, seg)])
 	kati.append([Transform3D(b, mid + side * 1.25 + Vector3(0, hh + 0.7, 0)), Vector3(0.5, 1.8, seg)])
+	kati.append([Transform3D(b, mid + side * 1.4 + Vector3(0, -1.15, 0)), Vector3(0.9, 3.7, seg)])      # 0,35 m taşan kaide (uzak_parca, −3 … 0,7): dibinden yüzen içine giriyordu
 
 
 static func _kule_katisi(kati: Array, p: Vector3, yaw: float, th: float) -> void:
 	kati.append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, (th + 1.1 - 3.0) * 0.5, 0)), Vector3(8.2, th + 1.1 + 3.0, 8.2)])
+	kati.append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, -1.15, 0)), Vector3(8.6, 3.7, 8.6)])      # kaidesi
 
 
 ## Çarpışma kutuları (HornWorld yereli) tek gövdede. Görünen ağ no_walk olan her şey için (WorldWalk onları atlar)

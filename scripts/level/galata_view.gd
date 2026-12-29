@@ -85,6 +85,7 @@ static func build(parent: Node3D, hf: Callable, tower_xz: Vector2, top_y: float,
 	# --- Surlar: kasabayı çeviren çember (yamaca tırmanır), her 22 m'de bir burç; denizde kalan dilimler atlanır
 	var seg := 40
 	var yeni_ag = load("res://scripts/world/ist/sur_kule.gd").Ag.new() if yeni_sur else null
+	var kati: Array = []      # bölümün sokağına bağlanan dilim ve burcu katıdır (dibinden yüzen, içine giriyordu)
 	for i in seg:
 		var a0 := TAU * i / seg
 		var a1 := TAU * (i + 1) / seg
@@ -99,7 +100,7 @@ static func build(parent: Node3D, hf: Callable, tower_xz: Vector2, top_y: float,
 		var yaw := rad_to_deg(atan2(p1.x - p0.x, p1.y - p0.y)) + 90.0
 		var wh := 4.5
 		if yeni_ag != null:
-			_sur_yeni(yeni_ag, hf, p0, p1, center_xz, sea_y, wh)
+			_sur_yeni(yeni_ag, hf, p0, p1, center_xz, sea_y, wh, kati if uc.has(i) else [])
 		else:
 			var dirv := (p1 - p0).normalized()
 			var par := maxi(1, ceili(ln / 26.0))      # uzun bağlantı dilimi basamaklanır: her parça kendi zemininde
@@ -116,7 +117,7 @@ static func build(parent: Node3D, hf: Callable, tower_xz: Vector2, top_y: float,
 				gy0 = maxf(float(hf.call(p0.x, p0.y)), sea_y)
 			var glow_y := gy0 + wh + 3.3
 			if yeni_ag != null:
-				glow_y = _kule_yeni(yeni_ag, hf, p0, deg_to_rad(yaw), sea_y, wh) + 0.25
+				glow_y = _kule_yeni(yeni_ag, hf, p0, deg_to_rad(yaw), sea_y, wh, kati if uc.has(i) else []) + 0.25
 			else:
 				d.box(Vector3(3.6, wh + 4.0, 3.6), Vector3(p0.x, gy0 - 2.0 + (wh + 4.0) * 0.5, p0.y), STONE_DARK, Vector3(0, yaw, 0))
 				for k in 4:
@@ -128,6 +129,19 @@ static func build(parent: Node3D, hf: Callable, tower_xz: Vector2, top_y: float,
 		var mi: MeshInstance3D = yeni_ag.mesh_ekle(parent, load("res://scripts/world/ist/sur_doku.gd").mat(1, Color("c9b89a"), false), "GalataSurYeni")
 		if mi:
 			mi.visibility_range_end = 1200.0
+		if not kati.is_empty():
+			var body := StaticBody3D.new()
+			body.name = "GalataSurKati"
+			body.set_meta("wall", true)
+			body.set_meta("no_climb", true)
+			for k: Array in kati:
+				var cs := CollisionShape3D.new()
+				var bs := BoxShape3D.new()
+				bs.size = k[1]
+				cs.shape = bs
+				cs.transform = k[0]
+				body.add_child(cs)
+			parent.add_child(body)
 		print("DENIZSET galataview GalataSurYeni ucgen=%d" % yeni_ag.n)
 	# --- Rıhtım: deniz kıyısında ahşap iskele, fenerler, demirli gemilerin direkleri (tek haritada _rihtim: yanına gidiliyor)
 	var quay := 0
@@ -257,7 +271,7 @@ static func _rihtim(parent: Node3D, d: Dressing, hf: Callable, c: Vector2, radiu
 ## TUR 15: Galata surunun bir dilimi (p0 → p1) yeni kalemle: ≤ 8 m'lik düz tepeli basamaklar. Her basamağın tabanı altındaki
 ## en alçak zemin (dip 2 m daha aşağıda: havada kalmaz), tepesi en yüksek zeminin (denizde deniz seviyesinin) wh üstü.
 ## Dış yüz (kaide) kasabanın dışına bakar.
-static func _sur_yeni(ag, hf: Callable, p0: Vector2, p1: Vector2, center: Vector2, sea_y: float, wh: float) -> void:
+static func _sur_yeni(ag, hf: Callable, p0: Vector2, p1: Vector2, center: Vector2, sea_y: float, wh: float, kati: Array) -> void:
 	var DZ = load("res://scripts/world/ist/deniz_set.gd")
 	var L := p0.distance_to(p1)
 	var m := maxi(1, int(ceil(L / 8.0)))
@@ -276,11 +290,15 @@ static func _sur_yeni(ag, hf: Callable, p0: Vector2, p1: Vector2, center: Vector
 				hi = maxf(hi, g)
 		var top := maxf(hi, sea_y) + wh
 		DZ.uzak_parca_uclu(ag, Vector3(a.x, lo, a.y), Vector3(b.x, lo, b.y), 1.8, top - lo, -2.0, Vector3(out.x, 0, out.y))
+		var tb := Basis(Vector3.UP, atan2(dv.x, dv.y))
+		var on := Vector3((a.x + b.x) * 0.5, 0, (a.y + b.y) * 0.5)
+		kati.append([Transform3D(tb, on + Vector3(0, (top + 1.0 + lo - 2.0) * 0.5, 0)), Vector3(1.8, top + 3.0 - lo, a.distance_to(b))])
+		kati.append([Transform3D(tb, on + Vector3(out.x, 0, out.y) * 0.8 + Vector3(0, lo - 0.65, 0)), Vector3(0.9, 2.7, a.distance_to(b))])      # taşan kaidesi
 
 
 ## TUR 15: Galata burcu (p: eski kutu burcun yeri) yeni kalemle (deniz_set.uzak_kule, 4,4 m pahlı kare): tabanı ayak izinin
 ## en alçak zemini, terası en yüksek zeminin wh + 2 m üstü (sur tepesinden yüksek). Döner: teras korkuluğunun tepesi (y).
-static func _kule_yeni(ag, hf: Callable, p: Vector2, yaw: float, sea_y: float, wh: float) -> float:
+static func _kule_yeni(ag, hf: Callable, p: Vector2, yaw: float, sea_y: float, wh: float, kati: Array) -> float:
 	var lo := INF
 	var hi := -INF
 	for k in 9:
@@ -290,4 +308,5 @@ static func _kule_yeni(ag, hf: Callable, p: Vector2, yaw: float, sea_y: float, w
 		hi = maxf(hi, g)
 	var th := maxf(hi, sea_y) + wh + 2.0 - lo
 	load("res://scripts/world/ist/deniz_set.gd").uzak_kule(ag, Vector3(p.x, lo, p.y), 4.4, th, -2.0, yaw)
+	kati.append([Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, lo + (th - 0.9) * 0.5, p.y)), Vector3(4.6, th + 3.1, 4.6)])
 	return lo + th + 1.1

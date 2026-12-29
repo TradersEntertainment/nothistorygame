@@ -727,6 +727,7 @@ func _yeni_sur(govde: StaticBody3D, yol: StaticBody3D, kule_kutu: Array) -> void
 	var g := {"zf": WALL_Z, "s": -1.0, "T": 3.0, "H": WALK_Y, "dip": -3.0, "su": 0.0, "lod": 0, "tohum": 1813, "ust": false,
 		"kz": WALL_Z - 2.5, "PT": 0.5, "PH": 0.5, "yol": yt}
 	D.govde(gor, -20.0, 20.0, g)
+	preload("res://scripts/level/kiyi.gd").deniz_ayagi(self, -20.0, 20.0, g)
 	var bos: Array = [Vector2(-20.2, -13.9), Vector2(13.9, 20.2)]
 	var xs: Array = D.dis_dizisi(-19.0, 2.5, 18.6, 1.2, bos)
 	var bingi: Array = []
@@ -739,8 +740,10 @@ func _yeni_sur(govde: StaticBody3D, yol: StaticBody3D, kule_kutu: Array) -> void
 	D.disler(gor, xs, 1.2, 0.6, g, 1814)
 	for i in 2:
 		var sx := -1.0 if i == 0 else 1.0
-		D.kule(gor, {"cx": sx * 17.0, "w": 6.2, "zi": WALL_Z + 3.1, "zo": WALL_Z - 3.1, "HT": WALK_Y + 5.0, "yb": yt, "pah": 0.45,
-			"bat": 0.2, "tohum": 1815 + i * 11}, g)
+		var ku := {"cx": sx * 17.0, "w": 6.2, "zi": WALL_Z + 3.1, "zo": WALL_Z - 3.1, "HT": WALK_Y + 5.0, "yb": yt, "pah": 0.45,
+			"bat": 0.2, "tohum": 1815 + i * 11}
+		D.kule(gor, ku, g)
+		preload("res://scripts/level/kiyi.gd").deniz_kaidesi(self, ku, g)      # suya taşan görünen ayak da katı (yüzerek dayanan içine giriyordu)
 	var nb: int = D.bitir(gor, "DenizBirlesik")
 	print("DENIZSET birlestir=%d" % nb)
 
