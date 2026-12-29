@@ -1345,7 +1345,7 @@ func _gezme_kur() -> void:
 		if absf(y - sur.ova_y()) > 0.04:
 			Props.solid(self, Vector3(120.0, 0.4, 8.0), Vector3(0, y - 0.2, z), Color.WHITE).get_child(0).visible = false
 	_dipler = HendekMerdiveni.kur(self, sur, HENDEK_X, "ova")
-	_gozcu = Garrison.man(self, Vector3(sur.mazgal_x(0.0), sur.dis_yol_y() - 1.7, sur.dis_yol_on_z()), 0.0, 40, "")
+	_gozcu = Garrison.man(self, Vector3(_dis_arasi(0.0), sur.dis_yol_y() - 1.7, sur.dis_yol_on_z()), 0.0, 40, "")
 	_gozcu.equip("spear")      # yayla yan duruyor, konuşma kartında yüzü görünmüyordu
 	_gozcu.visible = false
 	get_tree().create_timer(1.5, false).timeout.connect(func() -> void:      # görünmezken kare harcamaz
@@ -1400,6 +1400,27 @@ func _kizak_hedefi(yazi: String, at: Variant) -> void:
 		_hendek_cagri = [yazi, at]
 
 
+## Dış surda x'e en yakın iki diş arası. sur.mazgal_x kule basamaklarını da kestiği için dişlerin sırasından kayıyor, burada tam
+## dişin ardını veriyordu (gözcünün yüzü taşın arkasındaydı); dişler kuleden kuleye dizilir (surlar.gd _parapet_x)
+func _dis_arasi(x: float) -> float:
+	if sur.eski_mi:
+		return sur.mazgal_x(x)
+	var yari := float(sur.d["OTW"]) * 0.5
+	var kes: Array = []
+	for cx in sur.a.kesim["kule"]["dis"]:
+		kes.append([float(cx) - yari, float(cx) + yari])
+	var en := sur.mazgal_x(x)
+	var u := INF
+	for s: Array in IstSurlar._segs(-sur.a.L * 0.5, sur.a.L * 0.5, kes):
+		var n := floori((s[1] - s[0]) / 1.8)
+		for i in n - 1:
+			var mx: float = (s[0] + s[1]) * 0.5 + (i + 1 - n * 0.5) * 1.8 + sur.ofs.x
+			if absf(mx - x) < u and sur.dis_yol_bos(mx):
+				u = absf(mx - x)
+				en = mx
+	return en
+
+
 ## Surdan "Dur!" diyenin kendisi: oyuncu hendeğe yaklaşınca onun hizasındaki mazgalda siperin ardından doğrulur, uzaklaşınca
 ## çöker. Kızak başındayken görünmez, kare harcamaz
 func _gozcu_bak(p: Vector3) -> void:
@@ -1409,7 +1430,7 @@ func _gozcu_bak(p: Vector3) -> void:
 	var ac: bool = p.z - sur.hendek_z1() < (22.0 if var_mi else 16.0)
 	var x := _gozcu.global_position.x
 	if ac and (not var_mi or absf(p.x - x) > 14.0):
-		x = sur.mazgal_x(p.x)
+		x = _dis_arasi(p.x)
 	if ac == var_mi and absf(x - _gozcu.global_position.x) < 3.0:
 		if ac:
 			_gozcu.face_toward(p)
@@ -1519,6 +1540,8 @@ func _build_oxen() -> void:
 		herder.set_meta("no_talk", true)
 		if i == 0:      # 35o'nun öküzcüsü, 41o'da yine karşına çıkar: hep aynı yüz
 			herder.set_meta("gderi_model", "deveci")
+			herder.set_meta("gderi_tohum", 0)      # paltosu da aynı renk (bir açılışta kahverengi, birinde yeşildi)
+			herder.set_meta("gderi_sabit", true)
 		add_child(herder)
 		load("res://scripts/npc/uvendire.gd").kur(herder)
 		if i == 0:

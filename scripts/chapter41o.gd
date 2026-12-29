@@ -232,7 +232,9 @@ func _oku_selam() -> void:
 		return
 	var s := Soldier.new(Color("7a5232"), "stand", "turban")
 	s.set_meta("no_talk", true)
-	s.set_meta("gderi_model", "deveci")      # 28o'daki öküzcünün yüzü
+	s.set_meta("gderi_model", "deveci")      # 28o'daki öküzcünün yüzü ve paltosu
+	s.set_meta("gderi_tohum", 0)
+	s.set_meta("gderi_sabit", true)
 	s.set_meta("spk", "SPK_SOLDIER")
 	add_child(s)
 	load("res://scripts/npc/uvendire.gd").kur(s)
