@@ -46,6 +46,7 @@ var _tur_idk := false      # bu denemede ikinci soruda yine "bilmiyorum" dendi (
 var _elci_geldi := false   # elçi Ağa'ya E bastı: tören başlasın
 var _bekci_t := 0.0
 var day: CampDay
+var _kural: Node
 var player: Player
 var hud: Hud
 var phase := "intro"
@@ -106,6 +107,7 @@ func _ready() -> void:
 	if day.ring_node:
 		day.ring_node.queue_free()
 	_build_gate()
+	_kural = preload("res://scripts/acikdunya/yer_kurali.gd").ordugah(self, player, hud, [], {"kapi_z": GATE_Z - 1.8})
 	_q3 = "camel" if GameState.autotest else Q3_IDS[randi() % Q3_IDS.size()]
 	if GameState.autotest:
 		Engine.time_scale = 2.5
@@ -1414,6 +1416,7 @@ func _ceremony() -> void:
 
 
 func _open_gate() -> void:
+	_kural.gorev_izni(["otag"])               # içeri alındı
 	Audio.sfx("kapi_ahsap", 1.0, 0.96)        # ağır kapı kanatları
 	var tw := create_tween().set_parallel(true)
 	# Kanatlar avluya, içeri açılır: kapının önünde duran kimseyi süpürmez
