@@ -1628,6 +1628,11 @@ func _ipuclari(font: Font, at: Vector2) -> void:
 		var w := kw + 8.0 + font.get_string_size(ne, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		l.append([tk, ne, kw, w, _ipucu_a * (0.45 if s.begins_with("F") and _kick_cd > 0.0 else 1.0)])
 		en += w + (20.0 if l.size() > 1 else 0.0)
+	# Uzun dilde (İngilizce) sıra küçük haritanın altına giriyordu: sığmıyorsa bütün sıra o kadar küçülür
+	var hd := _hud()
+	if hd != null and hd.minimap != null and hd.minimap.visible:
+		var olcek := clampf((hd.minimap.position.x - 10.0 - at.x + 8.0) / (en + 18.0), 0.75, 1.0)
+		draw_set_transform(at * (1.0 - olcek), 0.0, Vector2.ONE * olcek)
 	# Koyu zemin: kalkan ya da açık renk toprak arkasında da okunsun
 	draw_style_box(G.kutu(Color(0.05, 0.04, 0.03, 0.62 * _ipucu_a), Color(0, 0, 0, 0), 9, 0), Rect2(at.x - 8.0, at.y - 20.0, en + 18.0, 40))
 	var x := at.x
@@ -1637,6 +1642,7 @@ func _ipuclari(font: Font, at: Vector2) -> void:
 		draw_string(font, Vector2(x, at.y + 5.5), o[0], HORIZONTAL_ALIGNMENT_CENTER, o[2], 15, Color(G.KREM, a))
 		draw_string(font, Vector2(x + float(o[2]) + 8.0, at.y + 6.0), o[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(G.KREM, a))
 		x += float(o[3]) + 20.0
+	draw_set_transform(Vector2.ZERO)
 
 
 func _sade(on: bool) -> void:

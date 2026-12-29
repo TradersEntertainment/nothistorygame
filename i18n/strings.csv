@@ -11513,3 +11513,18 @@ UI_NOT28O_OKUZBM,"Ben başka işteyken bölük kendi çekti, kızak bir kez kayd
 UI_NOT28O_DONDUM,"Bir ara uzaklaştım, bölük bensiz çekerken kızak bir kez kaydı. Döndüm, gerisini birlikte çektik. İlk gülle sura indi. Not: Uzaklaşmasaydım kaymazdı. Belki.","I wandered off for a while, and with me gone the sled slipped once. I came back and we pulled the rest together. The first ball hit the wall. Note: If I'd stayed, it wouldn't have slipped. Maybe."
 UI_NOT28O_DONDUMM,"Bir ara uzaklaştım, bölük bensiz çekerken kızak bir kez kaydı. Döndüm, gerisini birlikte çektik. İlk gülle hendeğe düştü. Not: Uzaklaşmasaydım kaymazdı. Belki.","I wandered off for a while, and with me gone the sled slipped once. I came back and we pulled the rest together. The first ball fell in the ditch. Note: If I'd stayed, it wouldn't have slipped. Maybe."
 UI_TUS_ZIPLA,Boşluk: zıpla,Space: jump
+UI_PROMPT34O_GERI_AL,E: işi geri al,E: take the job back
+UI_OBJ34O_USTA_NISAN,Nişanı Urban alıyor,Urban is taking aim
+UI_OBJ34O_USTA_BAKAR_N,Urban sana bakıyor: sen nişan almazsan o alacak,"Urban is watching you: take aim, or he will"
+UI_34O_USTA_NISAN,Nişanı Urban alıyor. Topa dönersen yine senin.,Urban is taking aim. Walk back and it's yours again.
+UI_34O_USTA_YAKIN,İşi ustalar aldı. İstersen geri al.,The gunners took over. Take it back if you like.
+UI_34O_HAT_KISA,Namlunun önündesin: yana çekil!,You're in front of the muzzle: step aside!
+UI_34O_HAT_CEKTI,Tellal seni namlunun önünden çekiyor,The herald is pulling you out of the line of fire
+UI_OBJ34O_NISAN_AZ,"Az barut: namluyu iyice kaldır, kırmızı bezli direğe nişan al","Small charge: raise the muzzle well up, then aim at the post with the red cloth"
+UI_34O_NOT_USTA_NISAN,"Kalıp kırıldı, top çukurdan çıktı. Barutu, tapayı, gülleyi ben koydum, tokmağı ben vurdum; nişana gelince çekildim. Urban aldı, gülle işarete gömüldü. Ekspertiz raporu: yükleme eksperden, isabet ustadan. — T.","The mould was broken and the gun lifted out. Powder, wad and ball were my work, and so was the ramming; when it came to aiming I stepped back. Urban aimed; the ball buried itself at the mark. Assessor's report: loading by the assessor, accuracy by the master. — T."
+UI_34O_NOT_USTA_YARIM,"Kalıp kırıldı, top çukurdan çıktı. Doldurmaya ben başladım, ustalar bitirdi; nişanı Urban aldı, gülle işarete gömüldü. Ekspertiz raporu: işin yarısı benim, övgünün hiçbiri. — T.","The mould was broken and the gun lifted out. I started loading and the gunners finished; Urban aimed, and the ball buried itself at the mark. Assessor's report: half the work was mine, none of the praise. — T."
+UI_34O_NOT_AZ_KISA,"Kalıp kırıldı, gülleler ölçüldü. Topa küçük keseyi koydum: gülle kısa düştü, tunç yorulmadı. Top bir kez ateş almadı; ikincisini bütün Edirne duydu. Ekspertiz raporu: menzil eksik, ürün sağlam. — T.","The mould was broken, the balls gauged. I used the small bag of powder: the ball fell short, but the bronze took no strain. It misfired once; the second time all Edirne heard it. Assessor's report: range insufficient, product undamaged. — T."
+FLOW34O_KOLONYA,Kolonya çatlağı gösterdi,The cologne showed the crack
+FLOW34O_AZ,"Küçük kese, tunç yorulmadı","Small bag, no strain on the bronze"
+FLOW34O_TAM,"Tam barut, nişan sende","Full charge, your own aim"
+FLOW34O_USTA,"Nişanı Urban aldı, övgüyü de","Urban took the aim, and the praise"
