@@ -25,6 +25,7 @@ const CHAIN_BONUS := 12.0
 const SHIP_BONUS := 8.0
 const DECK_Y := 0.95
 const DON := preload("res://scripts/level/donanma.gd")
+const DenizeDus := preload("res://scripts/level/denize_dus.gd")
 const CAPTIVE_AT := Vector3(-91.0, 0.0, 146.0)   # kaza rotasının şafağı: kuzey kıyıda demirli Osmanlı donanmasının önü (z 158)
 const ROWER_Z := [-3.2, -1.6, 1.6, 3.2]
 ## Coco'nun kadırgası bizimkinin 4,5 m solunda (Tolga sol sırada oturur): ona bakınca öndeki kürekçinin başı araya girmez
@@ -138,6 +139,7 @@ func _build_horn() -> void:
 	add_child(walls)
 	walls.niko.visible = false
 	boat = _galley(12.0, 1.35, Color("4a3524"), Color("7a2a24"), true)
+	_dus = DenizeDus.kur(self, player, hud, {"gemi": boat, "kendi": false})      # düşmenin halkası, yüzeye çıkış, çekiş, bakış (ortak parça)
 	coco_boat = _galley(9.0, 1.1, Color("3e2c1e"), Color("2a4a7a"), false)
 	for i in 2:
 		ships.append(_merchant())
@@ -947,11 +949,8 @@ func _coco_hit() -> void:
 	hud.set_objective("")          # "Kürek çek" hedefi vuruş sahnesinde ekranda kalıyordu (tuş artık bir şey yapmıyor)
 	var hitp := coco_boat.global_position
 	# Bakış Coco'nun kayığına döner; kıyıdaki toptan ateş görünür, gülle 0,7 sn sonra kayığa iner (kimin vurduğu görünmüyordu)
-	_look_at_pt = hitp + Vector3(0, 1.0, 0)
-	_look_track = true
-	get_tree().create_timer(2.4, false).timeout.connect(func() -> void:
-		if phase == "hit":
-			_look_track = false)
+	_dus.bak(hitp + Vector3(0, 1.0, 0))
+	_dus.bakma(2.4)
 	if not Stage.fast():
 		_gun_t = 4.0
 		_top(batteries[1], Vector3.INF)
@@ -1336,7 +1335,7 @@ func _ip_tazele() -> void:
 
 ## Düşen Tolga'ya halat: iki kürekçi küpeşteye gelir, atar, kendilerine çeker
 func _tolgaya_halat(side: float) -> void:
-	var iki: Array[Person] = [rowers[3], rowers[4]] if side > 0.0 else [rowers[2], rowers[5]]
+	var iki: Array = [rowers[3], rowers[4]] if side > 0.0 else [rowers[2], rowers[5]]
 	for k in 2:
 		if not iki[k] in _yardim and not iki[k].has_meta("sira_yeri"):
 			iki[k].set_meta("sira_yeri", iki[k].position)
@@ -1717,7 +1716,6 @@ func _net_boat(at: Vector3, to: Vector3) -> Person:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_track_look(delta)
 	if boat == null:
 		return
 	match phase:
@@ -1911,6 +1909,7 @@ func _nearest_swimmer() -> Node3D:
 
 
 var _zincir_kayigi: Node3D
+var _dus: Node                # level/denize_dus.gd
 var _cekiliyor := false       # tayfa düşen Tolga'yı halatla çekiyor
 var _rescue_live := false     # süre, giriş replikleri bitince başlar (o sırada ekranda "0 sn" ve dolu çubuk duruyordu)
 
@@ -1967,11 +1966,8 @@ func _rescue_tick(delta: float) -> void:
 	# Güverteden suya düşen Tolga: tayfa çeker, zaman kaybı. İkinci kez düşerse halat yetişmez, toplar kayığı geri
 	# çeker; Tolga'yı Osmanlı kayıkçıları sudan çeker (kaza rotası, 17.3)
 	if player.global_position.y < -0.6 and not player.frozen:
-		Audio.sfx("dalis", 5.5)
-		_splash_around(player.global_position)      # halka ve damla, kameranın önünde köpük küresi yok (yayma P2)
 		player.frozen = true
-		player.flail(1.4)                         # çırpınır (düşüş hareketsizdi)
-		hud.set_underwater(true)                  # suyun altı: boğuk (Haliç'te süzgeç hiç açılmıyordu)
+		_dus.batti(player.global_position)
 		if _fell:
 			_lost = true
 			_rescue_t = 0.0
@@ -1989,67 +1985,26 @@ func _rescue_tick(delta: float) -> void:
 
 ## Düşen Tolga kısa bir dalıştan sonra kayığın yanında yüzeye çıkar (yayma P2): çırpınır, çevresinde su köpürür.
 func _surface() -> void:
-	player.pinned = true
-	player.velocity = Vector3.ZERO
-	player.stow_hands(true)
-	var p := player.global_position
-	var fast := GameState.autotest and not GameState.pace
-	# Yüzeye gövdeden biraz açıkta çıkar: kürekçilerin başı kameranın dibine girmesin (tur 2)
-	var lp := boat.to_local(p)
-	var up := boat.to_global(Vector3(signf(lp.x) * maxf(absf(lp.x) + 1.4, 5.0), 0.0, lp.z))
 	# Bakış tek ve yumuşak bir hareketle kayığın güvertesine (karşı küpeşte hizası) döner; çekilirken de oraya bakar
-	var side := 1.0 if lp.x >= 0.0 else -1.0
-	_look_at_pt = boat.to_global(Vector3(-side * 1.0, DECK_Y + 0.9, 0.0))
-	_look_track = true
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", Vector3(p.x, -Player.EYE - 0.7, p.z), 0.05 if fast else 0.3).set_ease(Tween.EASE_OUT)
-	tw.tween_property(player, "global_position", Vector3(up.x, -Player.EYE + 0.2, up.z), 0.05 if fast else 0.45).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func():
-		hud.set_underwater(false)
-		player.su_y = 0.0
-		player.su_y = 0.0      # su çizgisi (scripts/player/yuzme.gd)
-		player.floating = true
-		Vfx.water_ring(self, Vector3(up.x, 0, up.z), 0.0, 0.4, 2.0, 1.4, 0.5)
-		Vfx.water_drops(self, Vector3(up.x, 0, up.z), 0.0, 8))
+	var side := 1.0 if boat.to_local(player.global_position).x >= 0.0 else -1.0
+	_dus.bak(boat.to_global(Vector3(-side * 1.0, DECK_Y + 0.9, 0.0)))
+	_dus.yuzeye(5.0)
 
 
 ## Tayfa Tolga'yı küpeşteden çeker (yayma P2: karartma + ışınlamaydı): sudan küpeşteye, oradan güverteye çekilir;
 ## giysisinden damlar, güvertede ıslak izler kalır. Kesme yok.
 func _haul_back() -> void:
-	Audio.sfx("bez", 2.5, 0.93)
-	hud.set_underwater(false)
-	var fast := GameState.autotest and not GameState.pace
-	var p0 := player.global_position
-	var lp := boat.to_local(p0)
-	var side := 1.0 if lp.x >= 0.0 else -1.0
+	var side := 1.0 if boat.to_local(player.global_position).x >= 0.0 else -1.0
 	# Küpeştenin kürekçi sıraları arasındaki boşluğundan (z 0: sıralar ±1,6'da) çekilir: kürekçinin başı kameranın
 	# dibine girmesin (yayma P2 tur 2)
 	# Ayak küpeştenin (DECK_Y + 0,555) üstünden geçer: gövde küpeştenin içinden geçmesin (PACE VISAUDIT insolid)
-	var rail := boat.to_global(Vector3(side * 1.8, DECK_Y + 0.65, 0.0))
-	var over := boat.to_global(Vector3(side * 0.6, DECK_Y + 0.65, 0.0))
-	var deck := boat.to_global(Vector3(0.0, DECK_Y + 0.1, 0.0))
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", rail, 0.05 if fast else 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func():
-		Audio.sfx("dok", -1.0, 1.07)
-		Vfx.water_ring(self, Vector3(p0.x, 0, p0.z), 0.0, 0.4, 2.2, 1.6, 0.45)
-		Vfx.water_drops(self, Vector3(p0.x, 0, p0.z), 0.0, 10))
-	tw.tween_property(player, "global_position", over, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player, "global_position", deck, 0.05 if fast else 0.25).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-	_ip_birak()
-	for k in _yardim.size():      # halatı çekenler küpeştedeki yerine döner
-		_yerine_gec(_yardim[k], YARDIM_YER[k], "lean_down")
-	_siraya_don()
-	player.floating = false
-	player.velocity = Vector3.ZERO
-	_look_at_pt = boat.to_global(Vector3(0.0, DECK_Y + 1.4, -4.0))      # güvertede: bakış yumuşakça pruvaya
-	get_tree().create_timer(0.6, false).timeout.connect(func(): _look_track = false)
-	player.pinned = false
-	player.stow_hands(false)
-	Vfx.water_exit(player, func(_x: float, _z: float) -> float: return boat.to_global(Vector3(0, DECK_Y, 0)).y, 6.0, player.camera)
-	Audio.sfx("dus_govde", -13.5, 0.96)
-	player.shake(0.3)
+	await _dus.cek([Vector3(side * 1.8, DECK_Y + 0.65, 0.0), Vector3(side * 0.6, DECK_Y + 0.65, 0.0), Vector3(0.0, DECK_Y + 0.1, 0.0)], func() -> void:
+		_ip_birak()
+		for k in _yardim.size():      # halatı çekenler küpeştedeki yerine döner
+			_yerine_gec(_yardim[k], YARDIM_YER[k], "lean_down")
+		_siraya_don()
+		_dus.bak(boat.to_global(Vector3(0.0, DECK_Y + 1.4, -4.0)))      # güvertede: bakış yumuşakça pruvaya
+		_dus.bakma(0.6))
 	_cekiliyor = false
 	if phase == "rescue" and (_rescue_t > 0.0 or not _rescue_live):
 		player.frozen = false
@@ -2057,33 +2012,6 @@ func _haul_back() -> void:
 	get_tree().create_timer(3.2, false).timeout.connect(func():
 		if phase == "rescue" and not _lost:
 			hud.bark("SPK_TREVISANO", "D17_TR_WARN", 3.0))
-
-
-## Düşüşte ve Coco'nun vuruluşunda bakış izleme: her karede hedefe yumuşakça döner (ani "face" sıçramaları yok).
-var _look_track := false
-var _look_at_pt := Vector3.ZERO
-
-
-func _track_look(delta: float) -> void:
-	if not _look_track or player == null:
-		return
-	var to := _look_at_pt - (player.global_position + Vector3(0, player.eye_height, 0))
-	var yaw := atan2(-to.x, -to.z)
-	var pitch := atan2(to.y, Vector2(to.x, to.z).length())
-	var k := clampf(delta * 5.0, 0.0, 1.0)
-	player.rotation.y = lerp_angle(player.rotation.y, yaw, k)
-	player.camera.rotation.x = lerpf(player.camera.rotation.x, pitch, k)
-
-
-## Suya giriş: girilen noktanın çevresinde iki halka, kameradan 1,2 m ötede dört yanda kısa ömürlü damla. Vfx.water_entry'nin
-## köpük küreleri (Vfx.splash: 0,4×boy yarıçaplı, 1,6 sn) oyuncu kendisi düşünce kameranın içinde dev küre olarak görünüyordu.
-func _splash_around(at: Vector3) -> void:
-	var c := Vector3(at.x, 0.0, at.z)
-	Vfx.water_ring(self, c, 0.0, 0.5, 2.4, 1.2, 0.55)
-	get_tree().create_timer(0.3, false).timeout.connect(func(): Vfx.water_ring(self, c, 0.0, 0.9, 3.2, 1.6, 0.35))
-	for k in 4:
-		var a := k * TAU / 4.0 + 0.4
-		Vfx.water_drops(self, c + Vector3(cos(a), 0, sin(a)) * 1.2, 0.0, 5)
 
 
 func _on_stroke(good: bool) -> void:
