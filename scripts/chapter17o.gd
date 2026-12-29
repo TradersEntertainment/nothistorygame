@@ -19,6 +19,9 @@ const Moloz := preload("res://scripts/level/moloz.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
 const IsaretIsigi := preload("res://scripts/level/isaret_isigi.gd")
+const Gemi := preload("res://scripts/level/gemi.gd")
+const Su := preload("res://scripts/player/su.gd")
+const DenizeDus := preload("res://scripts/level/denize_dus.gd")
 const WATER_Y := -0.35   # dalga tepesi (0.35) kıyı seviyesini (0) aşmasın
 const GUN := Vector3(0.0, 0.0, -1.0)
 const GALATA_LIGHT := Vector3(-70.0, 38.0, 30.0)
@@ -304,14 +307,21 @@ func _build() -> void:
 	Props.interactable(self, "galley_fire", Vector3(3.0, 2.4, 2.0), FIRE_GALLEY + Vector3(0, 1.2, -2.4))
 	if not in_world:
 		_far_galata()
-	# Kıyı sınırı: sudan düşülmesin (iskele girişi açık), kara kenarları, iskelenin yanları ve ucu
-	for seg in [[WALK.position.x, FIRE_GALLEY.x - 1.15], [FIRE_GALLEY.x + 1.15, WALK.end.x]]:
-		var bw: float = seg[1] - seg[0]
-		_barrier(Vector3(bw, 4.0, 0.4), Vector3(seg[0] + bw * 0.5, 2.0, 0.7))
-	for sx: float in [-1.15, 1.15]:
-		_barrier(Vector3(0.2, 4.0, 5.0), Vector3(FIRE_GALLEY.x + sx, 2.0, 2.0))
-	_barrier(Vector3(2.4, 4.0, 0.2), Vector3(FIRE_GALLEY.x, 2.0, 4.6))
-	# Kara tarafı açık: vadi ve ötesi (Pınarlar, Galata sırtları) yürünür
+	# Kıyı açık: sığda yürünür, derinde yüzülür, kumsaldan yürüyerek çıkılır (4 m'lik görünmez duvar vardı). Demirli kadırgaların gövdesi
+	# katı ve sudan tırmanılmaz
+	for t in 2:
+		for x: Transform3D in yer[t]:
+			var gv := Node3D.new()
+			gv.transform = x
+			add_child(gv)
+			Gemi.su_kati(gv, DON.KADIRGA_KS, 1.9)
+	Gemi.su_kati(fg, DON.KADIRGA_KS, 1.9)
+	_su = Su.kur(self, WATER_Y, {"alan": [Rect2(-60.0, -1.0, 190.0, 62.0)], "is": true, "kenar": 0.0, "menzil": 40.0,
+		"cikis": func() -> Array: return [Vector3(clampf(player.global_position.x, WALK.position.x, WALK.end.x), 0.0, 0.2)]})
+	_su.connect("girdi", _suya_girdi)
+	DenizeDus.kumsal_dibi(self, WALK.position.x - 5.0, WALK.end.x + 55.0, 5.5, WATER_Y)
+	_palamar_kur(fg)
+	# Kara tarafı da açık: vadi ve ötesi (Pınarlar, Galata sırtları) yürünür
 	lantern = IsaretIsigi.kur(self, galata_light)      # iki kez kısılıp açılır, yanar, yineler (geç dönen oyuncu da görür)
 	# Yaklaşan Venedik gemileri (karanlık, fenersiz)
 	coco_boat = _enemy(Vector3(30.0, 0, 120.0), 9.0)
@@ -462,16 +472,81 @@ func _setup_gun_crew() -> void:
 	drill.bind(gun_crew)
 
 
-## Görünmez duvar (kıyı ve kara kenarı).
-func _barrier(size: Vector3, pos: Vector3) -> void:
-	var b := StaticBody3D.new()
-	b.position = pos
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = size
-	cs.shape = bs
-	b.add_child(cs)
-	add_child(b)
+# ---------------------------------------------------------------- denizden ikinci yol: yanan kadırganın palamarları
+
+## Kadırga iki palamarla iskelenin ucundaki kazıklara bağlı. Yangında oyuncu yüzüp keser: gemi çapasının üstünde açığa döner, rüzgâr ateşi
+## güverteden denize savurur, yayılamaz. Kesilen her palamar kovalarla aynı sayaca işler; son birim yine oyuncunundur
+const PALAMAR := [["bas", Vector3(1.28, 1.93, -5.9), -1.0], ["kic", Vector3(1.4, 2.02, 4.9), 1.0]]      # [ad, küpeştedeki yeri (geminin yereli), iskelenin yanı]
+const PALAMAR_KOVA := 1.5      # bir palamar bu kadar kova sayılır (kesip dönmek de o kadar sürer)
+const KES_SN := 0.8
+var _su: Node
+var _palamar := {}             # ad -> {ip, kutu, a, b, kes}
+var _kes_t := 0.0
+var _bicak: Variant = null
+var _odak := ""
+var _donme := 0.0
+var _yol_dendi := false
+
+
+func _suya_girdi() -> void:
+	if carrying:      # kova suda bırakılır
+		_drop()
+		_update_fire_objective()
+
+
+func _palamar_kur(fg: Node3D) -> void:
+	for q: Array in PALAMAR:
+		var yan: float = q[2]
+		var a := fg.to_global(q[1])
+		var b := Vector3(FIRE_GALLEY.x + yan * 1.12, 0.72, 4.25)      # iskelenin uç kazığı
+		var yol := Stage.sag_points(a, b, 0.42, 10)
+		var ip := Stage.rope(self, a, b, 0.42, 0.028, Color("a8906a"))
+		Stage.rope_wrap(self, Vector3(b.x, 0.0, b.z), 0.12, 0.66, 0.76, 2.0, 0.026)
+		var kes: Vector3 = yol[4]      # suya en yakın yeri, geminin yarısında
+		_palamar[q[0]] = {"ip": ip, "a": a, "b": b, "kes": kes, "kutu": Props.interactable(self, "palamar_" + String(q[0]), Vector3(1.5, 1.1, 0.9), kes)}
+
+
+func _palamar_adim(dt: float) -> void:
+	for k: String in _palamar:
+		Olay.erim(player, _palamar[k]["kutu"], _palamar[k]["kes"])
+	var ad := _odak.trim_prefix("palamar_")
+	if phase == "fire" and _odak.begins_with("palamar_") and _palamar.has(ad) and not player.frozen and Input.is_action_pressed("interact"):
+		if _kes_t <= 0.0:
+			_bicak = Olay.bicak_al(player, KES_SN + 0.15)
+		_kes_t += dt
+		Olay.bicak_surt(player, _bicak, _palamar[ad]["kes"], _kes_t)
+		if _kes_t >= KES_SN:
+			_kes_t = 0.0
+			player.hand_tuck = false
+			_palamar_kes(ad)
+	elif _kes_t > 0.0:
+		_kes_t = 0.0
+		player.hand_tuck = false
+
+
+func _palamar_kes(ad: String) -> void:
+	var p: Dictionary = _palamar[ad]
+	_palamar.erase(ad)
+	var fg := get_node("FireGalley") as Node3D
+	(p["kutu"] as Node).queue_free()
+	Olay.ip_kopar(self, p["ip"], p["a"], p["b"], p["kes"], WATER_Y, 0.028, Color("a8906a"), fg)
+	hud.set_prompt("")
+	_odak = ""
+	for f: Node3D in fire_nodes + [_fire_light, _smoke]:      # ateş gemiyle gider
+		if is_instance_valid(f) and f.get_parent() != fg:
+			f.reparent(fg)
+	Audio.sfx_at("wood_creak", fg, 0.0, 0.8)
+	_donme = 0.045 if not _palamar.is_empty() else 0.14
+	var capa := fg.to_global(Vector3(0, 0, -9.0))      # çapa halatının bağlı olduğu baş
+	var y0 := fg.rotation.y
+	var y1 := deg_to_rad(88) - _donme
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		if is_instance_valid(fg):
+			fg.rotation.y = lerpf(y0, y1, k)
+			fg.global_position += capa - fg.to_global(Vector3(0, 0, -9.0)), 0.0, 1.0, 4.5).set_trans(Tween.TRANS_SINE)
+	hud._toast(tr("UI_17O_PALAMAR"), Color("9fe08a"), 3.5)
+	_extinguish(PALAMAR_KOVA, _siradaki_alev())
 
 
 func _galley(p: Vector3, yaw: float) -> Node3D:
@@ -1556,6 +1631,10 @@ func _dawn() -> void:
 func _safak_yerleri() -> void:
 	if GameState.autotest:
 		return
+	if player.floating or player.global_position.y < -0.2:      # sabaha dek suda kalmadı: kumsala çıkmış
+		_su.call("_birak")
+		player.global_position = Vector3(clampf(player.global_position.x, WALK.position.x, FIRE_GALLEY.x - 2.2), 0.05, -0.8)
+		player.velocity = Vector3.ZERO
 	var pp := player.global_position
 	for i in _chain.size():
 		var s := _chain[i]
@@ -1679,7 +1758,7 @@ func _kavur(g: Node3D, z0: float, z1: float, guc: float) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	# Düşme kurtarması: bir yerden kayıp haritanın altına düşerse bataryaya dön
-	if player and player.global_position.y < -3.0:
+	if player and player.global_position.y < -3.0 and not player.floating:
 		player.global_position = GUN + Vector3(0.0, 0.05, -2.3)
 		player.velocity = Vector3.ZERO
 	if phase in ["watch", "drill"] and not _coco_sunk:
@@ -1709,11 +1788,18 @@ func _process(delta: float) -> void:
 		if kr != null and not (g == coco_boat and _coco_sunk):
 			var fz := _t * 4.6 + g.position.x
 			kr.position = Vector3(0, 0.1 * maxf(cos(fz), -0.2), 0.32 * sin(fz))
+	_palamar_adim(delta)
 	if phase == "fire":
 		if not _fire_bekle:
 			_fire_t -= delta
+			if not _yol_dendi and _fire_t < FIRE_TIME - 5.0 and not GameState.autotest:
+				_yol_dendi = true
+				hud._toast(tr("UI_17O_PALAMAR_YOL"), Color("ffd98a"), 4.5)
 		_alev_g = _alev_k * (1.0 + 0.9 * (1.0 - clampf(_fire_t / FIRE_TIME, 0.0, 1.0)))      # "Yangın yayılıyor": kalan alevler büyür
-		hud.set_chase(tr("UI_CH17O_TIME") % maxi(0, int(ceil(_fire_t))), 1.0 - _fire_t / FIRE_TIME)
+		if _kes_t > 0.0:
+			hud.set_chase(tr("UI_CH29_CUT"), _kes_t / KES_SN, false, false)
+		else:
+			hud.set_chase(tr("UI_CH17O_TIME") % maxi(0, int(ceil(_fire_t))), 1.0 - _fire_t / FIRE_TIME)
 		if not _fire_bekle or _haber:
 			_brigade_tick(delta)
 		if _fire_t <= 0.0 or _pours >= POUR_GOAL:
@@ -1723,7 +1809,10 @@ func _process(delta: float) -> void:
 
 
 func _on_focus(id: String) -> void:
+	_odak = id
 	match id:
+		"palamar_bas", "palamar_kic":
+			hud.set_prompt(tr("UI_PROMPT29_CUT") if phase == "fire" else "")
 		"buckets":
 			hud.set_prompt(tr("UI_PROMPT17O_BUCKET") if _su_isi() and not carrying else "")
 		"galley_fire":

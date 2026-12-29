@@ -98,6 +98,13 @@ static func bicak_surt(player: Player, kok: Variant, ip: Vector3, t: float) -> v
 	(it as Node3D).set_meta("tutus_sap", [(it as Node3D).transform.affine_inverse() * d, (it as Node3D).basis.orthonormalized().inverse() * ag])
 
 
+## İp ancak kol boyunda kesilir: uzaktan (bakış ışını 2,4 m) istemi çıkmaz. Kutusu yaklaşınca açılır
+static func erim(player: Player, kutu: Variant, ip: Vector3) -> void:
+	if is_instance_valid(kutu):
+		var b := kutu as CollisionObject3D
+		b.collision_layer = 2 if player.camera.global_position.distance_to(ip) < (2.05 if b.collision_layer == 2 else 1.8) else 0
+
+
 ## Gergin bir ip kesilince iki ucu bağlı olduğu yerden düşer, suya sarkar. bas/son: bağlı uçlar (dünya), kes: bıçağın değdiği yer.
 ## bas_ait/son_ait: ucun bağlı olduğu düğüm (gemi yürürse sarkan parça onunla gider). ip silinir
 static func ip_kopar(host: Node3D, ip: Node3D, bas: Vector3, son: Vector3, kes: Vector3, su_y: float, r := 0.024, renk := Color("c8a878"), bas_ait: Node3D = null, son_ait: Node3D = null) -> void:
