@@ -12,6 +12,7 @@ extends RefCounted
 ## klipB'nin kesir kısmı boydur: boy = BOY_EN_AZ + kesir * BOY_PAY. karış 1: yalnız A.
 
 const Bekle := preload("res://scripts/veri/bekle.gd")
+const Evre := preload("res://scripts/veri/evre.gd")
 
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
@@ -170,9 +171,12 @@ static func _model(tanim: Dictionary) -> String:
 
 
 static func _bitir(tanim: Dictionary, key: String, ham: Dictionary) -> F:
-	var f := _kur(ham, GDeriPisir.malzeme(_model(tanim))) if not ham.is_empty() else null
+	var ad := str(ham.get("model", _model(tanim)))      # doku, ağın çıktığı modelden
+	if not ham.is_empty() and ad != _model(tanim):
+		push_warning("BIRLIK figur: %s yerine %s giyildi" % [_model(tanim), ad])
+	var f := _kur(ham, GDeriPisir.malzeme(ad)) if not ham.is_empty() else null
 	if f != null:
-		f.malz.set_shader_parameter("b_beyaz", GDeriPisir.beyaz_uv(_model(tanim)))
+		f.malz.set_shader_parameter("b_beyaz", GDeriPisir.beyaz_uv(ad))
 	if f != null and ham.has("at"):
 		var a: Dictionary = (ham["at"] as Dictionary).merged({"klip": ham["klip"], "bayrak": [], "agiz": Vector3.ZERO})
 		f.at = _kur(a, _at_malz(tanim["at"]))
@@ -199,7 +203,7 @@ static func _oku(key: String, ad: String) -> Dictionary:
 	if f == null:
 		return {}
 	var v: Variant = f.get_var()
-	return v if v is Dictionary and (v as Dictionary).has("aglar") else {}
+	return v if v is Dictionary and (v as Dictionary).has("aglar") and str((v as Dictionary).get("model", "")) == ad else {}      # başka kişinin ağı okunmaz
 
 
 ## Yazılacak dosya ("": bu modelin ağı şimdi diske yazılmaz). Ortak sözlüklere bakar: ana iş parçacığında çağrılır
@@ -277,6 +281,10 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	var tasiyan: Node = tree.root.get_node_or_null("GameState")
 	if tasiyan == null:
 		tasiyan = tree.root
+	# PİŞEN KİŞİ KOMŞUSUNA BAKMAZ (29 Aralık): bütün figürler aynı gizli noktada kurulur. İki yeniçeri aynı anda pişince çeşit kuralı (g_deri_cesit.gd
+	# KARDES: yan yana aynı adam durmasın) birine öbürünün modelini giydiriyor, ağ yanlış adla diske yazılıyordu: ovadaki okçular mozaik gibi görünüyordu
+	var anahtar := _anahtar(tanim)
+	var ev := Evre.basla(anahtar)
 	var p := Person.new({"n": int(tanim.get("n", 3))}.merged(tanim.get("kisi", {}), true))
 	p.set_meta("gderi_model", _model(tanim))
 	for m in ["no_talk", "no_chat", "no_yield"]:
@@ -289,11 +297,14 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	var silah := str(tanim.get("silah", ""))
 	_adim("kisi")
 	var talim := _silah_ver(p, silah)
+	Evre.bitir(ev)
 	_adim("silah")
 	if bol:
 		await tree.process_frame
 		_adim()
+	ev = Evre.basla(anahtar)
 	var g = GDeriPisir.hazirla(p)
+	Evre.bitir(ev)
 	_adim("giydir")
 	if g == null:
 		push_error("BIRLIK figur modeli yok: %s" % tanim)
@@ -344,6 +355,7 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 			vs = LimbAnim.hit_time(str(t["k"])) / maxf(LimbAnim.length(str(t["k"])), 0.01)
 		klipler[ad] = [satirlar.size(), (r[0] as Array).size(), bool(t.get("d", false)), r[1], r[2], clampf(vs, 0.2, 0.7)]
 		satirlar.append_array(r[0])
+	var giyilen := str(g.ad)      # aşağıdaki bekleyişte kişi silinmiş olur
 	tasiyan.remove_child(p)
 	p.queue_free()
 	var son := []
@@ -353,6 +365,7 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	ham["bayrak"] = s["gonder"]
 	ham["agiz"] = agiz
 	ham["govde"] = parca.bag.size()
+	ham["model"] = giyilen
 	return ham
 
 
@@ -786,6 +799,7 @@ static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 		h.queue_free()
 		return {}
 	hm.hep_isle = true
+	var ev := Evre.basla(_anahtar(tanim))      # komşusuna bakmaz: _pisir'deki not
 	var p := Person.new({"n": int(tanim.get("n", 3))}.merged(tanim.get("kisi", {}), true))
 	p.set_meta("gderi_model", _model(tanim))
 	for m in ["no_talk", "no_chat", "no_yield"]:
@@ -793,6 +807,7 @@ static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 	h.mount(p)
 	_silah_ver(p, str(tanim.get("silah", "")))
 	var g = GDeriPisir.hazirla(p)
+	Evre.bitir(ev)
 	if g == null:
 		push_error("BIRLIK figur modeli yok: %s" % tanim)
 		tasiyan.remove_child(h)
@@ -834,6 +849,7 @@ static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 	ham["bayrak"] = s["gonder"]
 	ham["agiz"] = Vector3(0, 2.2, 0.8)
 	ham["at"] = son[1]
+	ham["model"] = str(g.ad)
 	tasiyan.remove_child(h)
 	h.queue_free()
 	return ham

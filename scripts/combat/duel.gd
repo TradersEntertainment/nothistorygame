@@ -172,6 +172,10 @@ func draw_blade(p: Player, p_blade := "kilij") -> void:
 	## Dövüş başlamadan kılıcı çek (WaveRunner: rakipler koşup gelirken, giriş repliği sürerken el boş kalmasın)
 	player = p
 	blade = p_blade
+	# start() gibi: sağ el kılıca geçer. İndirilmeyince "saklanan eşya" sayılıyor, stop() onu geri açıyordu: aynı elde kılıç ve telsiz
+	if player._hand_shown:
+		_hand_back = true
+		player.show_remote(false)
 	_adopt_kept()
 	_stow_held()
 	if not (sword_pivot and is_instance_valid(sword_pivot) and sword_pivot.get_meta("blade", "") == blade + str(wooden)):
@@ -235,7 +239,7 @@ func stop(keep_drawn := false) -> void:
 			and sword_pivot and is_instance_valid(sword_pivot):
 		# Sol eldekiler (fener, yük) eskisi gibi hemen geri çıkar; yalnız sağ el kılıçta kalır
 		for n in _stowed:
-			if is_instance_valid(n):
+			if is_instance_valid(n) and (n != player.hand or player._hand_shown):
 				n.visible = true
 		_stowed.clear()
 		var kp: Node3D = shield_pivot if shield_pivot and is_instance_valid(shield_pivot) else null
