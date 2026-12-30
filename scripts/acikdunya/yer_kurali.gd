@@ -193,6 +193,27 @@ static func ordugah(sahne: Node3D, p_player: Player, p_hud: Hud, izinli := [], e
 	return t
 
 
+## ORDUGÂHTAN SURA KOŞAN (CampDay'in dünyası): surdakiler dünyadaki sur önü kuralıyla karşılar. Bölümün kendi ordugâh kuralı varsa
+## bölge ona eklenir (iki kural birden koşmaz), yoksa yalnız bu bölgeyle kurulur. Çağıran: CampDay.oyuncu_geldi
+static func ordugah_suru(sahne: Node, p_player: Player, p_hud: Hud) -> Node:
+	var xf := World1453.region("camp")
+	var geri := xf.affine_inverse()
+	var hep := [Yer.YASAK, Yer.YASAK]      # Osmanlı ordugâhından koşup gelen düşmandır: yan seçmemiş Tolga da (6. bölüm). Hendeğin dibindekine atılmaz
+	var b := Yer.yap("sur_onu", "sur_onu", func(p: Vector3) -> bool:
+		var w: Vector3 = xf * p
+		return w.y < 6.0 and w.y > -1.5 and w.z > 16.7 and w.z < 43.0 and w.x > World1453.WALL_N_X and w.x < 700.0, -1,
+		{"uzaktan": true, "it": true, "gozcu": func(p: Vector3) -> Vector3:
+			var w: Vector3 = xf * p
+			return geri * Vector3(w.x, 10.0, 19.0),
+		"kural": {"sahip": "B", "O": hep, "B": hep, "": hep, "kagit": [], "kilik": false}})
+	for y in p_player.get_tree().get_nodes_in_group("yer_kurali"):
+		if y.player == p_player and y.enabled and not y._cerceve_oto and not y.is_queued_for_deletion():
+			if y.bolgeler.filter(func(k: Dictionary) -> bool: return k["id"] == "sur_onu").is_empty():
+				y.bolgeler.append(b)
+			return y
+	return kur(sahne, p_player, p_hud, {"taraf": "O", "donem": "kusatma", "bolum": true, "bolgeler": [b]})
+
+
 ## SUR ÖNÜ (kuşatmada ovadaki bölümler, yeni sur seti): hendeğe sokulana surun üstünden seslenilir, uyarı oku düşer, dinlemeyen
 ## yaylımla geri çekilir. sur: SurSet.sec("…"); gozcu_x: seslenenin x'i (func() -> float), verilmezse oyuncunun hizası
 static func sur_onu(sahne: Node3D, p_player: Player, p_hud: Hud, sur, gozcu_x := Callable()) -> Node:

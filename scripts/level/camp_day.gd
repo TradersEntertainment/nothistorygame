@@ -816,12 +816,33 @@ func meydan_doldur() -> void:
 	_meydan_kisi({"coat": Color("3a6b3a"), "pants": Color("3a2a1e"), "hat": "bork", "mustache": true}, Vector3(-1.75, 0, -6.2), Vector3(2.6, 0, -12.0), "goge_isaret")
 	_meydan_kisi({"coat": Color("8a6a4a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true}, Vector3(-2.6, 0, -6.5), Vector3(1.9, 0, -12.0), "goge_bak")
 	_meydan_zemini()
+	_yerdeki_silahlar()
 	# Kenarda su arabası (Tercüman yolunun dışında), oku yoldan öteye
 	(load("res://scripts/level/ova_yolu.gd") as GDScript).call("su_kagnisi", self, Vector3(7.7, 0, 0.4), 0.65)
 
 
 ## Meydanın ön zemini (oylama 2: "boş, düz toprak"): erzak kağnısının ve su arabasının tekerlek izleri, kağnıdan dökülen ve
 ## kilimin çevresine saçılan saman, ayak değmeyen yerlerde kısa ot öbekleri. Hepsi çoklu ağ, çarpışmasız.
+## Ordugâh bölümden bölüme taşınır: her yeni oyuncu için bir kez (kusak.gd, yerdeki silah). Sura koşana surdakiler karşılık verir
+func oyuncu_geldi(p: Player) -> void:
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	if in_world and hud != null and p.get_parent() != null:
+		load("res://scripts/acikdunya/yer_kurali.gd").ordugah_suru(p.get_parent(), p, hud)
+		var k := get_node_or_null("SurKarsilama")
+		if k == null:
+			k = load("res://scripts/acikdunya/sur_karsilama.gd").new()
+			k.name = "SurKarsilama"
+			add_child(k)
+		k.oyuncu = p
+
+
+## Kalkan askısının dibinde unutulmuş kılıç ve kalkan: oyuncu alıp kuşanır (scripts/player/kusak.gd)
+func _yerdeki_silahlar() -> void:
+	var Kusak: GDScript = load("res://scripts/player/kusak.gd")
+	Kusak.birak(self, "kilic", Vector3(10.0, 0.0, 1.9), 20.0)
+	Kusak.birak(self, "kalkan", Vector3(10.1, 0.0, 0.7), 10.0)
+
+
 func _meydan_zemini() -> void:
 	var hf := func(x: float, z: float) -> float: return CampDay.height(x, z)
 	var nz := FastNoiseLite.new()

@@ -3,7 +3,7 @@ extends RefCounted
 ## kalkar, bakılan noktaya iner; değdiği an iş yapılır, sonra kılıç indirilir (sol el doluysa kınına girer). Oyuncu kilitlenmez.
 ## Kur:  const KilicDarbe := preload("res://scripts/combat/kilic_darbe.gd")
 ##       await KilicDarbe.vur(player, hud, func() -> void: ip.kes(), {"kilic": "spathion", "kalsin": [mesale]})
-## Ayar: kilic (Blades.SILAH adı) · kalsin (sol eldeki eşya: gizlenmez) · ses, ses_db (değdiği an) · yan (1: sağdan sola, -1: tersi)
+## Ayar: kilic (Blades.SILAH adı) · kalsin (sol eldeki eşya: gizlenmez) · ses, ses_db (değdiği an) · yan (1: sağdan sola, -1: tersi) · kalkansiz (oyuncunun kalkanı yok)
 
 const CEK := 0.16
 const KALK := 0.2
@@ -33,7 +33,7 @@ static func vur(p: Player, hud: Node, degince: Callable, ayar := {}) -> bool:
 		if is_instance_valid(n) and d._stowed.has(n):
 			(n as Node3D).visible = true
 			d._stowed.erase(n)
-	if sol_dolu and is_instance_valid(d.shield_pivot):
+	if (sol_dolu or bool(ayar.get("kalkansiz", false))) and is_instance_valid(d.shield_pivot):
 		d.shield_pivot.queue_free()
 		d.shield_pivot = null
 	var s := float(ayar.get("yan", 1.0))

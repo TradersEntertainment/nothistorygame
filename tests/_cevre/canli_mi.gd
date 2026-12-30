@@ -33,6 +33,14 @@ func _kos() -> void:
 		await get_tree().process_frame
 	await _sn(12.0)
 	var sc := get_tree().current_scene
+	if "--sur" in OS.get_cmdline_user_args():
+		await _sur(sc)
+		get_tree().quit()
+		return
+	if "--kusak" in OS.get_cmdline_user_args():
+		await _kusak(sc)
+		get_tree().quit()
+		return
 	for h in get_tree().get_nodes_in_group("hud"):
 		h.visible = false
 	if "--kol" in OS.get_cmdline_user_args():
@@ -258,3 +266,123 @@ func _duran(sc: Node) -> void:
 		await get_tree().process_frame
 	(await _al()).save_jpg("C:/oyun/kare/duran_kumanda.jpg")
 	print("CANLI duran bitti")
+
+
+## Kuşak: yerdeki kılıç ve kalkanı alır, çeker, savurur, kalkanı kaldırır, kınına sokar. Her adım oyuncunun gözünden bir kare; tuşlar gerçek olay
+func _kusak(sc: Node) -> void:
+	var o: Node3D = sc.get("player")
+	var hud = get_tree().get_first_node_in_group("hud")
+	var bekle := func(n: int) -> void:
+		for _i in n:
+			get_tree().paused = false
+			if hud.is_choosing() or hud.is_talking():      # telsiz çağrısı: geçilir
+				_tus("choice_2")
+			await get_tree().process_frame
+	var kare := func(ad: String) -> void:
+		(await _al()).save_jpg("C:/oyun/kare/kusak_%s.jpg" % ad)
+	o.global_position = Vector3(9.9, 0.05, -1.0)
+	o.call("face", Vector3(9.8, 0.0, 1.1))
+	await bekle.call(500)
+	print("CANLI kusak odak=%s" % o.focus_id)
+	await kare.call("1yer")
+	for tur in ["kilic", "kalkan"]:
+		o.interacted.emit("kusak:" + tur)
+		await bekle.call(30)
+	await kare.call("2aldi")
+	o.call("face", Vector3(4.0, 1.4, 4.0))
+	await bekle.call(120)
+	_tus("choice_6")
+	await bekle.call(60)
+	print("CANLI kusak elde=%s kalkan=%s" % [o.has_kept_blade(), o.kalkan.var_mi()])
+	await kare.call("3elde")
+	_tus("sword_attack")
+	for k in 6:
+		await bekle.call(4)
+		await kare.call("4vur%d" % k)
+	await bekle.call(80)
+	print("CANLI kusak vurustan_sonra elde=%s darbe=%s" % [o.has_kept_blade(), o.has_meta("kilic_darbesi")])
+	Input.action_press("dive")
+	await bekle.call(40)
+	print("CANLI kusak kalkan_yukari=%s" % o.kalkan.yukari)
+	await kare.call("5kalkan")
+	Input.action_release("dive")
+	await bekle.call(40)
+	_tus("choice_6")
+	await bekle.call(90)
+	print("CANLI kusak kinda elde=%s bayrak=%s" % [o.has_kept_blade(), GameState.flags.get("kusak")])
+	await kare.call("6kin")
+
+
+## Ordugâhtan sura koşar: 60 metrede bir kare ve hız; sur önünde 2 saniyede bir kare
+func _sur(sc: Node) -> void:
+	var o: Node3D = sc.get("player")
+	var hud = get_tree().get_first_node_in_group("hud")
+	var K = load("res://scripts/player/kusak.gd").bul(o)
+	K.al("kilic")
+	K.al("kalkan")
+	o.global_position = Vector3(-8.0, 1.0, 335.0)
+	await _sn(4.0)
+	K.cek(true)
+	for x: float in [-8.0, 0.0]:      # dış surun üst kesiti
+		var l := PackedStringArray()
+		for z in range(396, 412):
+			l.append("%d:%.1f" % [z, get_tree().root.find_child("SurKarsilama", true, false)._zemin(x, z, 13.0)])
+		print("CANLI kesit x=%d %s" % [int(x), " ".join(l)])
+	var son := o.global_position
+	var t0 := Time.get_ticks_msec()
+	var kare_t := 0.0
+	var i := 0
+	var takil := 0.0
+	var en_uzun := 0.0
+	while Time.get_ticks_msec() - t0 < 55000 and i < 24:
+		get_tree().paused = false
+		if hud.is_choosing():
+			_tus("choice_2")
+		if not o.frozen:
+			o.call("face", Vector3(o.global_position.x + (20.0 if takil > 1.0 else 0.0), o.global_position.y + (6.0 if o.global_position.z > 370.0 else 1.5), o.global_position.z + 40.0))
+			if o.global_position.z > 381.0:      # hendeğin kenarında durur
+				Input.action_release("move_forward")
+			else:
+				Input.action_press("move_forward")
+			Input.action_press("sprint")
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		en_uzun = maxf(en_uzun, dt)
+		takil = takil + dt if Vector2(o.velocity.x, o.velocity.z).length() < 1.0 else maxf(0.0, takil - dt)
+		kare_t += dt
+		if o.global_position.distance_to(son) > 60.0 or (o.global_position.z > 350.0 and kare_t > 1.6) or kare_t > 14.0:
+			son = o.global_position
+			var y = get_tree().get_first_node_in_group("yer_kurali")
+			print("CANLI sur %d t=%.1f yer=%s takil=%.1f enuzun=%.0fms kural=%s kademe=%s kusku=%s yakalandi=%s donuk=%s" % [i, (Time.get_ticks_msec() - t0) / 1000.0, son, takil, en_uzun * 1000.0,
+				str(y != null) + " elde=%s" % o.has_kept_blade(), y.kademe if y else -1, y.kusku if y else -1, y.caught if y else -1, o.frozen])
+			(await _al()).save_jpg("C:/oyun/kare/sur_%02d.jpg" % i)
+			i += 1
+			kare_t = 0.0
+			if i == 14:      # hendeğe iner, en yakın merdivenin dibine gelir, tırmanır
+				var en: Ladder = null
+				for m in get_tree().root.find_child("SurKarsilama", true, false).find_children("*", "Ladder", true, false):
+					if m.global_position.z < 387.5 and (en == null or m.global_position.distance_to(o.global_position) < en.global_position.distance_to(o.global_position)):
+						en = m
+				print("CANLI merdiven=%s" % (en.global_position if en else "YOK"))
+				if en != null:
+					o.global_position = en.global_position + Vector3(0, 0.1, 1.3)
+					for q in 900:
+						get_tree().paused = false
+						o.call("face", Vector3(en.global_position.x, o.global_position.y + 1.5, 370.0))
+						Input.action_press("move_forward")
+						await get_tree().process_frame
+						if q == 100:
+							(await _al()).save_jpg("C:/oyun/kare/sur_99.jpg")
+						if o.global_position.y > -0.3 and q > 60:
+							break
+					print("CANLI tirmandi yer=%s" % o.global_position)
+			en_uzun = 0.0
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+
+
+func _tus(ad: String) -> void:
+	for b in [true, false]:
+		var e: InputEvent = InputMap.action_get_events(ad)[0].duplicate()
+		e.pressed = b
+		Input.parse_input_event(e)
