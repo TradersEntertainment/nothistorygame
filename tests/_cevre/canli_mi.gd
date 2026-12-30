@@ -353,7 +353,12 @@ func _sur(sc: Node) -> void:
 		if o.global_position.distance_to(son) > 60.0 or (o.global_position.z > 350.0 and kare_t > 1.6) or kare_t > 14.0:
 			son = o.global_position
 			var y = get_tree().get_first_node_in_group("yer_kurali")
-			var kk: bool = i % 10 >= 7
+			if "--dus" in OS.get_cmdline_user_args():      # az canla vurulup düşer; sonra sur dibinde durur
+				if i == 7:
+					o.hp = 5.0
+				elif i == 13:
+					o.global_position = Vector3(-12.0, 0.8, 394.6)
+			var kk: bool = i % 10 >= 7 and not "--dus" in OS.get_cmdline_user_args()
 			if kk:
 				Input.action_press("dive")
 			else:
@@ -364,7 +369,7 @@ func _sur(sc: Node) -> void:
 			(await _al()).save_jpg("C:/oyun/kare/sur_%02d.jpg" % i)
 			i += 1
 			kare_t = 0.0
-			if i == 21:      # hendeğe iner, en yakın merdivenin dibine gelir, tırmanır
+			if i == 21 and not "--dus" in OS.get_cmdline_user_args():      # hendeğe iner, en yakın merdivenin dibine gelir, tırmanır
 				var en: Ladder = null
 				for m in get_tree().root.find_child("SurKarsilama", true, false).find_children("*", "Ladder", true, false):
 					if m.global_position.z < 387.5 and (en == null or m.global_position.distance_to(o.global_position) < en.global_position.distance_to(o.global_position)):

@@ -55,16 +55,17 @@ func _okcu_bak() -> void:
 	for y in get_tree().get_nodes_in_group("yer_kurali"):
 		if y.player == oyuncu and y.enabled and String(y.bolge.get("id", "")) == "sur_onu" and int(y.kademe) >= 2:
 			kizgin = true
+	_ceza -= 0.5      # önce bu: payın bittiği anda okçular aynı adımda başlar, araya eski yaylım girmez
 	_sus = SUSMA if kizgin and not oyuncu.is_down and _ceza <= 0.0 else _sus - 0.5
-	_ceza -= 0.5
 	var at := _sus > 0.0 and _ceza <= 0.0
-	if at == _atiyor:
-		return
-	_atiyor = at
-	if at:
+	if at or _ceza > 0.0:      # düşenin soluk payında eski yaylım da gelmez (sur_onu.gd)
 		oyuncu.set_meta("sur_okculari", true)
 	elif oyuncu.has_meta("sur_okculari"):
 		oyuncu.remove_meta("sur_okculari")
+	_tas_bak(at)
+	if at == _atiyor:
+		return
+	_atiyor = at
 	for o: Node in _okcular:
 		if is_instance_valid(o):
 			if at:
@@ -72,6 +73,33 @@ func _okcu_bak() -> void:
 				o.surdur()
 			else:
 				o.dur()
+
+
+## Sur dibi okun ölü açısı, mazgalın ardındaki de aşağıyı görmez: en yakın mızraklı sarkıp taşı oyuncunun o anki yerine bırakır
+## (kıpırdayan kurtulur). Saçağın altındakine atılmaz
+var _tas_t := 2.0
+
+func _tas_bak(at: bool) -> void:
+	var p := oyuncu.global_position
+	if not at or p.z < 390.5 or p.y < -1.5:
+		return
+	_tas_t -= 0.5
+	if _tas_t > 0.0:
+		return
+	var r := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.9, 0), p + Vector3(0, 7.5, 0), 1)
+	r.exclude = [oyuncu.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(r).is_empty():
+		return
+	var en: Node = null
+	var u := 13.0
+	for o: Node in _okcular:
+		if is_instance_valid(o) and o.silah == "tas" and o.saglam():
+			var d := Vector2(o.kisi.global_position.x - p.x, o.kisi.global_position.z - p.z).length()
+			if d < u:
+				u = d
+				en = o
+	if en != null and en.at_simdi(p, true):
+		_tas_t = 3.5
 
 
 ## Vurulup düştü: kalkıp çekilmesine yetecek kadar ok kesilir
@@ -139,11 +167,12 @@ func _savunanlar(x0: float) -> void:
 			if not is_nan(h) and h > 5.0 and h < 11.5 and not is_nan(once) and absf(h - once) < 0.05 \
 					and absf(_zemin(x, z + 0.35, 13.0) - h) < 0.05 and _zemin(x, z - 1.05, 13.0) > h + 0.5:
 				var m := Garrison.man(self, Vector3(x, h, z), PI, 610 + i, "bow" if i % 2 == 0 else "spear")
-				if i % 2 == 0:
-					var ok := Nisanci.tak(m, oyuncu, {"silah": "yay", "dost": [], "pay": 1.0, "hasar": 9.0, "yurur": false,
-						"bekle": Vector2(2.4, 4.6), "menzil": 48.0})
-					ok.dur()
-					_okcular.append(ok)
+				# Okçu uzağa ok atar; mızraklı sur dibine sokulana taş bırakır (orası okun ölü açısı)
+				var ok := Nisanci.tak(m, oyuncu, {"silah": "yay", "dost": [], "pay": 1.0, "hasar": 9.0, "yurur": false,
+					"bekle": Vector2(2.4, 4.6), "menzil": 48.0} if i % 2 == 0 else {"silah": "tas", "dost": [], "pay": 1.0,
+					"hasar": 9.0, "yurur": false, "bekle": Vector2(2.6, 4.8), "menzil": 13.0})
+				ok.dur()
+				_okcular.append(ok)
 				n += 1
 				print("SURKARSILA savunan x=%.1f y=%.2f z=%.2f" % [x, h, z])
 				break
