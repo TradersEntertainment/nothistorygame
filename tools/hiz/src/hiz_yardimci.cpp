@@ -50,7 +50,7 @@ static bool ayni_deger(const Variant &a, const Variant &b) {
 }
 bool sira_kur_st(N betik, const char *const *ad, const int *sira, int *y) {
 	Variant *u = *reinterpret_cast<Variant **>((char *)betik + yer_durgan);
-	int64_t n = u ? (int64_t) * (reinterpret_cast<uint64_t *>(u) - 1) : 0;
+	int64_t n = u ? (int64_t) * (reinterpret_cast<uint64_t *>(u) - hiz_sayac::COW_BOY) : 0;
 	for (int i = 0; ad[i]; i++) {
 		Variant v;
 		uye_oku(betik, StringName(ad[i]), v);
@@ -182,7 +182,7 @@ static bool sayac_sina() {
 	for (int tur = 0; tur < 2; tur++) { // 0: motorun işlevleri, 1: satır içi
 		hiz_sayac::acik = tur == 1;
 		if (!sayac_tek(a, *reinterpret_cast<uint32_t **>(&a)) || !sayac_tek(d, *reinterpret_cast<uint32_t **>(&d)) || !sayac_tek(n, *reinterpret_cast<uint32_t **>(&n))) return false;
-		if (!sayac_tek(t, *reinterpret_cast<uint64_t **>(&t) - 2) || !sayac_tek(p, reinterpret_cast<uint64_t **>(&p)[1] - 2) || !sayac_tek(q, reinterpret_cast<uint64_t **>(&q)[1] - 2)) return false;
+		if (!sayac_tek(t, *reinterpret_cast<uint64_t **>(&t) - hiz_sayac::COW_SAYAC) || !sayac_tek(p, reinterpret_cast<uint64_t **>(&p)[1] - hiz_sayac::COW_SAYAC) || !sayac_tek(q, reinterpret_cast<uint64_t **>(&q)[1] - hiz_sayac::COW_SAYAC)) return false;
 		// Variant'taki Packed*Array başvurusu ve NodePath
 		Variant v(p), w(NodePath("a/b"));
 		uint32_t *s = *reinterpret_cast<uint32_t **>(vd(v)) + 2, *u = *reinterpret_cast<uint32_t **>(vd(w));
@@ -226,7 +226,7 @@ bool duzen_sina() {
 	z.push_back(2.5);
 	z.push_back(Vector3(4, 5, 6));
 	if (dz_n(z) != 2 || vt(dz_veri(z)[0]) != Variant::FLOAT || *(double *)vd(dz_veri(z)[0]) != 2.5 || vt(dz_veri(z)[1]) != Variant::VECTOR3) return false;
-	if (*(reinterpret_cast<uint32_t *>(dz_veri(z)) - 4) != 1) return false; // tek sahip
+	if (*(reinterpret_cast<uint64_t *>(dz_veri(z)) - hiz_sayac::COW_SAYAC) != 1) return false; // tek sahip
 	Array y = z.duplicate(false);
 	dz_yaz(y, 0) = Variant(9.0);
 	if (*(double *)vd(dz_oku(z, 0)) != 2.5 || *(double *)vd(dz_oku(y, 0)) != 9.0) return false;

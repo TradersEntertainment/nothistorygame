@@ -33,5 +33,5 @@ for k in K:
 print("ses",len(L),"yeni kaydi yazilan",yok[:5]); open("C:/oyun/ses/gec/uygula.txt","w",encoding="utf-8",newline="\n").write("\n".join(L))
 hedef=f"C:/oyun/f2r/assets/audio/voice/vizem_{dil}.res"
 os.makedirs("C:/oyun/ses/gec/p",exist_ok=True); open("C:/oyun/ses/gec/p/project.godot","w").write('config_version=5\n[application]\nconfig/name="uygula"\n'); shutil.copyfile("C:/oyun/ses/uygula.gd","C:/oyun/ses/gec/p/uygula.gd")
-r=subprocess.run(["C:/oyun/godot/Godot_v4.4.1-stable_win64_console.exe","--headless","--path","C:/oyun/ses/gec/p","-s","uygula.gd","--","C:/oyun/ses/gec/uygula.txt",viz,hedef],stdin=subprocess.DEVNULL,capture_output=True,timeout=900,env=dict(os.environ,APPDATA="D:\\oyun_gecici\\appdata\\ice_mini"))
+r=subprocess.run(["C:/oyun/godot/Godot_v4.8-stable_win64_console.exe","--headless","--path","C:/oyun/ses/gec/p","-s","uygula.gd","--","C:/oyun/ses/gec/uygula.txt",viz,hedef],stdin=subprocess.DEVNULL,capture_output=True,timeout=900,env=dict(os.environ,APPDATA="D:\\oyun_gecici\\appdata\\ice_mini"))
 print("\n".join(l for l in r.stdout.decode("utf-8","replace").splitlines() if "UYGULA" in l or "ERROR" in l)[-1500:])

@@ -169,7 +169,7 @@ class U:
             e = OGE[k]
             h.append("\t_FORCE_INLINE_ const %s *ptr() const { return *reinterpret_cast<%s *const *>(&opaque[8]); }\n\t%s *ptrw_();" % (e, e, e))
             h.append("\t_FORCE_INLINE_ %s *ptrw() { // tek sahipse doğrudan; paylaşılıyorsa motor ayırır\n\t\t%s *d = *reinterpret_cast<%s **>(&opaque[8]);\n"
-                     "\t\treturn likely(d && hiz_sayac::acik && *(reinterpret_cast<uint64_t *>(d) - 2) == 1) ? d : ptrw_();\n\t}" % (e, e, e))
+                     "\t\treturn likely(d && hiz_sayac::acik && *(reinterpret_cast<uint64_t *>(d) - hiz_sayac::COW_SAYAC) == 1) ? d : ptrw_();\n\t}" % (e, e, e))
             h.append("\t_FORCE_INLINE_ const %s &operator[](int64_t i) const { return ptr()[i]; }\n\t_FORCE_INLINE_ %s &operator[](int64_t i) { return ptrw()[i]; }" % (e, e))
             c.append("%s *%s::ptrw_() { return ptr() ? (%s *)internal::gdextension_interface_%s_operator_index(_native_ptr(), 0) : nullptr; }" % (e, k, e, yilan(k)))
         for m in b.get("methods", []):

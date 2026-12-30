@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <cstring>
 namespace hiz_sayac {
+// Godot 4.8 CowData: veriden once [sayac][kapasite][boy][bosluk], her biri 8 bayt (4.4: [sayac][boy]). Birim: uint64
+constexpr int COW_BOY = 2, COW_SAYAC = 4;
 extern bool acik;
 template <class T>
 inline __attribute__((always_inline)) bool art(T *s) {
@@ -32,7 +34,7 @@ inline __attribute__((always_inline)) bool kopya(void *h, const void *k) { // h 
 	char *p = isr<KIP>(k);
 	if (!p) {
 		if (KIP == 0) return false;
-	} else if (!(KIP == 0 ? art(reinterpret_cast<uint32_t *>(p)) : art(reinterpret_cast<uint64_t *>(p - 16))))
+	} else if (!(KIP == 0 ? art(reinterpret_cast<uint32_t *>(p)) : art(reinterpret_cast<uint64_t *>(p - 8 * COW_SAYAC))))
 		return false;
 	if (KIP == 2) std::memset(h, 0, 8); // yazma vekili
 	std::memcpy(static_cast<char *>(h) + (KIP == 2 ? 8 : 0), &p, 8);
@@ -42,7 +44,7 @@ template <int KIP>
 inline __attribute__((always_inline)) bool yik(void *o) {
 	char *p = isr<KIP>(o);
 	if (!p) return true;
-	return acik && (KIP == 0 ? az(reinterpret_cast<uint32_t *>(p)) : az(reinterpret_cast<uint64_t *>(p - 16)));
+	return acik && (KIP == 0 ? az(reinterpret_cast<uint32_t *>(p)) : az(reinterpret_cast<uint64_t *>(p - 8 * COW_SAYAC)));
 }
 // Variant: tür numaralarının bit kümeleri (4.4)
 constexpr uint64_t bit(int a) { return 1ull << a; }
@@ -58,7 +60,7 @@ inline __attribute__((always_inline)) bool v_kopya(void *h, const void *k) {
 		if (b & BASTA) {
 			if (!art(reinterpret_cast<uint32_t *>(p))) return false;
 		} else if (b & bit(4)) {
-			if (!art(reinterpret_cast<uint64_t *>(p - 16))) return false;
+			if (!art(reinterpret_cast<uint64_t *>(p - 8 * COW_SAYAC))) return false;
 		} else if (b & PAKET) {
 			if (!art(reinterpret_cast<uint32_t *>(p + 8))) return false;
 		} else
@@ -74,7 +76,7 @@ inline __attribute__((always_inline)) bool v_yik(void *o) {
 	char *p = *reinterpret_cast<char *const *>(static_cast<const char *>(o) + 8);
 	if (!p) return false;
 	if (b & BASTA) return az(reinterpret_cast<uint32_t *>(p));
-	if (b & bit(4)) return az(reinterpret_cast<uint64_t *>(p - 16));
+	if (b & bit(4)) return az(reinterpret_cast<uint64_t *>(p - 8 * COW_SAYAC));
 	if (b & PAKET) return az(reinterpret_cast<uint32_t *>(p + 8));
 	return false;
 }

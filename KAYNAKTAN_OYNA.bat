@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 if exist godot_yolu.txt set /p GD=<godot_yolu.txt
-if not defined GD set /p GD=Godot 4.4.1 .exe dosyasinin tam yolu: 
+if not defined GD set /p GD=Godot 4.8 .exe dosyasinin tam yolu: 
 set GD=%GD:"=%
 if not exist "%GD%" (echo Godot bulunamadi: %GD% & del godot_yolu.txt 2>nul & pause & exit /b 1)
 >godot_yolu.txt echo %GD%

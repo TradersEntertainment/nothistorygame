@@ -1,26 +1,32 @@
 extends RefCounted
-## GÖLGELENDİRİCİ ÖNBELLEĞİ (ortak parça). Motor (4.4, gl_compatibility) her 3B gölgelendirici için ilk kullanımda dört ÖNTANIMLI çeşidi de derleyip
+## GÖLGELENDİRİCİ ÖNBELLEĞİ (ortak parça). Motor (4.4 ve 4.8, gl_compatibility) her 3B gölgelendirici için ilk kullanımda dört ÖNTANIMLI çeşidi de derleyip
 ## user://shader_cache'e yazar; oyun bunların hiçbiriyle çizmez (çizilen çeşidin anahtarı ışığa ve gölgeye göre her zaman başkadır). Dosyaların çoğunda
 ## 6-7 programın 4'ü budur: ilk açılışta derlenir, sonraki her yüklemede boşuna okunur (dosya başına ~1 MB).
 ##   GolgeOnbellek.tohumla()     # açılışta, 3B çizimden önce: adı bilinen gölgelendiricilere 0 programlı geçerli dosya koyar; motor yalnız gerekeni derler
 ##   GolgeOnbellek.incelt()      # arka planda (menü, oyun içi): öntanımlı çeşitleri var olan dosyalardan çıkarır
 ## Çizilen programlara dokunulmaz, görüntü değişmez: eksik çeşit gerekirse motor onu o an derler. Dosya biçimi başka bir motor sürümünde
-## değişebilir: yalnız SURUM'da çalışır, dosyanın boyu bire bir tutmazsa ona dokunulmaz.
+## değişebilir: yalnız ONTANIMLAR'daki sürümlerde çalışır, dosyanın boyu bire bir tutmazsa ona dokunulmaz.
 ## AD listesi (golge_ad.txt, satır başına bir ad) arac/golge_ad.py ile ölçüm klasörlerinden çıkarılır: ad, gölgelendiricinin kodundan gelir, ekran kartından değil.
 
 const Bekle := preload("res://scripts/veri/bekle.gd")
 
-const SURUM := "4.4.1"
+# Motor sürümü → scene.glsl öntanımlı özelleşmesinin anahtarı (özelleşme listesi uzadıkça bitler kayar; 4.8: gerçek 109 dosyada doğrulandı).
+# Dosya biçimi (başlık, sürüm 3, 4 çeşit) ikisinde aynı. Listede olmayan sürümde bu parça çalışmaz
+const ONTANIMLAR := {"4.4.1": 0x280090, "4.8": 0x2800220}
 const KOK := "user://shader_cache/SceneShaderGLES3"
 const ISARET := 0x43534C47          # "GLSC"
-const ONTANIM := 0x280090           # scene.glsl öntanımlı özelleşmesi
 const CESIT := 4                    # renk, renk (çoğaltma), derinlik, derinlik (çoğaltma)
 const AD := "res://scripts/veri/golge_ad.txt"
 const TAZE := 8                     # sn: motorun az önce yazdığı dosyaya dokunma
 
-static var kapali: bool = OS.has_environment("GOLGE_ONBELLEK0") or str(Engine.get_version_info()["string"]).get_slice("-", 0) != SURUM
+static var kapali: bool = OS.has_environment("GOLGE_ONBELLEK0") or not ONTANIMLAR.has(_surum())
+static var ONTANIM: int = ONTANIMLAR.get(_surum(), -1)
 static var _is := -1
 static var _dur := false
+
+
+static func _surum() -> String:
+	return str(Engine.get_version_info()["string"]).get_slice("-", 0)
 
 
 static func _klasorler() -> PackedStringArray:

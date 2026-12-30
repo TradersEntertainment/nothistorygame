@@ -82,7 +82,7 @@ struct PA {
 	_FORCE_INLINE_ const El *d() const { return *reinterpret_cast<El *const *>(reinterpret_cast<const char *>(p) + 8); }
 	_FORCE_INLINE_ int64_t n() const {
 		const El *x = d();
-		return x ? (int64_t) * (reinterpret_cast<const uint64_t *>(x) - 1) : 0;
+		return x ? (int64_t) * (reinterpret_cast<const uint64_t *>(x) - hiz_sayac::COW_BOY) : 0;
 	}
 };
 
@@ -90,12 +90,12 @@ struct PA {
 _FORCE_INLINE_ Variant *dz_veri(const Array &a) { return *reinterpret_cast<Variant **>(*reinterpret_cast<char *const *>(&a) + 16); }
 _FORCE_INLINE_ int64_t dz_n(const Array &a) {
 	Variant *d = dz_veri(a);
-	return d ? (int64_t) * (reinterpret_cast<uint64_t *>(d) - 1) : 0;
+	return d ? (int64_t) * (reinterpret_cast<uint64_t *>(d) - hiz_sayac::COW_BOY) : 0;
 }
 const Variant &bos();
 _FORCE_INLINE_ const Variant &dz_oku(const Array &a, int64_t i) {
 	Variant *d = dz_veri(a);
-	int64_t n = d ? (int64_t) * (reinterpret_cast<uint64_t *>(d) - 1) : 0;
+	int64_t n = d ? (int64_t) * (reinterpret_cast<uint64_t *>(d) - hiz_sayac::COW_BOY) : 0;
 	if (i < 0) i += n;
 	if (unlikely(i < 0 || i >= n)) {
 		hata("dizi dizini sınır dışı");
@@ -106,14 +106,14 @@ _FORCE_INLINE_ const Variant &dz_oku(const Array &a, int64_t i) {
 _FORCE_INLINE_ Variant &dz_yaz(const Array &a, int64_t i) {
 	char *ap = *reinterpret_cast<char *const *>(&a);
 	Variant *d = *reinterpret_cast<Variant **>(ap + 16);
-	int64_t n = d ? (int64_t) * (reinterpret_cast<uint64_t *>(d) - 1) : 0;
+	int64_t n = d ? (int64_t) * (reinterpret_cast<uint64_t *>(d) - hiz_sayac::COW_BOY) : 0;
 	if (i < 0) i += n;
 	if (unlikely(i < 0 || i >= n)) {
 		hata("dizi dizini sınır dışı (yazma)");
 		static Variant *cop = new Variant();
 		return *cop;
 	}
-	if (likely(*(reinterpret_cast<uint32_t *>(d) - 4) == 1 && *reinterpret_cast<void **>(ap + 24) == nullptr)) return d[i];
+	if (likely(*(reinterpret_cast<uint64_t *>(d) - hiz_sayac::COW_SAYAC) == 1 && *reinterpret_cast<void **>(ap + 24) == nullptr)) return d[i];
 	return const_cast<Array &>(a)[i];
 }
 
@@ -285,7 +285,7 @@ _FORCE_INLINE_ void vy(Variant &h, const Variant &x) { vy_v(h, x); }
 // --- dize eşitliği ---
 _FORCE_INLINE_ int64_t str_n(const String &a) { // sonlandırıcı dahil; boşta 0
 	const char32_t *p = *reinterpret_cast<char32_t *const *>(&a);
-	int64_t n = p ? (int64_t) * (reinterpret_cast<const uint64_t *>(p) - 1) : 0;
+	int64_t n = p ? (int64_t) * (reinterpret_cast<const uint64_t *>(p) - hiz_sayac::COW_BOY) : 0;
 	return n > 1 ? n : 0;
 }
 _FORCE_INLINE_ int64_t str_boy(const String &a) {
@@ -300,7 +300,7 @@ _FORCE_INLINE_ bool str_es(const String &a, const String &b) {
 }
 _FORCE_INLINE_ bool sn_es(const StringName &a, const StringName &b) { return *reinterpret_cast<void *const *>(&a) == *reinterpret_cast<void *const *>(&b); }
 
-// --- sözlük: 4.4 DictionaryPrivate + HashMap yerleşimi (duzen_sina doğrular). Karması bilinen anahtarla motora gitmeden bakılır ---
+// --- sözlük: 4.8 DictionaryPrivate + HashMap yerleşimi (duzen_sina doğrular). Karması bilinen anahtarla motora gitmeden bakılır ---
 struct SzO {
 	SzO *sonraki, *onceki;
 	Variant k, v;
@@ -308,7 +308,6 @@ struct SzO {
 struct SzP {
 	uint32_t say;
 	Variant *salt;
-	uint64_t ayirici; // boş ayırıcı nesnesi (hizalanmış)
 	SzO **el;
 	uint32_t *hs;
 	SzO *bas, *son;

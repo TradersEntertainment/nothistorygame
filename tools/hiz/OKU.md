@@ -3,7 +3,7 @@
 Kaynak GDScript kalır; `liste.txt`'teki sıcak işlevlerin C++'ı yayında üretilir (üretilen C++ depoya girmez).
 
 1. Sabitler: `godot --headless --path . --script res://tools/hiz/sabit_dok.gd -- cikti=sabit.json $(git ls-files 'scripts/*.gd' | sed 's#^#res://#')`
-2. Çeviri: `python3 tools/hiz/cevir.py --api <godot-cpp 4.4.1>/gdextension/extension_api.json --sabit sabit.json --cikti URET --ayrinti`
+2. Çeviri: `python3 tools/hiz/cevir.py --api <godot 4.8 --dump-extension-api>/gdextension/extension_api.json --sabit sabit.json --cikti URET --ayrinti`
 3. Derleme: `tools/hiz/src/*.cpp` + `URET/*.cpp`, `-std=c++17 -O2 -ffp-contract=off -fno-math-errno -fno-strict-aliasing` (hızlı matematik YOK). `derle.py --godotcpp DİZİN` godot-cpp ile,
    `derle.py --ince --api extension_api.json --arayuz DİZİN` kendi ince katmanımızla bağlar (indirme gerekmez, aşağıda).
 4. Deneme: `GDERI_HIZ_KIT=/yol/libhiz.so` ile oyun; `GDERI_HIZ0=1` eski yol.

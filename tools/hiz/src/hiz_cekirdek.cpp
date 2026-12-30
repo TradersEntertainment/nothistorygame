@@ -437,19 +437,19 @@ N oto_al(const char *ad) {
 }
 
 Quaternion q_yay(const Vector3 &a, const Vector3 &b) {
-	constexpr real_t BIRE_YAKIN = 1.0f - (real_t)CMP_EPSILON;
+	constexpr real_t BIRE_YAKIN = 0.99999975f; // 4.8; motor sonucu ayrıca normalleştirir
 	Vector3 n0 = a.normalized(), n1 = b.normalized();
 	real_t d = n0.dot(n1);
 	if (std::fabs(d) > BIRE_YAKIN) {
 		if (d >= 0) return Quaternion();
 		// Vector3::get_any_perpendicular
 		Vector3 e = n0.cross((std::fabs(n0.x) <= std::fabs(n0.y) && std::fabs(n0.x) <= std::fabs(n0.z)) ? Vector3(1, 0, 0) : Vector3(0, 1, 0)).normalized();
-		return Quaternion(e.x, e.y, e.z, 0);
+		return Quaternion(e.x, e.y, e.z, 0).normalized();
 	}
 	Vector3 c = n0.cross(n1);
 	real_t s = std::sqrt((1.0f + d) * 2.0f);
 	real_t rs = 1.0f / s;
-	return Quaternion(c.x * rs, c.y * rs, c.z * rs, s * 0.5f);
+	return Quaternion(c.x * rs, c.y * rs, c.z * rs, s * 0.5f).normalized();
 }
 
 double smoothstep_(double a, double b, double s) {

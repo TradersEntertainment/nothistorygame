@@ -30,7 +30,7 @@ static func _ac() -> Object:
 	var f := FileAccess.open(gde, FileAccess.WRITE)
 	if f == null:
 		return null
-	f.store_string("[configuration]\nentry_symbol = \"hiz_ac\"\ncompatibility_minimum = \"4.4\"\ncompatibility_maximum = \"4.4\"\n[libraries]\n%s = \"%s\"\n"
+	f.store_string("[configuration]\nentry_symbol = \"hiz_ac\"\ncompatibility_minimum = \"4.8\"\ncompatibility_maximum = \"4.8\"\n[libraries]\n%s = \"%s\"\n"
 			% [OS.get_name().to_lower(), kit.replace("\\", "/")])      # ters bölü ayar dosyasında kaçış imi
 	f.close()
 	var d := GDExtensionManager.load_extension(gde)

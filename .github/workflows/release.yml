@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GODOT_VERSION: "4.4.1"
+  GODOT_VERSION: "4.8"
   # Açık indirme deposu için token tanımlıysa "true" (secret'lar if içinde doğrudan kullanılamaz)
   HAS_PUBLIC_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN != '' }}
 

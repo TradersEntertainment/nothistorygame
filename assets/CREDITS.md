@@ -11,7 +11,7 @@ Aşağıdaki eski bölümler ilk üretim turlarını anlatır ve yer yer eskidir
 | Ortam sesleri ve bir kısım ses efekti (`assets/audio/sfx/`) | ElevenLabs Sound Effects (`tools/amb_gen.py`, `tools/sfx_gen.py`) ve numpy ile prosedürel sentez. | Yapay zekâ üretimi + özgün sentez; üçüncü taraf kayıt yok. |
 | 3B köy, eşya, hayvan ve yiyecek modelleri (`assets/models/village`, `props`, `animals`, `food`) | Quaternius (quaternius.com): Medieval Village MegaKit, Fantasy Props MegaKit, Farm Animals Pack, Ultimate Food Pack. | CC0 1.0 (kamu malı); ayrıntı `assets/models/CREDITS_QUATERNIUS.txt`. |
 | Yazı tipleri (`assets/fonts/`) | Comfortaa (`ui_regular`, `ui_bold`), Alfa Slab One (`title`), DejaVu (`ui_symbols`), Noto Color Emoji (`ui_emoji`). | SIL OFL 1.1 (Comfortaa, Alfa Slab One, Noto Color Emoji); DejaVu kendi serbest lisansı (Bitstream Vera türevi). Lisans metinleri `assets/fonts/LICENSE_*.txt`. |
-| Oyun motoru | Godot Engine 4.4 (godotengine.org) | MIT. Godot ve içerdiği üçüncü taraf kitaplıkların bildirimleri dağıtımla birlikte verilmelidir (bkz. docs/LAUNCH_CHECKLIST.md). |
+| Oyun motoru | Godot Engine 4.8 (godotengine.org) | MIT. Godot ve içerdiği üçüncü taraf kitaplıkların bildirimleri dağıtımla birlikte verilmelidir (bkz. docs/LAUNCH_CHECKLIST.md). |
 | Karakterler, sahneler, arayüz, kod | Bu proje için üretildi (kodla kurulan prosedürel modeller dahil); bir kısmı yapay zekâ destekli araçlarla geliştirildi ve ekipçe gözden geçirildi. | Proje sahibine ait. |
 
 Oyunda çalışma anında içerik üreten bir yapay zekâ yoktur.

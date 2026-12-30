@@ -3,7 +3,7 @@
 Bu dal oyunun üzerinde çalışılan en yeni hâlidir: yeni Fatih ve Tolga, 1815 (Napolyon) uğrağı, yeni Türkçe sesler.
 Yayındaki sürüm değildir; yarım yerler vardır. Yayındaki sürüm: [Releases](https://github.com/TradersEntertainment/nothistorygame/releases/latest).
 
-**Gerekenler:** Windows, 25 GB boş disk, Git ve [Godot 4.4.1 (standart)](https://godotengine.org/download/archive/4.4.1-stable/).
+**Gerekenler:** Windows, 25 GB boş disk, Git ve [Godot 4.8 (standart)](https://godotengine.org/download/archive/4.8-stable/).
 
 1. Dalı indir (bütün geçmişi değil, yalnız son hâli):
    `git clone --depth 1 -b wip/asci44 https://github.com/TradersEntertainment/nothistorygame.git`

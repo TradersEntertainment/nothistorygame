@@ -105,7 +105,7 @@ Yeni sürüm yayınlamak için repodaki `VERSION` dosyasındaki sürümü deği�
 
 </details>
 
-1. **Godot 4.4**'ü indir: <https://godotengine.org/download> (standart sürüm, kurulum gerektirmez).
+1. **Godot 4.8**'ü indir: <https://godotengine.org/download> (standart sürüm, kurulum gerektirmez).
 2. Bu repoyu bilgisayarına indir (GitHub Desktop → *Clone repository* ya da *Code → Download ZIP*).
 3. Godot'u aç → **Import** → repodaki `project.godot` dosyasını seç → **Import & Edit**.
 4. **F5** (ya da sağ üstteki ▶) ile oyna.
@@ -187,7 +187,7 @@ Xbox düzeni (PlayStation'da aynı yerdeki düğmeler): sol çubuk yürü · sa�
 
 ## Proje yapısı
 ```
-project.godot            Godot 4.4, GL Compatibility (web'e de çıkabilir)
+project.godot            Godot 4.8, GL Compatibility (web'e de çıkabilir)
 scenes/main.tscn         Bölüm 1 sahnesi
 scripts/
   boot.gd                Açılış: bölüm seçimi (--chapter=N)

@@ -293,7 +293,7 @@ GDExtensionBool GDExtensionBinding::InitObject::init() const {
 		ic::tur_v[t] = gdextension_interface_get_variant_from_type_constructor((GDExtensionVariantType)t);
 		ic::v_tur[t] = gdextension_interface_get_variant_to_type_constructor((GDExtensionVariantType)t);
 	}
-	// Bellek düzenleri 4.4'e göredir: başka sürümde ya da düzen tutmazsa kitaplık açılmaz, oyun GDScript yoluyla çalışır
+	// Bellek düzenleri 4.8'e göredir: başka sürümde ya da düzen tutmazsa kitaplık açılmaz, oyun GDScript yoluyla çalışır
 	const char *neden = v.major != ic::api_surum[0] || v.minor != ic::api_surum[1] ? "motor sürümü başka" : nullptr;
 	if (!neden && !ic::yerlesik_bagla()) neden = "yerleşik işlevlerden biri yok";
 	if (!neden && !ic::duzen_tut()) neden = "Variant'ın iç düzeni beklenen değil";
