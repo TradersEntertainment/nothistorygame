@@ -8,6 +8,8 @@ const KEZ := 3              # bu kadar öter, susar
 const MENZIL := 20.0
 const UZAK := 40.0
 const ID := "telsiz:al"
+const BANT_KEZ := 3         # koli bandı konuşma tuşunu basılı tutar: bu kadar daha öter, gelen iki kat uzun bakar
+const BANT_UZAK := 2.4
 
 var player: Player
 var hud: Hud
@@ -15,6 +17,7 @@ var kalan := KEZ
 var _t := ILK
 var _isik: OmniLight3D      # yanıp sönen kırmızı ışık: karanlıkta da nerede olduğu görülür
 var _yan := 0.0
+var bantli := false
 
 
 static func acik(p: Player) -> bool:
@@ -138,6 +141,29 @@ func _process(delta: float) -> void:
 		ottur()
 
 
+## Koli bandı + telsiz: elinde bantla telsizin başında G (player._use_held). Bir parça bant harcar.
+func bantlanir() -> bool:
+	return not bantli and player.held_item() == "tape" and GameState.charge("tape") > 0 \
+		and player.global_position.distance_to(global_position) < BANT_UZAK
+
+
+func bantla() -> void:
+	if not bantlanir() or not GameState.spend("tape", "telsiz"):
+		return
+	bantli = true
+	kalan += BANT_KEZ
+	_t = maxf(_t, ILK)      # yapıştırırken ötmez, kaçacak süre kalır
+	player.hand_gesture("reach")
+	Audio.sfx("bant", 0.0, 0.93)
+	Props.box(self, Vector3(0.085, 0.024, 0.075), Vector3(0, 0.05, 0), Color("c98a3a"))
+	if hud._istem_ham == tr("UI_TELSIZ_BANT"):
+		hud.set_prompt(tr("UI_TELSIZ_AL"))
+
+
+func _yazi() -> String:
+	return tr("UI_TELSIZ_BANT" if bantlanir() else "UI_TELSIZ_AL")
+
+
 func ottur() -> bool:
 	Audio.sfx_at("radio_static", self, 2.0)
 	for n in get_tree().get_nodes_in_group("ses_duyar"):
@@ -154,7 +180,7 @@ func al(elle := true) -> void:
 	if elle:
 		player.hand_gesture("reach")
 		Audio.sfx("radio_beep", -12.0)
-	if hud._istem_ham == tr("UI_TELSIZ_AL"):
+	if hud._istem_ham in [tr("UI_TELSIZ_AL"), tr("UI_TELSIZ_BANT")]:
 		hud.set_prompt("")
 	player.telsiz_yerde = null
 	player.telsiz_eli(true)
@@ -171,14 +197,14 @@ func _exit_tree() -> void:
 
 
 func istem() -> String:
-	return tr("UI_TELSIZ_AL") if player.focus_id == ID else ""
+	return _yazi() if player.focus_id == ID else ""
 
 
 func _odak(id: String) -> void:
 	if id == ID:
 		(func() -> void:
 			if player.focus_id == ID:
-				hud.set_prompt(tr("UI_TELSIZ_AL"))).call_deferred()
+				hud.set_prompt(_yazi())).call_deferred()
 
 
 func _etkilesim(id: String) -> void:

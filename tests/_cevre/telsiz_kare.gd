@@ -2,6 +2,7 @@ extends Node
 ## Telsizle oyalama denemesi: bölümü botla açar, dinleyen nöbetçi olunca oyuncuyu yakınına koyar, telsizi bıraktırır, oyuncunun gözünden çeker.
 ##   sahne_kare.sh telsiz25 telsiz_kare.tscn --autotest=osm_yan bolum=25 kareler=C:/oyun/kare/telsiz25
 class Gozcu extends Node:
+	var bant := false      # bant=1: konan telsizin tuşu koli bandıyla bantlanır
 	var yer := ""
 	var n: Node
 	var pl: Player
@@ -54,6 +55,10 @@ class Gozcu extends Node:
 						var iz := (pl.global_position - ilk).normalized()
 						if "yol" in o:
 							print("TELSIZKARE devriye duydu=%s" % o.duy(pl.telsiz_yerde.global_position, pl.telsiz_yerde))
+						elif bant:
+							if not "tape" in GameState.bag:
+								GameState.bag.append("tape")
+							pl.select_item(GameState.bag.find("tape") + 1)
 						else:
 							pl.global_position += Vector3(iz.x, 0, iz.z) * 4.0      # bırakan uzaklaşır
 						print("TELSIZKARE kondu yer=%s nobetci=%.1f m" % [pl.telsiz_yerde.global_position.snapped(Vector3.ONE * 0.1), ilk.distance_to(pl.telsiz_yerde.global_position)])
@@ -73,6 +78,13 @@ class Gozcu extends Node:
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s/t_%02d.jpg" % [yer, i])
+			if bant and i in [1, 2] and is_instance_valid(pl.telsiz_yerde):
+				print("TELSIZKARE bant elde=%s yazi=%s" % [pl.held_item(), pl.telsiz_yerde._yazi()])
+				if i == 2:
+					pl._use_held()
+					print("TELSIZKARE bantli=%s kalan=%d bant=%d" % [pl.telsiz_yerde.bantli, pl.telsiz_yerde.kalan, GameState.charge("tape")])
+			if bant and i == 4:
+				pl.global_position += (pl.global_position - kim.global_position).normalized() * Vector3(4, 0, 4)
 			if i == 11 and is_instance_valid(pl.telsiz_yerde):
 				pl.telsiz_yerde.al()
 			if i >= 12:
@@ -84,6 +96,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("kareler="):
 			g.yer = a.substr(8)
+		if a == "bant=1":
+			g.bant = true
 		if a.begins_with("bolum="):
 			b = a.substr(6)
 	DirAccess.make_dir_recursive_absolute(g.yer)

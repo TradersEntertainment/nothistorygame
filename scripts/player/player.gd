@@ -3989,6 +3989,9 @@ func _use_held() -> void:
 		if hud:
 			hud.bark("SPK_TOLGA", "ITEM_SELF_REMOTE", 2.5)
 		return
+	if is_instance_valid(telsiz_yerde) and telsiz_yerde.bantlanir():
+		telsiz_yerde.bantla()
+		return
 	_item_busy = true
 	var target := focus_id
 	if target != "":

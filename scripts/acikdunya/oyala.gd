@@ -506,7 +506,7 @@ func _isle(i: Dictionary, delta: float) -> void:
 			var h: Vector3 = to_local((d["h"] as Node3D).global_position) if i["tur"] == "hayvan" else i["yer"]
 			if _yuru(i, h, float(a["hiz"]), float(a["dur"]), delta) or float(i["t"]) <= 0.0:
 				i["evre"] = "is"
-				i["t"] = float(a["bak"])
+				i["t"] = float(a["bak"]) * (2.0 if i["tur"] == "telsiz" and is_instance_valid(player.telsiz_yerde) and player.telsiz_yerde.bantli else 1.0)
 				i["ilk"] = float(k.rotation.y)
 				i["yapti"] = false
 				_jest(k, {"kandil": "lean", "hayvan": "nod", "tas": "think", "telsiz": "think"}[i["tur"]])

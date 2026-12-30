@@ -86,7 +86,7 @@ func duy(yer: Vector3, alet: Node3D) -> bool:
 	for k in 2:
 		kisi[k].look_target = alet
 		_w.append(Walker.go(kisi[k], en + (Vector3.ZERO if k == 0 else Vector3(-yon.z, 0, yon.x) * 0.8 - yon * 0.6), hiz * 1.3))
-	(_w[0] as Walker).arrived.connect(func() -> void: _mola = 4.5, CONNECT_ONE_SHOT)
+	(_w[0] as Walker).arrived.connect(func() -> void: _mola = 9.0 if is_instance_valid(alet) and alet.get("bantli") else 4.5, CONNECT_ONE_SHOT)
 	return true
 
 
