@@ -1336,6 +1336,9 @@ func _process(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * (10.0 if yeni_yuru else 4.0), 0.0, 1.0))
 			else:
 				Donus.bakisla(self, look_target, to, to == ham, delta)      # önce baş, sonra gövde
+	# İşinden (örs, kütük) yana dönen çekicini indirir, işine dönünce sürdürür: Urban oyuncuya bakarken boşluğa vuruyordu
+	if activity == "hammer" or activity == "chop":
+		rig.is_dondu = look_target != null and has_meta("gaze_home") and absf(angle_difference(rotation.y, float(get_meta("gaze_home")))) > 0.3
 	rig.update(delta, talking or chatting, _busy)
 
 

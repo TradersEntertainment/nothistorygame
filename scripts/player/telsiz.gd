@@ -1,7 +1,7 @@
 extends Node3D
 ## TELSİZLE OYALAMA: G ile telsiz yere konur, birkaç saniye sonra cızırdamaya başlar; duyan nöbetçi bakmaya gider, E ile geri alınır.
 ## Yalnız sahnede "ses_duyar" grubundan biri varken iş görür (duy(yer: Vector3, alet: Node3D) -> bool); yoksa kullan() false döner ve
-## eski söz söylenir. Can, puan, bağ vermez; bölüm telsize kilitlenmez: uzaklaşan, düşen ya da donan oyuncunun cebine döner.
+## eldeki eşyanın yazısı görünür. Can, puan, bağ vermez; bölüm telsize kilitlenmez: uzaklaşan, düşen ya da donan oyuncunun cebine döner.
 const ILK := 3.0            # konduktan sonra ilk cızırtı (oyuncuya kaçacak süre)
 const ARALIK := 5.0
 const KEZ := 3              # bu kadar öter, susar

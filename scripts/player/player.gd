@@ -3986,8 +3986,9 @@ func _use_held() -> void:
 	if item == "":
 		if load("res://scripts/player/telsiz.gd").kullan(self, hud):
 			return
-		if hud:
-			hud.bark("SPK_TOLGA", "ITEM_SELF_REMOTE", 2.5)
+		if hud:      # sahibi (30 Aralık): "TV" sözü çocuksuydu; yalnız eldeki eşyanın adı ve tuşları yeniden görünür
+			hud.set_held(held, "")
+			hud._held_kal = 7.0
 		return
 	if is_instance_valid(telsiz_yerde) and telsiz_yerde.bantlanir():
 		telsiz_yerde.bantla()

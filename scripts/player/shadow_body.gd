@@ -5,7 +5,7 @@ extends Node3D
 ## (Nihat), gövde, iki bacak, iki kol. Kollar elde taşınan şeye uzanır (iki kemikli yönelim): sırığı tutan elin gölgesi
 ## sırığın gölgesiyle birleşir.
 ##
-## Tek ağ, tek çizim: 14 kemikli bir iskelete bağlı tek ArrayMesh (≈450 üçgen), SHADOW_CASTING_SETTING_SHADOWS_ONLY.
+## Tek ağ, tek çizim: 14 kemikli bir iskelete bağlı tek ArrayMesh (≈1700 üçgen), SHADOW_CASTING_SETTING_SHADOWS_ONLY.
 ## Ağ yalnız görünüm anahtarı (karakter, fes, kaftan) değişince yeniden kurulur; her karede yalnız kemik dönüşümleri
 ## güncellenir. Player.gd tarafından `preload` ile kurulur (class_name yok); `persons` grubuna, çarpışmaya ve denetimlere
 ## girmez.
@@ -165,6 +165,77 @@ func _ball(bone: int, c: Vector3, r: float, sx := 1.0, sy := 1.0, sz := 1.0, n :
 			_tri(rings[k][j], rings[k + 1][j2], rings[k + 1][j], c)
 
 
+## Kesitlerden örülen kabuk. Kesit: [kemik, ikinci kemik (-1 yok), ikincinin payı, merkez, en yarıçapı (x), derinlik yarıçapı (z)]
+func _loft(k: Array, n: int) -> void:
+	var on: Array = []
+	for r: Array in k:
+		var c: Vector3 = r[3]
+		var ring: Array = []
+		for j in n:
+			var a := TAU * float(j) / float(n)
+			ring.append(_vert2(c + Vector3(cos(a) * float(r[4]), 0, sin(a) * float(r[5])), int(r[0]), int(r[1]), float(r[2])))
+		on.append(ring)
+	_ore(on, k.map(func(r: Array) -> Vector3: return r[3]), k[0], k[-1], n)
+
+
+## Aynısı z boyunca (ayakkabı): [merkez, en, yükseklik]
+func _loft_z(bone: int, k: Array, n: int) -> void:
+	var on: Array = []
+	for r: Array in k:
+		var c: Vector3 = r[0]
+		var ring: Array = []
+		for j in n:
+			var a := TAU * float(j) / float(n)
+			ring.append(_vert(c + Vector3(cos(a) * float(r[1]), sin(a) * float(r[2]), 0), bone))
+		on.append(ring)
+	_ore(on, k.map(func(r: Array) -> Vector3: return r[0]), [bone, -1, 0.0], [bone, -1, 0.0], n)
+
+
+func _ore(on: Array, mer: Array, bas: Array, son: Array, n: int) -> void:
+	for q in on.size() - 1:
+		var c: Vector3 = ((mer[q] as Vector3) + (mer[q + 1] as Vector3)) * 0.5
+		for j in n:
+			var j2 := (j + 1) % n
+			_tri(on[q][j], on[q][j2], on[q + 1][j2], c)
+			_tri(on[q][j], on[q + 1][j2], on[q + 1][j], c)
+	for u in 2:
+		var ring: Array = on[0] if u == 0 else on[-1]
+		var r: Array = bas if u == 0 else son
+		var m: Vector3 = mer[0] if u == 0 else mer[-1]
+		var ic: Vector3 = mer[1] if u == 0 else mer[-2]
+		var ap := _vert2(m, int(r[0]), int(r[1]), float(r[2]))
+		for j in n:
+			_tri(ap, ring[j], ring[(j + 1) % n], ic)
+
+
+## Etek (redingot, kaftan): kalçada gövdeye, aşağıda iki uyluğa bağlı; yürürken bacakla açılır
+func _etek(alt: float, r: float) -> void:
+	var n := 18
+	var on: Array = []
+	var mer: Array = []
+	for q in 5:
+		var t := float(q) / 4.0
+		var y := lerpf(HIP_Y + 0.1, alt, t)
+		var ring: Array = []
+		for j in n:
+			var a := TAU * float(j) / float(n)
+			var kiv := 1.0 + 0.05 * t * sin(a * 6.0)      # kumaş kıvrımı
+			ring.append(_vert2(Vector3(cos(a) * lerpf(0.17, r, t) * kiv, y, sin(a) * lerpf(0.12, r * 0.78, t) * kiv), B_TORSO,
+				B_THIGH + (0 if cos(a) < 0.0 else 1), 0.6 * t * absf(cos(a))))
+		on.append(ring)
+		mer.append(Vector3(0, y, 0))
+	_ore(on, mer, [B_TORSO, -1, 0.0], [B_TORSO, -1, 0.0], n)
+
+
+func _vert2(p: Vector3, b0: int, b1: int, w1: float) -> int:
+	if b1 < 0 or w1 <= 0.0:
+		return _vert(p, b0)
+	_v.append(p)
+	_b.append_array(PackedInt32Array([b0, b1, 0, 0]))
+	_w.append_array(PackedFloat32Array([1.0 - w1, w1, 0.0, 0.0]))
+	return _v.size() - 1
+
+
 ## Görünüş anahtarı: karakter + şapka + kaftan. Değişince ağ yeniden kurulur.
 func _look_key() -> String:
 	var style := str(pl.hand_style)
@@ -200,34 +271,72 @@ func _build(key: String) -> void:
 	_w.clear()
 	_tris = 0
 	var hip := HIP_Y
-	# Gövde: yassı gövde, omuz, boyun; redingot/kaftan eteği (Tolga), takım elbise (Nihat) kalçada biter
-	_tube(B_TORSO, hip + SH_UP + 0.05, hip - 0.04, 0.2, 0.17, 8, 0.0, 0.0, 1.0, 0.62)
-	_box(B_TORSO, Vector3(0, hip + SH_UP - 0.02, 0), Vector3(0.235, 0.05, 0.1))
+	var om := hip + SH_UP
+	# Gövde tek parça: kasık, bel, göğüs, omuz başları ve boyuna çıkan yamuk kas (köşeli omuz kutusu gölgede manken gibi duruyordu)
+	_loft([
+		[B_TORSO, -1, 0.0, Vector3(0, hip - 0.07, 0), 0.09, 0.075], [B_TORSO, -1, 0.0, Vector3(0, hip - 0.02, 0), 0.165, 0.115],
+		[B_TORSO, -1, 0.0, Vector3(0, hip + 0.08, 0), 0.168, 0.118], [B_TORSO, -1, 0.0, Vector3(0, hip + 0.2, 0), 0.152, 0.108],
+		[B_TORSO, -1, 0.0, Vector3(0, hip + 0.33, 0), 0.178, 0.122], [B_TORSO, -1, 0.0, Vector3(0, om - 0.05, 0), 0.2, 0.118],
+		[B_TORSO, -1, 0.0, Vector3(0, om + 0.005, 0), 0.196, 0.1], [B_TORSO, -1, 0.0, Vector3(0, om + 0.045, 0), 0.142, 0.082],
+		[B_TORSO, B_HEAD, 0.35, Vector3(0, om + 0.075, 0), 0.078, 0.068], [B_HEAD, B_TORSO, 0.3, Vector3(0, hip + NECK_UP + 0.02, 0), 0.056, 0.058],
+		[B_HEAD, -1, 0.0, Vector3(0, hip + NECK_UP + 0.07, 0), 0.055, 0.058]], 16)
 	if kaftan:
-		_tube(B_TORSO, hip, 0.40, 0.18, 0.27, 8, 0.0, 0.0, 1.0, 0.8)
+		_etek(0.36, 0.27)
 	elif style == "tolga":
-		_tube(B_TORSO, hip, 0.62, 0.18, 0.225, 8, 0.0, 0.0, 1.0, 0.75)
-	# Boyun ve baş
-	_tube(B_HEAD, hip + NECK_UP + 0.04, hip + NECK_UP - 0.04, 0.05, 0.055, 5)
-	_ball(B_HEAD, Vector3(0, hip + NECK_UP + 0.13, 0), 0.115, 0.95, 1.08, 1.0, 8)
+		_etek(0.60, 0.215)
+	# Baş: çene dar, elmacık geniş; saç kabarık (Tolga kıvırcık)
+	var by := hip + NECK_UP + 0.13
+	_loft([
+		[B_HEAD, -1, 0.0, Vector3(0, by - 0.122, -0.03), 0.028, 0.03], [B_HEAD, -1, 0.0, Vector3(0, by - 0.1, -0.018), 0.052, 0.066],
+		[B_HEAD, -1, 0.0, Vector3(0, by - 0.05, -0.006), 0.07, 0.09], [B_HEAD, -1, 0.0, Vector3(0, by, 0), 0.08, 0.1],
+		[B_HEAD, -1, 0.0, Vector3(0, by + 0.05, 0.004), 0.079, 0.1], [B_HEAD, -1, 0.0, Vector3(0, by + 0.095, 0.006), 0.06, 0.078],
+		[B_HEAD, -1, 0.0, Vector3(0, by + 0.12, 0.006), 0.028, 0.036]], 14)
+	for sg in [-1.0, 1.0]:
+		_ball(B_HEAD, Vector3(sg * 0.083, by - 0.005, 0.012), 0.022, 0.5, 1.3, 0.8, 6)      # kulak
+	if style == "tolga":
+		for k in 11:
+			var a := PI * float(k) / 10.0      # şakaktan enseye bukleler (yüz tarafı -z açık)
+			_ball(B_HEAD, Vector3(cos(a) * 0.082, by + 0.035 + 0.014 * sin(k * 2.7), 0.01 + sin(a) * 0.092), 0.03 + 0.006 * sin(k * 4.1), 1, 1, 1, 6)
 	if style == "nihat":
-		_tube(B_HEAD, 1.775, 1.665, 0.085, 0.095, 6, 0.0, 0.0)       # fötr tepesi
-		_tube(B_HEAD, 1.672, 1.66, 0.2, 0.2, 8, 0.0, 0.0)             # fötr kenarı
+		_tube(B_HEAD, 1.775, 1.665, 0.085, 0.095, 12, 0.0, 0.0)       # fötr tepesi
+		_tube(B_HEAD, 1.672, 1.66, 0.165, 0.165, 16, 0.0, 0.0, 0.92, 1.12)             # fötr kenarı
 	elif fez:
-		_tube(B_HEAD, 1.78, 1.665, 0.07, 0.095, 8, 0.0, 0.0)          # fes
-	# Bacaklar
+		_tube(B_HEAD, 1.785, 1.665, 0.07, 0.092, 14, 0.0, 0.0)          # fes
+		_tube(B_HEAD, 1.788, 1.70, 0.006, 0.013, 5, 0.0, 0.0, 1.0, 1.0, 0.074, 0.05)      # püskül
+	# Bacaklar: uyluk, diz, baldır; eklemde iki kemiğe birden bağlı (dizde kırılma yok)
 	for s in 2:
 		var x: float = (-1.0 if s == 0 else 1.0) * HIP_X
-		_tube(B_THIGH + s, hip, hip - THIGH, 0.082, 0.065, 6, 0.03, 0.03, 1.0, 1.0, x)
-		_tube(B_SHIN + s, hip - THIGH, hip - THIGH - SHIN, 0.065, 0.05, 6, 0.0, 0.0, 1.0, 1.0, x)
-		_box(B_FOOT + s, Vector3(x, 0.03 - 0.0, -0.07), Vector3(0.05, 0.035, 0.125))
-	# Kollar: üst kol, ön kol, el
+		var kn := hip - THIGH
+		var an := kn - SHIN
+		_loft([
+			[B_THIGH + s, B_TORSO, 0.4, Vector3(x * 0.9, hip + 0.02, 0), 0.07, 0.085], [B_THIGH + s, -1, 0.0, Vector3(x, hip - 0.08, 0), 0.088, 0.092],
+			[B_THIGH + s, -1, 0.0, Vector3(x, hip - 0.25, 0), 0.076, 0.082], [B_THIGH + s, B_SHIN + s, 0.25, Vector3(x, kn + 0.05, 0), 0.062, 0.066],
+			[B_THIGH + s, B_SHIN + s, 0.5, Vector3(x, kn, 0), 0.06, 0.064], [B_SHIN + s, B_THIGH + s, 0.25, Vector3(x, kn - 0.05, 0), 0.058, 0.062],
+			[B_SHIN + s, -1, 0.0, Vector3(x, kn - 0.14, 0.008), 0.062, 0.068], [B_SHIN + s, -1, 0.0, Vector3(x, an + 0.1, 0), 0.05, 0.054],
+			[B_SHIN + s, -1, 0.0, Vector3(x, an + 0.02, 0), 0.05, 0.056]], 10)
+		_loft_z(B_FOOT + s, [[Vector3(x, 0.035, 0.075), 0.02, 0.025], [Vector3(x, 0.035, 0.055), 0.036, 0.042], [Vector3(x, 0.035, -0.03), 0.042, 0.045],
+			[Vector3(x * 1.06, 0.022, -0.13), 0.049, 0.032], [Vector3(x * 1.05, 0.016, -0.185), 0.036, 0.022], [Vector3(x * 1.04, 0.012, -0.205), 0.014, 0.012]], 8)
+	# Kollar: omuz başı gövdenin içinden başlar, dirsekte iki kemiğe bağlı; avuç, başparmak, parmaklar
 	for s in 2:
-		var x2: float = (-1.0 if s == 0 else 1.0) * SH_X
-		var sy := hip + SH_UP
-		_tube(B_UARM + s, sy, sy - UARM, 0.052, 0.045, 6, 0.04, 0.0, 1.0, 1.0, x2)
-		_tube(B_FARM + s, sy - UARM, sy - UARM - FARM, 0.045, 0.036, 6, 0.0, 0.0, 1.0, 1.0, x2)
-		_tube(B_HAND + s, sy - UARM - FARM, sy - UARM - FARM - _el_boy(s), 0.04, 0.03, 6, 0.0, 0.04, 1.0, 1.0, x2)
+		var sg2 := -1.0 if s == 0 else 1.0
+		var x2 := sg2 * SH_X
+		var el := om - UARM
+		var bl := el - FARM
+		_loft([
+			[B_UARM + s, -1, 0.0, Vector3(x2, om - 0.02, 0), 0.06, 0.066], [B_UARM + s, -1, 0.0, Vector3(x2, om - 0.12, 0), 0.056, 0.061],
+			[B_UARM + s, B_FARM + s, 0.25, Vector3(x2, el + 0.045, 0), 0.048, 0.051], [B_UARM + s, B_FARM + s, 0.5, Vector3(x2, el, 0), 0.046, 0.049],
+			[B_FARM + s, B_UARM + s, 0.25, Vector3(x2, el - 0.045, 0), 0.047, 0.049], [B_FARM + s, -1, 0.0, Vector3(x2, el - 0.12, 0), 0.044, 0.045],
+			[B_FARM + s, -1, 0.0, Vector3(x2, bl + 0.03, 0), 0.036, 0.037], [B_FARM + s, B_HAND + s, 0.5, Vector3(x2, bl, 0), 0.028, 0.024]], 10)
+		# Omuz başı: eklemin tam üstünde küre (kol nereye dönerse dönsün biçimi aynı, uç vermez) ve onu gövdeye bağlayan kas
+		_ball(B_UARM + s, Vector3(x2, om, 0), 0.068, 1.0, 1.0, 1.0, 10)
+		_ball(B_TORSO, Vector3(x2 - sg2 * 0.03, om - 0.005, 0), 0.074, 1.15, 0.92, 1.0, 10)
+		_ball(B_TORSO, Vector3(x2 - sg2 * 0.09, om + 0.005, 0), 0.078, 1.2, 0.8, 1.0, 10)
+		var boy := _el_boy(s)
+		_loft([
+			[B_HAND + s, B_FARM + s, 0.5, Vector3(x2, bl + 0.005, 0), 0.026, 0.02], [B_HAND + s, -1, 0.0, Vector3(x2, bl - boy * 0.25, 0), 0.038, 0.017],
+			[B_HAND + s, -1, 0.0, Vector3(x2, bl - boy * 0.52, 0), 0.041, 0.015], [B_HAND + s, -1, 0.0, Vector3(x2, bl - boy * 0.85, 0), 0.032, 0.011],
+			[B_HAND + s, -1, 0.0, Vector3(x2, bl - boy, 0), 0.018, 0.008]], 8)
+		_ball(B_HAND + s, Vector3(x2 - sg2 * 0.045, bl - boy * 0.42, -0.012), 0.014, 1.0, 2.4, 1.0, 6)      # başparmak
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _v
@@ -392,7 +501,9 @@ func _pose(delta: float) -> void:
 			# Eşya/tutuş sırasında dirsek aşağı ve hafifçe dışa
 		else:
 			var swing := sin(_ph + (PI if side == 0 else 0.0)) * 0.12 * _k
-			wrist = sh + Vector3(sgn2 * 0.045, -(UARM + FARM) * 0.97, swing)
+			# Boş kol rahat sarkar: dirsek az kırık, el uyluğun önünde, solukla belli belirsiz salınır (cetvel gibi duruyordu)
+			var sal := sin(Time.get_ticks_msec() * 0.0011 + side) * 0.008 * (1.0 - minf(_k, 1.0))
+			wrist = sh + Vector3(sgn2 * (0.05 + sal), -(UARM + FARM) * 0.95, swing - 0.05 + sal)
 			hdir = Vector3(sgn2 * 0.1, -1.0, -0.15)
 		var arm := _ik(sh, wrist, UARM, FARM, Vector3(sgn2 * 0.5, -1.0, 0.45))
 		var elbow: Vector3 = arm[0]

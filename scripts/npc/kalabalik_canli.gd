@@ -4,7 +4,8 @@ extends Node3D
 ## Kurulum (tek satır): KalabalikCanli.ekle(Crowd.place(parent, kisiler))   — Crowd.idle_vary bunu kendisi yapar.
 ## Ayarlar: YAKIN / CIK (canlıya geçiş ve dönüş uzaklığı), AYRINTI (tam ayrıntılı ağ), EN_COK, DUR_SN. CROWDCANLI0=1: kapalı.
 ##
-## Donuk kalanlar: oturan ve iş yapan (spec "pose"), elinde alet olan, modelsiz ya da eğik duran kopya, yürüyen bir taşıtın üstündekiler,
+## Duruşu olanlar (spec "pose") DURUS tablosundaki işi yapar: bağdaş kuran bakınır, konuşan susup dinler, göğü gösteren kolunu indirir.
+## Donuk kalanlar: tabloda olmayan duruş, elinde alet olan, modelsiz ya da eğik duran kopya, yürüyen bir taşıtın üstündekiler,
 ## "no_vary" ya da "crowd_donuk" işaretli küme. Kıyafet değişmez: figür, donuk ağın kendi modelinden ve aynı tonla kurulur.
 
 const Figur := preload("res://scripts/kum/birlik_figur.gd")
@@ -173,6 +174,31 @@ static func birak(mmi: MultiMeshInstance3D, i := -1) -> void:
 		q["yer"] = yer
 
 
+## Duruş başına iş çizelgesi ([0..1, iş]) ve baş ([t, sağa(-) sola(+), aşağı(+) yukarı(-)]). Baş ölçülü oynar: bunlar birbirine ya da ateşe dönük kurulur
+const BAS_OTUR := [[0.0, 0.0, 0.05], [0.1, 0.3, 0.02], [0.24, 0.34, 0.08], [0.32, 0.02, 0.14], [0.47, -0.04, 0.05], [0.56, -0.38, 0.02], [0.72, -0.34, 0.1], [0.8, -0.05, 0.2], [0.9, 0.0, 0.06], [1.0, 0.0, 0.05]]
+const BAS_ANLAT := [[0.0, 0.0, 0.0], [0.05, 0.1, 0.1], [0.1, 0.14, -0.02], [0.17, -0.08, 0.1], [0.24, -0.16, 0.0], [0.31, 0.02, 0.12], [0.38, 0.12, 0.0], [0.48, 0.0, 0.03], [0.6, -0.06, 0.02], [0.65, -0.04, 0.16],
+	[0.7, -0.05, 0.02], [0.82, 0.22, 0.04], [0.9, 0.18, 0.02], [1.0, 0.0, 0.0]]
+const BAS_GOK := [[0.0, 0.0, 0.0], [0.2, 0.14, -0.05], [0.4, 0.08, 0.0], [0.52, 0.45, 0.05], [0.7, 0.42, 0.1], [0.8, 0.0, 0.0], [0.9, -0.12, -0.04], [1.0, 0.0, 0.0]]
+const DURUS := {
+	"sit_ground": [[[0.0, "sit_ground"]], BAS_OTUR, 0.0],
+	"sohbet_el": [[[0.0, "sohbet_el"], [0.46, "sohbet_dinle"], [0.97, "sohbet_el"]], BAS_ANLAT, 0.03],
+	"sohbet_iki_el": [[[0.0, "sohbet_iki_el"], [0.42, "sohbet_dinle"], [0.97, "sohbet_iki_el"]], BAS_ANLAT, 0.03],
+	"sohbet_dinle": [[[0.0, "sohbet_dinle"], [0.52, "sohbet_el"], [0.86, "sohbet_dinle"]], BAS_ANLAT, 0.03],
+	"sohbet_gul": [[[0.0, "sohbet_gul"], [0.3, "sohbet_dinle"], [0.97, "sohbet_gul"]], BAS_ANLAT, 0.03],
+	"goge_isaret": [[[0.0, "goge_isaret"], [0.42, "goge_bak"], [0.97, "goge_isaret"]], BAS_GOK, 0.02],
+	"goge_bak": [[[0.0, "goge_bak"]], BAS_GOK, 0.03],
+	"goge_siper": [[[0.0, "goge_siper"], [0.6, "goge_bak"], [0.97, "goge_siper"]], BAS_GOK, 0.02],
+}
+static var _durus_k := {}
+
+
+static func _durus(p: String) -> Dictionary:
+	if not _durus_k.has(p):
+		var d: Array = DURUS[p]
+		_durus_k[p] = {"dur": {"tur": "is", "k": d[0], "n": 73, "sn": DUR_SN, "d": true, "isin": 2.6, "ek": {"bas": d[1], "agir": d[2]}}}
+	return _durus_k[p]
+
+
 ## Kopyanın figür tanımı; canlanamayacak kümede boş
 static func tanim(mmi: MultiMeshInstance3D) -> Dictionary:
 	if not mmi.has_meta("crowd_spec") or mmi.has_meta("no_vary") or mmi.has_meta("crowd_donuk") or mmi.multimesh == null or mmi.multimesh.mesh == null:
@@ -180,8 +206,11 @@ static func tanim(mmi: MultiMeshInstance3D) -> Dictionary:
 	var spec: Dictionary = mmi.get_meta("crowd_spec")
 	var ad := str(mmi.multimesh.mesh.get_meta("gderi", ""))
 	var kol := str(spec.get("arm", "")) if str(spec.get("side", "O")) != "C" else ""
-	if ad == "" or str(spec.get("pose", "")) != "" or not SILAH.has(kol):
+	var poz := str(spec.get("pose", ""))
+	if ad == "" or not SILAH.has(kol) or (poz != "" and not (DURUS.has(poz) and SILAH[kol] == "")):
 		return {}
+	if poz != "":
+		return {"model": ad, "silah": "", "yalniz": ["dur"], "klip": _durus(poz), "poz": poz, "kisi": {"coat": _duz_renk()}}
 	var k := KLIP
 	if not Duzen.ACIK or not SILAH[kol].begins_with("mizrak"):
 		k = KLIP.duplicate()
@@ -380,7 +409,7 @@ func _yokla() -> void:
 
 
 func _key(t: Dictionary) -> String:
-	return "%s|%s|%d" % [t["model"], t["silah"], (t["klip"] as Dictionary).size()]      # saf ve serbest düzenin figürü ayrıdır
+	return "%s|%s|%d%s" % [t["model"], t["silah"], (t["klip"] as Dictionary).size(), t.get("poz", "")]      # saf ve serbest düzenin figürü ayrıdır
 
 
 func _say() -> int:

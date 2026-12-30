@@ -3334,6 +3334,7 @@ const ISKOL_KALK := 1.95
 ## dışından geçer. GDERI_FX3E0=1 / GDERI_FX3EHAMAL0=1: hedef verilmez (eski salınım)
 var is_hedef := Vector3.INF
 var is_alet: Node3D = null
+var is_dondu := false         # işinden yana döndü (Person: yanına gelene bakıyor): alet iner, boşluğa vurmaz
 var is_dinlen := false        # işi var ama vuracak yeri yok (WallFight._is_kur): alet elinde bekler
 var is_uc := Vector3.ZERO      # aletin vuran ucu (aletin yereli; görünen ağından ölçülür)
 var _vr_ag := 0                # ölçülen görünen ağ (model sonradan takılır: GDeri kavrama)
@@ -4303,7 +4304,7 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			body.rotation.x = lerpf(body.rotation.x, 0.16, k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.45, -0.12 + sin(t * 0.3) * 0.08, 0), k)
-		"chop", "hammer" when is_dinlen:
+		"chop", "hammer" when is_dinlen or is_dondu:
 			_vurus_dinlen(k)
 		"chop" when _vurus_var():
 			_vurus(k, 0.95, 1.0)
