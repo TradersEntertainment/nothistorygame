@@ -493,36 +493,58 @@ func _close_in() -> void:
 		g.face_toward(pp)
 
 
-## Bantlama: Tolga bandı elinde, ikizleri sırt sırta durdurur ve çevrelerinde üç kez dönerek sarar; her dönüşte
-## bant kalınlaşır (eskiden ikizler kendi kendine dönüp yerinde bağlanıyordu, Tolga uzakta duruyordu).
+## Bantlama: ikizler sırt sırta durur, Tolga elinde ruloyla çevrelerinde iki kez dolaşır; bant rulodan gergin çıkıp gövdelerine
+## sarılır (BantSargi: gövdeye ölçülü). Eskiden 33 cm'lik düz bir halka gövdelerin içinde kalıyor, ikizler bağsız görünüyordu
+const BantSargi := preload("res://scripts/level/bant_sargi.gd")
+var _bant: Node3D
+
 func _tape_guards() -> void:
 	var c := (camp.hasan.global_position + camp.huseyin.global_position) / 2.0
+	var yer := {}
+	for g: Soldier in [camp.hasan, camp.huseyin]:
+		yer[g] = g.global_position.y
+		g.look_target = null
 	c.y = 0.0
+	var hizli := Stage.fast()
+	# Kısa adımla sırt sırta gelirler; dönüş en kısa yandan (düz açı ara değeri biri için tam tur dönüyordu)
 	var tw := create_tween().set_parallel()
-	tw.tween_property(camp.hasan, "global_position", c + Vector3(-0.22, camp.hasan.global_position.y, 0), 0.6)
-	tw.tween_property(camp.huseyin, "global_position", c + Vector3(0.22, camp.huseyin.global_position.y, 0), 0.6)
-	tw.tween_property(camp.hasan, "rotation:y", -PI / 2.0, 0.6)
-	tw.tween_property(camp.huseyin, "rotation:y", PI / 2.0, 0.6)
+	var sn := 0.05 if hizli else 0.9
+	for k: Array in [[camp.hasan, -0.17, -PI / 2.0], [camp.huseyin, 0.17, PI / 2.0]]:
+		var g: Soldier = k[0]
+		tw.tween_property(g, "global_position", Vector3(c.x + k[1], yer[g], c.z), sn)
+		tw.tween_property(g, "rotation:y", g.rotation.y + wrapf(float(k[2]) - g.rotation.y, -PI, PI), sn)
 	await tw.finished
-	player.show_prop("tape", 4.0 if not GameState.autotest else 0.5)
-	var band := Props.cyl(camp, 0.33, 0.12, camp.to_local(c + Vector3(0, 1.05, 0)), Garage.C_TAPE, Vector3.ZERO, 10)
-	band.scale = Vector3(1, 0.05, 1)
-	var r := 1.5          # 1,05 m'de ikizler ekranı kaplıyordu
+	_bant = BantSargi.kur(camp, Vector3(c.x, (float(yer[camp.hasan]) + float(yer[camp.huseyin])) / 2.0, c.z), [camp.hasan, camp.huseyin])
+	if not hizli:
+		await _wait(0.25)      # kollar iner, gövde ölçülür
+	player.show_prop("tape", 0.5 if hizli else 7.0)
 	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z)
-	for k in 3:
-		Audio.sfx("bant", -2.0, lerpf(1.0, 0.8 + k * 0.15, 0.35))
-		player.hand_gesture("show", 0.6)
-		var steps := 1 if GameState.autotest and not GameState.pace else 24
-		for i in steps:
-			# Bir tam tur, üç parça (her biri 120°, ~2 m/sn yürüyüş): her parçada bandın bir katı
-			var a := a0 + TAU * (k + float(i + 1) / steps) / 3.0
-			var to := c + Vector3(sin(a), 0, cos(a)) * r
-			to.y = player.global_position.y
-			player.global_position = to
-			player.face(c + Vector3(0, 1.2, 0))
-			band.scale.y = lerpf(float(k) / 3.0, float(k + 1) / 3.0, float(i + 1) / steps)
-			if steps > 1:
-				await get_tree().create_timer(0.045, false).timeout
+	var r0 := Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length()
+	_bant.basla(a0)
+	if hizli:
+		_bant.bitir()
+		Audio.sfx("bant", -2.0)
+		return
+	const TUR := 3.0
+	const SURE := 7.2
+	var t := 0.0
+	var ses := 0
+	while t < SURE and is_inside_tree():
+		t += get_process_delta_time()
+		var f := clampf(t / SURE, 0.0, 1.0)
+		f = f * f * (3.0 - 2.0 * f) * 0.35 + f * 0.65      # yumuşak kalkış ve duruş
+		if ses < int(f * TUR * 0.999) + 1:
+			ses += 1
+			Audio.sfx("bant", -2.0, lerpf(1.0, 0.8 + ses * 0.15, 0.35))
+		# Oyuncu iki tur dolaşır, bant üç kat sarılır: ucu hep oyuncunun önündeki yüzde
+		var ac := a0 + TAU * 2.0 * f
+		var r := lerpf(r0, 1.35, smoothstep(0.0, 0.12, f))
+		player.global_position = Vector3(c.x + sin(ac) * r, player.global_position.y, c.z + cos(ac) * r)
+		player.face(c + Vector3(0, 1.15, 0))
+		var kam := player.camera.global_transform
+		_bant.sar(f * TUR, kam * Vector3(0.16, -0.17, -0.42))
+		await get_tree().process_frame
+	_bant.bitir()
 
 
 func _confront() -> void:
@@ -2536,7 +2558,7 @@ func _act_end() -> void:
 	nihat.set_meta("no_ground", true)
 	vista.add_child(nihat)
 	var tw_box := Node3D.new()
-	tw_box.position = Vector3(0, 1.0, 0.44)
+	tw_box.position = Vector3(0, 1.0, 0.58)      # 0,44'te kütük karnına giriyordu
 	nihat.add_child(tw_box)
 	Props.box(tw_box, Vector3(0.42, 0.14, 0.32), Vector3.ZERO, Color("1f2426"))
 	Props.box(tw_box, Vector3(0.28, 0.2, 0.01), Vector3(0, 0.16, -0.12), Color("efe9d8"), Vector3(-10, 0, 0))
@@ -2548,9 +2570,15 @@ func _act_end() -> void:
 		preload("res://scripts/level/buro_koridor.gd").daktilo(tw_box, Vector3(0, -0.08, 0.02), PI)      # tuşlar Nihat'a bakar
 		Mutfak.coklu(tw_box, "esya/el/esya_kutuk", [Mutfak.direk(Vector3(0, -1.06, 0.02), Vector3(0.01, -0.08, 0.02), 0.25)])
 	nihat.visible = false
-	if Mutfak.acik():
-		nihat.set_activity("carry")      # iki eli tuşların üstünde (eli belinde yazıyordu)
 	nihat.rotation.y = atan2(far.x - top.x, far.z - top.z)
+	# İki eli tuşlarda, sırayla vurur ("carry" yük taşıma duruşuydu: kollar tuşlara değmiyor, dirsekler gövdeye gömülüyordu)
+	var tus := Node3D.new()
+	tw_box.add_child(tus)
+	Stage.grip_hold(nihat, tus, [Vector3(0.075, 0.03, -0.09), Vector3(-0.075, 0.03, -0.09)], -1.0, 0.12)
+	var vur := tus.create_tween().set_loops()
+	for p: Vector3 in [Vector3(0.012, 0.016, 0), Vector3(0.012, 0, 0), Vector3(-0.02, 0.016, 0.01), Vector3(-0.02, 0, 0.01), Vector3(0, 0.016, 0), Vector3.ZERO]:
+		vur.tween_property(tus, "position", p, 0.09)
+	vur.tween_interval(0.35)
 	# Nihat'ı ay ışığı gibi soğuk bir ışık ve arkadan sıcak bir kenar ışığı aydınlatır
 	var key := OmniLight3D.new()
 	key.position = top + Vector3(-2.0, 3.0, 3.0)

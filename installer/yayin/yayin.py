@@ -31,7 +31,7 @@ def hazirla(surum, ad, kopru):
                 while k: d = f.read(min(k, 1 << 22)); assert d; h.update(d); k -= len(d)
                 a = tek or f'{ek}{ad_}.{i:02d}'; assert not (tek and n > PARCA); yuk[a] = [os.path.abspath(yol).replace('\\', '/'), i * PARCA, boy, h.hexdigest()]; ps.append({'url': kok + a, 'boy': boy, 'sha256': h.hexdigest()})
         return {'ad': ad_, **({'yer': yer} if yer else {}), 'boy': n, 'parcalar': ps}
-    pck = dosya(f'{PAKET}/{AD}.pck', AD + '.pck'); win = {'calistir': AD + '.exe', 'dosyalar': [dosya(f'{PAKET}/{AD}.exe', AD + '.exe'), pck]}; p = {'windows': win}
+    pck = dosya(f'{PAKET}/{AD}.pck', AD + '.pck'); win = {'calistir': AD + '.exe', 'dosyalar': [dosya(f'{PAKET}/{AD}.exe', AD + '.exe'), pck] + ([dosya(f'{PAKET}/onbellek.pck', 'onbellek.pck')] if os.path.isfile(f'{PAKET}/onbellek.pck') else [])}; p = {'windows': win}
     subprocess.run([sys.executable, D + '/../linux/yap.py', CIKTI + '/kur'], check=True)
     if os.path.isfile(f'{MOTOR}/linux/{AD}.x86_64'): p['linux'] = {'calistir': AD + '.x86_64', 'dosyalar': [dosya(f'{MOTOR}/linux/{AD}.x86_64', AD + '.x86_64'), pck], 'kurucu': dosya(CIKTI + '/kur/kur.py', 'kur.py', tek=AD + '-Kur.py')}
     m = MOTOR + '/mac/Contents'

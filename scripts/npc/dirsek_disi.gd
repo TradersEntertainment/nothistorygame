@@ -18,9 +18,14 @@ const EN_BILEK := 0.17
 const GIR := 13.0                              # 1/sn
 const CIK := 4.0
 const ARA := 3                                 # kare: çözüm bu aralıkla yenilenir, aradaki karelerde yumuşak gider
+const ILK := 8                                 # çözüm sayısı: baştan bu kadarı yumuşatmasız
 const GOGUS := 0.40                            # m, kalçadan: kesitte kolun koptuğu (boş) koltuk altı bu yüksekliğe dek alttan doldurulur
 ## Kolun gövdeye bilerek değdiği duruşlar
-const YOK := ["arms_folded", "hands_behind", "hand_in_coat", "carry", "lie", "sleep", "dead", "swim", "climb", "row"]
+const YOK := ["arms_folded", "hands_behind", "hand_in_coat", "lie", "sleep", "dead", "swim", "climb", "row"]
+## 30 Aralık: kural yalnız konuşan ya da boşta duran kişide işliyordu. Kitap okuyanın, yük ve eşya tutanın, daktilo yazanın ön kolu gövdenin
+## içinden geçiyor, dirseği kayboluyordu (17e'de rahledeki iki kişi, 4'te Nihat). Artık her işte: tutan elin bileği yerinde, dirsek dışarıda.
+static var HEP := not OS.has_environment("GDERI_DDHEP0")
+const EN_DIRSEK_TUT := 0.22                    # m, iş yapan kolda en çok açılma: bilek kıpırdamaz, dirsek yayda döner
 const BOSTA := ["", "goge_bak", "sohbet_el", "sohbet_iki_el", "goge_isaret"]
 
 
@@ -156,7 +161,7 @@ static func uygula(g, dt: float) -> void:
 		return
 	var soz: bool = bool(g.kisi.get("talking")) if "talking" in g.kisi else false
 	var akt: String = rig.activity
-	var ister := not akt in YOK and (soz or akt in BOSTA)
+	var ister := not akt in YOK and (HEP or soz or akt in BOSTA)
 	if not ister and not g.has_meta("dd_var"):
 		return
 	var o: Dictionary = g._sark_o if not (g._sark_o as Dictionary).is_empty() else g._sark_profil()
@@ -218,7 +223,7 @@ static func _cerceve(g, o: Dictionary) -> Array:
 
 static func _kol(g, z: Dictionary, skel: Skeleton3D, k: Array, o: Dictionary, cer: Array, ws: float, dt: float, ister: bool, soz: bool) -> bool:
 	var kem: Array = z["kem"]
-	var tutar: bool = z.get("ik_bu", false)
+	var tutar: bool = z.get("ik_bu", false) or z["yan"] == "l" and g._koltuk_esya() != null      # göğüsteki kitabı tutan el itilince kitap havada kalıyordu (17e)
 	# Dinlenen elin yeri (kavuşuk eller, kuşak, göğüs) zaten giysinin yüzeyinden ölçülür: bilek itilmez, yalnız dirsek açılır. İtilince
 	# kavuşan eller birbirinden ayrılıyor, yalnız parmak uçları değiyordu (Zağanos, Cengiz)
 	var yerinde: float = clampf(float(z.get("el_yer", 0.0)), 0.0, 1.0) if not tutar else 0.0
@@ -237,19 +242,25 @@ static func _kol(g, z: Dictionary, skel: Skeleton3D, k: Array, o: Dictionary, ce
 	var a := s.distance_to(e)
 	var b := e.distance_to(w)
 	var h: Array = z.get("dd_h", [Vector3.ZERO, Vector3.ZERO])      # hedef: [dirseğin, bileğin] yer değişimi
-	if ister and (soz or not tutar):
+	if ister and (HEP or soz or not tutar):
 		z["dd_n"] = int(z.get("dd_n", int(g._faz) % ARA)) + 1
 		if ilk <= tol:
 			h = [Vector3.ZERO, Vector3.ZERO]
-		elif dt > 0.0 and int(z["dd_n"]) % ARA == 0 or not z.has("dd_h"):
+		elif dt > 0.0 and int(z["dd_n"]) % ARA == 0 or int(z.get("dd_ilk", 0)) < ILK:
 			var c := _it(k, s, e, w, r, tutar or yerinde > 0.5)
-			h = [(c[0] - e).limit_length(EN_DIRSEK / ws), (c[1] - w).limit_length(EN_BILEK / ws)]
+			h = [(c[0] - e).limit_length((EN_DIRSEK_TUT if tutar and HEP and not soz else EN_DIRSEK) / ws), (c[1] - w).limit_length(EN_BILEK / ws)]
 	else:
 		h = [Vector3.ZERO, Vector3.ZERO]
 	z["dd_h"] = h
 	var v: Array = z.get("dd_v", [Vector3.ZERO, Vector3.ZERO])
 	var yeni: Array = []
+	# Kalabalıktaki durağan kişinin pozu ilk birkaç karede pişirilir: düzeltme orada yumuşatılmaz, hemen tam uygulanır
+	# (17e'de rahledeki iki kişinin ön kolu gövdenin içinde pişiyordu, içeride 20 cm)
+	z["dd_ilk"] = int(z.get("dd_ilk", 0)) + 1
 	for i in 2:
+		if int(z["dd_ilk"]) <= ILK:
+			yeni.append(h[i])
+			continue
 		var hiz := GIR if (h[i] as Vector3).length() > (v[i] as Vector3).length() else CIK
 		yeni.append((v[i] as Vector3).lerp(h[i], 1.0 - exp(-dt * hiz)))
 	z["dd_v"] = yeni

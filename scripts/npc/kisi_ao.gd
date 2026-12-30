@@ -15,6 +15,7 @@ extends RefCounted
 const Bekle := preload("res://scripts/veri/bekle.gd")
 
 const SURUM := 5
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
 const DIZIN := "user://isik_ao"
 const EN := 256                 # veri dokusunun eni
 const ISIN := 24                # küme başına ışın (kosinüs ağırlıklı yarım küre)
@@ -46,7 +47,7 @@ static func iste(m: Material, ad: String, model: Node3D, mi: MeshInstance3D, si:
 	m.set_meta("kisi_ao", k)
 	if _doku.has(k) or _bekle.has(k):
 		return
-	var yol := DIZIN.path_join(k + ".bin")
+	var yol := KodImza.oku_yolu(DIZIN.path_join(k + ".bin"))
 	if FileAccess.file_exists(yol):
 		var b := FileAccess.get_file_as_bytes(yol)
 		if b.size() == n * 2:

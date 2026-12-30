@@ -1056,6 +1056,7 @@ class BoyundurukKok extends Node3D:
 ## Ölçümün diskteki yeri (kalabalığın önbellek klasörü): her açılışta model başına bütün köşe ve üçgenler GDScript'te yeniden
 ## geziliyordu. Anahtar bu betiğin özeti ve modelin baytı (HayvanPisir.tuz gibi): biri değişince yeniden ölçülür. Boş: diske
 ## yazılamaz (katalogda yok). HAYVANPROFIL ölçüm sırasında döküm yazar: o zaman hep ölçülür
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
 static func _olcum_yolu(p_ad: String) -> String:
 	var f := "res://scripts/npc/hayvan_model.gd"
 	var oz := FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
@@ -1066,7 +1067,7 @@ static func _olcum_yolu(p_ad: String) -> String:
 
 
 static func _olcum_oku(p_ad: String) -> Dictionary:
-	var y := _olcum_yolu(p_ad)
+	var y := KodImza.oku_yolu(_olcum_yolu(p_ad))
 	if y == "" or not FileAccess.file_exists(y):
 		return {}
 	var f := FileAccess.open(y, FileAccess.READ)

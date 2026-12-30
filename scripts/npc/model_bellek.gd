@@ -9,6 +9,7 @@ extends RefCounted
 ## MODELBELLEK0=1 ya da GDERI_AG0=1: kapalı.
 
 const SURUM := 1
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
 const DIZIN := "user://gderi_ag"
 ## tuz_kod'un kapsamadığı ortam anahtarları: biri açıksa disk kullanılmaz (deneme koşusunun ölçüsü oyuna karışmasın)
 const ENV := ["KAVRAMA_CIK0", "KAVRAMA_BASACI0", "KAVRAMA_RAHATYAN0", "GDERI_TARAK0", "GDERI_FX3E0", "GDERI_FX3EOLCPOZ0", "GDERI_FXB0", "GDERI_ORAN0",
@@ -55,7 +56,7 @@ static func bagla(ad: String) -> void:
 	if not acik or ad == "" or _bagli.has(ad):
 		return
 	_bagli[ad] = -1
-	var yol := _yol(ad)
+	var yol := KodImza.oku_yolu(_yol(ad))
 	if FileAccess.file_exists(yol):
 		var f := FileAccess.open(yol, FileAccess.READ)
 		var v: Variant = f.get_var() if f else null
@@ -183,7 +184,7 @@ static var _klip_istek := {}
 static func klip_iste(ad: String) -> void:
 	if not acik:
 		return
-	var yol := _klip_yol(ad)
+	var yol := KodImza.oku_yolu(_klip_yol(ad))
 	if not _klip_istek.has(yol) and FileAccess.file_exists(yol) \
 			and ResourceLoader.load_threaded_request(yol, "", true, ResourceLoader.CACHE_MODE_IGNORE) == OK:
 		_klip_istek[yol] = true
@@ -203,7 +204,7 @@ static func klip_al(ad: String, ap: AnimationPlayer) -> void:
 	if not acik or lib == null or lib.has_meta("mb_klip"):
 		return
 	lib.set_meta("mb_klip", 0)
-	var yol := _klip_yol(ad)
+	var yol := KodImza.oku_yolu(_klip_yol(ad))
 	if not FileAccess.file_exists(yol):
 		return
 	var k: AnimationLibrary

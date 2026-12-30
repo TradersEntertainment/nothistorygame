@@ -3300,7 +3300,7 @@ static func _ag_yol(key: String) -> String:
 func _ag_diskten(key: String, mi: MeshInstance3D) -> Mesh:
 	if OS.has_environment("GDERI_AG0"):
 		return null
-	var yol := _ag_yol(key)
+	var yol := KodImza.oku_yolu(_ag_yol(key))
 	if not FileAccess.file_exists(yol):
 		return null
 	var m := ResourceLoader.load(yol, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
@@ -11596,7 +11596,8 @@ func _sark_profil() -> Dictionary:
 		_sark_topla(key)
 	if not _sark_prof.has(key):
 		var yol := _sark_yol(key)
-		var od := _sark_oku(yol) if yol != "" and FileAccess.file_exists(yol) else {}
+		var hz := KodImza.oku_yolu(yol)      # paketle gelen hazırı varsa o
+		var od := _sark_oku(hz) if yol != "" and FileAccess.file_exists(hz) else {}
 		_sark_prof[key] = _sark_hesap(_sark_girdi(), yol if _sark_yazilir() else "") if od.is_empty() else od
 	_sark_o = _sark_prof[key]
 	return _sark_o
@@ -11617,8 +11618,9 @@ func _sark_hazirla() -> void:
 	if _sark_prof.has(key) or _sark_is.has(key):
 		return
 	var yol := _sark_yol(key)
-	if yol != "" and FileAccess.file_exists(yol):
-		_sark_ver(key, {}, yol)
+	var hz := KodImza.oku_yolu(yol)
+	if yol != "" and FileAccess.file_exists(hz):
+		_sark_ver(key, {}, hz)
 	else:
 		_sark_ver(key, _sark_girdi(), yol if _sark_yazilir() else "")
 

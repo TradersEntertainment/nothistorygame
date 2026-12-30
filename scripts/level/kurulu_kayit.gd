@@ -18,7 +18,7 @@ const Bekle := preload("res://scripts/veri/bekle.gd")
 
 const Ben := preload("res://scripts/level/kurulu_kayit.gd")      # iç sınıflar dış işlevleri buradan çağırır
 static var DIR := OS.get_environment("KUR_KAYIT") if OS.has_environment("KUR_KAYIT") else "user://ist_onbellek/kur/"      # KUR_KAYIT: sınamada ortak klasör
-const HAZIR := "res://assets/onbellek/kur/"      # paketle gelen kayıtlar (varsa önce buraya bakılır)
+const HAZIR := "res://assets/onbellek/ist_onbellek/kur/"      # paketle gelen kayıtlar (varsa önce buraya bakılır)
 const SAKLA := 5000                              # klasörde en çok bu kadar dosya
 const SAKLA_MB := 320                            # ve bu kadar yer; en eski yazılan silinir (oturumda bir kez bakılır)
 const SURUM := 3

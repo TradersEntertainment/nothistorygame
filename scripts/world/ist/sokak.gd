@@ -255,6 +255,7 @@ func build(foot: Array, bands: Array, gates: Array, tohum := 1453) -> void:
 ## Önbellek user://ist_onbellek/<ad>_<imza>.bin (zstd). İmza: sürüm + oyun sürümü + ilgili betiklerin md5'i + girdiler +
 ## arazi örnekleri (IstGeo.h/su/mahalle): kod, arazi, öteleme ya da bölge yaması değişirse yeni imza (eski dosya silinir).
 ## Kapatma: komut satırı `--onbellek=yok` (okumaz, yazmaz) ya da `--onbellek=yaz` (okumaz, yazar: soğuk ölçüm).
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
 const ONBELLEK_DIR := "user://ist_onbellek/"
 const ONBELLEK_SURUM := 1
 static var onbellek_kip := "?"
@@ -382,7 +383,7 @@ static func arazi_ozeti(r: Rect2, n := 48) -> PackedFloat32Array:
 
 
 static func onbellek_var(ad: String, imza: String) -> bool:
-	var var_mi := _ob_kip() not in ["yok", "yaz"] and FileAccess.file_exists(ONBELLEK_DIR + ad + "_" + imza + ".bin")
+	var var_mi := _ob_kip() not in ["yok", "yaz"] and FileAccess.file_exists(KodImza.oku_yolu(ONBELLEK_DIR + ad + "_" + imza + ".bin"))
 	if var_mi:
 		onbellek_dokun(ad, imza)
 	return var_mi
@@ -391,7 +392,7 @@ static func onbellek_var(ad: String, imza: String) -> bool:
 static func onbellek_oku(ad: String, imza: String) -> Variant:
 	if _ob_kip() in ["yok", "yaz"]:
 		return null
-	var yol := ONBELLEK_DIR + ad + "_" + imza + ".bin"
+	var yol := KodImza.oku_yolu(ONBELLEK_DIR + ad + "_" + imza + ".bin")
 	if not FileAccess.file_exists(yol):
 		return null
 	# G19: ana iş parçacığında (kurulum kapsamı/perde/ölçüm açıkken) büyük dosya iş parçacığında açılır; beklerken nabız

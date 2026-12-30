@@ -17,6 +17,7 @@ static var _tablo := {}            # {"DOSYA": [[yol, md5]], "IMZA": {ad: [imza,
 static var _imza := {}             # ad → "imza:…"; boş: tam özet
 static var _md5 := {}
 static var _hazir := {}            # klasör → {dosya: true}
+static var _kilit := Mutex.new()      # iş parçacıklarından da sorulur
 static var _hazir_kok := OS.get_environment("ONBELLEK_HAZIR") if OS.has_environment("ONBELLEK_HAZIR") else HAZIR      # deneme: başka klasör
 
 
@@ -64,9 +65,22 @@ static func _ozet(f: String) -> String:
 	return _md5[f]
 
 
+## Oyunun yanındaki onbellek.pck: bütün bölümlerin önceden pişmiş verisi (arac/hazir_veri.sh, o paketin kendi exe'siyle üretilir). Kurulu
+## oyun her bölümü ilk açılışta baştan pişiriyordu: açık dünyalı 12B 4,5 dakikada açıldı (30 Aralık). GameState en başta bağlar
+static func paketi_bagla() -> void:
+	if OS.has_feature("editor") or OS.has_environment("ONBELLEKPCK0"):
+		return
+	var y := OS.get_executable_path().get_base_dir().path_join("onbellek.pck")
+	if FileAccess.file_exists(y):
+		print("ONBELLEKPCK bagli=%s" % ProjectSettings.load_resource_pack(y, false))
+
+
 ## user:// yolundaki dosyanın paketle gelen hazırı varsa onun yolu (klasör bir kez listelenir)
 static func oku_yolu(yol: String) -> String:
+	if yol == "":
+		return yol
 	var k := yol.get_base_dir().trim_prefix("user://")
+	_kilit.lock()
 	if not _hazir.has(k):
 		var l := {}
 		var d := _hazir_kok.path_join(k)
@@ -74,4 +88,5 @@ static func oku_yolu(yol: String) -> String:
 			for f in DirAccess.get_files_at(d):
 				l[f.trim_suffix(".remap").trim_suffix(".import")] = true
 		_hazir[k] = l
+	_kilit.unlock()
 	return _hazir_kok.path_join(k).path_join(yol.get_file()) if (_hazir[k] as Dictionary).has(yol.get_file()) else yol

@@ -546,7 +546,8 @@ static func dosek_tex() -> ImageTexture:
 	if _dosek != null:
 		return _dosek
 	# DOKU-4: üretilen doku diskte (aynı kod → aynı doku); piksel döngüsü ~1 sn
-	var ob_yol := IstSokak.ONBELLEK_DIR + "dosek_" + IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd"]) + ".png"
+	var ob_yaz := IstSokak.ONBELLEK_DIR + "dosek_" + IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd"]) + ".png"
+	var ob_yol: String = load("res://scripts/veri/kod_imza.gd").oku_yolu(ob_yaz)
 	if IstSokak._ob_kip() not in ["yok", "yaz"] and FileAccess.file_exists(ob_yol):
 		var oi := Image.load_from_file(ob_yol)
 		if oi != null and not oi.is_empty():
@@ -614,7 +615,7 @@ static func dosek_tex() -> ImageTexture:
 			x += w
 	if IstSokak._ob_kip() != "yok":
 		DirAccess.make_dir_recursive_absolute(IstSokak.ONBELLEK_DIR)
-		img.save_png(ob_yol)
+		img.save_png(ob_yaz)
 		var dim := ob_yol.get_file().get_basename().trim_prefix("dosek_")
 		IstSokak.onbellek_dokun("dosek", dim)
 		IstSokak.onbellek_buda("dosek", dim, "", func(fn: String) -> String:

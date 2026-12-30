@@ -129,6 +129,11 @@ func _font_fallbacks() -> void:
 		ThemeDB.fallback_font.fallbacks = fb
 
 
+## Hazır veri paketi her şeyden önce bağlanır (sonraki ilk okumalar onu görsün)
+func _init() -> void:
+	preload("res://scripts/veri/kod_imza.gd").paketi_bagla()
+
+
 func _ready() -> void:
 	preload("res://scripts/autoload/fare.gd").odaksiz()
 	add_child(preload("res://scripts/level/donma_gunlugu.gd").new())      # ana iş 60 sn takılırsa nerede kaldığını user://donma.txt'ye yazar

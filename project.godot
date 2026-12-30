@@ -26,6 +26,11 @@ GameState="*res://scripts/autoload/game_state.gd"
 Audio="*res://scripts/autoload/audio.gd"
 Fx="*res://scripts/autoload/fx.gd"
 
+[animation]
+
+; 4.6+ kodla eklenen MeshInstance3D iskelete kendiliginden baglanmaz: ayar kapaliyken butun kisiler T durusunda cizilir (30 Aralik)
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
 [display]
 
 window/size/viewport_width=1280

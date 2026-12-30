@@ -29,6 +29,7 @@ const VARIANTS := [
 ## Sokak türüne göre örnekler (CityPlan.MESE, ROAD, LANE)
 const BY_KIND := [[2, 3, 5, 6], [1, 2, 3, 5], [0, 1, 4, 3, 0]]
 const FAR_COLS := [Color("cdb898"), Color("c8a878"), Color("d0c4ae"), Color("c8a898"), Color("c4b49a"), Color("ccb080"), Color("cebca0")]
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
 const CACHE_DIR := "user://house_cache"
 const YAN := 100                 # örnek numarasına eklenir: aynı ev, damı yan dönük (alınlığı sokağa bakar)
 
@@ -308,7 +309,7 @@ static func meshes(v: int) -> Array:
 		return _meshes[v]
 	var out: Array = []
 	for k in 2:
-		var path := _cache_path(v, k)
+		var path := KodImza.oku_yolu(_cache_path(v, k))
 		if FileAccess.file_exists(path):
 			var m := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
 			if m:

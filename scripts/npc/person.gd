@@ -2339,7 +2339,7 @@ func _al_uzan(model: Node3D, read: bool, spin: bool, om: Vector3, ra: float, gd_
 	if gd_a.get("_w2") != null and float(gd_a.get("_w2")) <= 0.0:
 		rig.kol_dinlen()
 	var x0 := model.global_position
-	var c0 := _esya_orta(model)
+	var c0 := _esya_orta(model) if veren == null else _yaprak_alt(model)
 	var M := c0
 	if M.distance_to(om) > ra * AL2_ERIM:
 		M = om + (M - om).normalized() * ra * AL2_ERIM
@@ -2359,7 +2359,7 @@ func _al_uzan(model: Node3D, read: bool, spin: bool, om: Vector3, ra: float, gd_
 		if is_instance_valid(model) and model.is_inside_tree():
 			if veren == null:
 				model.global_position = x0 + dM * w
-			_uzan_hedef = _esya_orta(model), 0.0, 1.0, AL2_SURE - AL2_BEKLE).set_delay(AL2_BEKLE if veren == null else 0.0) \
+			_uzan_hedef = _esya_orta(model) if veren == null else _yaprak_alt(model), 0.0, 1.0, AL2_SURE - AL2_BEKLE).set_delay(AL2_BEKLE if veren == null else 0.0) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_method(func(w: float):
 		_uzan_w = w, 0.0, 1.0, AL2_SURE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -2801,6 +2801,18 @@ func _tutus_kaydir(hn: Node3D, hedef: Transform3D, bek: float, sure: float) -> v
 
 
 ## Eşyanın ağlarının dünya kutusunun ortası (ağ yoksa düğümün yeri)
+## Yaprağın alt kenarı: alan, verenin tuttuğu kâğıdı ortasından değil kenarından tutar (30 Aralık, 17: el kâğıdın ortasından delip çıkıyor,
+## kolu kâğıdın arkasında kaldığı için kopuk duruyordu)
+static func _yaprak_alt(m: Node3D) -> Vector3:
+	var c := _esya_orta(m)
+	var alt := c.y
+	for n in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh != null and mi.is_visible_in_tree():
+			alt = minf(alt, (mi.global_transform * mi.mesh.get_aabb()).position.y)
+	return Vector3(c.x, minf(c.y, alt + 0.015), c.z)
+
+
 static func _esya_orta(m: Node3D) -> Vector3:
 	var ab := AABB()
 	var ilk := true

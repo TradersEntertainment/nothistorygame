@@ -768,6 +768,7 @@ static var lods := true
 const LOD_BIAS := 12.0
 const LOD_MIN_TRIS := 64
 const LOD_VERSION := 1
+const KodImza := preload("res://scripts/veri/kod_imza.gd")
 const LOD_DIR := "user://charkit_lod"
 static var _lod_cache := {}      # biçim anahtarı -> {edge_length: indeksler}
 static var _lod_wait := {}       # biçim anahtarı -> [[weakref(MeshInstance3D), arrays], ...] (katman bekleyenler)
@@ -799,7 +800,7 @@ static func _lod_assign(mi: MeshInstance3D, arrays: Array) -> void:
 		lod_stats[0] += 1
 		mi.mesh = _plain(arrays, _lod_cache[key])
 		return
-	var path := LOD_DIR.path_join(key.md5_text() + ".lod")
+	var path := KodImza.oku_yolu(LOD_DIR.path_join(key.md5_text() + ".lod"))
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open(path, FileAccess.READ)
 		var d = f.get_var() if f else null

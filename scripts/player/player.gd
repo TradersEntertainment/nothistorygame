@@ -4161,9 +4161,11 @@ const VER_UZAT := Vector3(-0.13, -0.02, -0.14)
 const VER_EN := Vector3(0.2, 0.22, 0.3)
 var _ver_poz := ""
 
+var _ver_gizli := false
+
 func el_ver_basla(m: Node3D) -> bool:
-	if rig == null or rig.palm == null or hand == null or not hand.visible or not _hand_shown or _instant() or camera == null \
-			or not is_inside_tree() or _ver_poz != "":
+	if rig == null or rig.palm == null or hand == null or _instant() or camera == null or not is_inside_tree() or _ver_poz != "" \
+			or _both_r != Vector3.INF or is_down or move_mode != "walk":
 		return false
 	var kutu := Person.yaprak_kutu(m)
 	if kutu.size == Vector3.ZERO:
@@ -4173,9 +4175,14 @@ func el_ver_basla(m: Node3D) -> bool:
 	if _sag_kip != "":
 		_sag_gec("")
 	_ver_poz = rig.grip
+	# El gizliyken (Büro, eli boş gezme) kâğıt havada kendi başına gidiyordu (17 sözleşme): el yalnız bu veriş için alttan çıkar, sonra iner
+	_ver_gizli = not _hand_shown or not hand.visible
+	if _ver_gizli:
+		hand.visible = true
+		hand.position = _hand_base + Vector3(0.02, -0.4, 0.05)
 	var tw := create_tween()
 	_hand_tween = tw
-	tw.tween_property(hand, "position", _hand_base + Vector3(0.02, -0.32, 0.05), 0.14).set_ease(Tween.EASE_IN)
+	tw.tween_property(hand, "position", _hand_base + Vector3(0.02, -0.32, 0.05), 0.14 if not _ver_gizli else 0.02).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		rig.pose("kart")
 		rig.kart_tak(m, kutu)
@@ -4216,6 +4223,8 @@ func el_ver_birak(bek: float) -> void:
 		_ver_poz = ""
 		if rig.grip == "kart":
 			rig.pose(g)
+		if _ver_gizli and not _hand_shown and _both_r == Vector3.INF:
+			hand.visible = false
 		_stow(false)
 		tarayici_gizle(false))
 	tw.tween_property(hand, "position", _hand_base, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

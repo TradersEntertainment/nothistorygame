@@ -1263,6 +1263,7 @@ static func _ob_mesh_oku(v: int, tip: String, lod: int) -> Mesh:
 
 ## Dosyadaki ağ, malzemesiz (iş parçacığında da çalışır): [yüzey başına malzeme imzası, ağ]; yoksa ya da bozuksa null
 static func _ob_dosya(yol: String) -> Variant:
+	yol = load("res://scripts/veri/kod_imza.gd").oku_yolu(yol)      # paketle gelen hazırı varsa o
 	if not FileAccess.file_exists(yol):
 		return null
 	var veri: Variant = IstSokak._dosya_oku(yol)
