@@ -16,6 +16,10 @@ extends Node
 ## Oyuncu nişan kilitlendikten sonra yana çekilirse, arkasına saklanacak bir şey bulursa ya da kalkan kaldırırsa ıskalar.
 ## at_simdi ile atılan taş ve ok oyuncuya hasar VERMEZ (bölüm kendi gölgesiyle ölçer); at_simdi(yer, true) verir.
 
+## ASKER AKLI (sahibi, 30 Aralık: "askerlere zeka koymak lazım"): oyuncuyu görünce hemen değil, uzaklığa ve koşusuna göre fark eder
+## (yakını çabuk, uzakta duranı geç); bağırıp gösterir, çevresindekiler o yana döner. Oyuncu gözden kaybolunca duvarın ardından
+## izlemez: son gördüğü yere bakar, orayı tarar, bulamazsa işine döner. Atış sayısı ve hasar aynıdır (pay, ARA, OYUNCU_EN_COK).
+
 const PATH := "res://scripts/combat/nisanci.gd"
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const SpearLoop := preload("res://scripts/npc/spear_loop.gd")
@@ -29,6 +33,8 @@ const OYUNCU_EN_COK := 2          # aynı anda oyuncuya nişan alan
 const ARA := 0.9                  # oyuncuya giden iki atış arası en az (sn)
 const SAPLI_EN_COK := 40
 const TAS_MENZIL := 13.0
+const HABER := 16.0               # fark eden, bu kadar yakınındakilere duyurur (m)
+const ARAMA := 5.0                # gözden kaybolanı arama süresi (sn)
 
 signal atti(yer: Vector3)
 signal dustu(yer: Vector3)
@@ -74,6 +80,10 @@ var _mh: MizrakHamle
 var _rng := RandomNumberGenerator.new()
 var _gor_t := 0.0
 var _goruyor := false
+var _fark := 0.0                  # 0 habersiz .. 1 fark etti
+var _son_yer := Vector3.INF       # oyuncuyu son gördüğü (ya da duyduğu) yer
+var _ara_t := 0.0                 # aramada kalan süre
+var _nisan_gor_t := 0.0
 var _tw: Tween
 var _loops: Array = []
 var _gd: Node
@@ -329,8 +339,13 @@ func _bekle_adim(delta: float) -> void:
 	if _gor_t <= 0.0:
 		_gor_t = _rng.randf_range(0.35, 0.6)
 		_goruyor = _oyuncu_olur() and _uzak(oyuncu.global_position) <= menzil and _gorur(oyuncu.global_position + Vector3(0, 1.2, 0))
-	if _goruyor and pay > 0.0:
+	if pay > 0.0:
+		_akil(delta)
+	if _goruyor and pay > 0.0 and _fark >= 1.0:
 		_don(oyuncu.global_position, delta * 0.6)
+	elif _ara_t > 0.0 and _son_yer != Vector3.INF:      # son gördüğü yeri tarar
+		var sag := (_son_yer - kisi.global_position).cross(Vector3.UP).normalized()
+		_don(_son_yer + sag * sin(_ara_t * 1.9) * minf(_uzak(_son_yer) * 0.22, 4.0), delta * 0.45)
 	else:
 		var y := lerp_angle(kisi.global_rotation.y, _ev_yaw + _bak, clampf(delta * 2.5, 0.0, 1.0))
 		kisi.global_rotation = Vector3(0, y, 0)
@@ -355,6 +370,45 @@ func _bekle_adim(delta: float) -> void:
 	_gec("gor", _rng.randf_range(0.25, 0.5))
 
 
+## Fark etme, haber ve arama (ateş etmez: hedefi _hedef_sec seçer)
+func _akil(delta: float) -> void:
+	if _goruyor:
+		_son_yer = oyuncu.global_position
+		if _fark < 1.0:
+			var hiz := Vector2(oyuncu.velocity.x, oyuncu.velocity.z).length()
+			_fark += delta / clampf(0.3 + _uzak(_son_yer) * 0.035, 0.3, 2.0) * (1.6 if hiz > 4.0 else 1.0 if hiz > 0.6 else 0.7)
+			if _fark >= 1.0:
+				_fark_etti()
+		_ara_t = ARAMA
+	elif _ara_t > 0.0:
+		_ara_t -= delta
+		if _ara_t <= 0.0:
+			_fark = 0.0
+			_son_yer = Vector3.INF
+	else:
+		_fark = maxf(_fark - delta * 0.4, 0.0)
+
+
+func _fark_etti() -> void:
+	_fark = 1.0
+	var n := 0
+	for o in get_tree().get_nodes_in_group("nisanci"):
+		if o != self and is_instance_valid(o.kisi) and o.pay > 0.0 and o._fark < 1.0 and _uzak(o.kisi.global_position) <= HABER:
+			o._duydu(_son_yer)
+			n += 1
+	if n > 0 or _ara_t <= 0.0:      # komşusundan duyan bir daha bağırmaz
+		_bagir()
+	if GameState.autotest:
+		print("AKIL fark uzak=%.0f haber=%d" % [_uzak(_son_yer), n])
+
+
+## Yanındaki bağırdı: o yana döner; kendi gözüyle görünce fark etmesi kısalır
+func _duydu(yer: Vector3) -> void:
+	_fark = maxf(_fark, 0.6)
+	_son_yer = yer
+	_ara_t = maxf(_ara_t, 2.5 + _rng.randf())
+
+
 ## Oyuncu şu an hedef olabilir mi: donukken, yerdeyken, karartıda ve düelloda ona atılmaz
 func _oyuncu_olur() -> bool:
 	if oyuncu == null or not is_instance_valid(oyuncu) or not oyuncu.is_inside_tree() or oyuncu.frozen or oyuncu.is_down:
@@ -377,6 +431,11 @@ func _hedef_sec() -> bool:
 			and _gorur(oyuncu.global_position + Vector3(0, 1.2, 0)):
 		_hedef = oyuncu
 		_bana = true
+		_nisan_gor_t = 0.0
+		_son_yer = oyuncu.global_position
+		_ara_t = ARAMA
+		if _fark < 1.0:
+			_fark_etti()
 		_nokta = oyuncu.global_position + Vector3(0, 1.15, 0)
 		return true
 	var ad: Array = []
@@ -428,7 +487,7 @@ func _hedef_olur() -> bool:
 
 func _hedef_yer() -> Vector3:
 	if _bana and not _kilitli and is_instance_valid(oyuncu):
-		return oyuncu.global_position + Vector3(0, 1.15, 0)
+		return (_son_yer if _son_yer != Vector3.INF else oyuncu.global_position) + Vector3(0, 1.15, 0)
 	return _nokta
 
 
@@ -439,6 +498,15 @@ func _nisan_adim(delta: float) -> void:
 		_gec("bek", _rng.randf_range(0.6, 1.4))
 		return
 	if _bana and not _kilitli:
+		_nisan_gor_t -= delta
+		if _nisan_gor_t <= 0.0:      # duvarın ardından izlenmez: gözden kaybolanın son yerine nişan kalır
+			_nisan_gor_t = 0.15
+			_goruyor = _gorur(oyuncu.global_position + Vector3(0, 1.2, 0))
+			if not _goruyor and GameState.autotest and _ara_t == ARAMA:
+				print("AKIL gozden kayboldu")
+				_ara_t -= 0.01
+		if _goruyor:
+			_son_yer = oyuncu.global_position
 		_nokta = _hedef_yer()
 		if _t >= _sure - KILIT:
 			_kilitli = true
