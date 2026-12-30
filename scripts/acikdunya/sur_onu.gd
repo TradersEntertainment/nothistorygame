@@ -63,7 +63,9 @@ func isle(dt: float, p: Vector3, kk: int) -> void:
 			elif y.kusku < y.ESIK_BAK * 0.6:
 				y._kademe_ol(SAKIN)
 		DUR:
-			if y.kusku >= ESIK_YAYLIM:
+			if y.kusku >= ESIK_YAYLIM and y.bolge.has("okcu") and bool((y.bolge["okcu"] as Callable).call()):
+				pass      # surda gerçek okçular atıyor (sur_karsilama.gd): oyuncu tutulup geri çekilmez, kalkanıyla ilerleyebilir
+			elif y.kusku >= ESIK_YAYLIM:
 				_yaylim(q, p)
 			elif y.kusku >= 72.0 and not _ikinci:
 				_ikinci = true
@@ -76,6 +78,9 @@ func isle(dt: float, p: Vector3, kk: int) -> void:
 ## Uyarı yazısı 3,2 sn durur. Konuşma ya da seçenek kutusu açıkken yazılmaz (aynı yerde duruyorlar), kapanınca gelir
 func _yazi_isle(dt: float) -> void:
 	if _yazi_t <= 0.0:
+		return
+	if y.player.has_meta("sur_okculari"):      # okçular nişan aldı: "Kalkanı kaldır" yazısı aynı yerde çıkıyor, üst üste binmesin
+		_yazi_sil()
 		return
 	var kutu: bool = y.hud.line_open or y.hud.is_choosing()
 	if kutu == _yazili:

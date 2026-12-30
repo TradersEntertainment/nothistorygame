@@ -353,12 +353,18 @@ func _sur(sc: Node) -> void:
 		if o.global_position.distance_to(son) > 60.0 or (o.global_position.z > 350.0 and kare_t > 1.6) or kare_t > 14.0:
 			son = o.global_position
 			var y = get_tree().get_first_node_in_group("yer_kurali")
+			var kk: bool = i % 10 >= 7
+			if kk:
+				Input.action_press("dive")
+			else:
+				Input.action_release("dive")
+			print("CANLI can=%.0f kalkan=%s tutulan=%d dusme=%d" % [o.hp, o.kalkan.yukari, o.kalkan.tutulan, o.downs])
 			print("CANLI sur %d t=%.1f yer=%s takil=%.1f enuzun=%.0fms kural=%s kademe=%s kusku=%s yakalandi=%s donuk=%s" % [i, (Time.get_ticks_msec() - t0) / 1000.0, son, takil, en_uzun * 1000.0,
 				str(y != null) + " elde=%s" % o.has_kept_blade(), y.kademe if y else -1, y.kusku if y else -1, y.caught if y else -1, o.frozen])
 			(await _al()).save_jpg("C:/oyun/kare/sur_%02d.jpg" % i)
 			i += 1
 			kare_t = 0.0
-			if i == 14:      # hendeğe iner, en yakın merdivenin dibine gelir, tırmanır
+			if i == 21:      # hendeğe iner, en yakın merdivenin dibine gelir, tırmanır
 				var en: Ladder = null
 				for m in get_tree().root.find_child("SurKarsilama", true, false).find_children("*", "Ladder", true, false):
 					if m.global_position.z < 387.5 and (en == null or m.global_position.distance_to(o.global_position) < en.global_position.distance_to(o.global_position)):

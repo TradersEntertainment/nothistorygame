@@ -7,11 +7,16 @@ extends Node3D
 const YAKLAS := 308.0
 const OVA_Z := 382.6            # hendeğin ovaya bakan duvarı
 const ARALIK := 26.0
+const Nisanci := preload("res://scripts/combat/nisanci.gd")
+const SUSMA := 7.0              # oyuncu çekilince ya da düşünce okçular bu kadar sonra susar / yeniden başlar (sn)
 var oyuncu: Player
 var _t := 0.0
 var _kurulu := {}               # merdiven yeri (sıra) -> true
 var _deneme := {}
 var _adamlar := false
+var _okcular: Array = []        # Nisanci'ler: "Dur!"dan sonra gerçek ok atarlar (kalkan tutar, yana atılan kurtulur)
+var _atiyor := false
+var _sus := 0.0
 
 
 ## HendekMerdiveni'nin beklediği ölçüler, ordugâh yerelinde (ova -z yanında olduğu için çerçeve ters çevrilir)
@@ -30,6 +35,7 @@ func _process(delta: float) -> void:
 		return
 	_t = 0.5
 	var p := oyuncu.global_position
+	_okcu_bak()
 	if p.z < YAKLAS or p.z > 430.0 or p.y > 14.0:
 		return
 	if not _adamlar:
@@ -38,6 +44,41 @@ func _process(delta: float) -> void:
 	for i in range(orta - 2, orta + 3):
 		if not _kurulu.has(i):
 			_merdiven(i)
+
+
+func _okcu_bak() -> void:
+	if _okcular.is_empty():
+		return
+	if not oyuncu.downed.is_connected(_dustu):
+		oyuncu.downed.connect(_dustu)
+	var kizgin := false
+	for y in get_tree().get_nodes_in_group("yer_kurali"):
+		if y.player == oyuncu and y.enabled and String(y.bolge.get("id", "")) == "sur_onu" and int(y.kademe) >= 2:
+			kizgin = true
+	_sus = SUSMA if kizgin and not oyuncu.is_down and _ceza <= 0.0 else _sus - 0.5
+	_ceza -= 0.5
+	var at := _sus > 0.0 and _ceza <= 0.0
+	if at == _atiyor:
+		return
+	_atiyor = at
+	if at:
+		oyuncu.set_meta("sur_okculari", true)
+	elif oyuncu.has_meta("sur_okculari"):
+		oyuncu.remove_meta("sur_okculari")
+	for o: Node in _okcular:
+		if is_instance_valid(o):
+			if at:
+				o.oyuncu = oyuncu
+				o.surdur()
+			else:
+				o.dur()
+
+
+## Vurulup düştü: kalkıp çekilmesine yetecek kadar ok kesilir
+var _ceza := 0.0
+
+func _dustu() -> void:
+	_ceza = 12.0
 
 
 func _zemin(x: float, z: float, ust: float) -> float:
@@ -97,7 +138,12 @@ func _savunanlar(x0: float) -> void:
 			var h := _zemin(x, z, 13.0)
 			if not is_nan(h) and h > 5.0 and h < 11.5 and not is_nan(once) and absf(h - once) < 0.05 \
 					and absf(_zemin(x, z + 0.35, 13.0) - h) < 0.05 and _zemin(x, z - 1.05, 13.0) > h + 0.5:
-				Garrison.man(self, Vector3(x, h, z), PI, 610 + i, "bow" if i % 2 == 0 else "spear")
+				var m := Garrison.man(self, Vector3(x, h, z), PI, 610 + i, "bow" if i % 2 == 0 else "spear")
+				if i % 2 == 0:
+					var ok := Nisanci.tak(m, oyuncu, {"silah": "yay", "dost": [], "pay": 1.0, "hasar": 9.0, "yurur": false,
+						"bekle": Vector2(2.4, 4.6), "menzil": 48.0})
+					ok.dur()
+					_okcular.append(ok)
 				n += 1
 				print("SURKARSILA savunan x=%.1f y=%.2f z=%.2f" % [x, h, z])
 				break

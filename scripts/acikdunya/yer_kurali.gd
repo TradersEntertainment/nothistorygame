@@ -202,7 +202,7 @@ static func ordugah_suru(sahne: Node, p_player: Player, p_hud: Hud) -> Node:
 	var b := Yer.yap("sur_onu", "sur_onu", func(p: Vector3) -> bool:
 		var w: Vector3 = xf * p
 		return w.y < 6.0 and w.y > -1.5 and w.z > 16.7 and w.z < 43.0 and w.x > World1453.WALL_N_X and w.x < 700.0, -1,
-		{"uzaktan": true, "it": true, "gozcu": func(p: Vector3) -> Vector3:
+		{"uzaktan": true, "it": true, "okcu": func() -> bool: return p_player.has_meta("sur_okculari"), "gozcu": func(p: Vector3) -> Vector3:
 			var w: Vector3 = xf * p
 			return geri * Vector3(w.x, 10.0, 19.0),
 		"kural": {"sahip": "B", "O": hep, "B": hep, "": hep, "kagit": [], "kilik": false}})
