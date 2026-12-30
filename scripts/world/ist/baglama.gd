@@ -146,9 +146,9 @@ static func hazirla(b: int, gece_ := false) -> void:
 ## yalnız bölümün isteği düşer; kalanını emanet düşerse bu düğümün silinişi yapar (_notification)
 static func birak() -> void:
 	bolum = 0
+	gece = false            # istek sıfırlanır: sıradaki bölüm söylemezse gündüzdür (taşınan gece şehri 12b'yi de gece kuruyordu)
 	if kok != null and is_instance_valid(kok) and Emanet.tasinir(kok):
 		return
-	gece = false
 	aktif_bolge = ""
 	son = null
 	dunya = null
@@ -944,6 +944,7 @@ func _yuruyeni_koy(v: Vector3) -> void:
 func _exit_tree() -> void:
 	if Emanet.tasinir(self):
 		_emanette = true
+		gece = false        # birak() ile aynı neden: şehrin kendi ayarı "v2_ayar" metasında durur
 		return
 	_bosalt_hepsi()
 

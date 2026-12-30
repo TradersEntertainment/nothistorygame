@@ -96,8 +96,7 @@ static func al(bolum: Node, ayar := {}) -> CampDay:
 
 ## Emanet sorar: kurulumu süren ordugâh taşınmaz (karelere yayılan işler ağaç dışında kalırdı)
 func emanet_olur() -> bool:
-	var ww := world.get_node_or_null("WorldWalk") as WorldWalk if world else null
-	return in_world and kadraj.is_empty() and _t > 0.5 and (ww == null or ww.done)
+	return in_world and kadraj.is_empty() and _t > 0.5      # süren çarpışma ağı (WorldWalk) yeni bölümde kaldığı yerden sürer
 
 
 ## Yeni bölümün boş istediği yere bu ordugâhın çadırı konmuşsa işe yaramaz

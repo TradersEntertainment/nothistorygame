@@ -36,6 +36,7 @@ func _ready() -> void:
 		elif a.begins_with("--takili="):
 			takili = float(a.trim_prefix("--takili="))
 	get_tree().node_removed.connect(_cikan)
+	GameState.sonuc_yazildi.connect(_sonuc_bak)
 	_siradaki.call_deferred()
 
 
@@ -68,7 +69,14 @@ func _siradaki() -> void:
 	bas = Time.get_ticks_msec()
 	onceki = bas
 	gecen = 0.0
+	var em := load("res://scripts/acikdunya/emanet.gd") as GDScript
+	em.devret(get_tree().current_scene, yol)      # aynı dünya oyuncudaki gibi ayakta taşınır
 	get_tree().change_scene_to_file(yol)
+	for k in 4:
+		await get_tree().process_frame
+	if em.var_mi():
+		print("EMANET istenmedi, silindi: %s" % yol)
+		em.birak()
 
 
 func _process(_delta: float) -> void:
@@ -91,10 +99,22 @@ func _process(_delta: float) -> void:
 	if sahne == null:
 		sahne = sc
 		acildi = int(sn)
-	if sonuc == "" and str(GameState.son_sonuc.get("yol", "")) == yol:      # bölüm sonucunu yazdı (GameState.set_outcome)
-		sonuc = str(GameState.son_sonuc["id"])
-		if i < isler.size() - 1:
-			GameState.autotest_variant = "next"      # rapor oyunu kapatmasın: bölüm sıradaki sahneye geçer, _cikan araya girer
+	_sonuc_bak()
+
+
+## Sonuç yazıldığı anda (sinyal) ya da karede: rapor oyunu kapatmadan sıradakine geçilir, dünya oyuncudaki gibi taşınır
+func _sonuc_bak() -> void:
+	if sahne == null or sonuc != "" or str(GameState.son_sonuc.get("yol", "")) != yol:
+		return
+	sonuc = str(GameState.son_sonuc["id"])
+	if i >= isler.size() - 1:
+		return
+	GameState.autotest_variant = "next"      # aynı karede rapor veren bölüm (12b) quit() demesin
+	(load("res://scripts/acikdunya/emanet.gd") as GDScript).devret(sahne, "res://scenes/chapter%s.tscn" % isler[i + 1].split(":")[0].split("/")[0])
+	sahne = null
+	print("AUTOTEST ZINCIR %s %s/%s sonuç=%s beklenen=%s açılış=%d sn toplam=%d sn" % ["PASS" if sonuc == beklenen else "FAIL", bolum, varyant,
+		sonuc, beklenen, acildi, (Time.get_ticks_msec() - bas) / 1000])
+	_siradaki.call_deferred()
 
 
 func _cikan(n: Node) -> void:

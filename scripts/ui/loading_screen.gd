@@ -25,6 +25,8 @@ var _shown := 0.0
 var _kok: Control
 var _gec := 0                    # ms; 0: perde baştan görünür (gecik)
 var _acildi := 0
+const YuklemeOyunu := preload("res://scripts/ui/yukleme_oyunu.gd")      # beklerken "Gerçek mi, uydurma mı?"
+var _oyun: YuklemeOyunu
 
 
 func _init(path: String) -> void:
@@ -130,6 +132,7 @@ func _init(path: String) -> void:
 	col.add_child(_bar_bg)
 	_rs_bar = RenderingServer.canvas_item_create()
 	RenderingServer.canvas_item_set_parent(_rs_bar, _bar_bg.get_canvas_item())
+	_oyun = YuklemeOyunu.new(_kok)
 
 
 ## Yükleme perdesi açıkken bölüm kurulumunda pencereyi canlı tutar. Sahne dosyası iş parçacığında yüklenir ama seviye
@@ -475,6 +478,8 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _oyun != null:
+		_oyun.birak()
 	if current == self:
 		current = null
 
@@ -513,6 +518,8 @@ func _process(delta: float) -> void:
 		_cover.scale = Vector2(s, s)
 	if _spinner and _rs_spin.is_valid():
 		_draw_spinner()
+	if _oyun != null:
+		_oyun.ciz()
 
 
 ## Saat çarkı: dönen altın yay ve içinde ters dönen kısa ibre (RenderingServer tuval öğesine; nabızda da güncellenir)
@@ -541,6 +548,8 @@ static func _yay(ci: RID, c: Vector2, r: float, a0: float, a1: float, n: int, co
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		if _oyun != null:
+			_oyun.birak()
 		for rid: RID in [_rs_spin, _rs_bar]:
 			if rid.is_valid():
 				RenderingServer.free_rid(rid)

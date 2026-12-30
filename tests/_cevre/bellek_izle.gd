@@ -65,6 +65,7 @@ func _sahne(b: String) -> void:
 		GameState.flags["siege_side"] = "O" if b.ends_with("o") else "B"
 	elif no > 1:
 		GameState.ensure_defaults_for(mini(no, GameState.LATEST_CHAPTER))
+	GameState.skip_title = true      # 1. bölüm başlık ekranıyla değil evle açılsın
 	GameState.changing = false
 	GameState.change_scene("res://scenes/chapter%s.tscn" % b, false)
 	for k in 3:
@@ -107,9 +108,16 @@ func _gecis(bl: PackedStringArray, tur: int) -> void:
 	var once := {}      # bölüm → önceki gelişte sahnenin tuttuğu nesneler
 	for i in tur:
 		for b in bl:
+			var t_gec := Time.get_ticks_msec()
 			await _sahne(b)
+			while GameState._loader != null and Time.get_ticks_msec() - t_gec < 400000:      # oyuncunun beklediği: perde kalkana dek
+				get_tree().paused = false
+				await get_tree().process_frame
+			_yaz("PERDE %d %s sn=%.1f" % [i + 1, b, (Time.get_ticks_msec() - t_gec) / 1000.0])
 			await _bekle(float(_a.get("dur", "8")))
 			_satir("GEC %d %s" % [i + 1, b])
+			if _a.has("kare"):
+				get_viewport().get_texture().get_image().save_jpg("C:/oyun/kare/gecis_%s_%d_%s.jpg" % [_a["kare"], i + 1, b])
 			if b == _a.get("yetim", ""):      # --yetim=<bölüm>: oraya her gelişte sahipsiz kalan düğümlerin adları
 				_yetimler(i + 1)
 			if not olc.has(b):
@@ -544,7 +552,11 @@ func _golge_say(b: String) -> void:
 
 
 func _bekle(sn: float) -> void:
-	await get_tree().create_timer(sn, true, false, true).timeout
+	# Gerçek saatle beklenir ve oyun duraklatılmaz: açılıştaki uzun kare zamanlayıcıyı bir anda bitiriyor, odaksız pencere oyunu durduruyordu
+	var son := Time.get_ticks_msec() + int(sn * 1000.0)
+	while Time.get_ticks_msec() < son:
+		get_tree().paused = false
+		await get_tree().process_frame
 
 
 func _satir(ad: String) -> void:

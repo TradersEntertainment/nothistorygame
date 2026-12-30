@@ -13,6 +13,17 @@ extends RefCounted
 ## Çıkışta (_exit_tree, tree_exiting) genel ayar sıfırlayan düğüm önce Emanet.tasinir(self) sorar: true ise dokunmaz.
 
 const KUME := "emanet"
+## Hangi bölüm hangi dünyayı Emanet.iste ile ister. Biten bölümün dünyası sıradakinin istediğiyse HER geçişte (yürüyerek, perdeyle,
+## haritadan) ayakta taşınır: oyun açıkken aynı dünya ikinci kez kurulmaz. Ayarı uymazsa (gece, bölge) dünya kendini reddeder.
+## Yeni bölüm iste/al ile dünya istiyorsa adı buraya yazılır. EMANET0=1: yalnız yürüyerek geçişte (ölçüm)
+const ISTER := {
+	"camp": ["9", "10", "10b", "10z", "24o", "25", "43o"],
+	"sur": ["37o"],
+	"v2": ["10h", "12b", "23", "24"],
+}
+## Yalnız bu bölgesi ayaktaysa: v2 şehri başka bölgeden söküp yeniden dizmek baştan kurmaktan yavaş (11 > 12b: 56 yerine 69 sn)
+const BOLGE := {"v2": "byz_walls"}
+static var hep := not OS.has_environment("EMANET0")
 
 static var tasiyor := false              # açıkken _exit_tree temizlikleri bekler
 static var olcum := {}                   # son taşımanın süreleri (ms) ve düğüm sayısı
@@ -31,12 +42,29 @@ static func tasinir(n: Node) -> bool:
 	return tasiyor and is_instance_valid(_d) and (n == _d or _d.is_ancestor_of(n))
 
 
-static func tut(sahne: Node) -> bool:
+## Perdeli geçiş: eski sahne boşaltılmadan hemen önce. Sıradaki sahne aynı dünyayı istemiyorsa hiçbir şey yapılmaz
+static func devret(sahne: Node, yol: String) -> void:
+	if not hep or sahne == null or is_instance_valid(_d):
+		return
+	var b := yol.get_file().get_basename().trim_prefix("chapter")
+	for k: String in ISTER:
+		if b in (ISTER[k] as Array) and tut(sahne, k):
+			print("EMANET devret dunya=%s sonraki=%s" % [k, b])
+			return
+	var l: Array = []
+	for n: Node in sahne.get_tree().get_nodes_in_group(KUME):
+		l.append("%s:%s" % [n.get_meta("emanet", ""), n.call("emanet_olur") if n.has_method("emanet_olur") else true])
+	print("EMANET yok sonraki=%s ayakta=%s" % [b, l])
+
+
+static func tut(sahne: Node, yalniz := "") -> bool:
 	if sahne == null or not sahne.is_inside_tree():
 		return false
 	birak()
 	for n: Node in sahne.get_tree().get_nodes_in_group(KUME):
 		if not (n is Node3D) or n.is_queued_for_deletion() or not sahne.is_ancestor_of(n):
+			continue
+		if yalniz != "" and (String(n.get_meta("emanet", "")) != yalniz or (BOLGE.has(yalniz) and n.get("region_name") != BOLGE[yalniz])):
 			continue
 		if n.has_method("emanet_olur") and not n.call("emanet_olur"):
 			return false

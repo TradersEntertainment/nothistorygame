@@ -33,6 +33,7 @@ var keep: Array = []          # dünya çerçevesinde (world.keep)
 var holes: Array = []         # dünya çerçevesinde: burada dünya zemini katılaşmaz (bölümün kendi çukuru, suyu)
 var body: StaticBody3D
 var done := false
+const EMANET := preload("res://scripts/acikdunya/emanet.gd")
 var butce := BUDGET_MS      # oyuncu kurulumu beklerken artırılır (yol.gd)
 var shapes := 0
 var boxes := 0
@@ -139,6 +140,8 @@ func _build() -> void:
 	list.clear()
 	await get_tree().process_frame
 	while _is_i < _yol.size() or _dilim_i < _dilim.size() or not _hat.is_empty():
+		if not is_inside_tree() and EMANET.tasinir(self):
+			await tree_entered      # dünya sıradaki bölüme taşınıyor: kurulum orada kaldığı yerden sürer
 		if not is_inside_tree() or not is_instance_valid(world):
 			return
 		_kare()
@@ -156,6 +159,8 @@ func _build() -> void:
 		_esle(anahtar[i])
 		if i % 600 == 599:
 			await get_tree().process_frame
+			if not is_inside_tree() and EMANET.tasinir(self):
+				await tree_entered
 			if not is_inside_tree() or not is_instance_valid(world):
 				return
 	done = true
@@ -754,14 +759,24 @@ func _floor_body() -> Node3D:
 	return null
 
 
+## Taşınırken kimse istemeyip silinen dünyanın süren işleri beklenir (o sırada ağaçta değildir, _exit_tree çalışmaz)
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE:
+		_isleri_bekle()
+
+
 func _exit_tree() -> void:
+	if EMANET.tasinir(self):
+		return            # dünya sıradaki bölüme taşınıyor: katılar ve süren kurulum onunla gider
+	_isleri_bekle()
+	if is_instance_valid(body):
+		body.queue_free()
+
+
+func _isleri_bekle() -> void:
 	if _diz_is >= 0:
 		Bekle.gorev(_diz_is)
 		_diz_is = -1
 	for h: Array in _hat:
 		Bekle.gorev(h[1])
 	_hat.clear()
-	if preload("res://scripts/acikdunya/emanet.gd").tasinir(self):
-		return            # dünya sıradaki bölüme taşınıyor: katılar onunla gider
-	if is_instance_valid(body):
-		body.queue_free()

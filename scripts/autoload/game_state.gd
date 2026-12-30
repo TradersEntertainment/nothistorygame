@@ -1082,6 +1082,7 @@ func run_data() -> Dictionary:
 ## Biten bölümün ardından gelen bölüm ve o anki durum (_sonraki_yaz doldurur, bölüm açılınca snapshot boşaltır)
 var _sonraki := {}
 ## Son yazılan bölüm sonucu ve hangi sahnede yazıldığı (yolun tablosu buna bakar): {"yol", "id"}
+signal sonuc_yazildi          # bölüm sonucu yazıldı (zincir botu sıradakine buradan geçer)
 var son_sonuc := {}
 var _yol_aday := ""      # sıradaki bölüm olarak istenen sahne: anket ve "Geri" change_scene'i ikinci kez çağırınca işaret kaybolmasın
 var _yol_betik: GDScript
@@ -1304,6 +1305,7 @@ func change_scene(path: String, jump := true) -> void:
 	if autotest or shots_dir != "" or DisplayServer.get_name() == "headless" or not ResourceLoader.exists(path):
 		_onbellek_supur()
 		yol_gd().sahne_bosaliyor()
+		preload("res://scripts/acikdunya/emanet.gd").devret(get_tree().current_scene, path)      # zincir botu da oyuncunun yolunu sınasın
 		get_tree().change_scene_to_file.call_deferred(path)
 		_unlock_after_change()
 	else:
@@ -1323,6 +1325,8 @@ func _onbellek_supur() -> void:
 func _unlock_after_change() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if preload("res://scripts/acikdunya/emanet.gd").hep and preload("res://scripts/acikdunya/emanet.gd").var_mi():
+		preload("res://scripts/acikdunya/emanet.gd").birak()
 	changing = false
 
 
@@ -1344,6 +1348,7 @@ func _change_with_loader(path: String) -> void:
 	var t_bos := Time.get_ticks_msec()
 	_onbellek_supur()
 	yol_gd().sahne_bosaliyor()
+	preload("res://scripts/acikdunya/emanet.gd").devret(get_tree().current_scene, path)      # aynı dünya sıradakinde de varsa ayakta kalır
 	get_tree().unload_current_scene()
 	LoadingScreen.olcum_bosalt(Time.get_ticks_msec() - t_bos)
 	await get_tree().process_frame
@@ -1375,6 +1380,8 @@ func _change_with_loader(path: String) -> void:
 	while (get_tree().current_scene == null or not get_tree().current_scene.is_node_ready()) and wait < 600:
 		await get_tree().process_frame
 		wait += 1
+	if preload("res://scripts/acikdunya/emanet.gd").hep and preload("res://scripts/acikdunya/emanet.gd").var_mi():
+		preload("res://scripts/acikdunya/emanet.gd").birak()      # yeni bölüm istemediyse eski dünya bellekte kalmasın
 	_on_scene_changed(isit)
 
 
@@ -1926,6 +1933,7 @@ func set_outcome(chapter: int, outcome_id: String) -> void:
 		_pt_seg["outcome"] = outcome_id
 	chapter_outcomes[chapter] = outcome_id
 	son_sonuc = {"yol": get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "id": outcome_id}
+	sonuc_yazildi.emit()
 	seen_outcomes[outcome_id] = true
 	_save_meta()
 

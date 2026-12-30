@@ -52,12 +52,26 @@ const YAN := {
 const SOKAK := "res://scripts/world/ist/sokak.gd"      # arka planda biten önbellek yazımlarının veri kopyaları
 
 static var acik := not OS.has_environment("BELLEK0")      # ölçüm: süpürgesiz hâli
+## Bellek bolsa hiçbir şey atılmaz: önceki bölümlerin kişileri, evleri, malzemeleri hazır durur, sıradaki bölüm onları yeniden
+## yüklemez. Sınır aşılınca (boş bellek 6 GB altı, oyunun kendisi 6 GB ya da ekran kartı belleği 2,5 GB üstü) bugünkü süpürge çalışır
+const BOS_EN_AZ := 6 << 30
+const OYUN_EN_COK := 6 << 30
+const KART_EN_COK := 5 << 29
+static var hep_tut := not OS.has_environment("SUPUR_HEP")      # ölçüm: SUPUR_HEP=1 her geçişte süpürür
+
+
+static func bol_mu() -> bool:
+	var m := OS.get_memory_info()
+	return hep_tut and int(m.get("available", 0)) > BOS_EN_AZ and int(Performance.get_monitor(Performance.MEMORY_STATIC)) < OYUN_EN_COK \
+			and int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) < KART_EN_COK
+
+
 static var _pay_ek := -1      # başvuru sayısını okurken bu kodun kendi eklediği
 
 
 ## Kullanılmayan kayıtları siler; dönen: [silinen kayıt, süre ms]
 static func supur() -> Array:
-	if not acik:
+	if not acik or bol_mu():
 		return [0, 0]
 	var t0 := Time.get_ticks_usec()
 	if ResourceLoader.has_cached(SOKAK):
