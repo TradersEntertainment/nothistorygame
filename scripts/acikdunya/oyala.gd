@@ -21,6 +21,7 @@ const TUR := {
 	"kandil": {"menzil": 26.0, "hiz": 3.2, "dur": 0.75, "bak": 4.2},
 	"hayvan": {"menzil": 32.0, "hiz": 3.2, "dur": 1.3, "bak": 1.4},
 	"tas": {"menzil": 14.0, "hiz": 2.0, "dur": 0.8, "bak": 4.5},
+	"telsiz": {"menzil": 16.0, "hiz": 2.0, "dur": 1.0, "bak": 4.5},      # yere konan telsizin cızırtısı (player/telsiz.gd)
 }
 const IRKIL := 0.6              # duyunca durup o yana döner (sn)
 const YEDEK_HIZ := 1.5          # hayvanı yederken
@@ -50,7 +51,24 @@ static func kur(sahne: Node3D, p_player: Player, p_hud: Hud, ops := {}) -> Node3
 	return o
 
 
+func duyar_mi() -> bool:
+	return _acik()
+
+
+## Yerde öten telsiz: aynı nöbetçi iki kez kanar
+func duy(yer: Vector3, _alet: Node3D) -> bool:
+	if not _acik() or _isler.any(func(i: Dictionary) -> bool: return i["tur"] == "telsiz"):      # bir kişi bakmaya gider, nöbet boş kalmaz
+		return false
+	var y := to_local(yer)
+	var k := _bos("telsiz", y)
+	if k == null or int(k.get_meta("telsiz_kandi", 0)) >= 2:
+		return false
+	k.set_meta("telsiz_kandi", int(k.get_meta("telsiz_kandi", 0)) + 1)
+	return ses("telsiz", y) != null
+
+
 func _ready() -> void:
+	add_to_group("ses_duyar")
 	player.interacted.connect(_etkilesim)
 	player.focus_changed.connect(_odak)
 
@@ -128,7 +146,7 @@ func birak(kisi: Node3D) -> void:
 	for i in _isler.duplicate():
 		if i["kim"] == kisi:
 			_isler.erase(i)
-			if i["tur"] != "tas":
+			if not i["tur"] in ["tas", "telsiz"]:
 				_bekleyen.append(i)
 			dondu.emit(kisi, i["tur"])
 
@@ -138,7 +156,7 @@ func ses(tur: String, yer: Vector3, kaynak := {}) -> Node3D:
 	ses_cikti.emit(tur, yer)
 	var k := _bos(tur, yer)
 	if k == null:
-		if tur != "tas":
+		if not tur in ["tas", "telsiz"]:
 			_bekleyen.append({"tur": tur, "yer": yer, "kaynak": kaynak})
 		return null
 	_yolla(k, tur, yer, kaynak)
@@ -491,7 +509,7 @@ func _isle(i: Dictionary, delta: float) -> void:
 				i["t"] = float(a["bak"])
 				i["ilk"] = float(k.rotation.y)
 				i["yapti"] = false
-				_jest(k, {"kandil": "lean", "hayvan": "nod", "tas": "think"}[i["tur"]])
+				_jest(k, {"kandil": "lean", "hayvan": "nod", "tas": "think", "telsiz": "think"}[i["tur"]])
 		"is":
 			_is_basi(i, k, d)
 		"getir":
@@ -532,7 +550,7 @@ func _is_basi(i: Dictionary, k: Node3D, d: Dictionary) -> void:
 				i["t"] = 30.0
 				i["yol"] = []
 				return
-		"tas":
+		"tas", "telsiz":
 			# Çevresine bakınır, bir şey bulamaz
 			k.rotation.y = lerp_angle(k.rotation.y, float(i["ilk"]) + sin((top - t) * 1.5) * 1.1, 0.08)
 			if not i["yapti"] and t < 1.4:

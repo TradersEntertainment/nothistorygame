@@ -298,6 +298,26 @@ func player_aim() -> int:
 	return aim
 
 
+## Az kalmıştı: yenilen oyuncu, son rakibin canı AZ_KALDI'nın altındaysa ne kadar yaklaştığını görür. Sayı gerçektir, süslenmez;
+## arkada bekleyen rakip varsa yazılmaz.
+const AZ_KALDI := 0.4
+
+
+func _yenildi() -> void:
+	var kalan := alive_enemies()
+	var pay := 1.0
+	if kalan.size() == 1 and reserve <= 0:
+		pay = kalan[0].hp / maxf(kalan[0].max_hp, 1.0)
+	stop()
+	if pay <= AZ_KALDI:
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("_toast"):
+			hud._toast(tr("UI_DUEL_AZ_KALDI") % maxi(1, roundi(pay * 100.0)), Color("ffd070"), 4.5)
+	if GameState.autotest:
+		print("AZKALDI kalan=%d yedek=%d pay=%.2f" % [kalan.size(), reserve, pay])
+	finished.emit(false)
+
+
 ## Rakip oyuncunun vuruş hazırlığını görünce kılıcını siper eder (görsel).
 func blocking_visible_for(e: Duelist) -> bool:
 	return pstate == P.WINDUP and target == e
@@ -965,8 +985,7 @@ func enemy_strike(e: Duelist, d: int) -> void:
 		_pt = 0.0
 	if hp <= 0.0:
 		hp = 0.0
-		stop()
-		finished.emit(false)
+		_yenildi()
 
 
 ## Darbe atılan oyuncunun eski yerine indi. Yana atıldıysa rakip kılıcının peşinden gider, açık kalır; geri sıçrayan yalnız kurtulur
@@ -1031,8 +1050,7 @@ func external_hit(amount: float, from: Vector3) -> void:
 	player.stagger(0.5)
 	if hp <= 0.0:
 		hp = 0.0
-		stop()
-		finished.emit(false)
+		_yenildi()
 
 
 ## Yenen darbe: kamera darbenin geldiği yana yatar (~4°); oyuncu kamerası yatışı her karede kendiliğinden düzeltir.

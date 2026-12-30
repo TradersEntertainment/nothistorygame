@@ -1742,7 +1742,7 @@ func _process(delta: float) -> void:
 	var guard_near := _nobetci_geliyor()
 	# Uyarı otağın çevresinde her yerde çıkar (yalnız arkada yazıyordu)
 	var cevrede := Vector2(player.global_position.x - OTAG.x, player.global_position.z - OTAG.z).length() < 15.0
-	var el: String = kural.istem() if kural.istem() != "" else oy.istem()      # elinin altındaki iş (saklan, taşı at) önce
+	var el: String = kural.istem() if kural.istem() != "" else oy.istem() if oy.istem() != "" or not is_instance_valid(player.telsiz_yerde) else player.telsiz_yerde.istem()      # elinin altındaki iş (saklan, taşı at) önce
 	hud.set_prompt(el if el != "" else tr("UI_PROMPT25_GUARD") if guard_near and cevrede and not kapida else (tr("UI_PROMPT25_LISTEN") if near else ""))
 	if near and not hud.chain_busy():      # açılış sözleri sürerken meclis satırı kesilirdi
 		_listen += delta

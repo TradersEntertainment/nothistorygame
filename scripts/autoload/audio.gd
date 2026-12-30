@@ -288,7 +288,26 @@ var _int_base := ""
 var _int_level := 0
 
 
+## Gerilim ve nefes: kazanılan çatışmadan sonra müzik en sakin kademeye iner, `sn` sonra eski kademesine döner. Bu arada bölüm
+## başka kademe ya da parça isterse o geçerlidir.
+var _nefes_no := 0
+
+
+func nefes(donus: int, sn := 22.0) -> void:
+	intensity(0)
+	if donus <= 0:
+		return
+	var no := _nefes_no
+	var parca := _music_name
+	if GameState.autotest:
+		print("NEFES basladi donus=%d parca=%s" % [donus, parca])
+	await get_tree().create_timer(sn, false).timeout
+	if no == _nefes_no and parca == _music_name:
+		intensity(donus)
+
+
 func intensity(level: int, base := "") -> void:
+	_nefes_no += 1
 	if base == "walls_night" and _scene_path.get_file().get_basename().ends_with("o"):
 		base = "walls_night_ottoman"      # Osmanlı bölümü: surun dışındayız
 	if base != "":

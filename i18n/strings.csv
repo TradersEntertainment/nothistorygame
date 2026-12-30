@@ -11565,3 +11565,5 @@ UI_QTE21_UZAK,"Kazma sesi bu yönde, uzakta","Digging this way, far off"
 UI_QTE21_ORTA,"Kazma sesi bu yönde, yaklaştın","Digging this way, closer now"
 UI_QTE21_YAKIN,Kazma sesi çok yakın: kabı buralara koy,The digging is very close: put a bowl around here
 UI_OYALA_ESEK,E: yük eşeğini çöz,E: untie the pack donkey
+UI_DUEL_AZ_KALDI,Az kalmıştı! Son rakibin canı yüzde %d,So close! Your last foe had %d%% left
+UI_TELSIZ_AL,E: telsizi geri al,E: pick the radio back up

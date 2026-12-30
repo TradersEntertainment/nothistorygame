@@ -58,7 +58,40 @@ static func kur(ust: Node3D, p_oyuncu: Player, p_hud: Hud, noktalar: Array, opts
 	return d
 
 
+## Yerde öten telsiz (player/telsiz.gd): çift, kendi yolunun telsize en yakın yerine yürür, o yana bakar, sonra yoluna döner. Yoldan
+## çıkmadıkları için duvara girmezler; gözleri açıktır. İki kez kanarlar.
+const DUY_M := 20.0
+var _kandi := 0
+
+
+func duyar_mi() -> bool:
+	return not _durdu and not mesgul and _kandi < 2 and not kisi.is_empty() and kisi[0].is_visible_in_tree()
+
+
+func duy(yer: Vector3, alet: Node3D) -> bool:
+	if not duyar_mi() or _bakiyor or yol.size() < 2 or kisi[0].global_position.distance_to(yer) > DUY_M:
+		return false
+	_kandi += 1
+	var en: Vector3 = yol[0]
+	var yon := Vector3.FORWARD
+	for i in yol.size() - 1:
+		var q := Geometry3D.get_closest_point_to_segment(yer, yol[i], yol[i + 1])
+		if i == 0 or q.distance_to(yer) < en.distance_to(yer):
+			en = q
+			yon = ((yol[i + 1] as Vector3) - (yol[i] as Vector3)).normalized()
+	if en.distance_to(yer) < 1.2:      # telsiz yolun üstünde: üstüne basmazlar
+		en += (kisi[0].global_position - yer).normalized() * 1.2
+	_dur()
+	_mola = INF
+	for k in 2:
+		kisi[k].look_target = alet
+		_w.append(Walker.go(kisi[k], en + (Vector3.ZERO if k == 0 else Vector3(-yon.z, 0, yon.x) * 0.8 - yon * 0.6), hiz * 1.3))
+	(_w[0] as Walker).arrived.connect(func() -> void: _mola = 4.5, CONNECT_ONE_SHOT)
+	return true
+
+
 func _ready() -> void:
+	add_to_group("ses_duyar")
 	for i in 2:
 		var p := Person.new({"coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true, "beard": i == 1,
 			"skin": Color("d9a07a")})

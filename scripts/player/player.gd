@@ -2084,7 +2084,15 @@ var _radio_t := 0
 var _radio_no := 0
 var _radio_bit := 0
 var _radio_esya := ""      # telsiz konuşurken cebe inen eşya
+var telsiz_yerde: Node3D = null      # yere konup öten telsiz (player/telsiz.gd): elde ikinci bir telsiz görünmez
+func telsiz_eli(elde: bool) -> void:
+	_remote_taken = elde
+	_sync_remote()
+
+
 func remote_out() -> bool:
+	if is_instance_valid(telsiz_yerde):
+		return false
 	return hand_style != "tolga" or GameState.current_chapter < 2 or _remote_taken or _radio_t > 0
 
 
@@ -2227,6 +2235,8 @@ func hold_default() -> void:
 
 ## Telsizden konuşma: kumanda cepten çıkar, konuşma bitince (secs) geri girer.
 func radio_listen(secs := 4.0) -> void:
+	if is_instance_valid(telsiz_yerde):
+		return
 	if hand_style != "tolga" or _remote_model == null or (remote_out() and _radio_t == 0 and (not hands_free or GameState.current_chapter < 2)):
 		return
 	# Elde eşya varken (küp, leblebi) telsiz konuşuyor, kumanda hiç görünmüyordu: eşya cebe iner, konuşma bitince geri gelir
@@ -3968,10 +3978,14 @@ func _use_held() -> void:
 		return
 	if item == "" and _both_r != Vector3.INF:      # iki eli dolu (26: yaralıyı taşırken kumandayı anlatıyordu)
 		return
+	if item == "" and is_instance_valid(telsiz_yerde):
+		return
 	if item == "" and (hands_free or not remote_out()):
 		select_item(0)       # eller boş: kumanda cepten çıkar
 		return
 	if item == "":
+		if load("res://scripts/player/telsiz.gd").kullan(self, hud):
+			return
 		if hud:
 			hud.bark("SPK_TOLGA", "ITEM_SELF_REMOTE", 2.5)
 		return

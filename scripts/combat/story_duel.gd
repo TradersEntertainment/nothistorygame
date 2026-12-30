@@ -105,7 +105,10 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 				_cekil(d, opts, leaving)
 		duel.stop()
 	yaz.call("")
-	Audio.intensity(maxi(prev_level, 1))
+	if won:
+		Audio.nefes(maxi(prev_level, 1))
+	else:
+		Audio.intensity(maxi(prev_level, 1))
 	# Ayaklananlar yerlerine, yardıma koşanlar geldikleri yere döner
 	melee.stand_down()
 	if GameState.autotest:

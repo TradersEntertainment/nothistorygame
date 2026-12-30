@@ -1216,6 +1216,7 @@ func _fire() -> void:
 	var pay: Vector2 = muzzle.get_meta("alev_pay", alev_pay)
 	Vfx.explosion(get_parent(), muzzle.global_position + d * pay.x + Vector3(0, pay.y, 0), 0.55)
 	Vfx.dust(get_parent(), muzzle.global_position + d * 4.0 + Vector3(0, 1.5, 0), 0.5)
+	preload("res://scripts/combat/nisanci.gd").duman(muzzle.global_position + d * 4.0 + Vector3(0, 1.2, 0), 3.0, 3.0)
 	player.shake(0.9)
 	Fx.fov_punch(5.0, 0.35)
 	Fx.edge(Color("fff0c8"), 0.35, 0.3)
@@ -1394,6 +1395,12 @@ func _impact(hit: bool) -> void:
 	_ball.queue_free()
 	_ball = null
 	last_impact = p
+	var sinen: int = preload("res://scripts/combat/nisanci.gd").sindir(get_tree(), p, 12.0, 3.0)
+	if GameState.autotest:
+		var en := INF
+		for o in get_tree().get_nodes_in_group("nisanci"):
+			en = minf(en, o._uzak(p))
+		print("AKIL gulle sinen=%d en_yakin=%.1f" % [sinen, en])
 	var t: Vector3 = real_target.call() if real_target.is_valid() else target.call()
 	if ok_dist > 0.0:
 		counted = Vector2(p.x - t.x, p.z - t.z).length() < ok_dist

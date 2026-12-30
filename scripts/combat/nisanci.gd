@@ -714,8 +714,71 @@ static func kalkan_tutar(o: Player, yer: Vector3) -> bool:
 
 ## Kişinin gözünden hedefe görünen bir engel var mı. İlk 1,6 m sayılmaz (kendi siperinin mazgalı), kişiler ve görünmez
 ## sınırlar sayılmaz.
+## Birbirini etkileyen kurallar: barut dumanı görüşü keser (iki taraf için de), gülle düşen yerin çevresindekiler siner.
+static var _dumanlar: Array = []      # [yer, yarıçap, biteceği an (ms)]
+
+
+static func duman(yer: Vector3, yaricap: float, sn: float) -> void:
+	var simdi := Time.get_ticks_msec()
+	_dumanlar = _dumanlar.filter(func(d: Array) -> bool: return d[2] > simdi)
+	_dumanlar.append([yer, yaricap, simdi + int(sn * 1000.0)])
+
+
+static func dumanli(a: Vector3, b: Vector3) -> bool:
+	var simdi := Time.get_ticks_msec()
+	for d: Array in _dumanlar:
+		if d[2] > simdi and Geometry3D.get_closest_point_to_segment(d[0], a, b).distance_to(d[0]) < d[1]:
+			return true
+	return false
+
+
+## Gülle düştü: `yaricap` içindeki atıcılar işini bırakıp siner. Döner: sinen sayısı
+static func sindir(agac: SceneTree, yer: Vector3, yaricap: float, sn: float) -> int:
+	var n := 0
+	for o in agac.get_nodes_in_group("nisanci"):
+		if not is_instance_valid(o.kisi) or o._uzak(yer) > yaricap:
+			continue
+		if o.durum == "dur":
+			if o._sin_uyur(sn * o._rng.randf_range(0.8, 1.2)):
+				n += 1
+		elif o._zorla == Vector3.INF and o.saglam():
+			o._isi_birak()
+			o._is("crouch")
+			o._gec("sip", sn * o._rng.randf_range(0.8, 1.2))
+			n += 1
+	return n
+
+
+## Oyuncu uzaktayken susturulan atıcı (sur_canli.gd) da siner: döngüsü durur, çömelir, sonra döngüsüne döner
+func _sin_uyur(sn: float) -> bool:
+	if not kisi.is_inside_tree() or not kisi.is_visible_in_tree() or kisi.has_meta("corpse") or kisi.has_meta("gun_down") or kisi.has_meta("yigilma"):
+		return false
+	var r := _rig()
+	if r == null or r.lock > 0 or r.activity == "crouch":
+		return false
+	var dongu := kisi.get_children().filter(func(c: Node) -> bool: return c.is_in_group("sur_dongu") and "ara" in c)
+	for c in dongu:
+		c.set("ara", true)
+	_is("crouch")
+	get_tree().create_timer(sn, false).timeout.connect(_sinme_bitti.bind(dongu))
+	return true
+
+
+func _sinme_bitti(dongu: Array) -> void:
+	if durum != "dur" or not is_instance_valid(kisi):      # bu arada uyandı: döngüyü kendi işi tutuyor
+		return
+	var r := _rig()
+	if r != null and r.activity == "crouch":
+		_is("")
+	for c in dongu:
+		if is_instance_valid(c):
+			c.set("ara", false)
+
+
 func _gorur(yer: Vector3) -> bool:
 	var a := kisi.global_position + Vector3(0, 1.55 * kisi.scale.y, 0)
+	if dumanli(a, yer):
+		return false
 	var y := yer - a
 	if y.length() < 2.0:
 		return true

@@ -198,7 +198,10 @@ static func run(scene: Node3D, hud: Hud, player: Player, waves: Array, p_blade :
 	# Dövüş bitti: ayaklananlar yerlerine, yardıma gelenler geldikleri yere döner
 	melee.stand_down()
 	res["won"] = res["waves_won"] == waves.size()
-	Audio.intensity(maxi(prev_level, 1))
+	if res["won"]:
+		Audio.nefes(maxi(prev_level, 1))
+	else:
+		Audio.intensity(maxi(prev_level, 1))
 	await scene.get_tree().create_timer(1.0, false).timeout
 	if gone(scene):
 		return res
