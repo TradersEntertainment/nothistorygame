@@ -275,6 +275,22 @@ func _pushed(from: Vector3, amount: float) -> void:
 	_kb += away * amount
 
 
+## Askerlerin birbirine üstünlüğü (yalnız kendi aralarında; oyuncunun dövüşü değişmez): kalkan önden gelen kılıcı tutar,
+## tekme kalkanı açar (kick_npc), açılan ya da yandan yakalanan kalkanlı savunmasızdır.
+const KALKAN_TUTAR := 0.45
+const KALKAN_TEKME := 0.4
+static var ustun := {"kalkan": 0, "tekme": 0}      # denetim sayacı
+
+func kalkanli() -> bool:
+	return shield != null and is_instance_valid(shield) and shield.is_inside_tree()
+
+
+func _kalkan_onde(from: Vector3) -> bool:
+	var y := from - global_position
+	y.y = 0.0
+	return kalkanli() and state in [St.IDLE, St.RECOVER] and y.length() > 0.01 and y.normalized().dot(global_transform.basis.z) > 0.35
+
+
 ## Bir NPC'nin (dost ya da düşman düellocu) darbesi indi. Muhafızı o yöndeyse tutar (çınlama, kıvılcım, hafif geri
 ## itilme), değilse yer (kan, sendeleme, geri itilme); canı biterse düşer. Döner: "blocked" | "hit" | "kill" | "miss".
 func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
@@ -290,6 +306,13 @@ func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
 		_kb += away * 1.3
 		Audio.sfx_at("kilic", self, -1.0)
 		Vfx.sparks(get_parent_node_3d(), chest - away * 0.4, 0.6)
+		return "blocked"
+	if not practice and _kalkan_onde(from) and randf() < KALKAN_TUTAR:
+		ustun["kalkan"] += 1
+		_t = 0.0
+		_kb += away * 1.0
+		Audio.sfx_at("kilic", self, -4.0, 0.8)
+		Vfx.sparks(get_parent_node_3d(), chest - away * 0.5, 0.4)
 		return "blocked"
 	if practice:
 		Audio.sfx_at("tahta_kilic", self, -15.0)
@@ -1193,6 +1216,10 @@ func _process(delta: float) -> void:
 				# Sersemlemiş ya da toparlanan rakibi ara sıra tekmeler: sendeler, arkası boşluksa düşer
 				if npc and (target as Duelist).state in [St.STAGGER, St.RECOVER] and dist < RANGE + 0.5 \
 						and randf() < 0.25 + skill * 0.2:
+					kick_npc(target as Duelist)
+				elif npc and (target as Duelist)._kalkan_onde(global_position) and dist < RANGE + 0.5 and randf() < KALKAN_TEKME * (0.5 if kalkanli() else 1.0):
+					# Kalkanın üstüne kılıç sallamaz: önce tekmeyle açar (kalkansız er daha sık)
+					ustun["tekme"] += 1
 					kick_npc(target as Duelist)
 				elif not npc and duel and duel.get("block_held") != null and float(duel.get("block_held")) > 1.2 and skill >= 0.5 and _kick_cool <= 0.0 \
 						and dist < RANGE + 0.4 and randf() < 0.6:

@@ -11567,3 +11567,5 @@ UI_QTE21_YAKIN,Kazma sesi çok yakın: kabı buralara koy,The digging is very cl
 UI_OYALA_ESEK,E: yük eşeğini çöz,E: untie the pack donkey
 UI_DUEL_AZ_KALDI,Az kalmıştı! Son rakibin canı yüzde %d,So close! Your last foe had %d%% left
 UI_TELSIZ_AL,E: telsizi geri al,E: pick the radio back up
+UI_PROMPT32O_CIFT,"E: ikincisini de yüklen (yavaşlarsın, ok yersen düşer)",E: shoulder a second one (slower; an arrow knocks it off)
+UI_TELSIZ_BANT,E: telsizi geri al · G: tuşunu bantla (daha uzun öter),E: pick the radio back up · G: tape the button down (hisses longer)

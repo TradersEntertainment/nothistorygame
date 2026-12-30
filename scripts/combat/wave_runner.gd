@@ -485,6 +485,8 @@ static func await_withdrawn(scene: Node, list: Array) -> void:
 static func _cleanup(melee: Melee) -> void:
 	if not is_instance_valid(melee):
 		return
+	if GameState.autotest:
+		print("USTUN kalkan_tuttu=%d tekme=%d" % [Duelist.ustun["kalkan"], Duelist.ustun["tekme"]])
 	var tw := melee.create_tween()
 	tw.tween_interval(6.5)
 	tw.tween_callback(func():

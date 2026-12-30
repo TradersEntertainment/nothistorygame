@@ -108,7 +108,8 @@ func duy(yer: Vector3, tur: String, sn := 0.0, vurmaz := false) -> void:
 		_yer = yer
 		_tur = tur
 		_gecik = maxf(0.0, sn - 0.9) + _rng.randf_range(0.04, 0.3)
-		if vurulabilir and not vurmaz and tur != "top" and d < 1.9 and absf(GameState.play_time - _son_vurul) > VURUL_ARA and _rng.randf() < 0.45:
+		# Kalkanlı er oku kalkanıyla karşılar: ok kalkansızı vurur
+		if vurulabilir and not vurmaz and tur != "top" and not (tur == "ok" and kalkan_var()) and d < 1.9 and absf(GameState.play_time - _son_vurul) > VURUL_ARA and _rng.randf() < 0.45:
 			_son_vurul = GameState.play_time
 			_vurul_birazdan(sn if sn > 0.0 else (0.6 if tur == "tas" else 0.45), yer)
 
@@ -178,6 +179,12 @@ func _don(yer: Vector3, delta: float, hiz: float) -> void:
 	kisi.global_rotation = Vector3(0, lerp_angle(kisi.global_rotation.y, atan2(to.x, to.z), clampf(delta * hiz, 0.0, 1.0)), 0)
 
 
+## Kolunda kaldırabileceği kalkan var mı (nisanci.gd hedef seçerken de sorar)
+func kalkan_var() -> bool:
+	var r := _rig()
+	return kalkanli and kisi is Person and r != null and is_instance_valid(r.shield_node) and r.arm_shield == r.shield_node
+
+
 func _egil(r: Rig) -> void:
 	egildi += 1
 	var yakin := _yer.distance_to(kisi.global_position) < 6.0
@@ -194,7 +201,7 @@ func _egil(r: Rig) -> void:
 	_once = r.activity
 	var s: Vector2 = (TUR.get(_tur, TUR["ok"]) as Array)[2]
 	_siper = _rng.randf_range(s.x, s.y)
-	if kalkanli and kisi is Person and is_instance_valid(r.shield_node) and r.arm_shield == r.shield_node:
+	if kalkan_var():
 		BattleExtras.kalkan_kaldir(kisi as Person)
 	if _once != "carry":
 		_is("crouch")

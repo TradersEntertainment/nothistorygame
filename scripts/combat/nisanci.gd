@@ -445,6 +445,8 @@ func _hedef_sec() -> bool:
 			ad.append(d)
 	while not ad.is_empty():
 		var i := _rng.randi() % ad.size()
+		if silah == "yay" and _kalkani_var(ad[i]):      # okçu oku kalkana harcamaz: bir kez daha bakar
+			i = _rng.randi() % ad.size()
 		var d := ad[i] as Node3D
 		ad.remove_at(i)
 		if _gorur(d.global_position + Vector3(0, 1.1, 0)):
@@ -463,6 +465,13 @@ func _hedef_sec() -> bool:
 		_zorla_hasar = false
 		_kilitli = true
 		return true
+	return false
+
+
+static func _kalkani_var(d: Node) -> bool:
+	for c in d.get_children():
+		if c.has_method("kalkan_var"):
+			return c.kalkan_var()
 	return false
 
 

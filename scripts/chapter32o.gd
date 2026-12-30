@@ -90,6 +90,10 @@ var phase := "intro"
 var carrying := ""
 var _carry: Node3D
 var bundles := 0
+## Riskli yol: elinde demet varken yığından ikincisini de yüklenir. Bir sefer kazanır ama yavaşlar; açıkta ok yerse üstteki düşer.
+var _cift := false
+var cift_say := 0
+const CIFT_HIZ := 0.52
 var earth := 0
 var arrows := 0
 var rungs := 0
@@ -730,6 +734,8 @@ func _bot_ditch(late: bool) -> void:
 		player.global_position = (EARTH if need_earth else PILE) + Vector3(0, 0.05, -2.0)
 		await get_tree().create_timer(0.4, false).timeout
 		_on_interact("earth" if need_earth else "pile")
+		if GameState.autotest_variant == "cift" and _cift_olur():
+			_on_interact("pile")
 	else:
 		player.global_position = Vector3(randf_range(-8, 8), O.y + 0.05, EDGE_Z + 1.4)
 		await get_tree().create_timer(0.4, false).timeout
@@ -909,6 +915,7 @@ func _drop_carry() -> void:
 		_carry.queue_free()
 	_carry = null
 	carrying = ""
+	_cift = false
 	player.speed_mult = 1.0
 
 
@@ -1003,6 +1010,8 @@ func _on_focus(id: String) -> void:
 		"pile":
 			if phase == "ditch" and carrying == "" and not _toprak_lazim():
 				k = "UI_PROMPT32O_BUNDLE"
+			elif _cift_olur():
+				k = "UI_PROMPT32O_CIFT"
 		"earth":
 			if phase == "ditch" and carrying == "":
 				k = "UI_PROMPT32O_EARTH"
@@ -1041,7 +1050,9 @@ func _on_interact(id: String) -> void:
 func _etkilesim(id: String) -> void:
 	match id:
 		"pile":
-			if phase == "ditch" and carrying == "":
+			if _cift_olur():
+				_cift_yuklen()
+			elif phase == "ditch" and carrying == "":
 				if _toprak_lazim():
 					hud.bark("SPK_AZAP", "D32O_AZ_EARTH", 3.5)
 					return
@@ -1052,19 +1063,15 @@ func _etkilesim(id: String) -> void:
 		"edge":
 			if phase == "ditch" and carrying != "":
 				var kind := carrying
+				var iki := _cift
 				_drop_carry()
 				_throw_in(kind)
 				if kind == "bundle":
-					bundles = mini(BUNDLES, bundles + 1)      # son demeti komşu bölük attıysa eldeki fazladan sayılmaz
-					if (bundles == 3 or bundles == 5) and fires_out + fires_lost < 2:
-						_greek_fire.call_deferred()
-					if bundles == 1:
-						sozler.ekle([["SPK_AZAP", "D32O_AZ_B1"]], {"one": 3, "gecerli": func() -> bool: return phase == "ditch" and bundles < 3})
-					elif bundles == 3:
-						hud.bark("SPK_AZAP", "D32O_AZ_B3", 3.5)
-					elif bundles == 6:
-						hud.bark("SPK_AZAP", "D32O_AZ_B6", 3.5)
-					_komsu_demet()
+					_demet_atildi()
+					if iki and bundles < BUNDLES:
+						cift_say += 1
+						_throw_in(kind)
+						_demet_atildi()
 				elif _fire_t >= 0.0:
 					_greek_fire_end(true)
 				else:
@@ -1089,6 +1096,47 @@ func _etkilesim(id: String) -> void:
 			if id.begins_with("fire_") and phase == "fires" and torch_lit:
 				var i := int(id.trim_prefix("fire_"))
 				_light_fire(i)
+
+
+func _demet_atildi() -> void:
+	bundles = mini(BUNDLES, bundles + 1)      # son demeti komşu bölük attıysa eldeki fazladan sayılmaz
+	if (bundles == 3 or bundles == 5) and fires_out + fires_lost < 2:
+		_greek_fire.call_deferred()
+	if bundles == 1:
+		sozler.ekle([["SPK_AZAP", "D32O_AZ_B1"]], {"one": 3, "gecerli": func() -> bool: return phase == "ditch" and bundles < 3})
+	elif bundles == 3:
+		hud.bark("SPK_AZAP", "D32O_AZ_B3", 3.5)
+	elif bundles == 6:
+		hud.bark("SPK_AZAP", "D32O_AZ_B6", 3.5)
+	_komsu_demet()
+
+
+func _cift_olur() -> bool:
+	return phase == "ditch" and carrying == "bundle" and not _cift and bundles + 1 < BUNDLES and is_instance_valid(_carry)
+
+
+func _cift_yuklen() -> void:
+	_cift = true
+	var d := _demet(_carry, Vector3(-0.08, 0.26, -0.16), Vector3(4, 66, 90), 0.3, 1.6, Color("6a5636"))
+	d.name = "Ikinci"
+	if d.has_node("GModel"):
+		d.scale = Vector3(0.7, 0.86, 0.7)
+	Props.strip_outlines(d)
+	player.speed_mult = CIFT_HIZ
+	Audio.sfx("cloth", -6.0, 0.65)
+
+
+## Açıkta ok yiyen, üstteki demeti düşürür: acele eden kazandığı seferi geri verir
+func _cift_dusur() -> void:
+	if not _cift:
+		return
+	_cift = false
+	if is_instance_valid(_carry) and _carry.has_node("Ikinci"):
+		_carry.get_node("Ikinci").queue_free()
+	player.speed_mult = 0.7
+	var y := player.global_position - player.global_transform.basis.z * 0.9
+	_demet(self, Vector3(y.x, preload("res://scripts/combat/nisanci.gd").zemin_y(self, y, player.global_position.y) + 0.24, y.z), Vector3(0, rad_to_deg(player.global_rotation.y) + 70.0, 90), 0.3, 1.6, Color("6a5636"))
+	Audio.sfx("cloth", -4.0, 0.6)
 
 
 func _light_fire(i: int) -> void:
@@ -1173,6 +1221,7 @@ func _process(delta: float) -> void:
 			_update_objective()
 			if not _covered():
 				arrows += 1
+				_cift_dusur()
 				player.stagger(0.8)
 				# Elinde demetle açıkta yenen üçüncü ok yere serer (can iki yaylım arasında dolduğu için hiç düşülmüyordu).
 				# O okta Tolga'nın 7 sn'lik sözü söylenmez, azabınkini düşürürdü. Yere seren oku azap karşılar: hurt() kendi
@@ -2659,8 +2708,8 @@ func _autotest_report() -> void:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s foto=%s basamak=%d ateş=%d demet=%d toprak=%d ok=%d isabet=%d)" % [expected, _outcome,
 			not page.is_empty(), cam != null and cam.done, rungs, fires_lit, bundles, earth, arrows, hits])
 	print("SOZ32O yaylim=%d dusen=%s" % [yaylim_n, sozler.dusen])
-	print("AUTOTEST %s chapter=32o variant=%s outcome=%s bundles=%d/%d earth=%d arrows=%d rungs=%d bad=%d hits=%d/%d fires=%d greek=%d/%d hasan=%s sur=%s" % [
-		"PASS" if ok else "FAIL", v, _outcome, bundles, BUNDLES, earth, arrows, rungs, bad_rungs, hits, SHOTS, fires_lit,
+	print("AUTOTEST %s chapter=32o variant=%s outcome=%s cift=%d bundles=%d/%d earth=%d arrows=%d rungs=%d bad=%d hits=%d/%d fires=%d greek=%d/%d hasan=%s sur=%s" % [
+		"PASS" if ok else "FAIL", v, _outcome, cift_say, bundles, BUNDLES, earth, arrows, rungs, bad_rungs, hits, SHOTS, fires_lit,
 		fires_out, fires_out + fires_lost, hasan_choice, "eski" if sur.eski_mi else "yeni"])
 	get_tree().quit(0 if ok else 1)
 
