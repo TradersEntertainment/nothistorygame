@@ -60,6 +60,7 @@ var _ob_dip := 0.0
 var _ob_ova := 0.0
 var _ob_sur := 0.0                  # dis_sur_z1()
 var _ob_duz := INF                  # bundan uzakta zemin her yerde _ob_ova (geçiş, döküntü ve moloz biter)
+const DOLGU_OMUZ := 0.35
 var _ob_dolgu := PackedFloat64Array()      # dolgu geçişleri: x, yarı en, …
 var _ob_kalas := PackedFloat64Array()      # kalas geçişleri: x, …
 var _ob_mz := PackedFloat64Array()         # moloz kesitinin z'leri ve y'leri (_moloz)
@@ -421,8 +422,12 @@ func zemin_y(x: float, z: float) -> float:
 				var hw := _ob_dolgu[k + 1]
 				var dxg := absf(x - _ob_dolgu[k])
 				if dxg <= hw + 2.0:
+					# Kesit SurOyunAg._tumsek'inki: düz sırt yarı enin 0,35'i, omuzda derinliğin 0,35'i iner (sırt kenara dek düz
+					# sayılıyordu: kıyıdaki asker, siper ve saplanan ok yamacın 2 m üstünde havada duruyordu)
 					var top := _ob_ova + 0.06
-					yy = maxf(yy, top if dxg <= hw else lerpf(top, _ob_dip, (dxg - hw) / 2.0))
+					var omuz := lerpf(top, _ob_dip, DOLGU_OMUZ)
+					var duz := hw * DOLGU_OMUZ
+					yy = maxf(yy, top if dxg <= duz else (lerpf(top, omuz, (dxg - duz) / (hw - duz)) if dxg <= hw else lerpf(omuz, _ob_dip, (dxg - hw) / 2.0)))
 			for kx in _ob_kalas:
 				if absf(x - kx) <= 0.8 and (not kalas_takili.is_valid() or bool(kalas_takili.call())):
 					yy = maxf(yy, _ob_ova + 0.04)
@@ -575,7 +580,7 @@ func _ob_kur() -> void:
 	# Tek dolgu geçişinin sırtı (dokuntu_y ve kalas onu aşmaz) ve terasın molozdan uzak düzü
 	var ust := _ob_ova + 0.06
 	var tek := _ob_dolgu.size() == 2 and ust >= _ob_teras + 0.01 and ust >= _ob_dip
-	_ob_yer = PackedFloat64Array([maxf(_ob_z0, _ob_mz1) if tek else INF, _ob_z1, _ob_dolgu[0] if tek else 0.0, _ob_dolgu[1] if tek else 0.0, ust,
+	_ob_yer = PackedFloat64Array([maxf(_ob_z0, _ob_mz1) if tek else INF, _ob_z1, _ob_dolgu[0] if tek else 0.0, _ob_dolgu[1] * DOLGU_OMUZ if tek else 0.0, ust,
 			_ob_sur, _ob_z0 - 1.8, _ob_mx, _ob_teras])
 	_ob_var = true
 
