@@ -21,7 +21,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func place_bottom(above := 235.0) -> void:
+## Alt kenardan uzaklık: istem kutusu (ekranın ortasının altı) ile söz kutusunun arasına sığar (başlığı "Yağ dök" isteminin içine yazılıyordu)
+func place_bottom(above := 190.0) -> void:
 	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	offset_left = -custom_minimum_size.x * 0.5
 	offset_right = custom_minimum_size.x * 0.5

@@ -584,5 +584,6 @@ func _draw() -> void:
 	elif who != "siege_test":
 		label = "%s %d/%d" % [tr("UI_CAM_FRAME"), mini(BolumSirasi.page_count() + 1, BolumSirasi.page_total()), BolumSirasi.page_total()]
 	var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	draw_rect(Rect2(Vector2(r.end.x - lw - 26, r.end.y - 34), Vector2(lw + 16, 24)), back)
-	draw_string(font, Vector2(r.end.x - lw - 18, r.end.y - 16), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
+	var ly := r.position.y + (50.0 if sure > 0.0 and not _busy else 10.0)      # üst köşe: altta "Çok uzak…" isteminin altında kalıyordu
+	draw_rect(Rect2(Vector2(r.end.x - lw - 26, ly), Vector2(lw + 16, 24)), back)
+	draw_string(font, Vector2(r.end.x - lw - 18, ly + 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)

@@ -217,14 +217,15 @@ func _draw() -> void:
 ## Elle doldurma: şu anki adımın ipucu, sıkıştırma ritim çubuğu, nişanda yükseklik/yön, isabet bilgisi.
 func _draw_crew(font: Font, vs: Vector2) -> void:
 	if crew.state == "aim" and crew._aiming:
-		G.yazi(self, font, Vector2(vs.x * 0.5 - 420, vs.y * 0.74), GameState.pad_text(crew.hint()), 20, G.KREM, 840.0)
+		# Koyu zeminle: kalasların, kalabalığın önünde okunmuyordu
+		G.yazi_zemin(self, font, Vector2(vs.x * 0.5 - 420, vs.y * 0.75), GameState.pad_text(crew.hint()), 20, G.KREM, 840.0)
 	if crew.state == "ram" and crew.carrying == "rammer":
 		var r := Rect2(Vector2(vs.x * 0.5 - 200, vs.y * 0.64), Vector2(400, 18))
 		G.oluk(self, r)
 		G.bolge(self, r, 0.38, 0.62, G.YESIL, clampf(1.0 - absf(crew.ram_phase - 0.5) / 0.3, 0.0, 1.0))
 		G.ibre(self, r, r.position.x + r.size.x * crew.ram_phase)
 	if crew.state == "aim" and crew._aiming:
-		G.yazi(self, font, Vector2(vs.x * 0.5 - 200, vs.y * 0.69), tr("UI_CREW_ELEV") % [int(round(crew.elev)), int(round(crew.yaw))], 20, Color("ffd070"), 400.0)
+		G.yazi_zemin(self, font, Vector2(vs.x * 0.5 - 200, vs.y * 0.69), tr("UI_CREW_ELEV") % [int(round(crew.elev)), int(round(crew.yaw))], 20, Color("ffd070"), 400.0)
 		# Nişangâh: güllenin düşeceği yerde (ekran ortası değil: gülle namlu çizgisinin altına düşer)
 		var c := vs * 0.5
 		var cam3 := get_viewport().get_camera_3d()

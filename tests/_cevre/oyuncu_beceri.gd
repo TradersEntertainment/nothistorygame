@@ -808,7 +808,7 @@ func soze_bak(dt: float) -> bool:
 		return false
 	b._yurume_birak()
 	ara_ac()
-	b._bak(k.global_position + Vector3(0, 1.62, 0), clampf(dt * 5.0, 0.02, 0.4))
+	b._bak(LivePortrait.head_of(k), clampf(dt * 5.0, 0.02, 0.4))      # oturanın da yüzüne (32o Hasan: başının 60 cm üstüne, göğe bakıyordu)
 	return true
 
 

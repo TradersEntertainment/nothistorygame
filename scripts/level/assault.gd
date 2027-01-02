@@ -1631,7 +1631,16 @@ func _batteries() -> void:
 	d.build(_ova)
 
 
+var _sustu := false
+
+## Kuşatma susar (akşam, "Sükût!"): bataryalar ve mancınıklar yeni atış yapmaz; kalkmış mancınık kolu yerine iner, havadaki düşer
+func sustur(sus := true) -> void:
+	_sustu = sus
+
+
 func _update_guns(delta: float) -> void:
+	if _sustu:
+		return
 	for gd: Dictionary in _guns:
 		gd["timer"] = float(gd["timer"]) - delta * intensity
 		if float(gd["timer"]) > 0.0:
@@ -1818,7 +1827,8 @@ func _update_trebuchets(delta: float) -> void:
 		var arm: Node3D = tr["arm"]
 		var cw: Node3D = tr["cw"]
 		if float(tr["wait"]) > 0.0:
-			tr["wait"] = float(tr["wait"]) - delta * intensity
+			if not _sustu:
+				tr["wait"] = float(tr["wait"]) - delta * intensity
 			continue
 		tr["t"] = float(tr["t"]) + delta
 		var t: float = tr["t"]

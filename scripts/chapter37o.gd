@@ -472,8 +472,7 @@ func _build_field() -> void:
 	assault.with_defenders = sur.eski_mi
 	add_child(assault)
 	assault.build_calm()
-	for gd: Dictionary in assault._guns:      # Urban: "Bu gece toplar susuyor" (oysa bataryalar hücum bölüğünün üstünden surları dövüyordu)
-		gd["timer"] = INF
+	assault.sustur()      # Urban: "Bu gece toplar susuyor" (bataryalar ve mancınıklar hücum bölüğünün üstünden surları dövüyordu)
 	if not sur.eski_mi:
 		# Oyun alanının sur tepesi canlı (yakın ±30: gerçek kişiler) ve kıpırdayan döngülerle; gediğin iki başı taşçıların yeri
 		Garrison.land_walls(self, [Vector2(-7.2, -4.4), Vector2(4.4, 8.8)], [Vector2(-30, 30)], [], 3710, 47.0, true, true, true, sur)

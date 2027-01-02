@@ -980,7 +980,7 @@ class Ucan extends Node3D:
 			if not h.is_empty():
 				global_position = h["position"]
 				_yaz()
-				_sapla(h["position"], h["normal"])
+				_sapla(h["position"], h["normal"], h.get("collider") as CollisionObject3D)
 				return
 		global_position = b
 		_yaz()
@@ -1054,7 +1054,7 @@ class Ucan extends Node3D:
 			s.emit_signal("dustu", at)
 		_sil(0.0)
 
-	func _sapla(p: Vector3, n: Vector3) -> void:
+	func _sapla(p: Vector3, n: Vector3, kati: CollisionObject3D = null) -> void:
 		_bitti = true
 		var s := sahip if is_instance_valid(sahip) else null
 		if s:
@@ -1073,8 +1073,11 @@ class Ucan extends Node3D:
 			return
 		if yakin:
 			Vfx.dust(get_parent(), p, 0.25)
-			(load(PATH) as GDScript).ses_at(self, "ok_yer", -8.5)
+			(load(PATH) as GDScript).ses_at(self, "ok_tahta" if kati != null and bool(load(PATH).call("_siper_boyu", kati)) else "ok_yer", -8.5)
 		model.global_position = p - v.normalized() * (0.36 if model.scale.z > 0.9 else 0.16)      # ucu 15 cm gömülü
+		# Saplandığı şeyle gider: itilen mantonun okları geride, havada asılı kalıyordu (32o)
+		if kati != null and kati.is_inside_tree() and kati.is_visible_in_tree() and model.is_inside_tree():
+			model.reparent(kati, true)
 		var N: GDScript = load(PATH)
 		N._sapli.append(self)
 		while N._sapli.size() > SAPLI_EN_COK:
