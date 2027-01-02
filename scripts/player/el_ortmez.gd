@@ -21,6 +21,7 @@ var _a := VARSAYILAN
 var _t := 0.0
 var _bos := 0.0
 var _held := 0
+var _cepte := false       # inen elin eşyası gizlendi (el kadrajdan çıkınca)
 var _istedi := false      # oyuncu elini geri istedi: bu konuşmada karışılmaz
 
 
@@ -50,7 +51,7 @@ func _process(delta: float) -> void:
 		if istek or _bos >= float(_a["ara"]):
 			_istedi = istek
 			indi = false
-			oyuncu.tuck_hand(false)
+			_kaldir()
 		return
 	if _bos >= float(_a["ara"]):
 		_istedi = false
@@ -66,11 +67,29 @@ func _process(delta: float) -> void:
 		_t = 0.0
 		indi = true
 		_held = oyuncu.held
-		oyuncu.tuck_hand(true)
+		_indir()
 
 
-## El boşta duran bir eşyayı mı tutuyor (iki elle iş, dövüş, gösterilen eşya, zaten inmiş el değil)
+## El eşyayla birlikte iner, eşya ancak el kadrajdan çıkınca gizlenir (tuck_hand eşyayı o anda siliyor, el boş ve açık iniyordu)
+func _indir() -> void:
+	oyuncu._tuck_n += 1
+	await get_tree().create_timer(0.28, false).timeout
+	if indi and not _cepte and is_instance_valid(oyuncu):
+		_cepte = true
+		oyuncu._stow(true)
+
+
+func _kaldir() -> void:
+	oyuncu._tuck_n = maxi(0, oyuncu._tuck_n - 1)
+	if _cepte:
+		_cepte = false
+		oyuncu._stow(false)
+
+
+## El boşta duran bir eşyayı mı tutuyor (iki elle iş, dövüş, gösterilen eşya, süren el hareketi, zaten inmiş el değil)
 func _elde() -> bool:
+	if oyuncu._hand_tween != null and oyuncu._hand_tween.is_running():
+		return false      # eşyayı gösteriyor: hareket eli tutarken inemez, yalnız eşya kayboluyor, boş el havada kalıyordu
 	return oyuncu._hand_shown and oyuncu.hand != null and oyuncu.hand.visible and oyuncu._tuck_n == 0 and oyuncu._stow_n == 0 \
 		and not oyuncu.hand_tuck and not oyuncu.combat and not oyuncu._item_busy and oyuncu._both_r == Vector3.INF \
 		and not is_instance_valid(oyuncu.tarayici) and oyuncu.camera != null and oyuncu.camera.current

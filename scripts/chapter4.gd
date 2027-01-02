@@ -122,6 +122,7 @@ func _ready() -> void:
 		_rihtim_engelleri()
 		walls.niko.equip("bow")       # "Ok atacaktım, ok bitti": elinde oksuz yay
 	IlkKullanim.yer(self, "kapanis", _vista_kur)
+	IlkKullanim.gecici(self, "nihat", _nihat_yap)
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":
@@ -643,6 +644,8 @@ func _confront() -> void:
 			_item_cost(item)
 			if item in ["thermos", "cube"] and not player.hands_free:      # el sıradaki eşyayı (leblebi) kaldırıp Hüseyin'i kapatıyordu
 				player.toggle_hands_free()
+		else:
+			await _wait(0.9)      # eşyaya bir bakarlar: söz, gösteren el Hüseyin'in yüzünün önünden çekilirken başlar
 		await _guard_reaction(item)
 		if once:
 			player.select_item(0, false)
@@ -2561,7 +2564,7 @@ func _act_end() -> void:
 	# Görünen yüzeyde (ızgara üçgenleri; hf köşeler arasında ondan sapar)
 	var top := Vector3(0, LowPoly.surface_y(0.0, -4.0, -120.0, 120.0, -160.0, 60.0, 40, 36, _vista_y), -4.0)
 	var far := _vista_uzak()
-	var nihat := Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true, "hair": Color("3a2a1e"), "skin": Color("ecb892")})
+	var nihat := _nihat_yap()
 	nihat.position = top
 	# Kapanış arazisi yalnız görüntü (çarpışması yok; kamera arazinin içinden geçebilsin): ayağının altında çarpışma
 	# aranmaz, Nihat görünen yüzeye basar
@@ -2644,6 +2647,10 @@ func _act_end() -> void:
 	await hud.card([[tr("UI_ACT1_END"), 40, Color("f2e6c9")], [tr("UI_ACT1_END_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
 	GameState.flags["act1_done"] = true
+
+
+func _nihat_yap() -> Person:
+	return Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true, "hair": Color("3a2a1e"), "skin": Color("ecb892")})
 
 
 ## Tepe düzlüğü (yarıçap ~4 m): Nihat ızgara üçgenlerinin üstünde havada kalmasın, yere bassın

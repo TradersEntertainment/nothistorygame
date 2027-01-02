@@ -147,6 +147,9 @@ func _s_f_bant() -> void:
 	await _ac("2.1", ["tape", "phone"])
 	await _yakala(Vector3.INF)
 	await _bas("choice_1")
+	ara = 0.5
+	await _sn(7.0)
+	ara = 1.5
 	await _bekle(func(): return ch.phase == "vista", 70.0)
 
 

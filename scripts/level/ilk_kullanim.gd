@@ -10,16 +10,26 @@ extends Node3D
 ##   IlkKullanim.yer(self, "kapanis", _ova_kur)                 # _ova_kur(kok) -> Node3D: kok'un altına kurar; ortam (WorldEnvironment) ve kişi koymaz
 ##   var v: Node3D = IlkKullanim.yer_al(self, "kapanis", _ova_kur)      # hazırsa o, değilse o anda kurulur; iki hâlde de `self`in altında, görünür
 
+##   IlkKullanim.gecici(self, "nihat", _nihat_yap)     # o yerde SONRA belirecek kişi: yalnız dosyası ve çizimi hazırlansın diye kurulur, perde kalkınca silinir
+
 static var _su: Node3D          # şimdiki sahnenin hazırlayıcısı
 static var _su_sahne := 0
 
 var _isler: Array = []          # [dosya yolları, kur]
 var _adlar := {}
 var _yerler := {}               # ad → kurulmuş, sırasını bekleyen yer
+var _gecici: Array[Node] = []   # perde kalkınca silinecekler
 
 
 static func yer(d: Node, ad: String, kur: Callable) -> void:
 	iste(d, "yer_" + ad, [], func(kok: Node3D) -> void: kok._yerler[ad] = kur.call(kok))
+
+
+static func gecici(d: Node, ad: String, kur: Callable) -> void:
+	iste(d, "gecici_" + ad, [], func(kok: Node3D) -> void:
+		var n: Node = kur.call()
+		kok.add_child(n)
+		kok._gecici.append(n))
 
 
 static func yer_al(d: Node, ad: String, kur: Callable) -> Node3D:
@@ -85,6 +95,10 @@ func _process(_d: float) -> void:
 		for v: Variant in _yerler.values():      # ısındı: oyun sürerken çizim ve işlem yükü olmasın
 			if is_instance_valid(v) and (v as Node).get_parent() == self:
 				remove_child(v)
+		for n in _gecici:
+			if is_instance_valid(n):
+				n.queue_free()
+		_gecici.clear()
 		set_process(false)
 
 
