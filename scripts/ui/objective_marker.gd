@@ -32,13 +32,15 @@ var _font: Font
 ## Seçenekler: [{"target": Node3D|Vector3|Callable, "label": String, "color": Color, "h": float}]
 var choices: Array = []
 var main_label := ""                # seçenekler varken altın ana hedefin adı (ör. "Otağ Kapısı")
-var _items: Array = []              # bu karede çizilecekler: {screen, arrow, angle, dist, color, label}
+var _items: Array = []              # bu karede çizilecekler: {screen, arrow, angle, dist, color, yazi (yazının saydamlığı), label}
+var _zemin := StyleBoxFlat.new()    # seçenek adının koyu zemini
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = ThemeDB.fallback_font
+	_zemin.set_corner_radius_all(5)
 
 
 ## Yeni hedef verilince işaret büyükten yerine oturur ve bir halka yayılır: "şimdi oraya" göz ucuyla da görülür
@@ -276,8 +278,24 @@ func _update() -> bool:
 	_spread()
 	if hud:
 		_kutulardan_kac(hud)
+		_sozden_kac(hud)
 	_kenar_diz(hud)
+	if hud and hud.is_choosing():
+		_secimden_kac(hud)
 	return not _items.is_empty()
+
+
+## Seçim kutusu açıkken (telsiz çağrısı yürürken de gelir) kutunun altına giren işaret çizilmez: adları düğme yazılarının altından görünüyordu
+func _secimden_kac(hud: Hud) -> void:
+	var z := hud._choice_box.get_global_rect().grow(6.0)
+	_items = _items.filter(func(it: Dictionary) -> bool:
+		var s: Vector2 = it["screen"]
+		var en := _en(it)
+		var r := Rect2(s.x - en * 0.5, s.y - 42.0, en, 84.0)
+		if it["arrow"]:      # yazı okun iç yanında
+			var ic: Vector2 = Vector2(0, it["dik"]) if it.has("dik") else -Vector2.from_angle(it["angle"])
+			r = Rect2(s + ic * (26.0 + absf(ic.x) * en * 0.5) - Vector2(en * 0.5, 16.0), Vector2(en, 32.0)).expand(s)
+		return not z.intersects(r))
 
 
 ## Konuşma oyuncuyu donduruyorsa işaret gizlenir (konuşanın yüzüne binmesin). Oyuncu serbestken akan konuşmada
@@ -293,6 +311,10 @@ var _kisi_mi := {}                  # yer (yarım metreye yuvarlı) -> [ne zaman
 func _gizlenme(pos: Vector3) -> float:
 	if hide_near != HIDE_NEAR:
 		return hide_near
+	return HIDE_NEAR if _kiside(pos) else NESNE_NEAR
+
+
+func _kiside(pos: Vector3) -> bool:
 	var ad := pos.snappedf(0.5)
 	var k: Array = _kisi_mi.get(ad, [-1, false])
 	if Time.get_ticks_msec() > int(k[0]):
@@ -306,7 +328,7 @@ func _gizlenme(pos: Vector3) -> float:
 					k[1] = true
 					break
 		_kisi_mi[ad] = k
-	return HIDE_NEAR if k[1] else NESNE_NEAR
+	return k[1]
 
 
 ## Bir hedefin ekrandaki yeri; ekranın dışındaysa (ya da arkadaysa) kenardaki ok yeri
@@ -338,9 +360,12 @@ func _item(cam: Camera3D, p: Variant, col: Color, label: String) -> Dictionary:
 		ang = d.angle()
 	# Yaklaşınca birden kaybolmaz, son iki metrede solar; tam nişangâhın üstündeyse bakılan şeyi örtmez
 	var a := clampf((flat - sinir) / 2.0, 0.15, 1.0)
+	var yazi := a      # yazı nişangâhta bu kadar sönmez: ufuktaki "130 m" okunmuyordu (2)
 	if not arrow:
-		a *= lerpf(0.45, 1.0, clampf((sp.distance_to(center) - 24.0) / 90.0, 0.0, 1.0))
-	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": Color(col, col.a * a), "label": label, "ana": col == GOLD,
+		var orta := clampf((sp.distance_to(center) - 24.0) / 90.0, 0.0, 1.0)
+		a *= lerpf(0.45, 1.0, orta)
+		yazi *= lerpf(0.85, 1.0, orta)
+	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": Color(col, col.a * a), "yazi": yazi, "label": label, "ana": col == GOLD, "pos": pos,
 		"kat": kat(cam.global_position, pos), "gok": _gokte(cam.global_position, pos)}      # gökteki hedef (ay, kuyruklu yıldız)
 
 
@@ -354,6 +379,10 @@ func _kutulardan_kac(hud: Hud) -> void:
 			var m := Rect2(hud.minimap.position, hud.minimap.size).grow(26.0)
 			if m.has_point(s):
 				s.x = m.position.x - 6.0
+		if hud._signal_box and hud._signal_box.visible:      # haritanın üstündeki "TELSİZ" yazısı
+			var t := hud._signal_box.get_global_rect().grow(14.0)
+			if t.has_point(s):
+				s.x = t.position.x - 6.0
 		if hud._objective_box and hud._objective_box.visible:
 			var k := Rect2(hud._objective_box.position, hud._objective_box.size).grow(26.0)
 			if k.has_point(s):
@@ -365,6 +394,45 @@ func _kutulardan_kac(hud: Hud) -> void:
 			var z := hud._sub_box.get_global_rect().grow(22.0)
 			if z.has_point(s):
 				s.y = z.position.y - 10.0
+		it["screen"] = s
+		if it["ana"]:
+			_screen = s
+
+
+## Yürürken akan sözde: işareti altyazı kutusunun altında kalan hedef (yerdeki ipucu) kutunun üstünde aşağı bakan oka döner; yalnız
+## adı kutuya giren işaretin adı yukarı geçer. Kutunun üstüne toplananlar üst üste değil, yukarı doğru dizilir. Adı kişinin yüzüne
+## binmesin diye kişideki işaretin yazısı da üsttedir (3 garajı: "Leblebi ka", "Fes izi" ile "Koli bandı" birbirinin üstünde)
+func _sozden_kac(hud: Hud) -> void:
+	for it: Dictionary in _items:
+		if not it["arrow"] and it["label"] != "" and _kiside(it["pos"]):
+			it["ust"] = true
+	if hud._sub_box == null or not hud._sub_box.visible:
+		return
+	var z := hud._sub_box.get_global_rect().grow(8.0)
+	var ust := z.position.y - 14.0
+	var konan: Array[Rect2] = []
+	for it: Dictionary in _items:
+		var s: Vector2 = it["screen"]
+		var en := _en(it)
+		if not it["arrow"]:
+			if z.grow(10.0).has_point(s):
+				it["arrow"] = true
+				it["angle"] = PI * 0.5
+				s.y = ust
+			elif not it.get("ust", false) and z.intersects(Rect2(s.x - en * 0.5, s.y + 14.0, en, 28.0)):
+				it["ust"] = true
+		if it["arrow"] and absf(s.y - ust) < 30.0 and s.x > z.position.x - en * 0.5 and s.x < z.end.x + en * 0.5:
+			var r := Rect2(s.x - en * 0.5, s.y - 48.0, en, 60.0)
+			for _k in 6:
+				var bos := true
+				for q in konan:
+					if q.intersects(r):
+						r.position.y = q.position.y - r.size.y - 2.0
+						bos = false
+				if bos:
+					break
+			konan.append(r)
+			s.y = r.position.y + 48.0
 		it["screen"] = s
 		if it["ana"]:
 			_screen = s
@@ -508,7 +576,7 @@ func _draw_item(it: Dictionary) -> void:
 	var yazi_w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var kt: int = it.get("kat", 0)
 	var w := yazi_w + (22.0 if kt != 0 else 0.0)      # başka kattaki hedefte yazının yanında ▼/▲ ("29 m ▼")
-	var tp := sc + Vector2(-w / 2.0, 36.0)
+	var tp := sc + Vector2(-w / 2.0, -24.0 if it.get("ust", false) else 36.0)
 	if it["arrow"]:
 		# Yazı oka binmesin: içeri doğru, yazının o yöndeki yarı boyu kadar açılır (yan kenarda "28 m" okun üstündeydi)
 		var ic: Vector2 = Vector2(0, it["dik"]) if it.has("dik") else -Vector2.from_angle(ang)
@@ -519,10 +587,16 @@ func _draw_item(it: Dictionary) -> void:
 	# Nihat'ın güç çubuğunun üstüne yazılmaz: ad çubuğun üstüne çıkar (3 garaj: "Koli bandı" okunmuyordu)
 	if cubuk.has_area() and cubuk.intersects(Rect2(tp.x, tp.y - fs, w, fs + 4.0)):
 		tp.y = cubuk.position.y - 8.0
-	draw_string_outline(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.75 * c.a))
-	draw_string(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+	var ya: float = it.get("yazi", c.a)
+	var adli: bool = it["label"] != ""
+	var yc := Color(c.lightened(0.6 if adli else 0.25), ya)
+	if adli:      # seçeneğin adı yarı saydam koyu zeminde: renkli yazı kumsalın ve kişilerin üstünde okunmuyordu (2: "Zincire yüz")
+		_zemin.bg_color = Color(0.07, 0.06, 0.05, 0.62 * ya)
+		draw_style_box(_zemin, Rect2(tp.x - 8.0, tp.y - fs - 2.0, w + 16.0, fs + 10.0))
+	draw_string_outline(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2 if adli else 5, Color(0, 0, 0, (0.6 if adli else 0.85) * ya))
+	draw_string(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yc)
 	if kt != 0:
-		kat_oku(self, tp + Vector2(yazi_w + 14.0, -fs * 0.36), kt, 8.0, c, Color(0, 0, 0, 0.75 * c.a))
+		kat_oku(self, tp + Vector2(yazi_w + 14.0, -fs * 0.36), kt, 8.0, yc, Color(0, 0, 0, 0.75 * ya))
 
 
 ## Küçük dolu üçgen: kt 1 yukarı, -1 aşağı (yazı tipinde ▲▼ olmayabilir, çizilir)

@@ -1664,14 +1664,6 @@ func _place_archers(landing: Vector3, fwd: Vector3) -> void:
 		var el: Node3D = sol.rig.elbow_l if sol.rig else null
 		var bow: Node3D = el.get_child(el.get_child_count() - 1) if el else null
 		var string: Node3D = bow.get_child(bow.get_child_count() - 1) if bow else null
-		# Sırtta sadak: deri kılıf, ağzından tüyler görünür
-		var qv := Node3D.new()
-		sol.add_child(qv)
-		qv.position = Vector3(0.14, 1.12, -0.2)
-		qv.rotation_degrees = Vector3(-14, 0, -18)
-		Props.cyl(qv, 0.07, 0.62, Vector3.ZERO, Color("6a4428"), Vector3.ZERO, 7)
-		for f in 4:
-			Props.box(qv, Vector3(0.012, 0.12, 0.05), Vector3((f % 2) * 0.04 - 0.02, 0.36, (f / 2) * 0.04 - 0.02), Color("efe6cf"))
 		# Kirişe yatırılan ok ve çekili kirişin iki kolu (çekişte görünür)
 		var nock := MeshInstance3D.new()
 		nock.mesh = Assault.arrow_mesh()
@@ -1685,7 +1677,7 @@ func _place_archers(landing: Vector3, fwd: Vector3) -> void:
 			ropes.append(rp)
 		sol.face_toward(p + Vector3(0, 0, -10.0))
 		_archers.append({"sol": sol, "bow": bow, "bow_xf": bow.transform if bow else Transform3D(), "string": string, "nock": nock,
-			"ropes": ropes, "qv": qv, "k": ai, "state": "idle", "t": randf_range(1.0, 3.0), "at": Vector3.ZERO, "dur": 0.45, "fetch": 0.2})
+			"ropes": ropes, "k": ai, "state": "idle", "t": randf_range(1.0, 3.0), "at": Vector3.ZERO, "dur": 0.45, "fetch": 0.2})
 		k += 1
 	if GameState.autotest:
 		var hs: Array = []
@@ -1978,6 +1970,8 @@ func _watchers_tick(delta: float) -> void:
 						n.rotation = Vector3.ZERO
 				if s.rig.body:
 					s.rig.body.rotation = Vector3.ZERO
+				s.rig.bel_egim = 0.0
+				s.rig.bel_cok = 0.0
 		if _watch_stick:
 			_watch_stick.visible = on
 		# İş başındayken birbirlerine dönmezler; bırakınca yine konuşmaya dönük
@@ -2010,8 +2004,11 @@ func _watchers_tick(delta: float) -> void:
 	tf.y = 0.0
 	if tf.length() > 0.2:
 		u.global_rotation.y = lerp_angle(u.global_rotation.y, atan2(tf.x, tf.z), clampf(delta * 3.0, 0.0, 1.0))
+	# Belden eğilir (gövdenin tümü çevrilince topukları havada, kalas gibi ateşe devriliyordu)
 	if u.rig.body:
-		u.rig.body.rotation.x = 0.32
+		u.rig.body.rotation.x = 0.07
+	u.rig.bel_egim = move_toward(u.rig.bel_egim, 0.42 + sin(_watch_t * 0.9) * 0.04, delta * 0.8)
+	u.rig.bel_cok = u.rig.bel_egim * 0.1
 	var uf := tf.normalized() if tf.length() > 0.2 else u.global_basis.z
 	var ur := Vector3.UP.cross(uf).normalized()
 	var stir := Vector3(cos(_watch_t * 2.6), 0, sin(_watch_t * 2.6)) * 0.08
@@ -2022,6 +2019,10 @@ func _watchers_tick(delta: float) -> void:
 		Rig.reach(u.rig.arm_l, u.rig.elbow_l, u.global_position + Vector3(0, 0.62, 0) + uf * 0.3 - ur * 0.16, Vector3.DOWN - ur)
 	if _watch_stick and u.rig.elbow_r:
 		var hp := u.rig.elbow_r.to_global(u.rig.elbow_r.get_meta("hand", Vector3(0, -0.26, 0.01)))
+		var gd := u.get_node_or_null("GDeri")
+		var kay: Array = gd.bel_kaymasi("r") if gd != null else []
+		if kay.size() == 2:      # eğilen omuzla el de öne gelir: değnek avuçta kalır
+			hp += kay[1]
 		var tip := fp + Vector3(0, 0.1, 0) + stir * 0.6
 		var d := (tip - hp)
 		if d.length() > 0.05:

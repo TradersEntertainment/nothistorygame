@@ -636,6 +636,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			_elbow_l.add_child(b)
 			b.position = Vector3(0, -0.28, 0.08)
 			Blades.bow_parts(b)
+			preload("res://scripts/npc/sadak.gd").tak(self)      # yayı olanın sırtında oklu sadağı da var
 		"handgun":
 			# Fitilli el topu (tüfek), omuzda nişanda: ahşap kundak, demir namlu, ucunda fitil kıvılcımı
 			var g := Node3D.new()

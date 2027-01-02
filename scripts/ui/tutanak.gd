@@ -141,6 +141,21 @@ static func _goster(hud: Node, ad: String, no: int, gecikme: float) -> void:
 	tw.tween_property(kart, "position:x", dis, 0.4 * hiz).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(damga, "position:x", dis + en - damga.size.x - 16.0 * k, 0.4 * hiz).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(kat.queue_free)
+	_karartma_bekcisi(hud, kat, tw)
+
+
+## Ekran kararınca ya da siyah ekranda yazı varken tutanak durur ve görünmez, açılınca kaldığı yerden sürer ("Kadırga fesli adamı
+## fark etmedi. Tarihe etkisi: yok." yazısının sonunu örtüyordu)
+static func _karartma_bekcisi(hud: Node, kat: CanvasLayer, tw: Tween) -> void:
+	while is_instance_valid(hud) and hud.is_inside_tree() and is_instance_valid(kat) and tw.is_valid():
+		var kapali: bool = hud.is_faded()
+		if kapali == kat.visible:
+			kat.visible = not kapali
+			if kapali:
+				tw.pause()
+			else:
+				tw.play()
+		await hud.get_tree().process_frame
 
 
 ## Finalin dosya sayfası (chapter15._paper satırları); hiç tutanak yoksa boş

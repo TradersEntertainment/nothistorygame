@@ -222,9 +222,14 @@ func ground_h(x: float, z: float) -> float:
 		var cs := -z / cos(deg_to_rad(SLOPE_DEG))
 		var ck := smoothstep(CEP_S0 - 6.0, CEP_S0 - 1.0, cs) * (1.0 - smoothstep(CEP_S1 + 1.0, CEP_S1 + 6.0, cs)) * (1.0 - smoothstep(CEP_X + 1.5, CEP_X + 6.0, x))
 		h = lerpf(h, minf(h, base - 0.45), ck)
+	# Karakolun ötesindeki sırt denize ağır ağır iner (6 m'de 10 m yükselen kesik piramit gibi bir yardı, yüzen hep ona bakıyordu)
+	var sirt := smoothstep(37.0, 50.0, x - end_point().x)
+	if sirt > 0.0:
+		h = lerpf(h, minf(h, water_y + 0.7 + (h - water_y) * 0.28), sirt * (1.0 - smoothstep(6.0, 52.0, z - end_z)))
 	# Kıyıya yaklaştıkça su seviyesine iner
-	var shore := clampf((z - end_z) / 6.0, 0.0, 1.0)
-	if z < end_z + 6.0:
+	var inis := lerpf(6.0, 13.0, sirt)
+	var shore := clampf((z - end_z) / inis, 0.0, 1.0)
+	if z < end_z + inis:
 		h = lerpf(water_y - 1.6, h, shore)
 	# Kumsal arazinin kendisi (tur 3): kızağın ucunun iki yanında suyun 20 cm üstünde düz kum, önü suya iner. Eskiden düz
 	# bir kum kutusu yamacın üçgenleriyle kesişiyor, yamaçta beyaz üçgenler, kumsalda keskin kenarlı nane renkli levha,
@@ -3841,6 +3846,9 @@ static func kutuk_xf(parent: Node3D, r: float, L: float, xf: Transform3D, renk :
 	var r1 := r * 0.94
 	var tur := 2.0 * PI * r
 	# Gövde düz boru değil: ara halkalarda budak, çöküntü ve hafif eğrilik (oylama 2: "gri boru gibi"); iki alın eski yerinde
+	# Kalın kütük daha çok köşeli (yakından alnı onikigen görünüyordu) ve kabuğu çevrede 2-3 kez döner: yarıklar her kütükte aynı irilikte
+	var seg := KUTUK_SEG if r < 0.28 else KUTUK_SEG * 2
+	var tek := clampi(roundi(r / 0.17), 1, 3)
 	var hal: Array = []
 	var ara := clampi(roundi(L / 0.4), 2, 7)
 	var tz := xf.origin.x * 3.1 + xf.origin.y * 5.3 + xf.origin.z * 1.7 + L
@@ -3851,29 +3859,33 @@ static func kutuk_xf(parent: Node3D, r: float, L: float, xf: Transform3D, renk :
 		var ox := r * 0.13 * ic * sin(tz)
 		var oz := r * 0.13 * ic * cos(tz * 1.3)
 		var halka: Array = []
-		for k in KUTUK_SEG + 1:
-			var a := TAU * k / KUTUK_SEG
+		for k in seg + 1:
+			var a := TAU * k / seg
 			var rr := lerpf(r, r1, t) * (1.0 + minf(ic * 3.0, 1.0) * (0.045 * sin(j * 2.4 + tz) + 0.04 * sin(a * 3.0 + j * 1.9 + tz) + 0.025 * sin(a * 5.0 - j * 2.7)))
 			var nn := Vector3(cos(a), (r - r1) / L, sin(a)).normalized()
-			halka.append([Vector3(cos(a) * rr + ox, y, sin(a) * rr + oz), nn, Vector2(KD_KABUK + 0.01 + (1.0 / 3.0 - 0.02) * k / KUTUK_SEG, (y + L * 0.5) / tur)])
+			halka.append([Vector3(cos(a) * rr + ox, y, sin(a) * rr + oz), nn, (y + L * 0.5) / tur * tek])
 		hal.append(halka)
 	for j in ara:
-		for k in KUTUK_SEG:
+		for k in seg:
+			# çevre payı (u): kabuk bölgesi tek kez döşenir, her dönüşte başa sarar
+			var pay := seg / tek
+			var u0 := KD_KABUK + 0.01 + (1.0 / 3.0 - 0.02) * (k % pay) / pay
+			var u1 := u0 + (1.0 / 3.0 - 0.02) / pay
 			var a0: Array = hal[j][k]
 			var a1: Array = hal[j][k + 1]
 			var b0: Array = hal[j + 1][k]
 			var b1: Array = hal[j + 1][k + 1]
-			for q: Array in [a0, b0, a1, a1, b0, b1]:
-				ek.append([xf * (q[0] as Vector3), (nb * (q[1] as Vector3)).normalized(), q[2], tint])
+			for q: Array in [[a0, u0], [b0, u0], [a1, u1], [a1, u1], [b0, u0], [b1, u1]]:
+				ek.append([xf * (q[0][0] as Vector3), (nb * (q[0][1] as Vector3)).normalized(), Vector2(q[1], q[0][2]), tint])
 	# alınlar (kutupsal: halka bölgesinin ortası merkez)
 	for j in 2:
 		var y := -L * 0.5 + L * j
 		var rr := r if j == 0 else r1
 		var nn := Vector3(0, -1 if j == 0 else 1, 0)
 		var mrk := [xf * Vector3(0, y, 0), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0, 0.5), tint]
-		for k in KUTUK_SEG:
-			var aa := TAU * k / KUTUK_SEG
-			var ab := TAU * (k + 1) / KUTUK_SEG
+		for k in seg:
+			var aa := TAU * k / seg
+			var ab := TAU * (k + 1) / seg
 			var pa := [xf * Vector3(cos(aa) * rr, y, sin(aa) * rr), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0 + cos(aa) * 0.155, 0.5 + sin(aa) * 0.465), tint]
 			var pb := [xf * Vector3(cos(ab) * rr, y, sin(ab) * rr), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0 + cos(ab) * 0.155, 0.5 + sin(ab) * 0.465), tint]
 			if j == 0:
@@ -4015,7 +4027,7 @@ static func _kutuk_malzeme() -> StandardMaterial3D:
 	return _kutuk_mat
 
 
-## Tek paylaşılan ahşap dokusu (768 × 256, bir kez): [kabuk | alın | tahta]. Kabuk: boyuna sırtlar ve çatlaklar (v'de
+## Tek paylaşılan ahşap dokusu (768 × 256, bir kez): [kabuk | alın | tahta]. Kabuk: dalgalı yarıklar ve pullar (v'de
 ## dönemli: boyda tekrar eder), koyu gri-kahve; alın: açık sarımsı kahve, eşmerkezli yıllık halkalar, ortada öz, kenarda
 ## kabuk halkası; tahta: açık kahve, boyuna ince damar. Renkler C_LOG ailesi (köşe rengi tonu çarpar).
 static func _kutuk_doku_uret() -> ImageTexture:
@@ -4045,18 +4057,59 @@ static func _kutuk_resmi() -> Image:
 		sirt[x] = s / 4.0
 	var kabuk := Color("564434")
 	var kabuk_k := Color("3a2c20")
+	# Kabuk yarık yarık: dalgalanan, yer yer açılıp kapanan boyuna yarıklar, ışık alan kenarları ve kısa enine çatlaklar
+	# (düz ince çizgiliydi: suda ve yığında yakından bakılan kütük düz kahverengi boru gibiydi). İki yönde de dönemli
+	var yarik := PackedFloat32Array()
+	yarik.resize(W * W)
+	var kenar := PackedFloat32Array()
+	kenar.resize(W * W)
+	for i in 19:
+		var bx: float = (i + 0.5 + (float(h1.call(i * 5 + 1)) - 0.5) * 0.7) * W / 19.0
+		var f1: float = float(h1.call(i * 3)) * TAU
+		var f2: float = float(h1.call(i * 7)) * TAU
+		var f3: float = float(h1.call(i * 11)) * TAU
+		for y in W:
+			var t := TAU * y / W
+			var ox := bx + 2.6 * sin(t * (1 + i % 2) + f1) + 1.5 * sin(t * (3 + i % 4) + f2) + 0.9 * sin(t * (9 + i % 5) + i * 1.7)
+			var g := maxf(0.15, (0.7 + 2.0 * maxf(0.0, 0.35 + 0.65 * sin(t * (2 + i % 3) + f3))) * (0.55 + 0.45 * sin(t * (5 + i % 3) + f1)))
+			var ix := floori(ox)
+			for q in range(-7, 8):
+				var uz := absf(ix + q - ox)
+				var n := y * W + posmod(ix + q, W)
+				yarik[n] = maxf(yarik[n], (1.0 - smoothstep(g * 0.35, g + 0.8, uz)) * clampf(g, 0.35, 1.0))
+				kenar[n] = maxf(kenar[n], smoothstep(g, g + 1.2, uz) * (1.0 - smoothstep(g + 1.2, g + 4.5, uz)) * (1.0 if ix + q > ox else 0.35))
+	for i in 90:
+		var bx: float = float(h1.call(i * 13 + 2)) * W
+		var by: float = float(h1.call(i * 17 + 5)) * W
+		var boy := 4 + int(float(h1.call(i * 19)) * 9.0)
+		for q in boy:
+			for z in range(-1, 2):
+				var n := posmod(int(by + 1.4 * sin(q * 0.55 + i)) + z, W) * W + posmod(int(bx) + q, W)
+				yarik[n] = maxf(yarik[n], (1.0 - absf(z) * 0.55) * sin(PI * (q + 0.5) / boy) * 0.6)
+	# pürüz: 4 piksellik yumuşak benek (64 × 64 ızgara, dönemli)
+	var benek := PackedFloat32Array()
+	benek.resize(64 * 64)
+	for i in benek.size():
+		benek[i] = h1.call((i % 64) * 7 + (i / 64) * 131 + 3)
+	var dip := kabuk_k.darkened(0.4)
 	for y in W:
 		for x in W:
-			var r := sirt[x]
-			# çatlak: sırt profilinin dip çizgileri (boyuna koyu çizgiler), boyda dönemli kesintiler
-			var catlak := 1.0 - smoothstep(0.18, 0.32, r)
-			var dalga := 0.5 + 0.5 * sin(TAU * (float(y) / W * 3.0 + float(h1.call(x / 9)) * 2.0))
-			var c := kabuk.lerp(kabuk_k, clampf(catlak * (0.6 + 0.4 * dalga), 0.0, 1.0))
-			c = c.lightened(clampf((r - 0.5) * 0.35, 0.0, 0.25)).darkened(clampf((0.5 - r) * 0.2, 0.0, 0.2))
-			im.set_pixel(x, y, c)
-	# alın: halkalar
+			var n := y * W + x
+			var bx0 := x / 4
+			var by0 := y / 4
+			var ax := (x % 4) * 0.25
+			var ay := (y % 4) * 0.25
+			var pur := lerpf(lerpf(benek[by0 * 64 + bx0], benek[by0 * 64 + (bx0 + 1) % 64], ax),
+					lerpf(benek[(by0 + 1) % 64 * 64 + bx0], benek[(by0 + 1) % 64 * 64 + (bx0 + 1) % 64], ax), ay)
+			var ben := 0.5 + 0.5 * sin(TAU * (y * 2.0 + x * 3.0) / W + 2.0 * sin(TAU * y / W))
+			var m := 0.98 + 0.12 * ben + (pur - 0.5) * 0.22 + (sirt[x] - 0.5) * 0.2 + kenar[n] * 0.3
+			im.set_pixel(x, y, Color(kabuk.r * m, kabuk.g * m, kabuk.b * m).clamp().lerp(dip, yarik[n] * 0.74))
+	# alın: araları eşit olmayan, hafif dalgalı yıllık halkalar (içten dışa koyulaşıp keskin biter), koyu öz, kenardan öze
+	# incelen kuruma yarıkları, dışta koyu kabuk çemberi (düz bir daireydi, ortasında öze değmeyen dümdüz bir çizgi)
 	var alin := Color("9a7650")
-	var halka_k := Color("8a6440")
+	var halka_k := Color("8a6440").darkened(0.28)
+	var cember := kabuk.lerp(kabuk_k, 0.25)
+	var yarma := [[1.1, 0.08, 0.055], [3.3, 0.35, 0.05], [5.0, 0.5, 0.04], [2.2, 0.62, 0.03], [4.2, 0.7, 0.03]]      # açı, başlangıç, genişlik
 	var cx := W * 0.5
 	for y in W:
 		for x in W:
@@ -4064,17 +4117,21 @@ static func _kutuk_resmi() -> Image:
 			var dy := (y - cx) / (W * 0.5)
 			var rr := sqrt(dx * dx + dy * dy)
 			var ang := atan2(dy, dx)
-			var bozuk := rr + 0.02 * sin(ang * 3.0 + 1.3) + 0.012 * sin(ang * 7.0)
-			var h := 0.5 + 0.5 * cos(bozuk * TAU * 7.5)
-			var c := alin.lerp(halka_k, pow(h, 6.0) * 0.85)
-			if rr < 0.05:
-				c = halka_k.darkened(0.2)
-			if rr > 0.9:
-				c = kabuk.lerp(kabuk_k, 0.4)
-			# kuruma çatlağı (merkezden dışa iki ince yarık)
-			if absf(fposmod(ang + 0.4, PI) - 1.2) < 0.02 and rr > 0.1 and rr < 0.8:
-				c = c.darkened(0.35)
-			im.set_pixel(W + x, y, c)
+			var bozuk := rr * (1.0 + 0.03 * sin(ang * 3.0 + 1.3) + 0.016 * sin(ang * 5.0 + 0.7) + 0.007 * sin(ang * 11.0 + 2.0))
+			var faz := bozuk * 15.0 + 0.3 * sin(bozuk * 11.0)
+			var f := faz - floorf(faz)
+			var h := smoothstep(0.35, 0.93, f) * (1.0 - smoothstep(0.93, 1.0, f)) * (0.625 + 0.225 * sin(floorf(faz) * 2.4))
+			var c := alin.lerp(halka_k, h).darkened(0.16 * (1.0 - smoothstep(0.1, 0.55, rr)))
+			if rr < 0.035:
+				c = halka_k.darkened(0.15)
+			for q: Array in yarma:
+				if rr <= float(q[1]):
+					continue
+				var d := absf(wrapf(ang - float(q[0]) - 0.035 * sin(rr * 11.0 + float(q[0]) * 3.0) - 0.014 * sin(rr * 29.0 + float(q[0])), -PI, PI)) * rr
+				var gen := float(q[2]) * 0.5 * clampf((rr - float(q[1])) / (0.9 - float(q[1])), 0.0, 1.0) + 0.002
+				c = c.darkened(0.68 * (1.0 - smoothstep(gen * 0.5, gen + 0.008, d)) * smoothstep(float(q[1]), float(q[1]) + 0.05, rr))
+			var kb := smoothstep(0.865, 0.885, rr + 0.012 * sin(ang * 9.0) + 0.008 * sin(ang * 23.0))
+			im.set_pixel(W + x, y, c.lerp(cember.darkened(0.12 - 0.12 * sin(ang * 38.0 + 5.0 * sin(rr * 40.0))), kb))
 	# tahta: boyuna damar (v boyunca), sütunda ince açık/koyu çizgiler
 	var tahta := Color("765638")
 	for y in W:
