@@ -2,6 +2,7 @@ extends RefCounted
 ## YaraSar: oyuncu yatan ya da oturan birinin bacağını kuşakla sarar (iki E: sar, sıkıca bağla); sargı bacakta kalır.
 ## Kurulum: await YaraSar.sar(host, hud, player, yarali, {ayar})   (const YaraSar := preload("res://scripts/npc/yara_sar.gd"))
 ##   İstemler yalnız yaralının yanında çıkar (uzaktaysa hedef onu gösterir). Testte anında sarar.
+##   Oyuncu bacağın yanına sokulup çömelir, iki sarış boyunca bakışı bacakta kalır (Stage.egil_bak).
 ## Ayarlar: hedef, istem (iki yazı); sol (sol bacak); renk (kuşak); yer (diz eklemine göre sargının yüksekliği, m); r (bacak yarıçapı);
 ##   surer (Callable -> bool: yanlış olunca iş kapanır). Döner: iki sarış da bitti mi (kapandıysa istem ve hedef silinir, false)
 
@@ -31,9 +32,7 @@ static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}
 			break
 		var yer: Vector3 = baldir.call()
 		if not Stage.fast():
-			Stage.oyuncu_don(player, yer, 0.35)
-			player.duck(0.75, 0.9)
-			await host.get_tree().create_timer(0.3, false).timeout
+			await Stage.egil_bak(player, yer, 0.75, 1.5, 0.62)
 			if Uzak.gitti([host, hud, player, yarali]):
 				return false
 			player.reach_grab(yer)

@@ -581,8 +581,7 @@ const KALKAN_UZAN := 0.85      # kolun yettiği kadar (m, gözden)
 
 func _kalkani_daya(raf: Node3D) -> void:
 	var kp: Node3D = duel.shield_pivot
-	Stage.oyuncu_don(player, raf.global_position, 0.35, 0.3)
-	player.duck(0.7, 0.6)
+	Stage.egil_bak(player, raf.global_position, 0.7, 0.6)
 	await scene.get_tree().create_timer(0.25, false).timeout
 	var p0 := kp.position
 	var tw := kp.create_tween()
