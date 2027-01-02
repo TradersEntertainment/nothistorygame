@@ -4,6 +4,7 @@ extends RefCounted
 ## aynı, dolama, kuşak, şalvar ve sarık başka kök boyada. Konuşan kişi (spk) hep kendi modeli, dokusu ve boyuyla durur.
 ## Seçim doğuş sırasına bağlı, rastgele sayı çekmez: aynı sahne her açılışta aynı. GDERI_CESIT=0: eskisi.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const Evre := preload("res://scripts/veri/evre.gd")
 const DIZIN := "res://assets/models/g/kadro/"
 ## Komşu yarıçapı (m): bu uzaklıkta aynı görünen iki kişi ceza yazar, yakın olan daha çok
@@ -62,7 +63,7 @@ static func doku_say(ad: String) -> int:
 static func doku(ad: String, n: int) -> Texture2D:
 	var k := "%s|%d" % [ad, n]
 	if not _doku.has(k):
-		var t := load(_yol(ad, n)) as Texture2D
+		var t := Bekle.yukle(_yol(ad, n)) as Texture2D
 		if t == null:
 			_say[ad] = 0
 			return null

@@ -8,7 +8,19 @@ extends RefCounted
 static var ACIK := not OS.has_environment("GDERI_DIRSEKDIS0")
 static var OLC := OS.has_environment("GDERI_DIRSEKOLC")      # ölçüm: model -> [kare, içeride kare (önce), (sonra), en derin (önce), (sonra)] m
 static var olcum := {}
-static var BASSIZ := OLC or OS.has_environment("ELDENET")      # görüntüsüz koşuda da çözülür (denetim çizilen pozu ölçsün)
+static var BASSIZ := OLC      # görüntüsüz koşuda da çözülür (denetim çizilen pozu ölçsün: el_denet.gd açar)
+## Bileği yerinde kalan kolda dirsek omuz-bilek ekseninde döner: giysinin dışında kalan EN KÜÇÜK dönüş aranır, yükselen dirsek pahalıdır. Eskiden
+## dirsek hep yana itiliyordu; el kalçada ya da karnın önündeyken yana itilen dirsek omuz hizasına kalkıyor, kol kanat gibi duruyordu (1'de
+## Hikmet, 4'te kahverengi kaftanlı). GDERI_DDARA0=1: eskisi
+static var ARAMA := not OS.has_environment("GDERI_DDARA0")
+const ADIM_ACI := 0.18                         # rad, arama adımı
+const ADIM_SAY := 8                            # her yöne (en çok 1,44 rad)
+const YUKSEL := 0.03                           # m, bu kadar yükselmek bedava
+const YUKSEL_BED := 9.0                        # rad/m
+const ICE_BED := 8.0
+## İki elle önde bir şey tutanın (sini, sandık) dirseği omzuyla bileğinin arasından içeri girmez: iki yen göğsün önünde birleşiyordu
+const ICE_TUT := 14.0
+const ICE_PAY := 0.03
 
 const YARICAP := 0.6                           # kol yarıçapının giysi dışında kalan payı (kumaş biraz ezilir)
 const ONKOL := [0.3, 0.55, 0.8, 1.0]           # ön kolda sınanan yerler (0 dirsek, 1 bilek)
@@ -20,6 +32,8 @@ const GIR := 13.0                              # 1/sn
 const CIK := 4.0
 const ARA := 3                                 # kare: çözüm bu aralıkla yenilenir, aradaki karelerde yumuşak gider
 const ILK := 8                                 # çözüm sayısı: baştan bu kadarı yumuşatmasız
+const SABIT_N := 14                            # kare: kol bu kadar kıpırdamadan durursa bile yeniden aranır
+const SABIT_M := 0.00012                       # m2 (11 mm)
 const GOGUS := 0.40                            # m, kalçadan: kesitte kolun koptuğu (boş) koltuk altı bu yüksekliğe dek alttan doldurulur
 ## Kolun gövdeye bilerek değdiği duruşlar
 const YOK := ["arms_folded", "hands_behind", "hand_in_coat", "lie", "sleep", "dead", "swim", "climb", "row"]
@@ -144,6 +158,62 @@ static func _it(k: Array, s: Vector3, e0: Vector3, w0: Vector3, r: float, tutar:
 	return [e, w]
 
 
+## Dirsek çemberinde en ucuz temiz yer. [dirsek, bilek]
+static func _ara(k: Array, s: Vector3, e0: Vector3, w: Vector3, r: float, ws: float, tol: float, yon: float, ic := 0.0) -> Array[Vector3]:
+	var a := s.distance_to(e0)
+	var b := e0.distance_to(w)
+	var to := w - s
+	var d := clampf(to.length(), absf(a - b) + 0.001, a + b - 0.0005)
+	var u := to.normalized()
+	var c := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
+	var M := s + u * c * a
+	var p := e0 - M
+	p = (p - u * p.dot(u))
+	if p.length() < 0.004 / ws:
+		return [e0, w]
+	p = p.normalized() * sqrt(1.0 - c * c) * a
+	var q := u.cross(p)
+	var ad: Array = []
+	var sinir := maxf(minf(e0.y, s.y), ic)
+	var ibed := ICE_BED if ic <= 0.0 else ICE_TUT
+	if ic > 0.0:
+		ad.append([(ic - e0.y) * ws * ibed, 0.0, e0])
+	for i in range(1, ADIM_SAY + 1):
+		for sg: float in [1.0, -1.0]:
+			var t := ADIM_ACI * i * sg
+			var e := M + p * cos(t) + q * sin(t)
+			# Dirsek gövdenin önüne, orta çizgiye gelmez: iki kol göğsün önünde birleşiyordu (sini taşıyan)
+			ad.append([absf(t) + maxf((e.x - e0.x) * ws - YUKSEL, 0.0) * YUKSEL_BED + maxf((sinir - e.y) * ws - 0.02, 0.0) * ibed + (0.25 if sg * yon < 0.0 else 0.0), t, e])
+	ad.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var en := INF
+	var iyi := e0
+	for x: Array in ad:
+		if float(x[0]) * 0.02 >= en:
+			break      # kalanların bedeli eldekini geçer
+		var v := _sina(k, x[2], w, r) * ws
+		if v <= tol * ws:
+			# Temiz: son kirli adımla arası iki kez bölünür (basamak basamak atlamasın)
+			var t1: float = x[1]
+			var t0 := t1 - ADIM_ACI * signf(t1)
+			iyi = x[2]
+			if t1 == 0.0 or _sina(k, M + p * cos(t0) + q * sin(t0), w, r) <= tol:
+				return [iyi, w]
+			for _i in 2:
+				var tm := (t0 + t1) * 0.5
+				var em := M + p * cos(tm) + q * sin(tm)
+				if _sina(k, em, w, r) <= tol:
+					t1 = tm
+					iyi = em
+				else:
+					t0 = tm
+			return [iyi, w]
+		var bed := v + float(x[0]) * 0.02      # temiz yer yok: en az giren, yakın olan
+		if bed < en:
+			en = bed
+			iyi = x[2]
+	return [iyi, w] if en < _sina(k, e0, w, r) * ws else [e0, w]
+
+
 ## İki kemikli çözüm: bilek W1'e, dirsek özgün düzleminden (n0) dışa "don" kadar
 static func _coz(S: Vector3, a: float, b: float, W1: Vector3, kutup: Vector3) -> Vector3:
 	var to := W1 - S
@@ -181,10 +251,81 @@ static func uygula(g, dt: float) -> void:
 		if z["tur"] != "kol":
 			continue
 		kalan = _kol(g, z, skel, k, o, cer, ws, dt, ister, soz) or kalan
+		if PARMAK_DISI:
+			kalan = _parmak(g, z, skel, k, cer, ws, dt, ister) or kalan
 	if kalan:
 		g.set_meta("dd_var", true)
 	elif g.has_meta("dd_var"):
 		g.remove_meta("dd_var")
+
+
+## PARMAK DIŞARIDA: dinlenen elin avucu giysinin yüzeyine konur ama kıvrık parmakların ucu 2-4 cm kumaşın içinde kayboluyordu (kuşakta, kavuşuk
+## ellerde, yanda duran kolda). Ucu içeride kalan parmak kökünden, ucu yüzeye gelene dek açılır; eşya tutan, kavrayan ele dokunulmaz.
+## Dönüş parmağın kendi çerçevesinde saklanır: aradaki karelerde yeniden ölçülmez. GDERI_PARMAKDIS0=1: eskisi
+static var PARMAK_DISI := not OS.has_environment("GDERI_PARMAKDIS0")
+const PARMAK_AD := ["Index", "Middle", "Ring", "Pinky"]
+const PARMAK_KAL := 0.006                      # m, ucun yüzeyden payı
+const PARMAK_EN := 0.75                        # rad, kökten en çok açılma
+const PARMAK_UZAK := 0.14                      # m: bilek giysiden bu kadar uzaksa bakılmaz
+
+static func _parmak(g, z: Dictionary, skel: Skeleton3D, k: Array, cer: Array, ws: float, dt: float, ister: bool) -> bool:
+	if not z.has("dd_pi"):
+		var l: Array = []
+		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
+		for p: String in PARMAK_AD:
+			var i1 := skel.find_bone(y + p + "1")
+			var i4 := skel.find_bone(y + p + "4")
+			if i1 >= 0 and i4 >= 0:
+				l.append([i1, i4])
+		z["dd_pi"] = l
+		z["dd_pq"] = []
+	var ix: Array = z["dd_pi"]
+	var q: Array = z["dd_pq"]
+	var bos: bool = ister and not ix.is_empty() and not z.get("ik_bu", false) and not z.get("tutun", false) and z.get("dy", "") != "koyun" \
+			and not (g.rig._holding[0 if z["yan"] == "l" else 1])
+	if not bos and q.is_empty():
+		return false
+	z["dd_pn"] = int(z.get("dd_pn", int(g._faz) % ARA)) + 1
+	var ilk := int(z.get("dd_ilk", 0)) <= ILK
+	if bos and (ilk or int(z["dd_pn"]) % (ARA * 2) == 0):
+		var wp := skel.get_bone_global_pose(z["kem"][2]).origin
+		var C: Transform3D = cer[0] if (cer[0] * wp).x < float(cer[2]) else cer[1]
+		var sol: bool = (C * skel.get_bone_global_pose(z["kem"][0]).origin).y > 0.0
+		var hedef: Array = []
+		var var_ := false
+		if _derin(k, _yan_cevir(C * wp, sol)).x > -PARMAK_UZAK / ws:
+			var Cb := C.basis.transposed()
+			for f: Array in ix:
+				var uc := skel.get_bone_global_pose(f[1]).origin
+				var c := _derin(k, _yan_cevir(C * uc, sol))
+				var de := c.x + PARMAK_KAL / ws
+				var dl := Quaternion.IDENTITY
+				if de > 0.0 and c.x < 0.09 / ws:
+					var G := skel.get_bone_global_pose(f[0])
+					var fv := uc - G.origin
+					var n := Cb * (Vector3(0, 0, 1) if c.y > 0.5 else Vector3(0, 1.0 if sol else -1.0, 0))
+					var ek := fv.cross(n)
+					if ek.length() > 0.2 * fv.length() * n.length():
+						var gq := G.basis.get_rotation_quaternion()
+						dl = (gq.inverse() * Quaternion(ek.normalized(), minf(asin(minf(de / maxf(fv.length(), 1e-5), 0.99)), PARMAK_EN)) * gq).normalized()
+						var_ = true
+				hedef.append(dl)
+		z["dd_ph"] = hedef if var_ else []
+	var he: Array = z.get("dd_ph", []) if bos else []
+	if he.is_empty() and q.is_empty():
+		return false
+	var kal := false
+	var yeni: Array = []
+	for i in ix.size():
+		var h: Quaternion = he[i] if i < he.size() else Quaternion.IDENTITY
+		var o: Quaternion = q[i] if i < q.size() else Quaternion.IDENTITY
+		var n := h if ilk else o.slerp(h, 1.0 - exp(-dt * (GIR if not he.is_empty() else CIK * 1.5)))
+		yeni.append(n)
+		if absf(n.w) < 0.99995:
+			kal = true
+			_bir(g, skel, ix[i][0], (skel.get_bone_pose_rotation(ix[i][0]) * n).normalized())
+	z["dd_pq"] = yeni if kal or not he.is_empty() else []
+	return kal
 
 
 ## Gövdenin şu anki çerçevesi: iskelet uzayından dinlenme kesitine. [x yükseklik, y sol yan, z ileri], karın ve göğüs için ayrı dönüşüm
@@ -245,11 +386,24 @@ static func _kol(g, z: Dictionary, skel: Skeleton3D, k: Array, o: Dictionary, ce
 	var h: Array = z.get("dd_h", [Vector3.ZERO, Vector3.ZERO])      # hedef: [dirseğin, bileğin] yer değişimi
 	if ister and (HEP or soz or not tutar):
 		z["dd_n"] = int(z.get("dd_n", int(g._faz) % ARA)) + 1
-		if ilk <= tol:
+		var ic := minf(s.y, w.y) if ARAMA and tutar and (w.z - s.z) * ws > 0.1 else 0.0
+		if (ic - e.y) * ws < ICE_PAY:
+			ic = 0.0
+		var sab: Array = z.get("dd_sab", [])
+		if ilk <= tol and ic <= 0.0:
 			h = [Vector3.ZERO, Vector3.ZERO]
+			if not sab.is_empty():
+				z["dd_sab"] = []
+		elif ARAMA and int(z.get("dd_ilk", 0)) >= ILK and sab.size() == 3 and int(sab[2]) < SABIT_N \
+				and (e - (sab[0] as Vector3)).length_squared() * ws * ws < SABIT_M and (w - (sab[1] as Vector3)).length_squared() * ws * ws < SABIT_M:
+			sab[2] += 1      # kol kıpırdamadı: son arama geçerli
 		elif dt > 0.0 and int(z["dd_n"]) % ARA == 0 or int(z.get("dd_ilk", 0)) < ILK:
-			var c := _it(k, s, e, w, r, tutar or yerinde > 0.5)
-			h = [(c[0] - e).limit_length((EN_DIRSEK_TUT if tutar and HEP and not soz else EN_DIRSEK) / ws), (c[1] - w).limit_length(EN_BILEK / ws)]
+			var c: Array = _ara(k, s, e, w, r, ws, tol, float(z.get("dd_yon", 0.0)), ic) if ARAMA and (tutar or yerinde > 0.5) \
+					else _it(k, s, e, w, r, tutar or yerinde > 0.5)
+			if ARAMA:
+				z["dd_sab"] = [e, w, 0]
+				z["dd_yon"] = signf((e - s).cross((c[0] as Vector3) - s).dot(w - s))
+			h = [(c[0] - e).limit_length((EN_DIRSEK_TUT if tutar and HEP and not soz or ARAMA and yerinde > 0.5 else EN_DIRSEK) / ws), (c[1] - w).limit_length(EN_BILEK / ws)]
 	else:
 		h = [Vector3.ZERO, Vector3.ZERO]
 	z["dd_h"] = h
@@ -266,12 +420,16 @@ static func _kol(g, z: Dictionary, skel: Skeleton3D, k: Array, o: Dictionary, ce
 		yeni.append((v[i] as Vector3).lerp(h[i], 1.0 - exp(-dt * hiz)))
 	z["dd_v"] = yeni
 	if (yeni[0] as Vector3).length() * ws < 0.0008 and (yeni[1] as Vector3).length() * ws < 0.0008:
+		z["dd_kal"] = maxf(ilk, 0.0) * ws
 		_olc(g, ilk * ws, ilk * ws, ister)
 		return h[0] != Vector3.ZERO
 	var w2 := w if tutar else w + (yeni[1] as Vector3)
 	var e2 := _coz(s, a, b, w2, e + (yeni[0] as Vector3) - s)
 	w2 = e2 + (w2 - e2).normalized() * b
-	_olc(g, ilk * ws, _sina(k, e2, w2, r) * ws, ister)
+	if tutar and ARAMA and int(z.get("dd_n", 0)) % ARA == 0:
+		z["dd_kal"] = maxf(_sina(k, e2, w2, r), 0.0) * ws
+	if OLC:
+		_olc(g, ilk * ws, _sina(k, e2, w2, r) * ws, ister)
 	if OLC and Engine.get_process_frames() % 60 < 1:
 		_dok(g, z, k, s, e, w, e2, w2, r, ws, Vector2((yeni[0] as Vector3).length(), (yeni[1] as Vector3).length()) * ws)
 	_yaz(g, z, skel, kem, C, sol, [s, e, w], [s, e2, w2], [gu, gf, gh], 0.0 if tutar else 0.5 * (1.0 - yerinde))

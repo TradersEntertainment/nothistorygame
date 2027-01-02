@@ -15,6 +15,7 @@ extends RefCounted
 ## tutuş noktasına en yakın, uzun saplarda), boy (oyun boyu; KARAR 5) ve gerçek boy (ayrı sütun). Eşya düğümü kuran
 ## dosyada set_meta("esya_tur", <anahtar>) alır (DÜZELTME 10); kalkan Rig.arm_shield'den tanınır.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const PARMAK := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 ## Avucun yarı kalınlığı (m): avuç ortası kemiği elin ortasında; kabza avucun yüzeyine dayanır
 const AVUC_YARI := 0.014
@@ -1604,7 +1605,7 @@ static func _kabza_ucgen(w: Node3D) -> PackedVector3Array:
 static func model_yukle(anahtar: String) -> void:
 	var g := str((MODEL.get(anahtar, {}) as Dictionary).get("glb", ""))
 	if g != "" and not _ps.has(g) and ResourceLoader.exists(g):
-		var y := load(g) as PackedScene
+		var y := Bekle.yukle(g) as PackedScene
 		if y != null:
 			_ps[g] = y
 
@@ -1634,7 +1635,7 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 	if ps == null:
 		if not ResourceLoader.exists(t["glb"]):
 			return null
-		ps = load(t["glb"]) as PackedScene
+		ps = Bekle.yukle(t["glb"]) as PackedScene
 		if ps == null:      # yüklenemedi: yordamsal eşya görünür kalır
 			return null
 		_ps[t["glb"]] = ps

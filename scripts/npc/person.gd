@@ -1025,6 +1025,7 @@ func carry(kind := "crate") -> void:
 			# Bakır sini: kuşbaşı kuzu ve doğranmış soğan (matbahtan). İki elin arasında taşınır (_process her karede
 			# ellerin ortasına koyar: eskiden göğsün önünde, ellerin altında havada duruyordu, Radu)
 			c.set_meta("between_hands", true)
+			_sini_k = 0.0
 			Props.cyl(c, 0.24, 0.025, Vector3.ZERO, Color("b87333"), Vector3.ZERO, 14)
 			Props.cyl(c, 0.245, 0.012, Vector3(0, 0.016, 0), Color("d08a48"), Vector3.ZERO, 14)
 			for i in 9:
@@ -1105,6 +1106,26 @@ const YUK_KALK := 0.7
 ## Çömelme ve eğilme adımları (kalça inişi m, öne eğilme rad): eller hedefe YUK_PAY'dan yakın olana dek derinleşir
 const YUK_COMEL := [Vector2(0.06, 0.3), Vector2(0.1, 0.38), Vector2(0.14, 0.46), Vector2(0.18, 0.54), Vector2(0.22, 0.6), Vector2(0.26, 0.66)]
 const YUK_PAY := 0.015
+## SİNİ KARNIN ÖNÜNDE: sini iki elin tam ortasındaydı; göbekli ya da kalın kaftanlı modelde arka kenarı karnın, ön kollar göğsün içinde
+## kalıyordu. Modelin karnı ölçülür (GDeri.karin_z), sini ellerden o kadar öne kayar. GDERI_SINION0=1: eskisi
+static var SINI_ON := not OS.has_environment("GDERI_SINION0")
+const SINI_R := 0.245
+var _sini_k := 0.0
+const SINI_KAY := 0.05      # m: sini ellerin ortasından en çok bu kadar önde
+
+func _sini_one(dt: float) -> void:
+	var g = get_node_or_null("GDeri")
+	if g == null or rig == null:
+		return
+	var kz: float = g.karin_z(1.02)
+	if kz < 0.0:
+		return
+	var yer := to_local(_carried.global_position)
+	var fark := kz + SINI_R * _carried.global_basis.get_scale().x / maxf(global_basis.get_scale().x, 0.01) + 0.008 - yer.z
+	_sini_k = move_toward(_sini_k, clampf(fark, 0.0, SINI_KAY), 0.12 * dt)      # ele alınırken sıçramasın
+	_carried.global_position += global_basis.z.normalized() * _sini_k
+
+
 ## Ellerin avuç noktası (between_hands yükü bunların ortasına konur: _process)
 const YUK_EL := Vector3(0, -0.28, 0.04)
 ## Bırakışta model kolunun kucak tutuşundan bebek koluna kayış süresi (sn): 15,9 cm'lik dal farkı 0,4 sn'de kare başı
@@ -1274,6 +1295,8 @@ func _process(delta: float) -> void:
 		var hr := _elbow_r.global_transform * Vector3(0, -0.28, 0.04)
 		_carried.global_position = (hl + hr) * 0.5 + Vector3(0, -0.03, 0)
 		_carried.global_basis = Basis(Vector3.UP, global_rotation.y).scaled(_carried.global_basis.get_scale())
+		if SINI_ON:
+			_sini_one(delta)
 	Unclip.rest_settle(self, _rest, delta)
 	if not _busy and activity != "dead" and not has_meta("yigilma"):      # ölü sallanmaz (yerde yatanın gövdesi iki yana yalpalıyor, modeli de boşuna yürüyordu); yığılan/yatan bez bebeğin gövdesini sallamaz (scripts/npc/yigilma.gd)
 		_body.rotation.z = sin(_t * 1.1) * 0.02

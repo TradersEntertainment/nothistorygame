@@ -5565,6 +5565,7 @@ var _yd_kap := [Vector3.ZERO, 0.035, 0.09]      # kabın ortası (kabın yereli)
 
 ## Parmak ucundaki lokmanın yeri [dünya noktası, yüzün yönü, ağza varış 0-1]: GDeri._uc_tut eli buna koyar
 var yudum_uc: Array = []
+var _yd_lokma := false      # parmak ucundaki lokma (yutulduktan sonra da el ağızdan iner)
 var yudum_yan := -1      # ağza giden el (0 sol, 1 sağ): GDeri dirseğini gövdenin dışında tutar
 var yudum_t := 0.0       # kalkışın neresinde (0-1)
 var yudum_q = null       # kalkışta modelin elinin dönüşü (iskelet uzayı); el tutuşa buradan döner
@@ -5596,6 +5597,7 @@ func _yudum_olc(kap: Node3D, solda := false, yeni := false) -> void:
 	_yd_ag = []
 	_yd_bekle = 0
 	_yudumda = true
+	_yd_lokma = is_instance_valid(kap) and str(kap.get_meta("esya_tur", "")) == "lokma"
 	var agac := owner.get_tree() if is_instance_valid(owner) and owner.is_inside_tree() else null
 	if agac != null and not agac.process_frame.is_connected(_agiz_oku):
 		agac.process_frame.connect(_agiz_oku)
@@ -5731,7 +5733,7 @@ func _yudum(t: float, solda: bool, kap) -> void:      # kap tipsiz: içerken sil
 		agac.process_frame.connect(_agiz_oku)
 	var ay: Array = [owner.to_global(_yd_ag[0]), owner.global_basis * (_yd_ag[1] as Vector3)] if not _yd_ag.is_empty() else [head.global_position + owner.global_basis * Vector3(0, -0.06, 0.13), owner.global_basis.z.normalized()]
 	var hedef: Vector3 = (ay[0] as Vector3) + (ay[1] as Vector3) * (float(_yd_kap[1]) + 0.005) - Vector3(0, float(_yd_kap[2]) * 0.5 - 0.012, 0)
-	if is_instance_valid(kap) and str(kap.get_meta("esya_tur", "")) == "lokma":
+	if _yd_lokma:
 		var ic := owner.to_local((ay[0] as Vector3) + (ay[1] as Vector3) * LOKMA_ON)
 		yudum_uc = [owner.to_global(_yd_bas.lerp(ic, t) + Vector3(0, 0, LOKMA_YAY * sin(PI * t))), ay[1], t]
 	var dik := body.global_basis.orthonormalized()
@@ -5786,10 +5788,14 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 				tw.tween_method(_yudum.bind(solda, kap), 1.0, 1.0, 0.25)
 				if bardak:
 					tw.tween_callback(_prop_kaldir.bind(bardak))
+					# Lokma yutulunca el kalktığı yere iner: bebeğin ağza kalkmış kolu modele açıyla aktarılınca el başın üstüne çıkıyordu (4'te Hasan)
+					tw.tween_method(_yudum.bind(solda, null), 1.0, 0.0, 0.35)
 				return true
 			tw.tween_method(_yudum.bind(solda, kap), 0.0, 1.0, 0.5)
 			tw.tween_callback(Audio.sfx_at.bind("tea_sip", body, -10.0))
 			tw.tween_method(_yudum.bind(solda, kap), 1.0, 1.0, 0.75)
+			# Bardak ağızda yok olmaz: kalktığı yere iner (ağızdan dönen kol yana savruluyordu)
+			tw.tween_method(_yudum.bind(solda, kap), 1.0, 0.0, 0.4)
 			if bardak:
 				tw.tween_callback(_prop_kaldir.bind(bardak))
 		"cross_self":      # sağ eli dolu: yalnız başını eğer

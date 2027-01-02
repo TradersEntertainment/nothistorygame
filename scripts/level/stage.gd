@@ -489,11 +489,12 @@ static func reach(who: Node3D, target: Vector3, hold := 0.5, left := false) -> v
 	arm.rotation = r0
 	el.rotation = e0
 	var f := fast()
-	# Hikmet: çizilen model de noktaya varsın (bebeğin kol açısı modelde eli göğüs hizasında bırakıyordu; çekmeceye uzanmıyordu)
-	var ik := who is Hikmet
+	# Çizilen model de noktaya varsın: bebeğin kol açısı modelde eli göğüs hizasında bırakıyordu (Hikmet çekmeceye uzanmıyordu), kalın
+	# kaftanlıda yana açıyordu (4'te Hasan leblebiye değil dışarıya uzanıyordu). GDeri _uzan_w > 0 iken eli noktaya götürür
+	var ik: bool = who.get("_uzan_w") != null
 	if ik:
-		(who as Hikmet)._uzan_hedef = target
-		(who as Hikmet)._uzan_sol = left
+		who.set("_uzan_hedef", target)
+		who.set("_uzan_sol", left)
 	var tw := who.create_tween()
 	tw.tween_property(arm, "rotation", r1, 0.05 if f else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e1, 0.05 if f else 0.35)
@@ -512,6 +513,11 @@ static func reach(who: Node3D, target: Vector3, hold := 0.5, left := false) -> v
 		rg.lock = maxi(0, rg.lock - 1)
 	if turned:
 		work_end(who)
+
+
+## Noktaya yakın kol: Stage.reach'in left'i (kol gövdenin önünden çaprazlanmasın)
+static func yakin_kol(who: Node3D, target: Vector3) -> bool:
+	return who.to_local(target).x < -0.05
 
 
 ## Oyuncunun kolu/omzu hizası (yakalayan buraya uzanır): kameranın biraz altı ve yanı.
@@ -541,6 +547,36 @@ static func oyuncu_don(player: Player, at: Vector3, sn := 1.0, tut := 0.0) -> vo
 	tw.tween_method(func(u: float) -> void:
 		player.rotation.y = lerp_angle(y0, y1, u)
 		player.camera.rotation.x = lerpf(x0, x1, u), 0.0, 1.0, sn).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+## Yerdeki işe çömelir, bakışı işte kalır: önce bakıp sonra çömelince göz alçalıyor, bakış işin önündeki boş toprağa düşüyordu (30o:
+## yaralının bacağı sarılırken ekranda yalnız yer vardı). derin, sn: Player.duck · yakin > 0: bu kadar yanına sokulur (m, yatay)
+static func egil_bak(player: Player, at: Vector3, derin := 0.75, sn := 0.9, yakin := 0.0) -> void:
+	if fast():
+		player.face(at)
+		return
+	var don := 0.3
+	var p0 := player.global_position
+	var yol := Vector3(at.x - p0.x, 0, at.z - p0.z)
+	var git := yol.normalized() * maxf(0.0, yol.length() - yakin) if yakin > 0.0 else Vector3.ZERO
+	if git.length() > 0.02:
+		var c := player.move_and_collide(git, true)
+		if c != null:
+			git = git.normalized() * maxf(0.0, c.get_travel().length() - 0.03)
+	var to := at - (p0 + git)
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	var y1 := atan2(-to.x, -to.z)
+	var x1 := atan2(to.y - (player.eye_rest - derin), maxf(0.05, Vector2(to.x, to.z).length()))
+	player.duck(derin, sn)
+	var onceki := [0.0]
+	var tw := player.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, u)
+		player.camera.rotation.x = lerpf(x0, x1, u)
+		player.global_position += git * (u - float(onceki[0]))
+		onceki[0] = u, 0.0, 1.0, don).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 
 

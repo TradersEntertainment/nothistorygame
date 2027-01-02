@@ -486,7 +486,16 @@ const YER_PAY := {
 	"esya": [["yan", 0.7], ["bel", 0.3]],
 	"toga": [["kenar", 0.7], ["kusak", 0.3]],
 	"sert": [["yan", 1.0]],
+	"kapali": [["yan", 0.6], ["kusak", 0.2], ["bel", 0.2]],
+	"kapali_etek": [["yan", 0.5], ["kusak", 0.5]],
 }
+## Önü açık giysisi (ceket, hırka, yelek, açık kaftan) olanlar: "kenar" yalnız bunlarda. Gömlekli, zırhlı, önlüklü kişide tutulacak kenar yok:
+## yumruk göğsün yanında gömleğe gömülü duruyordu (6'da Niko). Listede olmayan yeni kişi kapalı sayılır
+const ONU_ACIK := ["hikmet", "hikmet_genc", "nihat", "nihat2", "mudur", "buro_memur", "buro_riza", "buro_sabri", "buro_cemal", "asir", "azap", "hasan", "hamal",
+	"halil", "halil2", "vezir", "vezir2", "osm_ulema", "osm_sarikli_sivil", "radu", "aksemseddin", "gurani", "evliya", "nasreddin", "sorucu_aga", "firuz", "mimarsinan",
+	"tolga", "tolga2", "tolga_fessiz", "tolga_kaftan", "marcopolo", "notaras", "leonardo", "galileo", "macar_elci", "tuccar", "tesla", "edison", "einstein", "newton",
+	"mozart", "napolyon", "cemil", "cayci", "fotrlu_1920", "fesli_efendi", "s1977_damat", "s1977_ferit", "s1977_erkek", "s1977_erkek_b", "s1977_dayi", "s1977_kahveci",
+	"s1977_gazeteci", "s2026_erkek", "s2026_erkek_b", "s2026_erkek_c", "s2026_kadin", "s2026_kadin_b"]
 ## Omuzdan sarkan örtü giyenler: boş el örtünün kıvrımını tutar (toga, himation), kol örtünün yanında düz sarkmaz
 const YER_SINIF := {"sezar": "toga", "sokrates": "toga", "diyojen": "toga", "minotto": "toga"}
 ## SERT DURUŞ (sahibi: "Fatih bileklerini kıvırtıyor, erkeksi durmuyor, sert olmalı"): buyuran kişi avucunu yukarı açmaz, parmak ucuyla
@@ -555,6 +564,10 @@ const TUT_W := 4.0
 const TUT_VUR := Vector2(-0.012, 0.018)  # m, vurguda yukarı ve öne
 
 
+## Dirseği yana açan yerler: ikisi birden olunca iki kol kulp gibi duruyordu (1'de Hikmet): biri böyleyken öbür el başka yerde
+const ACIK_DIRSEK := ["bel", "kenar"]
+
+
 ## Boş elin yeri: sinif YER_PAY'dan, obur öbür elin yeri (ikisi aynı yerde durmaz), r 0-1
 static func yer_sec(sinif: String, obur: String, r: float) -> String:
 	var ag: Array = []
@@ -564,7 +577,7 @@ static func yer_sec(sinif: String, obur: String, r: float) -> String:
 		if e[0] == "yan" and obur == "yan":
 			a *= 0.25      # iki kol iki yanda aynalı sarkmaz
 		if e[0] != "yan":
-			a *= 0.0 if e[0] == obur else (1.5 if obur in ["", "yan"] else 0.4)
+			a *= 0.0 if e[0] == obur or (e[0] in ACIK_DIRSEK and obur in ACIK_DIRSEK) else (1.5 if obur in ["", "yan"] else 0.4)
 		ag.append(a)
 		top += a
 	var x := r * top
