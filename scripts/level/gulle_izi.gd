@@ -24,7 +24,7 @@ static func toprak(parent: Node3D, at: Vector3, boy := 1.0, cukur := true) -> vo
 ## Sura, taşa çarpma: kırık taş ve kireç tozu, dışarı doğru
 static func tas(parent: Node3D, at: Vector3, boy := 1.0, disari := Vector3(0, 0.7, 1.0)) -> void:
 	Vfx.masonry(parent, at, boy, disari)
-	Vfx.dust(parent, at + Vector3(0, 0.4, 0), 1.4 * boy)
+	Vfx.dust(parent, at + Vector3(0, 0.4, 0), 1.4 * boy, disari)
 
 
 ## Taş yüzde kalan yara: kırık kenarlı koyu oyuk ve incelen çatlaklar (boy 1: ağzı ~2,3 m). yon: yüzün dışa bakan yönü

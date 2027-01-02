@@ -811,7 +811,11 @@ func _gulle_gelir() -> void:
 		g.rotate_x(dt * 7.0)
 		if w > 0.0 and not carpti:
 			carpti = true
-			GulleIzi.tas(walls, b, 1.0, Vector3(-0.3, 0.3, -1.0))
+			var once := walls.get_children()
+			# Taş ve toz surun iç yüzünden fışkırır (isabet noktası taşın 1,1 m içinde: bulut surda keskin üçgenlerle kesiliyordu)
+			var yuz := get_viewport().world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(b.x - 0.5, b.y, b.z - 6.0), Vector3(b.x - 0.5, b.y, b.z)))
+			GulleIzi.tas(walls, Vector3(b.x, b.y, (yuz["position"] as Vector3).z - 0.05) if not yuz.is_empty() else b, 1.0, Vector3(0, 0.3, -1.0))
+			_kopan = walls.get_children().filter(func(c: Node) -> bool: return not c in once)
 			Audio.sfx_at("gulle_duvar", b, 0.0)
 			player.shake(0.5)
 		_bak_izle(g.global_position, dt)
@@ -908,6 +912,10 @@ func _freeze(saklandi := false) -> void:
 	var blast := _patlama_yeri()
 	for f in _barut:
 		f.visible = false      # patlayan onlar
+	for k in _kopan:
+		if is_instance_valid(k):
+			(k as Node3D).visible = false      # surdan kopan taş donan karede kameranın dibinde dev bir kaya gibi asılı kalıyordu
+	_kopan.clear()
 	var bakis := stage_p + Vector3(0.9 * _ayna, 1.66, 0.08)
 	# Kadrajın önüne giren kalabalık gizlenir
 	for n in world.find_children("*", "Node3D", true, false):
@@ -1044,7 +1052,13 @@ func _freeze(saklandi := false) -> void:
 	_patlama = world.get_children().filter(func(c: Node) -> bool: return c is Node3D and not c in once)
 	Audio.sfx_at("patlama", blast, 9.0)
 	Audio.music("", 0.0)
-	await get_tree().create_timer(0.16, false).timeout
+	var don_t := 0.0
+	while don_t < 0.16:
+		await get_tree().process_frame
+		don_t += get_process_delta_time()
+		for n in _kenarda:      # kalabalığın kendi düzeni gizleneni bir an geri açıyordu
+			if is_instance_valid(n):
+				n.visible = false
 	# DON: dünya durur, ağızdaki söz de yarıda donar (sonraki replik onu beklemesin)
 	hud.cut_voice(0.02)
 	_pause_world(true)
@@ -1165,12 +1179,17 @@ func _siluet_temiz(kam: Vector3) -> void:
 ## Kadrajın sağ ya da sol kenarında yarım kalan yakın kişi gizlenir: sağda başı görünmeyen iki kol, solda yarım gövde duruyordu.
 ## Kamera dolanırken de (iki uç ve orta) kimse kenardan kesilmez
 const KENAR_UZAK := 9.0
+var _kenarda: Array[Node3D] = []
+var _kopan: Array = []      # güllenin surdan kopardığı taşlar
 func _kenar_temiz(kam: Vector3, bakis: Vector3) -> void:
 	var vps := get_viewport().get_visible_rect().size
-	for k: float in [0.0, 0.5, 1.0]:
-		_don_kam(k, kam, bakis)
-		for n in world.find_children("*", "Node3D", true, false):
-			if n == _tolga or not (n is Person or n is Soldier) or not n.visible:
+	var mercek := freeze_cam.fov
+	var kisiler := world.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n != _tolga and (n is Person or n is Soldier))
+	for u: Vector2 in [Vector2(0.0, DON_MERCEK + 4.0), Vector2(0.0, DON_MERCEK), Vector2(0.5, DON_MERCEK), Vector2(1.0, DON_MERCEK)]:
+		freeze_cam.fov = u.y
+		_don_kam(u.x, kam, bakis)
+		for n: Node3D in kisiler:
+			if not n.visible:
 				continue
 			var p: Vector3 = (n as Node3D).global_transform * Vector3(0, 0.95, 0)
 			var d := -(freeze_cam.global_transform.affine_inverse() * p).z
@@ -1180,6 +1199,8 @@ func _kenar_temiz(kam: Vector3, bakis: Vector3) -> void:
 			var x := freeze_cam.unproject_position(p).x
 			if absf(x) < yari or absf(x - vps.x) < yari:
 				n.visible = false
+				_kenarda.append(n)
+	freeze_cam.fov = mercek
 	_don_kam(0.0, kam, bakis)
 
 

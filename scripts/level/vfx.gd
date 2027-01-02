@@ -364,14 +364,20 @@ static func _zemin_alti(parent: Node, pos: Vector3) -> float:
 ## Bulut karesi yere girdiği yerde eriyerek biter (zeminle kesiştiği yerde cetvelle çizilmiş gibi kesiliyordu). Zemin, pos'tan
 ## aşağı bir ışınla bulunur; d: erime yüksekliği (m). Motorun kendi "proximity fade"i bu çizicide bulutu bütünüyle siliyor.
 static var _puf_yer: Shader
-static func _yere_eri(ag: Mesh, d: float, parent: Node, pos: Vector3) -> void:
+## disari: duvarın dışa bakan yönü (parent'a göre). Verilirse bulut duvarın yüzünde de eriyerek biter (surun taşında keskin
+## üçgenlerle kesiliyordu).
+static func _yere_eri(ag: Mesh, d: float, parent: Node, pos: Vector3, disari := Vector3.ZERO) -> void:
 	var m := (ag as QuadMesh).material as StandardMaterial3D if ag is QuadMesh else null
 	var p3 := parent as Node3D
 	if m == null or p3 == null or not p3.is_inside_tree() or _puf_doku.is_empty():
 		return
 	var yer := _zemin_alti(p3, pos)
+	var dn := Vector3(disari.x, 0, disari.z)
+	var duvar := dn.length() > absf(disari.y) * 1.1      # daha çok yukarı bakan isabet (moloz tepesi, yer) duvar değildir
 	if is_nan(yer):
-		return
+		if not duvar:
+			return
+		yer = -100000.0
 	if _puf_yer == null:
 		_puf_yer = Shader.new()
 		_puf_yer.code = """shader_type spatial;
@@ -381,7 +387,8 @@ uniform sampler2D doku : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D ndoku : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform float zemin = -100000.0;
 uniform float erime = 0.8;
-varying float wy;
+uniform vec4 duvar = vec4(0.0, 0.0, 0.0, -1000.0);      // dışa bakan yön, düzlemin yeri
+varying vec3 wp;
 void vertex() {
 	float a = INSTANCE_CUSTOM.x;
 	mat4 w = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
@@ -390,14 +397,14 @@ void vertex() {
 		vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0), vec4(0.0, 0.0, 0.0, 1.0));
 	MODELVIEW_MATRIX = VIEW_MATRIX * w;
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
-	wy = (w * vec4(VERTEX, 1.0)).y;
+	wp = (w * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
 	vec4 t = texture(doku, UV) * renk * COLOR;
 	ALBEDO = t.rgb;
 	NORMAL_MAP = texture(ndoku, UV).rgb;
 	ROUGHNESS = 1.0;
-	ALPHA = t.a * smoothstep(zemin, zemin + erime, wy) * smoothstep(0.5, 1.7, length(VERTEX));      // kameraya değen toz ekranı kapatmaz
+	ALPHA = t.a * smoothstep(zemin, zemin + erime, wp.y) * smoothstep(0.0, erime, dot(duvar.xyz, wp) - duvar.w) * smoothstep(0.5, 1.7, length(VERTEX));      // kameraya değen toz ekranı kapatmaz
 }
 """
 	var s := ShaderMaterial.new()
@@ -407,6 +414,9 @@ void fragment() {
 	s.set_shader_parameter("ndoku", _puf_doku[1])
 	s.set_shader_parameter("zemin", yer)
 	s.set_shader_parameter("erime", d)
+	if duvar:
+		var dg := (p3.global_transform.basis * dn).normalized()
+		s.set_shader_parameter("duvar", Vector4(dg.x, dg.y, dg.z, dg.dot(p3.global_transform * pos)))
 	(ag as QuadMesh).material = s
 
 
@@ -418,7 +428,7 @@ static func masonry(parent: Node3D, pos: Vector3, size := 1.0, out := Vector3.BA
 	_burst(parent, pos, 40, _kirik(1), _grad([Color("c8bca8"), Color("9a9080")]),
 		1.8, Vector2(8.0, 18.0) * size, 80.0, Vector3(0, -12.0, 0), Vector2(0.07, 0.15) * size, out.normalized())
 	var puff := puf(1.1 * size, Color(1, 1, 1, 0.85))
-	_yere_eri(puff, 1.3 * size, parent, pos + out.normalized())
+	_yere_eri(puff, 1.3 * size, parent, pos + out.normalized() * 0.15, out)
 	_burst(parent, pos, 18, puff, _grad([Color("e8e0d0"), Color("c8bca8"), Color(0.75, 0.72, 0.66, 0.0)]),
 		4.0, Vector2(1.5, 4.5) * size, 70.0, Vector3(0, 0.8, 0), Vector2(1.2, 3.0), out.normalized())
 
@@ -475,9 +485,9 @@ static func ledge(parent: Node, pos: Vector3, out := Vector3.BACK, size := 1.0) 
 
 
 ## Yere düşen gülle ya da insan: toz bulutu. parent düz bir Node da olabilir (sahne kökü; konum o zaman dünyada).
-static func dust(parent: Node, pos: Vector3, size := 1.0) -> void:
+static func dust(parent: Node, pos: Vector3, size := 1.0, disari := Vector3.ZERO) -> void:
 	var puff := puf(0.5 * size, Color(1, 1, 1, 0.85))
-	_yere_eri(puff, 0.5 * size, parent, pos)
+	_yere_eri(puff, 0.5 * size, parent, pos, disari)
 	_burst(parent, pos, 14, puff, _grad([Color("c8b090"), Color("a89070"), Color(0.6, 0.55, 0.45, 0.0)]),
 		1.6, Vector2(1.5, 4.0) * size, 80.0, Vector3(0, 0.6, 0), Vector2(0.8, 1.8))
 
