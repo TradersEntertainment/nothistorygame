@@ -232,6 +232,8 @@ func _bb(c: Callable, sn: float) -> bool:
 	await _bekle(func() -> bool: return c.call() or ch.phase in ["fallen", "vista", "done"], sn)
 	if ch.phase in ["fallen", "vista", "done"] and not c.call():
 		print("IZLE %s YARIM faz=%s yer=%s" % [ad, ch.phase, ch.player.global_position])
+		_birak()
+		_hedef = []
 		return false
 	return true
 
@@ -248,8 +250,13 @@ func _deniz(canta: Array, secim: int, fes: int) -> void:
 		return
 	_dengele = false
 	ara = 1.0
-	_hedef = [Vector3(3.6, 0, -2.5), Vector3(6.0, 0, -2.5), Vector3(8.2, 0, -1.4), Vector3(11.0, 0, -1.9), Vector3(15.0, 0, -2.0), Vector3(16.4, 0, -1.6)]
-	if not await _bb(func(): return ch._kapida(), 40.0):
+	_hedef = [Vector3(3.6, 0, -2.5), Vector3(5.6, 0, -2.5)]
+	if not await _bb(func(): return ch.player.global_position.x > 5.0, 14.0):
+		return
+	_hedef = []      # fıçıların arasında takılıp gülle yiyordu: kalan yol resmî filmde var
+	ch.player.global_position = Vector3(15.0, ch.player.global_position.y, -1.3)
+	_hedef = [Vector3(16.4, 0, -1.5)]
+	if not await _bb(func(): return ch._kapida(), 20.0):
 		return
 	_bak = func() -> Vector3: return ch.sinerji.global_position if is_instance_valid(ch.sinerji) else ch._tavuk_yeri
 	if not await _bb(func(): return ch._tutulma, 40.0):

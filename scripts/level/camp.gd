@@ -368,6 +368,7 @@ func _build_gate() -> void:
 	nobet_durusu(true)
 	huseyin = Soldier.new(Color("2f5fa8"), "stand", Soldier.huseyin_hat())
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
+	huseyin.set_meta("speaker", "SPK_GUARDS")      # "Hasan ile Hüseyin" sözü: kartta kampta olmayan börklü bir yeniçeri yüzü çıkıyordu
 	huseyin.position = HUSEYIN_POS
 	huseyin.rotation.y = HUSEYIN_YAW
 	add_child(huseyin)

@@ -832,6 +832,8 @@ func _guards_defeated(item: String) -> void:
 		# Mangalın başına oturup mola verirler (varınca otururlar)
 		tw.kill()
 		await _ikizler_git(Vector3(-0.8, 0, Camp.GATE_Z + 2.9), Vector3(0.8, 0, Camp.GATE_Z + 2.9), 1.7, Vector3(0, 0, Camp.GATE_Z + 2.2))
+		# Hasan termosu dizinin dibine bırakırken oturur (elinde tutarken kolları kilitliydi: Hüseyin otururken o ayakta kalıyordu)
+		Handover.yere_koy(camp.hasan, camp.hasan.global_transform * Vector3(-0.42, 0.0, 0.3))
 		for g: Soldier in [camp.hasan, camp.huseyin]:
 			if g.rig:
 				g.rig.activity = "sit_ground"
@@ -2431,7 +2433,8 @@ func _fell() -> void:
 	Audio.voice_space("room")
 	var cell := Node3D.new()
 	# Hücre deniz seviyesinin üstünde (y = 0 denizdi: Niko suyun içinde duruyordu); parmaklığın ardında koridor duvarı
-	cell.position = Vector3(40, SeaWalls.QUAY_Y + 6.0, -40)
+	# Surun ardındaki evlerin tepesinden yüksekte (kule katı): 6 m'deyken bir evin kiremit çatısı hücrenin içinden geçiyordu
+	cell.position = Vector3(40, SeaWalls.QUAY_Y + HUCRE_Y, -40)
 	walls.add_child(cell)
 	_hucre(cell)
 	walls.niko.position = cell.position + Vector3(0.4, 0, 2.8)
@@ -2454,9 +2457,20 @@ func _fell() -> void:
 	await hud.fade_to(0.0, 0.6)
 	# Hücre kilitli: Tolga içinde dolaşabilir, söz arkadan akar (16 sn donuk dinleniyordu)
 	player.frozen = false
-	await hud.soz_akisi([["SPK_NIKO", "D4B_N_CELL"], ["SPK_TOLGA", "D4B_T_CELL"], ["SPK_NIKO", "D4B_N_CELL2"]])
+	await hud.soz_akisi([["SPK_NIKO", "D4B_N_CELL"], ["SPK_TOLGA", "D4B_T_CELL"],
+		["SPK_NIKO", "D4B_N_CELL2", _niko_defterden]])
 	player.frozen = true
 
+
+## "İyi yüzüyorsun bu arada": Niko başını defterden kaldırır, Tolga'ya bakar (bütün sahneyi yüzü deftere gömülü konuşuyordu)
+func _niko_defterden() -> void:
+	var defter := ElEsya.eldeki(walls.niko) if walls else null
+	if defter:
+		walls.niko._el_karis_bas(0.35)
+		walls.niko.rig.tut_ham(defter, false, false)
+
+
+const HUCRE_Y := 26.0
 
 ## Zindan hücresi (kök: taban ortası; parmaklık z +2'de, ardında koridor). Çarpışma eski ölçüde; görünüş Bölüm 6'daki
 ## hücrenin kendisi (düz gri kutu duvarlar, sarı kutu samandı)

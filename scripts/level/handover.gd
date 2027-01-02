@@ -183,6 +183,31 @@ static func pass_to(scene: Node3D, player: Player, node: Node3D, model: Node3D, 
 	rg.hold_item(model, read)
 
 
+## Elindekini dik duracak biçimde yere (taşa, sofraya) bırakır; asker de olur. Elinde hold_item eşyası duran kişinin kolları
+## kilitlidir: "sit", "sit_ground" işi başlamaz, kişi ayakta kalır. Oturacaksa önce bu: await Handover.yere_koy(kisi, nokta)
+static func yere_koy(node: Node3D, nokta: Vector3, sure := 0.6) -> Node3D:
+	var rg := rig_of(node)
+	if rg == null or rg._held == null or rg._held.get_child_count() == 0 or not rg._held.get_child(0) is Node3D:
+		return null
+	var m := rg._held.get_child(0) as Node3D
+	var boy := m.global_basis.get_scale()
+	var k := ElEsya.kutu(m)
+	var b := Basis(Vector3.UP, node.global_rotation.y).scaled(boy)
+	var yer := Transform3D(b, nokta - b * Vector3(k.get_center().x, k.position.y, k.get_center().z))
+	if node is Person:
+		return await ElEsya.koy(node as Person, yer)
+	var ilk := m.global_transform
+	m.reparent(node.get_parent())
+	rg.birak_ham()
+	if instant():
+		m.global_transform = yer
+		return m
+	var tw := m.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(w: float) -> void: m.global_transform = ilk.interpolate_with(yer, w), 0.0, 1.0, sure)
+	await tw.finished
+	return m if is_instance_valid(m) else null
+
+
 static func release(node: Node3D) -> void:
 	var rg := rig_of(node)
 	if rg:

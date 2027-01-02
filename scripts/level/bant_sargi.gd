@@ -80,7 +80,7 @@ func _olc() -> void:
 					var p := tr * v
 					var i := int(floorf((p.y - alt) / boy * DILIM))
 					if i >= 0 and i < DILIM and absf(p.x) < 0.75 and absf(p.z) < 0.6:
-						(nk[i] as PackedVector2Array).append(Vector2(p.x, p.z))
+						nk[i].append(Vector2(p.x, p.z))      # "as PackedVector2Array" kopya verir (Godot 4.8): ölçü hep boş kalıyor, bant gövdenin içinden geçiyordu
 	_r.clear()
 	for d in DILIM:
 		var q: PackedVector2Array = nk[d]
