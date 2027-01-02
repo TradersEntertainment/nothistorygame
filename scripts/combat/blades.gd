@@ -113,6 +113,54 @@ static func spathion(parent: Node3D) -> Node3D:
 	return s
 
 
+## Yere bırakılmış kılıç: gerçek modelle, yassı yüzü üstüne yatar ve görünen zeminin eğimine uyar (düşen kılıç kutulardan yapılmış
+## bir haçtı, namlusu yokuşa gömülüyordu). yer: kabzanın dünya yeri · aci: namlunun yönü (derece, 0 = +Z). Döner: kılıcın düğümü
+static func yerde(kok: Node3D, ad: String, yer: Vector3, aci := 0.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "YerdeKilic"
+	kok.add_child(n)
+	var s := kilic(n, ad)
+	var em: GDScript = load("res://scripts/player/esya_model.gd")
+	var el: Dictionary = bilgi(ad)["el"]
+	em.degistir(s, el["model"], {"e": el["e"]})
+	Props.strip_outlines(s)
+	var k := AABB()
+	var ilk := true
+	for c in s.find_children("*", "MeshInstance3D", true, false):
+		if c.is_queued_for_deletion():
+			continue
+		var b := Transform3D()
+		var q: Node = c
+		while q != s:
+			b = (q as Node3D).transform * b
+			q = q.get_parent()
+		var kk: AABB = b * (c as MeshInstance3D).get_aabb()
+		k = kk if ilk else k.merge(kk)
+		ilk = false
+	# Namlu (+Y) düğümün +Z'sine, ince ekseni yukarı
+	s.basis = Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT) if k.size.x < k.size.z else Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
+	s.position.y = -(k.position.x if k.size.x < k.size.z else k.position.z)
+	# Kabza ve uç kendi altındaki zemine değer; ortası tümsekteyse o kadar kalkar
+	var ileri := Vector3(sin(deg_to_rad(aci)), 0, cos(deg_to_rad(aci)))
+	var yan := Vector3.UP.cross(ileri)
+	var y := func(p: Vector3) -> Vector3:
+		var fy := Unclip.floor_y(kok, p, 0.8, 1.6, true)
+		return Vector3(p.x, yer.y if is_nan(fy) else fy, p.z)
+	var a: Vector3 = y.call(yer + ileri * k.position.y)
+	var u: Vector3 = y.call(yer + ileri * k.end.y)
+	var z := (u - a).normalized()
+	var sg: Vector3 = y.call(yer + yan * 0.12)
+	var sl: Vector3 = y.call(yer - yan * 0.12)
+	var x := sg - sl
+	x = (x - z * x.dot(z)).normalized() if absf(x.y) < 0.12 else yan
+	var ust := z.cross(x).normalized()
+	var bas := a - z * k.position.y
+	var orta: Vector3 = y.call(yer + ileri * (k.position.y + k.end.y) * 0.5)
+	bas.y += clampf(orta.y - a.lerp(u, 0.5).y, 0.0, 0.1) + 0.004
+	n.global_transform = Transform3D(Basis(ust.cross(z).normalized(), ust, z), bas)
+	return n
+
+
 static func shield(parent: Node3D, color: Color, boss := Color("c8a040")) -> Node3D:
 	var s := Node3D.new()
 	parent.add_child(s)

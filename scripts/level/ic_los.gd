@@ -4,7 +4,7 @@ extends Node
 ## içerideyken değiştirirse yeni değer "dışarısı" sayılır. (Girişte saklanan değer, geçiş bitmeden geri girilince
 ## kısılmış ışığı asıl değer sanıyor, dışarısı her seferinde biraz daha kararıyordu.)
 
-const ORTAM := 0.12                # içerideki ortam ışığı
+const ORTAM := 0.12                # içerideki ortam ışığı (akşam ayini, sis; gündüz sahnesi kendi değerini verir: ic_ortam, ic_poz)
 const POZ := 0.6
 const GUNES := 0.15                # güneşin içeride kalan payı
 const GIRIS := 1.2                 # sn
@@ -12,6 +12,8 @@ const CIKIS := 1.0
 
 var ortam: Environment
 var gunes: DirectionalLight3D
+var ic_ortam := ORTAM
+var ic_poz := POZ
 var icerde := false:
 	set(v):
 		icerde = v
@@ -40,8 +42,8 @@ func _process(delta: float) -> void:
 func _uygula() -> void:
 	if (_k <= 0.0 and _yaz.is_empty()) or ortam == null:
 		return
-	_kis(ortam, "ambient_light_energy", ORTAM, 0.0)
-	_kis(ortam, "tonemap_exposure", POZ, 0.0)
+	_kis(ortam, "ambient_light_energy", ic_ortam, 0.0)
+	_kis(ortam, "tonemap_exposure", ic_poz, 0.0)
 	if is_instance_valid(gunes):
 		_kis(gunes, "light_energy", 0.0, GUNES)
 

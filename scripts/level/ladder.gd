@@ -16,7 +16,11 @@ var height := 6.0
 var tilt := 15.0
 var color := Color("6a4a2c")
 var aralik := RUNG          # basamak aralığı (30o: basamakları sayan replik tutsun); çarpışma ve tırmanma hızı değişmez
-var inilir := false         # tepede E ile yeniden tutunup inilir (Player.merdiven_inis); "yukarı çıktı mı" bekleyen sahneler açmaz
+## Tepede E ile yeniden tutunup inilir (Player.merdiven_inis); "yukarı çıktı mı" bekleyen sahneler açmaz. Dövüş oyuncunun
+## bulunduğu kattaysa kapanır: 26'da surda ilk azap gelirken basılan E merdivene bindiriyor, oyuncu kılıç elinde aşağı iniyordu
+var inilir := false:
+	get:
+		return inilir and not _dovus_burada()
 var hiz := 1.0              # tırmanma hızının çarpanı (sallanan ip merdiven, ıslak demir basamak ağır çıkılır)
 var agacsiz := false        # ahşabı ve gövdesi kurulmaz: sahnenin kendi ip merdiveni ya da demir basamakları tırmanılır (add_child'dan önce verilir)
 var zone: Area3D
@@ -98,6 +102,25 @@ func _ready() -> void:
 ## İnilir merdivenin başında duran oyuncuya "E: merdivenden in" yazar (her bölüm kendisi yazıyordu, yazmayanda inildiği anlaşılmıyordu).
 ## Bölümün kendi istemi, bakılan eşya ve söz önde gelir. Yer ve koşul Player.merdiven_inis ile aynı
 var _istem := ""
+
+## Süren dövüşte yaşayan bir düşman oyuncunun katında mı, ya da oraya tırmanıyor mu (düşman başka kattaysa inmek serbest)
+func _dovus_burada() -> bool:
+	if not is_inside_tree():
+		return false
+	var d := get_tree().get_first_node_in_group("active_duel")
+	if d == null:
+		return false
+	var p := d.get("player") as Node3D
+	if p == null or not is_instance_valid(p) or p.get("ladder") != null:
+		return false
+	for e in d.get("enemies"):
+		if not is_instance_valid(e) or float(e.hp) <= 0.0:
+			continue
+		var f: Vector3 = (e as Node3D).global_position - p.global_position
+		if Vector2(f.x, f.z).length() < 14.0 and (absf(f.y) < 2.5 or not (e.get("_climb") as Dictionary).is_empty()):
+			return true
+	return false
+
 
 func _process(_delta: float) -> void:
 	if not inilir and _istem == "":

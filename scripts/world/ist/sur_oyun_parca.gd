@@ -335,11 +335,7 @@ class Poterna extends Node3D:
 			# 3–10 cm üstüne gelir (oyuğun ilk 0,35 m'sindeki etek ucunu örter)
 			var haric0: Array[RID] = [esik.get_rid(), kanat_govde.get_rid()]
 			for dx: float in [-0.5, 0.0, 0.5]:
-				var q := PhysicsRayQueryParameters3D.create(to_global(Vector3(x + dx, 2.0, zf + 0.45)), to_global(Vector3(x + dx, -2.0, zf + 0.45)))
-				q.exclude = haric0
-				var hit := sp0.intersect_ray(q)
-				if not hit.is_empty():
-					en = maxf(en, to_local(hit["position"]).y)
+				en = maxf(en, _etek_y(sp0, Vector3(x + dx, 0.0, zf + 0.45), haric0))
 			position.y += maxf(en + 0.07, 0.10)
 		else:
 			position.z += 0.36
@@ -347,15 +343,27 @@ class Poterna extends Node3D:
 			var haric: Array[RID] = [esik.get_rid(), kanat_govde.get_rid()]
 			for dx: float in [-0.55, 0.0, 0.55]:
 				for dz: float in [0.25, 0.6]:
-					var q := PhysicsRayQueryParameters3D.create(to_global(Vector3(x + dx, 2.0, zf + dz)), to_global(Vector3(x + dx, -2.0, zf + dz)))
-					q.exclude = haric
-					var hit := sp.intersect_ray(q)
-					if not hit.is_empty():
-						en = maxf(en, to_local(hit["position"]).y)
+					en = maxf(en, _etek_y(sp, Vector3(x + dx, 0.0, zf + dz), haric))
 			if en > -0.02:
 				position.y += en + 0.02
 		if GameState.autotest:
 			print("ICPOTERNA x=%.2f oyuk=%s etek_y=%.2f oturma=%.2f" % [x, oyuk, en, position.y])
+
+	## Kapının önündeki toprağın yüksekliği. Önüne konmuş fıçının, duran kişinin tepesi toprak sayılmaz: 26'da kanat fıçılara göre
+	## oturup kemerin önünde 2 m havada asılı açılıyordu, kapı da baştan açık görünüyordu. Yoksa -INF
+	func _etek_y(sp: PhysicsDirectSpaceState3D, p: Vector3, haric: Array[RID]) -> float:
+		var q := PhysicsRayQueryParameters3D.create(to_global(p + Vector3(0, 2.0, 0)), to_global(p - Vector3(0, 2.0, 0)))
+		var disi := haric.duplicate()
+		for i in 12:
+			q.exclude = disi
+			var hit := sp.intersect_ray(q)
+			if hit.is_empty():
+				return -INF
+			var y := to_local(hit["position"]).y
+			if y < 0.45:
+				return y
+			disi.append(hit["rid"])
+		return -INF
 
 	## Kanadı açar/kapar (dışarı, 100°; iç poterna oyukta 95°). anim: tween ile 0,8 sn
 	var aci := -100.0
@@ -649,11 +657,13 @@ class KapiKanat extends Node3D:
 				mente.add_child(b)
 				kanatlar.append(mente)
 
-	func ac(p_acik: bool, anim := true) -> void:
+	## hangi: yalnız bu kanatlar (0-1 iç sur, 2-3 dış sur); boş: hepsi
+	func ac(p_acik: bool, anim := true, hangi: Array = []) -> void:
 		acik = p_acik
-		if anim and is_inside_tree() and not kanatlar.is_empty():
-			Audio.sfx_at("kapi_ahsap", kanatlar[0], 6.0, 0.87)
-		for m: Node3D in kanatlar:
+		var liste: Array = kanatlar if hangi.is_empty() else hangi.map(func(i: int) -> Node3D: return kanatlar[i])
+		if anim and is_inside_tree() and not liste.is_empty():
+			Audio.sfx_at("kapi_ahsap", liste[0], 6.0, 0.87)
+		for m: Node3D in liste:
 			# şehre doğru açılır (95° ile ovaya dönüyordu: ucu surdan dışarı taşıyor, yan duvara giriyordu)
 			var hedef := deg_to_rad(-88.0) * float(m.get_meta("yon")) if acik else 0.0
 			if anim and is_inside_tree():

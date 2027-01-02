@@ -1545,10 +1545,7 @@ func _kilic_al(yer: Vector3) -> void:
 	var kok := Node3D.new()
 	kok.position = yer + Vector3(0, 0.03, 0)
 	add_child(kok)
-	var k := Node3D.new()
-	k.rotation_degrees = Vector3(0, 35, 90)
-	kok.add_child(k)
-	Blades.kilij(k)
+	Blades.yerde(kok, "kilij", yer, -55.0)
 	hud.bark("SPK_HASAN", "D26O_H_DUEL", 3.5)
 	if GameState.autotest:
 		kok.queue_free()

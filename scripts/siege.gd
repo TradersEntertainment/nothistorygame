@@ -489,21 +489,18 @@ static func kose_karti(hud: CanvasLayer, ch: int, sonuc_yazi := "") -> void:
 	var kart := PanelContainer.new()
 	kart.name = "KoseKarti"
 	kart.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("efe6cf")
-	sb.border_color = Color("2a2622")
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(12)
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 8
-	kart.add_theme_stylebox_override("panel", sb)
-	kart.custom_minimum_size = Vector2(470, 0)
+	var tema: GDScript = load("res://scripts/ui/tema.gd")      # dönemin kâğıdı (öbür kutularla aynı ortak parça)
+	kart.add_theme_stylebox_override("panel", tema.kutu("belge"))
+	kart.custom_minimum_size = Vector2(470 if ch > 0 or sirada != "" else 300, 0)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	kart.add_child(col)
 	if ch > 0:
 		col.add_child(_l("%s  ·  %d / %d" % [sayfa_yazi("SIEGE_DATE", ch, _sayfa_tarafi(d)), index_of(ch), page_total()], 14, Color("7a6f60")))
+	elif metin != "":      # dosya sayfası olmayan bölüm: başlıksız "Aşçı yamağı" yazan boş bir yazı alanı gibi duruyordu
+		var bas := _l(hud.tr("UI_KUM_OYNA_BITTI"), 15, Color("7a6f60"))
+		tema.boya(bas, "soluk")
+		col.add_child(bas)
 	if metin != "":
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -518,10 +515,11 @@ static func kose_karti(hud: CanvasLayer, ch: int, sonuc_yazi := "") -> void:
 			tex.custom_minimum_size = Vector2(132, 84)
 			tex.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(tex)
-		var not_ := _l(metin, 16, Color("2a2622"))
+		var not_ := _l(metin, 16 if ch > 0 else 22, Color("2a2622"))
+		tema.boya(not_, "yazi" if ch > 0 else "baslik")
 		not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		not_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		not_.custom_minimum_size.x = 290.0
+		not_.custom_minimum_size.x = 290.0 if ch > 0 or sirada != "" else 240.0
 		row.add_child(not_)
 	if sirada != "":
 		var s := _l(hud.tr("UI_RECAP_NEXT_HEAD") + " " + sirada, 16, Color("a8262f"))
@@ -639,7 +637,10 @@ static func kagit(hud: CanvasLayer, ch: int) -> PanelContainer:
 	if d.get("captive", false):
 		col.add_child(_l(hud.tr("UI_SIEGE_CAPTIVE"), 15, Color("a8262f")))
 	col.add_child(_l(sayfa_yazi("SIEGE_DATE", ch, _sayfa_tarafi(d)), 26, ink))
-	var olay := _l(sayfa_yazi("SIEGE_EV", ch, _sayfa_tarafi(d)), 18, Color("4a4038"))
+	# Sonucu tarihten ayrılan sayfanın kendi olay satırı (26.3'te şehir düşmedi; kâğıt sancağı ve Ayasofya'yı yazıyordu)
+	var sonuc_ev := String(d.get("note", "")).replace("SIEGE_NOTE_", "SIEGE_EV_")
+	var olay_yazi := hud.tr(sonuc_ev)
+	var olay := _l(olay_yazi if sonuc_ev != "" and olay_yazi != sonuc_ev else sayfa_yazi("SIEGE_EV", ch, _sayfa_tarafi(d)), 18, Color("4a4038"))
 	olay.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # uzun olayda kâğıt ekrandan geniş oluyor, iki ucu kesiliyordu
 	olay.custom_minimum_size.x = 764.0
 	olay.size.x = 764.0

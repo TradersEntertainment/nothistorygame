@@ -2085,11 +2085,7 @@ func _yigin_kur() -> void:
 		kl.rotation_degrees = Vector3(-80.0, 0, 0)
 		n.add_child(kl)
 		_kalkan_modeli(kl)
-		var kk := Node3D.new()
-		kk.position = Vector3(0.52, -0.03, -0.25)
-		kk.rotation_degrees = Vector3(90.0, 12.0, 0)
-		n.add_child(kk)
-		Blades.kilij(kk)
+		Blades.yerde(n, "kilij", n.to_global(Vector3(0.52, -0.03, -0.25)), rad_to_deg(n.rotation.y) + 12.0)
 		_yigin.append(n)
 
 
