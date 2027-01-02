@@ -8,6 +8,7 @@ extends RefCounted
 static var ACIK := not OS.has_environment("GDERI_DIRSEKDIS0")
 static var OLC := OS.has_environment("GDERI_DIRSEKOLC")      # ölçüm: model -> [kare, içeride kare (önce), (sonra), en derin (önce), (sonra)] m
 static var olcum := {}
+static var BASSIZ := OLC or OS.has_environment("ELDENET")      # görüntüsüz koşuda da çözülür (denetim çizilen pozu ölçsün)
 
 const YARICAP := 0.6                           # kol yarıçapının giysi dışında kalan payı (kumaş biraz ezilir)
 const ONKOL := [0.3, 0.55, 0.8, 1.0]           # ön kolda sınanan yerler (0 dirsek, 1 bilek)
@@ -157,7 +158,7 @@ static func _coz(S: Vector3, a: float, b: float, W1: Vector3, kutup: Vector3) ->
 
 static func uygula(g, dt: float) -> void:
 	var rig = g.rig
-	if rig == null or g.skel == null or g._seyrek < 1 or g._seyrek > 2 or not is_instance_valid(g.kisi) or g._bassiz and not OLC:
+	if rig == null or g.skel == null or g._seyrek < 1 or g._seyrek > 2 or not is_instance_valid(g.kisi) or g._bassiz and not BASSIZ:
 		return
 	var soz: bool = bool(g.kisi.get("talking")) if "talking" in g.kisi else false
 	var akt: String = rig.activity

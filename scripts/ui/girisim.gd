@@ -10,6 +10,7 @@ const KISI_BASI := 30         # her denetimde bakılan en çok kişi (sırayla)
 const MENZIL := 26.0
 
 var hud: Node
+var gozlem := Callable()        # (GDeri, parça, ağ, içeride kalan m, nokta): her isabet (el_denet.gd süreyi ölçer)
 var _t := 0.0
 var _tarama := 99
 var _izgara := {}             # Vector2i (2 m) → [mi…]
@@ -207,6 +208,16 @@ func _esya(g, cz: Array, simdi: Dictionary) -> void:
 			if oturan and c[0] == "govde" and p.distance_to(c[1]) < 0.17:
 				continue      # oturağın minderi: kalça kemiği oturma yüzünün hemen altında
 			_sayac[3] += 1
+			if gozlem.is_valid():
+				var iq2 := PhysicsRayQueryParameters3D.create(iq.to, iq.from)
+				iq2.hit_back_faces = true
+				iq2.hit_from_inside = false
+				var h2: Dictionary = olcu.intersect_ray(iq2)
+				var c2: Vector3 = xf * (h2["position"] as Vector3) if not h2.is_empty() else p
+				var ic := p.distance_to(c2)
+				gozlem.call(g, c[0], n, ic if ic > 0.003 else minf(p.distance_to(c[1]), p.distance_to(c[2])), p)
+				if (c[0] as String).begins_with("alet"):
+					break
 			_bildir(simdi, "e%d_%d" % [kisi.get_instance_id(), n.get_instance_id()],
 				"esya parca=%s kisi=%s yer=%s nokta=%s ag=%s boy=%s src=%s|%s" % [c[0], _ad(kisi), _yer(kisi.global_position), _yer(p), n.name,
 				((xf * (a[2] as AABB)).size).snapped(Vector3.ONE * 0.01), hud.audit_src(kisi), hud.audit_src(n)], _durgun(kisi), p)
@@ -236,7 +247,36 @@ func _cizgiler(g) -> Array:
 			var y := _k(g, s + q[2])
 			if x != Vector3.INF and y != Vector3.INF:
 				r.append([q[0], x.lerp(y, q[3]), x.lerp(y, q[4])])
+	if gozlem.is_valid():
+		for u: Array in (g as Object).get_meta("eldenet_uc", []):      # elindeki uzun eşya (el_denet.gd); iki ucundan 4 cm kısa
+			var v := ((u[1] as Vector3) - (u[0] as Vector3)).normalized() * 0.04
+			r.append(["alet:" + str(u[2]), (u[0] as Vector3) + v, (u[1] as Vector3) - v])
 	return r
+
+
+## p'nin r çevresinde çizilen bir ağ var mı (kişilerin kendi ağları sayılmaz)
+func yakin(p: Vector3, r: float) -> bool:
+	var aday: Array = _buyuk.duplicate()
+	aday.append_array(_izgara.get(Vector2i(floori(p.x / 2.0), floori(p.z / 2.0)), []))
+	var kure := SphereShape3D.new()
+	for a: Array in aday:
+		var n = a[0]
+		if not is_instance_valid(n) or not (n as Node3D).is_inside_tree() or not (n as Node3D).is_visible_in_tree():
+			continue
+		var xf: Transform3D = (n as Node3D).global_transform * (a[3] as Transform3D)
+		if not (xf * (a[2] as AABB)).grow(r).has_point(p) or absf(xf.basis.determinant()) < 1e-9:
+			continue
+		var u := _ucgen(a[1])
+		if u == null:
+			continue
+		PhysicsServer3D.body_set_shape(_govde, 0, u.get_rid())
+		kure.radius = r / maxf(absf(xf.basis.get_scale().x), 0.001)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = kure
+		q.transform = Transform3D(Basis.IDENTITY, xf.affine_inverse() * p)
+		if not PhysicsServer3D.space_get_direct_state(_uzay).intersect_shape(q, 1).is_empty():
+			return true
+	return false
 
 
 func _k(g, ad: String) -> Vector3:
@@ -325,7 +365,7 @@ func _exit_tree() -> void:
 
 ## Ağaçta ve görünür (is_visible_in_tree ağaçtan alınmış, silinmeyi bekleyen kişiye de evet der; yerini sormak motor hatası basıyordu)
 func _gorunur(k: Node3D) -> bool:
-	return k.is_inside_tree() and k.is_visible_in_tree()
+	return k.is_inside_tree() and k.is_visible_in_tree() and k.get_world_3d() == get_viewport().find_world_3d()      # konuşma kartının stüdyosu ayrı dünya
 
 
 ## Perde açık mı (oyuncu sahneyi görüyor)
