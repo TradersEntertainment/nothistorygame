@@ -2588,7 +2588,7 @@ func _place_prompt() -> void:
 		cx = minf(cx, right - pw * 0.5)
 	_prompt.custom_minimum_size.x = pw
 	_prompt.size.x = pw
-	_prompt.position = Vector2(cx - pw * 0.5, vs.y * VIZOR_ALT - 46.0 if tus.vizor else vs.y * 0.5 + 36.0)
+	_prompt.position = Vector2(cx - pw * 0.5, vs.y * VIZOR_ALT - 46.0 if tus.vizor else vs.y * 0.5 + (104.0 if "\n" in _prompt.text else 36.0))      # açıklamalı istem eşyanın üstünü örtüyordu
 
 
 ## Açık çanta paneli sağa yaslanır: en uzun eşya adı ve şarjı da ekranda kalır (önceden sol kenarı sabitti, uzun satır

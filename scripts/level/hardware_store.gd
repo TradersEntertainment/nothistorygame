@@ -699,9 +699,9 @@ func take_part(id: String) -> void:
 	if part_nodes.has(id):
 		var n: Node3D = part_nodes[id]
 		part_nodes.erase(id)
-		var tw := n.create_tween()
-		tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
-		tw.tween_callback(n.queue_free)
+		if n.has_node("Marker"):
+			n.get_node("Marker").queue_free()
+		preload("res://scripts/level/cantaya.gd").al(n, n.queue_free)      # ele gelir, çantaya iner (yerinde küçülüp yok oluyordu)
 
 
 func hide_part(id: String) -> void:

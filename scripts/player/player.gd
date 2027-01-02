@@ -2987,9 +2987,8 @@ func _build_leg() -> void:
 	leg.visible = false
 	camera.add_child(leg)
 	# Kalçadan dizine, dizden ayağa (kalça kameranın altında ve biraz sağında)
-	Props.cyl(leg, 0.085, 0.55, Vector3(0, -0.275, 0), Color("454b59"), Vector3.ZERO, 8)
-	Props.cyl(leg, 0.078, 0.5, Vector3(0, -0.78, 0), Color("454b59"), Vector3.ZERO, 8)
-	Props.cyl(leg, 0.08, 0.06, Vector3(0, -1.02, 0), Color("f1ede2"), Vector3.ZERO, 8)
+	preload("res://scripts/player/paca.gd").kur(leg)
+	Props.cyl(leg, 0.052, 0.10, Vector3(0, -1.05, 0), Color("f1ede2"), Vector3.ZERO, 16)      # beyaz çorap
 	# Ayak bilekten uzatılmış (burun bacak doğrultusuna 40° yatık): tekmenin tepesinde ayak dikilip kameraya yalnız
 	# topuğunu gösteriyordu (rakibin karnını kapatan kara bir dikdörtgen); şimdi saya, bağcık ve yuvarlak burun görünür
 	var ankle := Node3D.new()

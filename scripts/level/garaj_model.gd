@@ -1237,6 +1237,8 @@ void vertex() {
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
 	float a = max(1.0 - r, 0.0);
+	// Girdap açılınca hale büyüyüp zemine giriyor, kestiği yerde yere cetvelle çizilmiş ışık çizgisi düşüyordu: zemine yaklaşırken söner (çekirdek 1,3 m yukarıda)
+	a *= smoothstep(0.02, 0.62, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y + 1.30);
 	ALBEDO = vec3(0.16, 0.95, 0.78) * (pow(a, 6.0) * 0.50 + a * a * a * 0.22 + a * a * 0.05) * (0.94 + 0.06 * sin(TIME * 2.3));
 }"""
 

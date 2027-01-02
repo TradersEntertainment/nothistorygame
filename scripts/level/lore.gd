@@ -119,9 +119,9 @@ func _collect(it: Node3D, sonra := false) -> void:
 	var id: String = it.get_meta("lore_id")
 	GameState.find_lore(id)
 	Audio.sfx("newspaper", -6.0, 1.15)
-	var tw := it.create_tween()
-	tw.tween_property(it, "scale", Vector3.ONE * 0.01, 0.35)
-	tw.tween_callback(it.queue_free)
+	if it.has_node("Glint"):
+		it.get_node("Glint").queue_free()
+	preload("res://scripts/level/cantaya.gd").al(it, it.queue_free)      # yerden ele gelir, çantaya iner (yerinde küçülüp yok oluyordu)
 	if sonra:
 		_kartlar.append(id)
 	else:

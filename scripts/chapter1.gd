@@ -928,6 +928,7 @@ func _intro_camera() -> void:
 
 ## Yatak odasında alınan terlik garaja dek Tolga'nın elinde (kameranın sağ altında) görünür; demoda Hikmet'e uzatılır.
 var _held_slipper: Node3D
+const TERLIK_EL := Vector3(-0.31, -0.27, -0.55)
 ## Terlik topuğundan tutulur: [nokta, burun yönü, ekose yüz] (Tolga'nın eli de, Hikmet'in eli de)
 const TERLIK_SAP := [Vector3(0, 0.02, -0.1), Vector3(0, 0, 1), Vector3(0, 1, 0)]
 
@@ -949,7 +950,7 @@ func _hold_slipper() -> void:
 	# Topuğundan kavrar: burnu yukarı ve ileri, ekose yüzü oyuncuya; solda ve aşağıda (tabanı ekranın ortasını kaplıyordu,
 	# parmaklar yanında boşluğu tutuyordu)
 	_held_slipper.set_meta("tutus_sap", TERLIK_SAP.slice(0, 2))
-	_held_slipper.position = Vector3(-0.31, -0.27, -0.55)
+	_held_slipper.position = TERLIK_EL
 	player.hold_model(_held_slipper)      # sol el tutar, kumanda cebe girer (bir el iki şey tutmaz)
 	var burun := Vector3(0.14, 0.42, -0.9).normalized()
 	var yan := Vector3(0.0, 0.9, 0.45).cross(burun).normalized()
@@ -1339,7 +1340,7 @@ func _halka_bitti() -> void:
 
 func _halka_it() -> void:
 	_halka_itildi += 1
-	player.hand_gesture("reach")
+	_terlikle_it()
 	Audio.sfx("machine_spin", -9.0, 0.8 + 0.12 * mini(_halka_itildi, 4))
 	if _halka_tw and _halka_tw.is_valid():
 		_halka_tw.kill()
@@ -1360,6 +1361,16 @@ func _halka_it() -> void:
 
 
 var _halka_tw: Tween
+
+
+## Halkayı elindeki terlikle dürter (sol el terliği tutuyor, sağ el ortada yok: halka kimse dokunmadan hızlanıyordu)
+func _terlikle_it() -> void:
+	if not is_instance_valid(_held_slipper) or _held_slipper.get_parent() != player.camera:
+		player.hand_gesture("reach")
+		return
+	var tw := create_tween()
+	tw.tween_property(_held_slipper, "position", TERLIK_EL + Vector3(0.17, 0.13, -0.24), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_held_slipper, "position", TERLIK_EL, 0.34).set_trans(Tween.TRANS_SINE)
 
 
 # ---------------------------------------------------------------- Hikmet'in elindeki iş, televizyon
@@ -1693,7 +1704,7 @@ func _hikmet_kick_spot() -> Vector3:
 	var n := Vector3(-d.z, 0, d.x).normalized()
 	if n.dot(hikmet.global_position - k) < 0.0:
 		n = -n
-	var yer := k + n * 0.8 - d.normalized() * 0.15
+	var yer := k + n * 1.06 - d.normalized() * 0.15      # 0,8 m'de baldırı panelin içine giriyordu
 	# Hep panelin önünden: öbür yan bobin sütununun ve platformun içi
 	if yer.z < -0.4 or Vector2(yer.x - Garage.PLATFORM_POS.x, yer.z - Garage.PLATFORM_POS.z).length() < 1.3:
 		yer = Vector3(0.95, k.y, -0.2)
@@ -1714,32 +1725,11 @@ func _panel_hit(power: float) -> void:
 	# Oyunun ilk tekmesi sessizdi: sac panel gürler
 	Audio.sfx_at("kapi_demir", garage.panel_node, lerpf(-5.0, 3.0, power), lerpf(1.12, 0.95, power))
 	Audio.sfx_at("demir", garage.panel_node, lerpf(-12.0, -5.0, power))
-	var p := CPUParticles3D.new()
-	var m := SphereMesh.new()
-	m.radius = 0.02
-	m.height = 0.04
-	m.radial_segments = 4
-	m.rings = 2
-	p.mesh = m
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("ffd24a")
-	mat.emission_enabled = true
-	mat.emission = Color("ffb020")
-	mat.emission_energy_multiplier = 4.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	p.material_override = mat
-	p.one_shot = true
-	p.explosiveness = 0.95
-	p.amount = int(lerpf(8, 60, power))
-	p.lifetime = 0.7
-	p.spread = 70.0
-	p.direction = Vector3.UP
-	p.initial_velocity_min = 1.0
-	p.initial_velocity_max = lerpf(2.0, 5.0, power)
-	p.position = garage.panel_node.global_position + Vector3(0, 1.0, 0)
-	add_child(p)
-	p.emitting = true
-	get_tree().create_timer(1.5, false).timeout.connect(p.queue_free)
+	# Ortak kıvılcım (parlak, küçülerek söner): havada sarı altıgen pullar uçuşuyordu. Panelin önünden, tuşların üstünden çıkar
+	var kv := garage.panel_node.to_global(Vector3(0, 1.0, 0.24))
+	Vfx.sparks(self, kv, lerpf(0.8, 1.5, power))
+	if power > 0.5:
+		Vfx.sparks(self, kv + Vector3(0, 0.15, 0), 1.0)
 	var base := garage.panel_node.rotation
 	var tw := create_tween()
 	tw.tween_property(garage.panel_node, "rotation:z", base.z + 0.12 * power, 0.06)
