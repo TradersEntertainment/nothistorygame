@@ -11569,3 +11569,9 @@ UI_DUEL_AZ_KALDI,Az kalmıştı! Son rakibin canı yüzde %d,So close! Your last
 UI_TELSIZ_AL,E: telsizi geri al,E: pick the radio back up
 UI_PROMPT32O_CIFT,"E: ikincisini de yüklen (yavaşlarsın, ok yersen düşer)",E: shoulder a second one (slower; an arrow knocks it off)
 UI_TELSIZ_BANT,E: telsizi geri al · G: tuşunu bantla (daha uzun öter),E: pick the radio back up · G: tape the button down (hisses longer)
+UI_OBJ1_ISIN,Platformda kal: makine ısınıyor,Stay on the platform: the machine is warming up
+UI_KEYPAD_KB,Rakamları yaz · Enter: onayla · Backspace: sil · Esc: vazgeç,Type the digits · Enter: confirm · Backspace: delete · Esc: cancel
+UI_KEYPAD_KB_PAD,↑↓: rakam seç · A: yaz / onayla · B: sil · Start: vazgeç,↑↓: pick a digit · A: enter / confirm · B: delete · Start: cancel
+SIEGE_EV_26_3,"Son hücum: üç dalga. Giustiniani kurşundan kurtulur, gedik tutulur, yeniçeriler çekilir. Şehir o sabah düşmez.","The final assault: three waves. Giustiniani escapes the shot, the breach holds, the Janissaries fall back. The city does not fall that morning."
+UI_OBJ6B_LURE_EL,(Leblebi elinde: yaklaşınca sağ tık/G ile at),(Chickpeas in hand: get close and right-click/G to throw)
+UI_OBJ6B_LURE_EL_PAD,(Leblebi elinde: yaklaşınca RT ile at),(Chickpeas in hand: get close and press RT to throw)
