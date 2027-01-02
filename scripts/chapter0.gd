@@ -1216,9 +1216,18 @@ func _kenar_temiz(kam: Vector3, bakis: Vector3) -> void:
 			var d := -(freeze_cam.global_transform.affine_inverse() * p).z
 			if d < 0.3 or d > KENAR_UZAK:
 				continue
-			var yari := 0.85 * vps.y * 0.5 / tan(deg_to_rad(freeze_cam.fov) * 0.5) / d
+			var m := vps.y * 0.5 / tan(deg_to_rad(freeze_cam.fov) * 0.5) / d      # 1 m kaç piksel
 			var x := freeze_cam.unproject_position(p).x
-			if absf(x) < yari or absf(x - vps.x) < yari:
+			var x0 := x - 0.85 * m
+			var x1 := x + 0.85 * m
+			# Yatay uçanın ortası dışarıda, başı ya da ayağı içeride olabilir: uçları da sayılır
+			for uc: float in [0.1, 1.75]:
+				var q: Vector3 = n.global_transform * Vector3(0, uc, 0)
+				if not freeze_cam.is_position_behind(q):
+					var ux := freeze_cam.unproject_position(q).x
+					x0 = minf(x0, ux - 0.35 * m)
+					x1 = maxf(x1, ux + 0.35 * m)
+			if (x0 < 0.0 and x1 > 0.0) or (x0 < vps.x and x1 > vps.x):
 				n.visible = false
 				_kenarda.append(n)
 	freeze_cam.fov = mercek

@@ -19,6 +19,8 @@ static var SURE_ARA := Vector3(0.16, 0.25, 0.3 if OS.has_environment("KISI_UZAK0
 const SURE_KOS := Vector3(0.05, 0.1, 0.15)   # ara poz çizilirken yürüyen, vuran, çalışan
 const SURE_DIS := 0.6            # kadraj dışı
 const SURE_GIZLI := 0.3          # görünmeyen: yalnız betiğin adımı
+const YAS_EN := 1.2              # sn: kadrajda ve yakındayken bu kadar beklemiş kişi öne geçer (bütçe aynı, yalnız sıra): yavaş karede duranlar
+                                 # koşanların ardında 3-4 sn hiç hesaplanmıyor, donup kalıyordu (0: okçular)
 const DIS_PAY := 0.1             # kadraj dışında hatanın ağırlığı (gölgesi görülebilir)
 static var BUTCE_PAY := 0.3      # karenin en çok bu kadarı
 static var BUTCE_AZ := 5.0       # ms
@@ -232,6 +234,8 @@ static func plan(dt: float) -> void:
 				o = maxf(yol * od / (d * ESIK), k.t / (SURE.x if d < YAKIN else (SURE.y if d < 30.0 else SURE.z)))
 			else:
 				o = maxf(yol * od * DIS_PAY / (d * ESIK), k.t / SURE_DIS)
+		if ic and k.t > YAS_EN and d < 30.0:
+			o = maxf(o, 1e5 + k.t)
 		if o >= 1.0:
 			aday.append(floorf(minf(o, 1e6) * 1000.0) * 4096.0 + i)
 	say[0] += 1
