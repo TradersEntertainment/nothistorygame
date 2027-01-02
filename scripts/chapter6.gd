@@ -836,6 +836,7 @@ func _radio_call(yolda := false) -> void:
 	if c == 0:
 		GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
 		if not is_instance_valid(_tepsi):
+			player.radio_listen(6.0)          # cevap boyunca telsiz elde kalır, leblebi kesesi geri gelmez
 			player.hand_gesture("telsiz", 2.4)
 		await _t("D6_T_ANSWER" if branch == "6a" else "D6B_T_ANSWER")     # 6b: surların içinde, otağa gidilmiyor
 		Audio.sfx("radio_static", -14.0, 0.9)
