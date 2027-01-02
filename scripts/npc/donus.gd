@@ -32,6 +32,7 @@ class Durum:
 	var bekle := 0.0
 	var donuyor := false
 	var kare := -99
+	var t := -99.0                   # son istenen adımın oyun saati
 	var no := 0                      # Donus.cevir: araya başka dönüş girerse eskisi bırakır
 	var goz_t := -1.0                # göz bu saatte yeni yere sıçradı, baş bekliyor
 	var bak := Vector3.INF           # bak_yaz'ın son yazdığı nokta: başka biri yazdıysa ona dokunulmaz
@@ -118,14 +119,18 @@ static func bakisla(kisi: Node3D, hedef: Node3D, yon: Vector3, gercek: bool, del
 
 static func donuyor(kisi: Node3D) -> bool:
 	var s: Durum = _d.get(kisi.get_instance_id())
-	return s != null and s.donuyor and Engine.get_process_frames() - s.kare < maxi(5, Sira.ara + 1)
+	return s != null and s.donuyor and saat(kisi) - s.t < 0.7
 
 
 static func _don(kisi: Node3D, s: Durum, hedef_aci: float, delta: float, esik: float) -> void:
 	var f := Engine.get_process_frames()
-	if f - s.kare > maxi(4, Sira.ara):      # ara verilmiş: yeni dönüş
+	# Ara verilmiş mi: saatle ölçülür. Kalabalıkta kişiye 16-20 karede bir sıra gelince kare sayısı her seferinde "yeni dönüş" diyor,
+	# bekleme baştan kuruluyor ve gövde hiç dönmüyordu (0: demeti bekleyen okçular, Giustiniani). delta: son adımından beri geçen süre
+	var simdi := saat(kisi)
+	if simdi - s.t > delta + 0.25:
 		s.donuyor = false
 	s.kare = f
+	s.t = simdi
 	var kalan := wrapf(hedef_aci - kisi.rotation.y, -PI, PI)
 	if not s.donuyor:
 		if absf(kalan) < maxf(esik, DURDU):
@@ -134,7 +139,8 @@ static func _don(kisi: Node3D, s: Durum, hedef_aci: float, delta: float, esik: f
 		s.bekle = lerpf(BEKLE.x, BEKLE.y, float(kisi.get_instance_id() % 97) / 97.0) if absf(kalan) > 0.2 else 0.0
 	if s.bekle > 0.0:
 		s.bekle -= delta
-		return
+		if s.bekle > 0.0:
+			return
 	var ad := move_toward(0.0, kalan, KOK_HIZ * delta)
 	kisi.rotation.y += ad
 	if absf(kalan - ad) < DURDU:

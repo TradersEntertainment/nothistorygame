@@ -15,6 +15,7 @@ extends Node3D
 
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const GedikOnarimRef := preload("res://scripts/world/ist/sur_oyun_parca.gd").GedikOnarim
+const Donus := preload("res://scripts/npc/donus.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const Gecit := preload("res://scripts/level/gedik_gecidi.gd")
@@ -63,7 +64,8 @@ const GULLE_KENAR := Vector3(-0.1, 4.6, -0.2)
 const GULLE_SN := [0.28, 0.66, 0.46]
 const GULLE_R := 0.34
 ## Oku biten okçular boş durmaz: oyuncuya el eder, ovayı gösterir (sırayla)
-const OKCU_BEKLER := ["wave", "point", "shrug", "wave"]
+const OKCU_BEKLER := ["point", "shrug"]
+const OKCU_SESLEN := 9.0      # m: demetle bu kadar yaklaşana oku bekleyen hep bakar
 ## Hiç kımıldamayan oyuncu: büyük top yine ateşlenir (sn)
 const BEKLEME_SN := 45.0
 ## Yeni sette ek hücum merdivenleri (Assault.ek_merdiven): x, korkuluğun üstüne ek taşma (m). Açılış kadrajında (START → LINE)
@@ -204,8 +206,7 @@ func _build() -> void:
 		world.add_child(d)
 		_savunucular.append(d)
 		if i in OKCU_SIRA:
-			d.equip("bow")
-			d.look_target = player
+			d.equip("bow")      # yüzü ovaya: oku bekleyen sırası gelince oyuncuya döner (_okcu_bekler)
 			_okcular.append(d)
 		else:
 			d.equip("spear_shield")      # düşmandan iki metre ötede elleri boş duruyorlardı
@@ -610,15 +611,31 @@ func _emir_ver() -> void:
 		await get_tree().create_timer(2.3, false).timeout
 
 
-## Oku gelmeyen okçular boş yayla dimdik duruyordu: sırayla oyuncuya el eder, ovayı gösterir, ellerini açar
+## Oku gelmeyen okçular boş yayla dimdik duruyordu. Demet götürülecek iki okçu sırayla oyuncuya dönüp el eder (demetle yaklaşana ikisi
+## de bakar); öbürleri düşmana dönük kalır, arada ovayı gösterir, ellerini açar
 func _okcu_bekler() -> void:
-	var k := 0
+	var t := 0.0
+	var el := -9.0
 	while phase == "run":
-		var o := _okcular[k % _okcular.size()]
-		if is_instance_valid(o) and not o.has_node("Nisanci") and not o.has_meta("corpse") and o.rig and o.rig.lock == 0:
-			o.emote(OKCU_BEKLER[k % OKCU_BEKLER.size()])
-		k += 1
-		await get_tree().create_timer(0.9, false).timeout
+		var sira: int = DEMET_OKCU[int(t / 3.2) % DEMET_OKCU.size()]
+		for i in _okcular.size():
+			var o := _okcular[i]
+			if not is_instance_valid(o) or o.has_node("Nisanci") or o.has_meta("corpse") or o.rig == null or o.rig.lock != 0:
+				continue
+			var bekler: bool = i in DEMET_OKCU and not o in _alan
+			var bakar := bekler and (i == sira or (_alindi and o.global_position.distance_to(player.global_position) < OKCU_SESLEN))
+			if bakar and o.look_target == null:
+				o.look_target = player
+			elif bakar and i == sira and t - el > 2.6:
+				el = t
+				o.emote("wave")
+			elif not bakar and o.look_target == player:
+				o.look_target = null
+				Donus.cevir(o, 0.0)
+			elif not bekler and randf() < 0.07:
+				o.emote(OKCU_BEKLER[i % OKCU_BEKLER.size()])
+		await get_tree().create_timer(0.4, false).timeout
+		t += 0.4
 
 
 ## Köşedeki kontrol satırı ilk kez oynayana küçük kalıyordu: ilk adıma (2 m) ya da 10 sn'ye kadar ekranın ortasında da durur
@@ -842,6 +859,10 @@ func _okcu_atar(k: Person, gec: float) -> void:
 	var n: Node = Nisanci.tak(k, player, {"silah": "yay", "dost": [], "pay": 0.0, "yurur": false, "bekle": Vector2(1.4, 2.6)})
 	if n == null:
 		return
+	if k.look_target == player:
+		k.look_target = null
+	n.set("_ev", k.position)      # evi ovaya dönük: demeti alırken oyuncuya dönmüştü
+	n.set("_ev_yaw", 0.0)
 	_nisancilar.append(n)
 	n.call("at_simdi", Vector3(k.global_position.x + randf_range(-1.5, 1.5), sur.dis_yol_y() * 0.5, sur.hendek_z(0.5)))
 

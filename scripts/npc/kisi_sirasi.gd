@@ -213,7 +213,8 @@ static func plan(dt: float) -> void:
 			o = 1e6 - d
 		elif ara_acik and ic:
 			var h := minf(k.v * k.t / ESIK, k.iv * k.t * k.t * 0.125 / ESIK_ARA)      # sıçrama ya da düz geçişten sapma: küçüğü
-			var sap := (g.origin - k.yer - k.kv * k.t).length() + DON_KOL * (g.basis.z - k.yon - k.yv * k.t).length()
+			# Ölçüsü hiç yazılmamış kişinin (yer INF) sapması sonsuz çıkıyor, her karede sıranın başını tutuyordu: geri kalanlar donup kalıyordu
+			var sap := 0.0 if k.yer == Vector3.INF else (g.origin - k.yer - k.kv * k.t).length() + DON_KOL * (g.basis.z - k.yon - k.yv * k.t).length()
 			h = maxf(h, sap * (1.0 if d < YAKIN else 0.25) / ESIK_KOK)
 			if k.aletli and d < 25.0 and k.gd._alet_oynadi():      # aleti dışarıdan (tween) oynadı: el arkada kalmasın
 				h += 0.06 / ESIK
