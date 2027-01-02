@@ -132,10 +132,23 @@ func on(k: float) -> float:
 	return lerpf(alan.position.y + rulo, alan.end.y, k)
 
 
-## Çeken iki elin yeri: [sol, sağ, tutulan kenarın yönü]. kay: ortadan yana kayma
-func el(k: float, kay := 0.0, y := 0.62, aralik := 0.44) -> Array:
+## Çeken iki elin yeri: [sol, sağ, tutulan kenarın yönü], rulonun üstünde. kay: ortadan yana kayma; y: verilirse hep o yükseklik
+func el(k: float, kay := 0.0, y := INF, aralik := 0.44) -> Array:
 	var x := alan.get_center().x + kay
-	return [Vector3(x - aralik * 0.5, y, on(k) + 0.03), Vector3(x + aralik * 0.5, y, on(k) + 0.03), Vector3.RIGHT]
+	var l: Array = [0, 0, Vector3.RIGHT]
+	for i in 2:
+		var px := x + aralik * (i - 0.5)
+		var r0 := lerpf(rulo, 0.03, k)
+		l[i] = Vector3(px, _boy(px, k) + r0 * 1.5 if y == INF else y, on(k) + r0 * 0.5)      # rulonun sırtı (eller 62 cm'de boşluğu tutuyordu)
+	return l
+
+
+## Açılan ucun altındaki bezin yüksekliği
+func _boy(x: float, k: float) -> float:
+	var i := clampi(roundi((x - alan.position.x) / alan.size.x * (_n.x - 1)), 0, _n.x - 1)
+	var s := clampf(k, 0.0, 1.0) * (_n.y - 1)
+	var s0 := mini(int(s), _n.y - 2)
+	return lerpf(_h[s0 * _n.x + i], _h[(s0 + 1) * _n.x + i], s - s0) if k > 0.0 else 0.012
 
 
 ## Kendi başına açılır

@@ -935,3 +935,79 @@ func add_shotgun() -> Node3D:
 		Props.cyl(self, 0.011, 0.13, Vector3(kok.x + yer, kok.y + alt - 0.011, -D / 2.0 + 0.06), Color("2a2a2a"), Vector3(90, 0, 0), 8)
 	return g
 
+
+
+## Büro'nun mührü (3.2 ve 5): halkalar durur, iki bobin sütununa sarılı çapraz bant ve ortada kurşun mühürlü künye. Bantlar
+## makinenin bir metre önünde hiçbir yere bağlı olmadan havada duruyordu. Döner: bant ve künyenin düğümü (Zamanator'ün çocuğu)
+func muhurle(yazi: String) -> Node3D:
+	spin = 0.0
+	_unwind = 1.2      # halkalar dik duruşlarına gelip durur: bant önlerinden geçer
+	var k := Node3D.new()
+	k.name = "Seal"
+	get_node("Zamanator").add_child(k)
+	for yon: float in [-1.0, 1.0]:
+		capraz_bant(yon, 0.0, 0.004 if yon > 0.0 else 0.0, 0.12, Color("b3262c"), k)
+		for c: float in [-0.047, 0.047]:      # kenarında açık şerit
+			capraz_bant(yon, c, 0.0055 if yon > 0.0 else 0.0015, 0.009, Color("f1e3c4"), k)
+		for x: float in [-0.74, 0.74]:
+			var l := Props.label(k, yazi, Vector3(x, MUHUR_Y + x * yon * BANT_EGIM, _bant_z(x) + 0.009), 20, Color("f6ead0"),
+				Vector3(0, 0, rad_to_deg(atan(yon * BANT_EGIM))), 0.5)
+			l.name = "BantYazi"
+	var z := _bant_z(0.0) + 0.016
+	var o: Variant = preload("res://scripts/level/ofis.gd").new()
+	var t := Transform3D(Basis(Vector3.BACK, deg_to_rad(-3.0)), Vector3(0, MUHUR_Y - 0.01, z))
+	o.kutu(t, Vector3(0.44, 0.24, 0.006), 0.003, Color("efe4c8"))
+	var on := t * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.165, -0.075, 0.003))
+	o.torna(on, [[0.0, 0.0], [0.043, 0.0], [0.046, 0.005], [0.041, 0.010], [0.030, 0.0085], [0.0, 0.0085]], Color("8e1d22"), 24)      # mühür mumu
+	o.kur(k)
+	var ad := Props.label(k, yazi, t * Vector3(0, 0.02, 0.0045), 40, Color("9e1f24"), Vector3(0, 0, -3), 0.37)
+	ad.name = "KunyeYazi"
+	return k
+
+
+const MUHUR_Y := 1.25
+const BANT_EGIM := 0.42                 # bandın eğimi: sütunda ±0,58 m
+const SUTUN_X := 1.38                   # bobin sütunu (makinenin yerelinde) ve sarımın dış yarıçapı
+const SUTUN_Z := -0.3
+const SARIM_R := 0.225
+
+## Bandın önden yeri: sütunun yüzünden halkaların önüne çıkar, ortada çekirdeğin önünden geçer
+static func _bant_z(x: float) -> float:
+	return lerpf(SUTUN_Z + SARIM_R, 0.055, 1.0 - smoothstep(1.2, SUTUN_X, absf(x))) + 0.11 * exp(-pow(x / 0.3, 2.0))
+
+
+## İki sütunun arasına çekilmiş bant (yon: 1 sağa doğru yükselir, -1 alçalır; kay: ortaya göre yukarı kayması; one: öne payı)
+func capraz_bant(yon: float, kay: float, one: float, en: float, renk: Color, ebeveyn: Node3D = null) -> MeshInstance3D:
+	var yol := PackedVector3Array()
+	var uc := func(sx: float, k: float) -> Vector3:      # sütuna sarılan uç: k 0 ön yüz, 1 arka
+		var a := k * deg_to_rad(165.0)
+		var x := sx * (SUTUN_X + sin(a) * (SARIM_R + one))
+		return Vector3(x, MUHUR_Y + kay + sx * yon * BANT_EGIM * (SUTUN_X + 0.12 * k), SUTUN_Z + cos(a) * (SARIM_R + one))
+	for i in range(10, 0, -1):
+		yol.append(uc.call(-1.0, i / 10.0))
+	for i in 49:
+		var x := lerpf(-SUTUN_X, SUTUN_X, i / 48.0)
+		yol.append(Vector3(x, MUHUR_Y + kay + x * yon * BANT_EGIM, _bant_z(x) + one + sin(x * 9.0 + yon) * 0.002))
+	for i in range(1, 11):
+		yol.append(uc.call(1.0, i / 10.0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kose: Array = []
+	for i in yol.size():
+		var d := (yol[mini(i + 1, yol.size() - 1)] - yol[maxi(i - 1, 0)]).normalized()
+		var n := Vector3(0, 0, 1) if absf(yol[i].x) < SUTUN_X - 0.01 else Vector3(yol[i].x - signf(yol[i].x) * SUTUN_X, 0, yol[i].z - SUTUN_Z).normalized()
+		var e := n.cross(d).normalized() * en * 0.5
+		kose.append([yol[i] - e, yol[i] + e, e.cross(d).normalized()])
+	for i in kose.size() - 1:
+		for v: Array in [[i, 0], [i + 1, 1], [i + 1, 0], [i, 0], [i, 1], [i + 1, 1]]:
+			st.set_normal(-(kose[v[0]][2] as Vector3))
+			st.add_vertex(kose[v[0]][v[1]])
+	var mi := MeshInstance3D.new()
+	mi.name = "Bant"
+	mi.mesh = st.commit()
+	var m := Props.mat(renk, 0.0, false, "", false).duplicate() as StandardMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.55
+	mi.material_override = m
+	(ebeveyn if ebeveyn else get_node("Zamanator") as Node3D).add_child(mi)
+	return mi

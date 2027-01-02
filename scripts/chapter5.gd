@@ -16,8 +16,10 @@ const Esya := preload("res://scripts/level/buro_esya.gd")
 const AgAyir := preload("res://scripts/level/ag_ayir.gd")
 const Branda := preload("res://scripts/level/branda.gd")
 const Civata := preload("res://scripts/level/civata.gd")
+const Cukur := preload("res://scripts/level/cukur.gd")
 const ElIsi := preload("res://scripts/player/el_isi.gd")
 const YerSor := preload("res://scripts/level/yer_sor.gd")
+const IPUCU_SN := 14.0        # ışık uyarısı en çok bu kadar durur
 const TUNE_TIME := 20.0   # +5 sn: frekans ayarı zor
 const BEAM_ANGLE := 12.5      # eskiden 16: garajın yarısını tarıyordu, ışıktan kaçmak çok zordu
 const SEEN_TIME := 0.9        # ışıkta bu kadar kalınca yakalanır (anında değil)
@@ -37,11 +39,15 @@ var _hidden_parts := 0
 var _searched: Array = []
 var _parts: Dictionary = {}
 var _hatch: Node3D
+var _cukur: MeshInstance3D
 var _rug: Node3D
 var _beam: SpotLight3D
 var _van_light: SpotLight3D
 var _sokak: Node3D              # yağmurlu sokak (yalnız açılıştaki dış kare)
 const VAN := Vector3(-0.85, -0.185, 6.3)
+const KAPAK_AGZI := Vector2(1.01, 0.83)      # bodrum kapağının çerçevesinin içi (x, z)
+const DIS_YER := [Vector3(-3.0, 0.2, 16.5), Vector3(0.6, 1.4, 8.5)]      # açılış: bütün sokak (ayak, bakılan)
+const DIS_YAKIN := [Vector3(1.0, 0.35, 10.9), Vector3(-0.85, 1.55, 6.3)]      # "projektör, bir de periskop" derken minibüsün tavanı
 var _beam_on := true
 var _t := 0.0
 var _caught_cd := 0.0
@@ -134,9 +140,7 @@ func _setup_garage() -> void:
 		Props.label(garage, tr("UI_CH3_TAG_CONFISCATED"), Garage.PLATFORM_POS + Vector3(0, 0.02, 0), 36, Color("ff5a4a"), Vector3(-90, 0, 0), 1.6)
 	else:
 		if machine == "sealed":
-			for a in [-35.0, 35.0]:
-				var band := Props.box(m, Vector3(2.3, 0.14, 0.02), Vector3(0, 1.25, 1.13), Color("c8323a"), Vector3(0, 0, a))
-				band.name = "Seal"
+			garage.muhurle(tr("UI_CH3_TAG_SEALED"))
 		_makine_kutu = Props.interactable(garage, "machine", Vector3(2.0, 2.4, 2.0), Garage.PLATFORM_POS + Vector3(0, 1.2, 0))
 	# Bodrum kapağı ve üstündeki kilim
 	_hatch = Node3D.new()
@@ -146,6 +150,9 @@ func _setup_garage() -> void:
 		_kanat = Node3D.new()
 		_hatch.add_child(_kanat)
 		Esya.bodrum_kapagi(_hatch, _kanat)
+		# Kapak kalkınca altı düz kara levhaydı. Yerdeki bant izlerinin (2,2 cm) üstünde durur; kapak kapalıyken tahtaları örtmesin diye gizli
+		_cukur = Cukur.kur(_hatch, KAPAK_AGZI, 1.9, {"merdiven": Color("9a7448"), "y": 0.0245})
+		_cukur.visible = false
 	else:
 		Props.box(_hatch, Vector3(1.0, 0.02, 0.8), Vector3(0, 0.01, 0), Color("1a1a1e"))
 		Props.box(_hatch, Vector3(1.1, 0.03, 0.08), Vector3(0, 0.015, -0.42), Garage.C_WOOD_DARK)
@@ -288,7 +295,13 @@ func _serit_kur() -> void:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec4 ort0 = vec4(0.0);      // ışığın yere değmediği yerler (x0, z0, x1, z1): açılan branda, bodrumun ağzı
+uniform vec4 ort1 = vec4(0.0);
+varying vec3 yer;
+bool icinde(vec4 r) { return yer.x > r.x && yer.x < r.z && yer.z > r.y && yer.z < r.w; }
+void vertex() { yer = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	if (icinde(ort0) || icinde(ort1)) { discard; }
 	float kenar = smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x);
 	float boy = mix(1.0, 0.28, UV.y) * smoothstep(1.0, 0.75, UV.y) * smoothstep(0.0, 0.03, UV.y);
 	ALBEDO = vec3(0.62, 0.72, 0.95) * 0.34;
@@ -303,6 +316,7 @@ void fragment() {
 	_serit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_serit.position = Vector3(0, 0.045, 0)
 	add_child(_serit)
+	_serit_mal = mt
 	# Işığın girdiği yer: kepengin alt aralığında parlayan çizgi ve çevresine taşan pus (içeri bakınca ışığın kapıdan geldiği belli olmuyordu)
 	var ks := Shader.new()
 	ks.code = """shader_type spatial;
@@ -325,6 +339,31 @@ void fragment() {
 	kn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kn.position = Vector3(0, 0.30 - 0.045, Garage.D / 2.0 - 0.10)
 	_serit.add_child(kn)
+
+
+## Garajın gölgesiz iç ışıkları kepengi tanımaz: dışarıdan bakınca ıslak yolda minibüsün altında beyaz lekeler yansıtıyordu. Sokaktayken
+## yalnız parıltıları kapanır (ışık sayısı değişmez, yeni gölgelendirici derlenmez)
+func _ic_parilti(acik: bool) -> void:
+	for l: Light3D in garage.find_children("*", "Light3D", true, false):
+		if acik and l.has_meta("parilti"):
+			l.light_specular = l.get_meta("parilti")
+			l.remove_meta("parilti")
+		elif not acik and not l.has_meta("parilti"):
+			l.set_meta("parilti", l.light_specular)
+			l.light_specular = 0.0
+
+
+## Işık şeridi yerden 4,5 cm yukarıda düz bir levha: brandanın alçak yerlerinde üstüne çıkıp leke leke kesişiyor, bodrumun ağzını gri bir
+## zemin gibi gösteriyordu. O dikdörtgenlerde çizilmez (brandayı projektörün kendi ışığı aydınlatır)
+func _serit_ort(hangi: int, r: Rect2) -> void:
+	if _serit_mal:
+		var g := garage.global_position
+		_serit_mal.set_shader_parameter("ort%d" % hangi, Vector4(r.position.x + g.x, r.position.y + g.z, r.end.x + g.x, r.end.y + g.z))
+
+
+func _branda_ser(k: float) -> void:
+	_branda.ser(k)
+	_serit_ort(0, Rect2(BRANDA_ALAN.position, Vector2(BRANDA_ALAN.size.x, _branda.on(k) - BRANDA_ALAN.position.y)))
 
 
 ## Projektörden kepenge uzanan ışık konisi: dış karede minibüsün garajı taradığı okunsun
@@ -449,14 +488,24 @@ func _run() -> void:
 	hud.clear_card()
 	# Dışarıdan: minibüs
 	player.gravity_on = false
-	player.global_position = Vector3(-3.0, 0.2, Garage.D / 2.0 + 13.5)
-	player.face(Vector3(0.6, 1.4, Garage.D / 2.0 + 5.5))
+	_ic_parilti(false)
+	player.global_position = DIS_YER[0]
+	player.face(DIS_YER[1])
 	await hud.fade_to(0.0, 0.8)
 	await _h("D5_H_01")
+	var yan: Tween
+	if not GameState.autotest:      # projektörle periskopu anlatırken yanaşır: sokağın ucundan ikisi de seçilmiyordu
+		yan = create_tween()
+		yan.tween_method(func(k: float) -> void:
+			player.global_position = (DIS_YER[0] as Vector3).lerp(DIS_YAKIN[0], k)
+			player.face((DIS_YER[1] as Vector3).lerp(DIS_YAKIN[1], minf(1.0, k * 1.25))), 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await _h("D5_H_02")
 	await hud.fade_to(1.0, 0.6)
+	if yan:      # söz hızlı geçilince yürüyüş sürüyor, garaja giren oyuncuyu sokağa geri çekip düşürüyordu
+		yan.kill()
 	if _sokak:
 		_sokak.visible = false      # kepenk kapalı: içeriden görünmez
+	_ic_parilti(true)
 	# İçeride
 	player.gravity_on = true
 	player.global_position = Garage.SPAWN_POS
@@ -727,7 +776,7 @@ func _seal() -> void:
 	for a in [-35.0, 35.0]:
 		player.hand_gesture("reach")
 		Audio.sfx("bant", 0.0, 0.93)
-		Props.box(m, Vector3(2.35, 0.1, 0.02), Vector3(0, 1.25, 1.15), Garage.C_TAPE, Vector3(0, 0, a + 5.0))
+		garage.capraz_bant(signf(a), 0.09, 0.022, 0.1, Garage.C_TAPE, m)
 		await _wait(0.7)
 	GameState.flags["seal_bypassed"] = true
 	_done["seal"] = true
@@ -776,8 +825,10 @@ func _kapak_ac() -> void:
 	if _kanat:
 		player.hand_gesture("reach")
 		Audio.sfx("door_metal", -16.0, 0.7)
+		_cukur.visible = true
 		var tw2 := create_tween()
 		tw2.tween_property(_kanat, "rotation_degrees:z", 104.0, _d(0.55)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_serit_ort(1, Rect2(Vector2(_hatch.position.x, _hatch.position.z) - KAPAK_AGZI * 0.5, KAPAK_AGZI))
 		await tw2.finished
 
 
@@ -787,6 +838,8 @@ func _kapak_kapat() -> void:
 		var tw := create_tween()
 		tw.tween_property(_kanat, "rotation_degrees:z", 0.0, _d(0.4)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await tw.finished
+		_cukur.visible = false
+		_serit_ort(1, Rect2())
 		Audio.sfx("kapi_kapan", -11.0, 1.04)
 		Vfx.dust(garage, _hatch.global_position + Vector3(0, 0.1, 0), 0.6)
 		player.shake(0.15)
@@ -854,6 +907,7 @@ var _kanat: Node3D
 var _makine_kutu: Node
 var _projektor: Node3D
 var _serit: MeshInstance3D
+var _serit_mal: ShaderMaterial
 var _telefon: Node3D
 var _telsiz_n: Node3D         # tezgâhtaki telsiz (itirafta Hikmet'in elinde)
 var _ipucu := ""
@@ -869,7 +923,10 @@ const YAY_0 := 36.0             # halkaların ek yeri (derece): kelepçelere ve 
 const BRANDA_ALAN := Rect2(-1.62, -2.93, 2.66, 2.51)
 const BRANDA_ALTI := [
 	{"kutu": Rect2(-1.14, -2.74, 2.28, 2.28), "y": 0.13, "kose": 1.61},
-	{"kutu": Rect2(-1.16, -2.68, 2.92, 0.26), "y": 0.34},
+	{"kutu": Rect2(-1.16, -2.72, 2.92, 0.30), "y": 0.36},
+	# Uyarı levhası ve sütun uçlarındaki halkalar (bezden sarı bir köşe çıkıyordu; ölçüldü)
+	{"kutu": Rect2(-0.82, -1.80, 0.62, 0.22), "y": 0.50}, {"kutu": Rect2(-1.46, -2.48, 2.50, 0.66), "y": 0.385}, {"kutu": Rect2(-1.44, -1.92, 2.52, 0.60), "y": 0.385},
+	{"kutu": Rect2(0.62, -2.48, 0.38, 0.42), "y": 0.425}, {"kutu": Rect2(-1.42, -1.92, 0.42, 0.44), "y": 0.425}, {"kutu": Rect2(0.88, -1.72, 0.20, 0.34), "y": 0.415},
 	{"boru": [-1.39, 0.96], "z": -2.14, "y": 0.30, "r": 0.19}, {"kutu": Rect2(-1.39, -2.44, 2.35, 0.60), "y": 0.33},
 	{"kutu": Rect2(0.345, -2.31, 0.34, 0.34), "y": 0.53}, {"kutu": Rect2(-0.74, -2.01, 1.08, 0.17), "y": 0.55},
 	{"boru": [-1.37, 0.98], "z": -1.58, "y": 0.30, "r": 0.19}, {"kutu": Rect2(-1.37, -1.88, 2.35, 0.60), "y": 0.33},
@@ -1198,7 +1255,7 @@ func _is_listesi() -> Array:
 	return [
 		{"ad": "halka", "id": "part:ring", "kutu": [Vector3(0, 1.3, -1.6), Vector3(2.0, 2.4, 1.6)], "sure": 2.6, "comel": 0.0, "f": _is_halka,
 			"civata": Transform3D(Basis(), HALKA_C + Vector3(cos(deg_to_rad(36.0)), sin(deg_to_rad(36.0)), 0) * 1.06 + Vector3(0, 0, 0.035)),
-			"dur": func(k: float) -> Vector3: return Vector3(lerpf(0.62, -0.1, smoothstep(0.1, 0.3, k)), 0, lerpf(-0.92, 0.42, smoothstep(0.18, 0.62, k))) + Vector3(-0.38, 0, 0.12) * smoothstep(0.88, 1.0, k),
+			"dur": func(k: float) -> Vector3: return Vector3(lerpf(0.62, -0.1, smoothstep(0.0, 0.16, k)), 0, lerpf(-0.92, 0.42, smoothstep(0.18, 0.62, k))) + Vector3(-0.38, 0, 0.12) * smoothstep(0.88, 1.0, k),
 			"egil": func(k: float) -> float: return 0.78 * smoothstep(0.38, 0.60, k),
 			"bak": _halka_bak, "el": _halka_el},
 		{"ad": "kopru", "id": "part:antenna", "kutu": [Vector3(-0.55, 1.7, -1.7), Vector3(2.4, 2.2, 1.4)], "sure": 2.8, "comel": 0.0, "f": _is_kopru,
@@ -1221,7 +1278,7 @@ func _is_listesi() -> Array:
 			"dur": func(k: float) -> Vector3: return (pt * Vector3(-0.02, 0, 0.72)).lerp(Vector3(0.72, 0, 0.62), smoothstep(0.52, 0.9, k)) * Vector3(1, 0, 1),
 			"egil": func(k: float) -> float: return 0.72 * smoothstep(0.52, 0.92, k),
 			"bak": func(_k: float) -> Vector3: return (_ob["masa"] as Node3D).transform * Vector3(0, 0.05, 0), "el": _pano_el},
-		{"ad": "branda", "id": "", "kutu": [Vector3(-0.2, 0.5, -1.9), Vector3(2.4, 1.4, 1.6)], "sure": 1.7, "comel": 0.35, "f": _branda.ser, "istem": "UI_QTE5_TARP",
+		{"ad": "branda", "id": "", "kutu": [Vector3(-0.2, 0.5, -1.9), Vector3(2.4, 1.4, 1.6)], "sure": 1.7, "comel": 0.35, "f": _branda_ser, "istem": "UI_QTE5_TARP",
 			"dur": func(k: float) -> Vector3: return Vector3(-0.2, 0, lerpf(-1.0, 0.28, smoothstep(0.1, 1.0, k))),
 			"bak": func(k: float) -> Vector3: return Vector3(-0.2, 0.25, _branda.on(k)), "el": func(k: float) -> Array: return _branda.el(k, 0.09)}]
 
@@ -1333,18 +1390,27 @@ func _halka_bak(k: float) -> Vector3:
 	return (h * Vector3(0, 0.35, 0)).lerp(h * (_yon(_YAY_YON) * 0.95), smoothstep(0.3, 0.7, k))
 
 
+## Önce orta halka (omuz hizasının üstü, erişilir), yattıkça en dıştaki halkanın tepesi: yukarıda dıştakine kol yetmiyordu, eller boşluktaydı
 func _halka_el(k: float) -> Array:
 	var h := (_ob["halka"] as Node3D).transform
-	var ac := lerpf(24.0, 17.0, k)
 	if k < 0.60:
-		return [h * (_yon(90.0 + ac) * 1.07), h * (_yon(90.0 - ac) * 1.07), h.basis * Vector3.RIGHT]
+		var m := smoothstep(0.20, 0.44, k)
+		var ac := lerpf(27.0, 20.0, m)
+		var r := lerpf(0.90, 1.07, m)
+		var q := ((_yay[1][0] as Node3D).get_parent() as Node3D).quaternion
+		return [h * (q * _yon(90.0 + ac) * r), h * (q * _yon(90.0 - ac) * r), h.basis * (q * _teget(90.0 + ac)), h.basis * (q * -_teget(90.0 - ac))]
 	# Yerde: sağ el demetin üstünde, sol el gelen çeyreği ucundan tutup altına çeker; sonunda ikisi de demette
 	var q := 1 if k < 0.70 else (2 if k < 0.79 else 3)
 	var bas: float = [0.60, 0.68, 0.77, 0.85][q]
-	var uc := clampf(YAY_0 + 90.0 * q * (1.0 - smoothstep(bas + 0.02, bas + 0.10, k)) + 8.0, 58.0, 142.0)
-	uc = lerpf(uc, 108.0, smoothstep(0.90, 0.96, k))
-	var sol := _yon(uc)
-	return [h * (sol * 1.07), h * (_yon(lerpf(73.0, 60.0, smoothstep(0.6, 0.7, k))) * 1.07), h.basis * Vector3(sol.y, -sol.x, 0)]
+	var uc := clampf(YAY_0 + 90.0 * q * (1.0 - smoothstep(bas + 0.02, bas + 0.10, k)) + 8.0, 58.0, 118.0)
+	uc = lerpf(lerpf(110.0, uc, smoothstep(0.60, 0.64, k)), 108.0, smoothstep(0.90, 0.96, k))
+	var sa := lerpf(70.0, 60.0, smoothstep(0.6, 0.7, k))
+	return [h * (_yon(uc) * 1.07), h * (_yon(sa) * 1.07), h.basis * _teget(uc), h.basis * -_teget(sa)]
+
+
+## Halkanın o noktasında, tepesine doğru değil sağa doğru giden teğet (sol başparmağın yönü)
+static func _teget(derece: float) -> Vector3:
+	return Vector3(sin(deg_to_rad(derece)), -cos(deg_to_rad(derece)), 0)
 
 
 ## Köprü: sol ucu sütunun başından öne sıyrılır, sağ sütunun üstünde dönerek kaideye iner; anten göğüs hizasında sökülüp yere
@@ -1388,10 +1454,13 @@ func _kopru_bak(k: float) -> Vector3:
 func _kopru_el(k: float) -> Array:
 	var t := (_ob["kopru"] as Node3D).transform
 	if k > 0.47 and k < 0.74:
+		# Bakır tablanın iki kenarı (yarıçapı 22 cm); kameranın sağı tablanın düzlemine indirilir
 		var a := garage.global_transform.affine_inverse() * (_ob["anten"] as Node3D).global_transform
-		var yan := player.camera.global_basis.x
-		return [a.origin - yan * 0.2, a.origin + yan * 0.2, a.basis.y]
-	return [t * Vector3(-2.72, 0.02, 0.12), t * Vector3(-2.3, 0.02, 0.12), t.basis.x]
+		var yan := a.basis.inverse() * (garage.global_basis.inverse() * player.camera.global_basis.x)
+		yan = Vector3(yan.x, 0, yan.z)
+		yan = yan.normalized() * 0.205 if yan.length() > 0.1 else Vector3(0.205, 0, 0)
+		return [a * (Vector3(0, 0.05, 0) - yan), a * (Vector3(0, 0.05, 0) + yan), (a.basis * yan.cross(Vector3.UP)).normalized()]
+	return [t * Vector3(-2.72, 0.05, 0.10), t * Vector3(-2.3, 0.05, 0.10), t.basis.x]
 
 
 ## Sütun: dibinden ayrılır, içeri doğru yatırılır; yatarken saati yukarı gelecek biçimde döner
@@ -1435,7 +1504,7 @@ func _is_pano(k: float) -> void:
 
 func _pano_el(_k: float) -> Array:
 	var t := (_ob["masa"] as Node3D).transform
-	return [t * Vector3(-0.31, 0.0, 0.10), t * Vector3(0.31, 0.0, 0.10), t.basis.z]
+	return [t * Vector3(-0.29, 0.045, 0.06), t * Vector3(0.29, 0.045, 0.06), t.basis.z]
 
 
 ## Dolaptan başa giden beş renkli tel: gerilir, 0,26'da kopar; iki yarısı ucundan sarkar
@@ -1498,7 +1567,7 @@ func _tasima(id: String) -> Array:
 			var dik := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD) * Basis(y, Vector3(-y.y, y.x, 0), Vector3.BACK).inverse()
 			var orta := y * 0.97 + Vector3(0, 0, -0.1275)
 			var tut := Basis(Vector3.BACK, 0.16) * Basis(Vector3.RIGHT, -0.18) * dik
-			return [Transform3D(tut, Vector3(-0.50, -0.12, -0.66) - tut * orta), Vector3(-0.36, -0.14, -0.55), Vector3(-0.12, -0.38, -0.50), Transform3D(dik, -(dik * orta))]
+			return [Transform3D(tut, Vector3(-0.675, -0.14, -0.66) - tut * orta), Vector3(-0.45, -0.16, -0.56), Vector3(-0.28, -0.40, -0.50), Transform3D(dik, -(dik * orta))]
 		"part:panel":      # açık defter gibi önde: ekran ve tuşlar yukarı bakar
 			var b := Basis(Vector3.RIGHT, 0.38)
 			return [Transform3D(b, Vector3(0.0, -0.44, -0.56)), Vector3(-0.31, -0.36, -0.52), Vector3(0.31, -0.36, -0.52), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, -0.15, 0))]
@@ -1541,7 +1610,10 @@ func _yuk_ver(yeni_yer: Node3D) -> Node3D:
 func _drop_into_hatch(id: String) -> void:
 	var p := Node3D.new()
 	garage.add_child(p)
-	p.global_position = _hatch.global_position + Vector3(0, 0.95, 0)
+	# Halka demeti boyu kadar yukarıdan; pano ile anten alçaktan ve oyuncunun tuttuğu yöne bakarak (havada yükselip kendi çevresinde dönüyorlardı)
+	p.global_position = _hatch.global_position + Vector3(0, 0.95 if id == "part:ring" else 0.5, 0)
+	if id != "part:ring":
+		p.global_rotation.y = player.global_rotation.y
 	var yuk := _yuk_ver(p)
 	Audio.sfx("whoosh_fly", -16.0, 0.9)
 	var tw := create_tween()
@@ -1768,7 +1840,7 @@ func _start_tuning() -> void:
 	await Stage.oyuncu_don(player, Vector3(-3.35, 1.05, -0.35), 0.0 if GameState.autotest else 0.25)
 	if machine == "confiscated":
 		await _kumandayi_bagla()
-	player.reach_grab(Vector3(-3.3, 1.0, -0.35))
+	_telsizi_al()      # ayarlarken elinde: kol tezgâhtaki telsize yetmiyor, yumruk boşlukta duruyordu
 	# Kadranı çevirirken söyler; sıra gelmeden frekans bulunduysa söylenmez ("frekansını bulayım" bulunduktan sonra geliyordu)
 	_soz([["SPK_HIKMET", "D5_H_TUNE", func() -> bool: return phase in ["to_radio", "tune"]]])
 	hud.set_objective("")
@@ -1935,6 +2007,8 @@ func _confession() -> void:
 
 ## Telsiz tezgâhtan ele geçer (bir metre ötedeki telsize boş yumruk uzatıp konuşuyordu)
 func _telsizi_al() -> void:
+	if is_instance_valid(_telsiz_el):      # frekansı ararken eline almıştı
+		return
 	_telsiz_n.visible = false
 	var el := Node3D.new()
 	if Esya.acik():
@@ -2113,9 +2187,11 @@ func _delik(rakam: int) -> float:
 ## Sağ elin işaret parmağının ucunu dünyadaki noktanın ekrandaki yerine götürür (w: 0 eski yer, 1 tam üstünde)
 func _parmak_koy(dunya: Vector3, w: float, ilk: Vector3) -> void:
 	var uc: Node3D = player.rig.fingers[0][1]
-	var u: Vector3 = player.camera.to_local(uc.to_global(Vector3(0, 0, -0.045)))
 	var h: Vector3 = player.camera.to_local(dunya)
 	h *= minf(1.0, 0.64 / h.length())      # kol bu kadar uzar; bakış doğrultusunda kaldığı için parmak yine deliğin üstünde görünür
+	# Kol sağ omuzdan gelir: önceki tutuşun (kartvizit) açısı kalınca kol ekranın tepesinden sarkıyordu
+	player.hand.quaternion = player.hand.quaternion.slerp(player._uzanan_q(h + Vector3(0.03, 0.03, 0.12)), w)
+	var u: Vector3 = player.camera.to_local(uc.to_global(Vector3(0, 0, -0.045)))
 	player.hand.position = ilk.lerp(player.hand.position + h - u, w)
 
 
@@ -2280,7 +2356,7 @@ func _on_focus(id: String) -> void:
 			elif id.begins_with("part:") and _carrying == "":
 				p = tr("UI_PROMPT5_PICK") % tr(PART_NAMES[id])
 			elif id == "hatch":
-				p = tr("UI_PROMPT5_DROP") if _carrying != "" else tr("UI_PROMPT5_EMPTY")
+				p = tr("UI_PROMPT5_DROP") if _carrying != "" else (tr("UI_PROMPT5_EMPTY") if _ipucu == "" else "")      # parça daha yeni konmuşken "önce bir parça getir" denmez
 			elif id.begins_with("spot:") and not id in _searched:
 				p = tr("UI_PROMPT5_SEARCH")
 			elif id == "radio_set" and machine == "confiscated":
@@ -2349,8 +2425,10 @@ func _isik_ipucu() -> void:
 	_ipucu = yazi
 	_on_focus(player.focus_id)
 	var gordu := false
-	while phase == "protect" and _ipucu == yazi and not _sokuyor:
+	var t := 0.0
+	while phase == "protect" and _ipucu == yazi and not _sokuyor and t < IPUCU_SN:      # ekranın ortasında: ışığa hiç girmeyenin önünde bölüm boyu duruyordu
 		await get_tree().process_frame
+		t += get_process_delta_time() if not get_tree().paused else 0.0
 		if _light_t > 0.05:
 			gordu = true
 		elif gordu and _light_t <= 0.0:

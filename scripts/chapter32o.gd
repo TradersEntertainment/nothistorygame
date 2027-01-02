@@ -1569,7 +1569,7 @@ func _manto_eller(dt: float) -> void:
 	var sol := c.to_local(mantlet.to_global(Vector3(x - 0.24, SIRIK_Y, SIRIK_Z)))
 	var sag := c.to_local(mantlet.to_global(Vector3(x + 0.24, SIRIK_Y, SIRIK_Z)))
 	if maxf(sol.length(), sag.length()) < 1.25:
-		player.iki_tut(sol, ek, sag, ek)
+		player.iki_tut(sol, ek, sag, -ek)      # yatay sırık: iki başparmak da içeri (sağ avuç alttan tutuyordu)
 
 
 ## İki marangoz bitmiş merdiveni kaldırıp hendeğin kıyısındaki yığına taşır (söz vardı, taşıyan yoktu). Merdiven kenarı
