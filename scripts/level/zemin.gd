@@ -822,6 +822,11 @@ class Ortu extends Node3D:
 			return
 		var m := Vector2i(floori(lp.x / HUCRE), floori(lp.z / HUCRE))
 		var n := int(ceil(YARICAP / HUCRE))
+		var yer2 := Vector2(lp.x, lp.z)
+		# Hücre sınırında duran ya da sınır boyunca yürüyen oyuncuda merkez her karede gidip geliyor, bütün örtü yeniden dolup yer
+		# oynuyordu (6, otağ yolu: 20 m'de 160 kez): sınır 1,2 m aşılmadan merkez değişmez
+		if m != _merkez and Rect2(Vector2(_merkez) * HUCRE, Vector2(HUCRE, HUCRE)).grow(1.2).has_point(yer2):
+			m = _merkez
 		if m != _merkez:
 			_merkez = m
 			_etkin.clear()
@@ -843,6 +848,7 @@ class Ortu extends Node3D:
 			for k: Vector2i in _etkin:
 				if not _hucre.has(k):
 					_hucre[k] = _sirala(_hucre_kur(k))
+					_son_imza.clear()
 					_kirli = true
 					yeni += 1
 					if yeni >= 3:
@@ -850,7 +856,19 @@ class Ortu extends Node3D:
 			_tamam = yeni == 0
 		if _kirli and (yeni == 0 or _hucre.size() < 6 or Engine.get_process_frames() % 8 == 0):
 			_kirli = false
-			_doldur(m)
+			_goz = yer2
+			_sira_tur.clear()
+			for t: String in TURLER + _mtur:
+				_doldur(t)
+		elif _tamam:
+			# Seyrelme oyuncunun kendi uzaklığıyla yavaş yavaş değişir. Eskiden hücre atladıkça 7-16 m ötedeki otun yüzde 70'i bir karede
+			# beliriyordu. Yürürken karede bir tür yenilenir (bütün örtü tek karede değil).
+			if _sira_tur.is_empty() and yer2.distance_squared_to(_goz) > YENILE * YENILE:
+				_goz = yer2
+				_sira_tur.append_array(TURLER)
+				_sira_tur.append_array(_mtur)
+			if not _sira_tur.is_empty():
+				_doldur(_sira_tur.pop_back())
 		# uzak önbellek temizliği
 		if _hucre.size() > 400:
 			for k: Vector2i in _hucre.keys():
@@ -878,47 +896,46 @@ class Ortu extends Node3D:
 			out[t] = [ornek, sira]
 		return out
 
-	func _doldur(m: Vector2i) -> void:
-		var buf := {}
-		var say := {}
-		for t: String in TURLER + _mtur:
-			buf[t] = PackedFloat32Array()
-			say[t] = 0
+	const YENILE := 1.5             # m: bu kadar yürüyünce seyrelme yenilenir
+	var _goz := Vector2.ZERO        # seyrelmenin ölçüldüğü yer
+	var _sira_tur: Array = []       # yenilenecek türler (karede bir)
+	var _son_imza := {}             # tür -> son doldurulan kesimin imzası (değişmeyen tür ekran kartına yeniden yazılmaz)
+
+	func _doldur(t: String) -> void:
+		var buf := PackedFloat32Array()
+		var say := 0
+		var imza := 0
 		for k: Vector2i in _etkin:
 			var h: Dictionary = _hucre.get(k, {})
-			if h.is_empty():
+			if not h.has(t):
 				continue
-			var dd := (Vector2(k - m)).length() * HUCRE
-			# uzaklığa göre seyrelme: 13 m'ye kadar tam, 48 m'de %8 (sıra < pay)
-			var pay := 1.0 if dd < 13.0 else lerpf(0.3, 0.08, clampf((dd - 13.0) / 35.0, 0.0, 1.0))
-			for t: String in h:
-				var tp := pay if t == "ot" else minf(1.0, pay * 2.5) if t != "birikinti" else 1.0
-				if MODEL.has(t):
-					tp = minf(1.0, pay * float(MODEL[t][3]))
-				var sira: PackedFloat32Array = h[t][1]
-				var c := sira.size()
-				var n := c if sira[c - 1] < tp else sira.bsearch(tp)
-				# bsearch 32 bit karşılaştırır: sınırdaki örnek eski kuralla (sıra < pay, 64 bit) kesilir
-				while n > 0 and sira[n - 1] >= tp:
-					n -= 1
-				while n < c and sira[n] < tp:
-					n += 1
-				if n == 0:
-					continue
-				buf[t].append_array(h[t][0] if n == c else h[t][0].slice(0, n * 16))
-				say[t] += n
-		for t: String in TURLER:
-			var mm: MultiMesh = _mm[t]
-			mm.instance_count = 0
-			mm.instance_count = say[t]
-			if say[t] > 0:
-				mm.buffer = buf[t]
-		for t: String in _mtur:
-			for mm: MultiMesh in _mmm[t]:
-				mm.instance_count = 0
-				mm.instance_count = say[t]
-				if say[t] > 0:
-					mm.buffer = buf[t]
+			var dd := ((Vector2(k) + Vector2(0.5, 0.5)) * HUCRE).distance_to(_goz)
+			# uzaklığa göre seyrelme: 13 m'ye kadar tam, 21 m'ye dek yumuşak iner, 48 m'de %8 (sıra < pay)
+			var pay := lerpf(0.3, 0.08, clampf((dd - 13.0) / 35.0, 0.0, 1.0))
+			pay = lerpf(1.0, pay, clampf((dd - 13.0) / 8.0, 0.0, 1.0))
+			var tp := pay if t == "ot" else minf(1.0, pay * 2.5) if t != "birikinti" else 1.0
+			if MODEL.has(t):
+				tp = minf(1.0, pay * float(MODEL[t][3]))
+			var sira: PackedFloat32Array = h[t][1]
+			var c := sira.size()
+			var n := c if sira[c - 1] < tp else sira.bsearch(tp)
+			# bsearch 32 bit karşılaştırır: sınırdaki örnek eski kuralla (sıra < pay, 64 bit) kesilir
+			while n > 0 and sira[n - 1] >= tp:
+				n -= 1
+			while n < c and sira[n] < tp:
+				n += 1
+			if n == 0:
+				continue
+			buf.append_array(h[t][0] if n == c else h[t][0].slice(0, n * 16))
+			say += n
+			imza = hash([imza, k, n])
+		if _son_imza.get(t, -1) == imza:
+			return
+		_son_imza[t] = imza
+		for mm: MultiMesh in (_mmm[t] if _mmm.has(t) else [_mm[t]]):
+			mm.instance_count = say
+			if say > 0:
+				mm.buffer = buf
 
 	## G26: bir alt karede (2 × 2 m) model örtü denemeleri. Bütçe: alt kare başına en çok 2 parça (yakında ~0,5/m²'den az).
 	func _model_ortu(out: Dictionary, r: RandomNumberGenerator, cx: float, cz: float, gy: float, otp: float, obek: Vector2,

@@ -23,7 +23,7 @@ uniform bool use_color = false;
 uniform float day = 0.0;
 
 varying flat float v_phase;      // flat: aradeğerlemenin son basamağı hash'i satır satır çiziyordu
-varying float v_top;
+varying float v_top;       // alev: yukarıdan bakış payı; hale: yakınlık sönümü
 varying float v_oran;      // boy / en
 varying float v_buyuk;     // 0 mum, 1 kamp ateşi: büyük alev çalkalanır, kopar, kıvılcım ve is atar; mum alevi durgun damladır
 varying vec2 v_pay;        // dörtgenin alevden taşan payı (kopan parçalar, kıvılcım ve is için yer)
@@ -70,7 +70,9 @@ void vertex() {
 		float wx = mix(sc.x, sc.x * 1.25, top) * v_pay.x;
 		w = o + right * VERTEX.x * wx + up * (VERTEX.y - 0.5 * top) * hy + vec3(0.0, sc.y * 0.3 * top, 0.0);
 	} else {
-		v_top = 0.0;
+		// Halenin içinden geçen kamera: dörtgen bütün ekranı turuncuya boyuyor, yakın düzlemi aşınca bir karede yok oluyordu (30o,
+		// meşalenin yanı). Derinliği çapının yarısından azalınca yumuşakça sönsün; daha uzaktan görünüşü aynı.
+		v_top = smoothstep(0.06, 0.45, -(VIEW_MATRIX * vec4(o, 1.0)).z / max(sc.x, 0.001));
 		w = o + cam_r * VERTEX.x * sc.x + cam_u * VERTEX.y * sc.y;
 	}
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
@@ -176,7 +178,7 @@ void fragment() {
 		float hot = exp(-r * r * 30.0);
 		// Parlaklık saydamlıkta: karanlıkta eski toplamalı hale ile aynı (renk × parlaklık), aydınlıkta yalnız ılık bir pus
 		ALBEDO = mix(edge_color.rgb, core_color.rgb, hot);
-		ALPHA = clamp(a * energy * glow, 0.0, 1.0);
+		ALPHA = clamp(a * energy * glow, 0.0, 1.0) * v_top;
 		if (use_color) {
 			ALBEDO *= mix(vec3(1.0), COLOR.rgb * 1.3, 0.7);
 			ALPHA *= COLOR.a;
