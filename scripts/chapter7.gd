@@ -371,42 +371,60 @@ func _build_camp() -> void:
 	_tolga = Saha.kur(self, _truth, _tolga_kilik(), _item_suffix("tent", false) if _route == "B" else "")
 
 
-## Kalkanın yüzüne yapışan gri bant: modelin kubbesini izler (kenarları kalkandan taşan, önünde duran düz bir çıtaydı)
+## Kalkanın yüzüne yapışan gri bant: modelin kubbesini izler (kenarları kalkandan taşan, önünde duran düz bir çıtaydı).
+## Ortadaki demir göbeğin üstünden değil, yanından geçer; yükseklik iki kenarda ayrı, üçgenlerin içinden ölçülür
 func _kalkan_bandi(sh: Node3D) -> void:
-	const N := 16
+	const N := 18
 	const BOY := 0.56
 	const EN := 0.056
+	const KAY := 0.13
+	const YOK := -9.0
 	var d := Vector2.from_angle(deg_to_rad(35.0))
-	var z: Array[float] = []
-	z.resize(N + 1)
-	z.fill(-1.0)
+	var yan := Vector2(-d.y, d.x)
+	var z := PackedFloat32Array()
+	z.resize((N + 1) * 2)
+	z.fill(YOK)
 	var ters := sh.global_transform.affine_inverse()
 	for m: MeshInstance3D in sh.find_children("*", "MeshInstance3D", true, false):
 		if m.mesh == null or not m.is_visible_in_tree():
 			continue
 		var x := ters * m.global_transform
-		for v in m.mesh.get_faces():
-			var p := x * v
-			var q := Vector2(p.x, p.y)
-			var i := roundi((q.dot(d) / BOY + 0.5) * N)
-			if i >= 0 and i <= N and absf(q.cross(d)) < EN * 0.7:
-				z[i] = maxf(z[i], p.z)
-	for i in range(1, N + 1):
-		if z[i] < 0.0:
-			z[i] = z[i - 1]
-	for i in range(N - 1, -1, -1):
-		if z[i] < 0.0:
-			z[i] = z[i + 1]
+		var f := m.mesh.get_faces()
+		for t in range(0, f.size() - 2, 3):
+			var a := x * f[t]
+			var b := x * f[t + 1]
+			var c := x * f[t + 2]
+			var va := Vector2(a.x, a.y).dot(yan) - KAY
+			var vb := Vector2(b.x, b.y).dot(yan) - KAY
+			var vc := Vector2(c.x, c.y).dot(yan) - KAY
+			if minf(va, minf(vb, vc)) > EN * 0.5 or maxf(va, maxf(vb, vc)) < -EN * 0.5:
+				continue
+			var A := Vector2((Vector2(a.x, a.y).dot(d) / BOY + 0.5) * N, va)
+			var B := Vector2((Vector2(b.x, b.y).dot(d) / BOY + 0.5) * N, vb)
+			var C := Vector2((Vector2(c.x, c.y).dot(d) / BOY + 0.5) * N, vc)
+			var alan := (B - A).cross(C - A)
+			if absf(alan) < 1e-9:
+				continue
+			for i in range(maxi(0, ceili(minf(A.x, minf(B.x, C.x)))), mini(N, floori(maxf(A.x, maxf(B.x, C.x)))) + 1):
+				for s in 2:
+					var q := Vector2(i, (s - 0.5) * EN)
+					var u := (q - A).cross(C - A) / alan
+					var v := (B - A).cross(q - A) / alan
+					if u >= -0.001 and v >= -0.001 and u + v <= 1.001:
+						z[i * 2 + s] = maxf(z[i * 2 + s], a.z + (b.z - a.z) * u + (c.z - a.z) * v)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var yan := Vector2(-d.y, d.x) * EN * 0.5
+	var say := 0
 	for i in N + 1:
-		var o := d * (float(i) / N - 0.5) * BOY
-		var egim := (z[mini(i + 1, N)] - z[maxi(i - 1, 0)]) / (BOY / N * (mini(i + 1, N) - maxi(i - 1, 0)))
-		var h := maxf(z[i], (z[maxi(i - 1, 0)] + z[mini(i + 1, N)]) * 0.5) + 0.003
-		for s: float in [-1.0, 1.0]:
-			st.set_normal(Vector3(-d.x * egim, -d.y * egim, 1.0).normalized())
-			st.add_vertex(Vector3(o.x + yan.x * s, o.y + yan.y * s, h))
+		if z[i * 2] <= YOK or z[i * 2 + 1] <= YOK:      # kalkanın dışı
+			continue
+		for s in 2:
+			var o := d * (float(i) / N - 0.5) * BOY + yan * (KAY + (s - 0.5) * EN)
+			st.set_normal(Vector3(o.x, o.y, 0.45).normalized())
+			st.add_vertex(Vector3(o.x, o.y, z[i * 2 + s] + 0.0025))
+		say += 1
+	if say < 2:
+		return
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
