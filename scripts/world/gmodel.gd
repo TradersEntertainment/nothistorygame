@@ -172,6 +172,9 @@ static func _sablon_of(ad: String) -> Array:
 			mats.append(mi.get_active_material(si))
 		parcalar.append([mi.mesh, xf])
 		out.append({"mesh": mi.mesh, "xf": xf, "mats": mats})
+	# Modelin kendi malzemeleri, onları çizen geçici düğümler silinene dek tutulur: tezgâhın tahtası takılınca asıl malzeme çizimden
+	# önce siliniyor, motor her açılışta dört kez 'Parameter "material" is null' yazıyordu
+	var asil: Array = out.map(func(q: Dictionary) -> Array: return (q["mats"] as Array).duplicate())
 	var son := Callable()
 	if ad == "ordugah_tezgah":      # gri ve oluklu, sac gibi okunuyordu: tahta dokusu, düz üst yüz
 		son = func(m: Mesh, i: int) -> Mesh: return load("res://scripts/level/tezgah_tahta.gd").sablon(m, out[i]["mats"])
@@ -179,6 +182,7 @@ static func _sablon_of(ad: String) -> Array:
 	for i in out.size():
 		out[i]["mesh"] = ky["a"][i]
 	tmp.free()
+	asil.clear()
 	if out.is_empty():
 		return []
 	_sablon[ad] = out
