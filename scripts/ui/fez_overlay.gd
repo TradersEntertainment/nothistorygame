@@ -70,7 +70,17 @@ func _ready() -> void:
 
 
 func _gorunur() -> void:
-	_katman.visible = is_visible_in_tree()
+	_katman.visible = is_visible_in_tree() and _kendi_gozu()
+
+
+## Başın şapkası yalnız oyuncunun kendi gözünden görünür: ara sahne kamerası karşıdan bakarken ekranın üstünde siper asılı
+## kalıyordu (3: Nihat'ın garaja inişi ve Hikmet'in telsize fısıltısı)
+func _kendi_gozu() -> bool:
+	if not is_inside_tree():
+		return true
+	var kam := get_viewport().get_camera_3d()
+	var pl := get_tree().get_first_node_in_group("player")
+	return kam == null or pl == null or pl.is_ancestor_of(kam)
 
 
 func _process(delta: float) -> void:

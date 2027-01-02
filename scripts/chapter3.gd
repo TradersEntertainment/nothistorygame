@@ -211,28 +211,79 @@ func _build_clues() -> void:
 	garage.add_child(shells)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
-	for i in 14:
-		Props.ball(shells, 0.018, Vector3(rng.randf_range(-0.25, 0.25), 0.01, rng.randf_range(-0.2, 0.2)), Color("d9b98a"), Vector3(1.2, 0.5, 1.0), 5)
+	var ok := Ofis.new()
+	for i in 22:      # soyulmuş zar: ince, içi boş yarım kabuk (yassı top idi); arada üç dane düşmüş
+		var t := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0, TAU), PI if i % 3 == 0 else rng.randf_range(-0.5, 0.5))),
+			Vector3(rng.randf_range(-0.25, 0.25), 0.0055, rng.randf_range(-0.2, 0.2)))
+		var c := Color("d8b27a").lerp(Color("b98a52"), rng.randf())
+		var boy := rng.randf_range(0.0075, 0.0095)
+		if i < 3:
+			ok.torna(t, [[0.0, -0.005], [0.0045, -0.0042], [0.0062, 0.0], [0.0048, 0.0042], [0.0014, 0.0062], [0.0, 0.0064]], c.lightened(0.15), 12)
+			continue
+		for ters: bool in [false, true]:
+			ok.kabuk(t, func(u: float, v: float) -> Vector3:
+				var a := 0.12 + u * 1.45
+				var r := boy * (1.0 + 0.10 * sin(v * TAU * 3.0 + i) * u) * (0.96 if ters else 1.0)
+				return Vector3(sin(a) * cos(v * TAU) * r, -cos(a) * r * 0.8, sin(a) * sin(v * TAU) * r), 4, 12, func(_u, _v): return c.lightened(0.12) if ters else c, true, ters, "mat")
+	ok.kur(shells)
 	_clue(shells, "clue:shells", Vector3(0.7, 0.4, 0.6))
 	var tassel := Node3D.new()
-	tassel.position = Garage.PLATFORM_POS + Vector3(0.45, 0.09, 0.35)
+	tassel.position = Garage.PLATFORM_POS + Vector3(0.45, 0.133, 0.35)      # platformun sacı 0,13'te: püskül de halkası da sacın altında kalıyor, hiç görünmüyordu
 	garage.add_child(tassel)
-	Props.cyl(tassel, 0.006, 0.22, Vector3(0.0, 0.006, 0), Color("141414"), Vector3(0, 30, 90), 4)
-	Props.ball(tassel, 0.03, Vector3(0.11, 0.02, 0.06), Color("141414"), Vector3(1, 0.6, 1), 6)
+	# Fesin püskülü: kopuk ibrişim kordon, düğüm, yere yayılan siyah ipek teller (bir çubukla bir top idi)
+	var op := Ofis.new()
+	var ip := Color("1c1a20")
+	var onceki := Vector3(-0.13, 0.004, -0.05)
+	for i in range(1, 9):
+		var k := i / 8.0
+		var n := Vector3(lerpf(-0.13, 0.02, k), 0.004, -0.05 + sin(k * 5.0) * 0.028)
+		op.boru(onceki, n, 0.0028, ip.lightened(0.06), "parlak", 6)
+		onceki = n
+	op.torna(Transform3D(Basis(Vector3.BACK, -PI / 2.0), onceki + Vector3(-0.006, 0.004, 0)), [[0.0, 0.0], [0.006, 0.001], [0.0092, 0.007], [0.0088, 0.014], [0.0062, 0.018], [0.0078, 0.024], [0.0, 0.026]], ip.lightened(0.10), 14, "parlak")
+	for i in 46:
+		var a := rng.randf_range(-0.42, 0.42)
+		var boy := rng.randf_range(0.085, 0.115)
+		var a1 := a + rng.randf_range(-0.16, 0.16)
+		var bas := onceki + Vector3(0.016, rng.randf_range(0.002, 0.009), rng.randf_range(-0.005, 0.005))
+		var orta := bas + Vector3(cos(a), 0, sin(a)) * boy * 0.5
+		orta.y = rng.randf_range(0.002, 0.006)
+		var son := orta + Vector3(cos(a1), 0, sin(a1)) * boy * 0.5
+		son.y = 0.0015
+		var c := ip.lightened(rng.randf() * 0.14)
+		op.boru(bas, orta, 0.0011, c, "parlak", 4)
+		op.boru(orta, son, 0.0009, c, "parlak", 4)
+	op.kur(tassel)
 	_clue(tassel, "clue:fez", Vector3(0.6, 0.4, 0.6))
 	var tape := Node3D.new()
 	tape.position = garage.panel_node.global_position + Vector3(-0.35, 0.0, 0.35)
 	garage.add_child(tape)
-	for i in 5:
-		Props.box(tape, Vector3(0.09, 0.005, 0.04), Vector3(rng.randf_range(-0.15, 0.15), 0.003, rng.randf_range(-0.12, 0.12)), Garage.C_TAPE, Vector3(0, rng.randf_range(0, 180), 0))
+	var ob := Ofis.new()
+	for i in 6:      # yırtılmış koli bandı: kenarı tırtıklı, ucu kıvrılmış ince şerit (düz tahta parçası gibiydi)
+		var t := Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)), Vector3(rng.randf_range(-0.17, 0.17), 0.0015 + i * 0.0006, rng.randf_range(-0.14, 0.14)))
+		var boy := rng.randf_range(0.07, 0.13)
+		var kiv := rng.randf_range(0.35, 1.5)
+		var c := Garage.C_TAPE.darkened(rng.randf() * 0.18)
+		for ters: bool in [false, true]:
+			ob.kabuk(t, func(u: float, v: float) -> Vector3:
+				var uc := 0.004 * sin(v * 40.0 + i) if u < 0.01 or u > 0.99 else 0.0
+				var k := maxf(u - 0.62, 0.0) / 0.38      # uç yukarı kıvrılır
+				var x := (minf(u, 0.62) - 0.5) * boy
+				if k > 0.0:
+					x += sin(k * kiv) / kiv * boy * 0.38
+				return Vector3(x + uc, (1.0 - cos(k * kiv)) / kiv * boy * 0.38, (v - 0.5) * 0.048), 14, 8, func(_u, _v): return c.lightened(0.10) if ters else c, false, ters, "parlak")
+	ob.kur(tape)
 	_clue(tape, "clue:tape", Vector3(0.7, 0.5, 0.7))
 
 
 func _clue(node: Node3D, id: String, size: Vector3) -> void:
 	_clue_nodes[id] = node
+	for mi in node.find_children("*", "MeshInstance3D", true, false):      # dağınık parçalar tek ağda: ortak temas gölgesi altlarına koca siyah bir leke koyuyordu
+		mi.set_meta("is_golgesiz", true)
 	Props.interactable(node, id, size, Vector3(0, size.y / 2.0, 0))
 	# Tarayıcı işareti: hafifçe parlayan halka
-	var ring := Props.ring(node, 0.16, 0.2, Vector3(0, 0.01, 0), Color("6ff2c8"), Vector3.ZERO, 1.5)
+	# (ince çizgi: kalın ve çok parlakken yerde beyaz bir tabak gibi duruyordu)
+	var ring := Props.ring(node, 0.262, 0.27, Vector3(0, 0.006, 0), Color("3fd8a8"), Vector3.ZERO, 0.9)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.name = "Marker"
 
 
@@ -656,6 +707,7 @@ func _arrival() -> void:
 		pt.tween_property(paper, "rotation_degrees", paper.rotation_degrees + Vector3(randf_range(-200, 200), randf_range(-200, 200), 0), 1.6)
 	var out := create_tween().set_parallel(true)
 	out.tween_property(pillar, "scale", Vector3(0.02, 1.2, 0.02), 0.35)
+	out.tween_callback(pillar.hide).set_delay(0.35)      # sahne bitene dek havada ince beyaz bir çubuk kalıyordu
 	out.tween_property(light, "light_energy", 0.0, 0.8)
 	for r in rings:
 		out.tween_property(r, "scale", Vector3.ONE * 0.01, 0.4)
@@ -818,8 +870,31 @@ func _brew_tea() -> void:
 	if _ocak.visible:
 		return
 	_ocak.visible = true
-	Vfx.steam(get_node("TeaStation") as Node3D, Vector3(0, 0.45, 0))
+	Vfx.steam(get_node("TeaStation") as Node3D, Vector3(0.1, 0.5, 0.14))
 	Audio.sfx("kap", -8.0, 0.93)
+
+
+## Atölyenin ocağı: mavi piknik tüpü, üstünde ızgaralı bek; yanınca bekin çevresinde mavi alev (düz kutu ve koniydi)
+func _piknik_tupu(st: Node3D) -> void:
+	var o := Ofis.new()
+	var x := Transform3D()
+	var mavi := Color("2c64a6")
+	o.torna(x, [[0.0, 0.0], [0.082, 0.0], [0.086, 0.012], [0.080, 0.016], [0.094, 0.030], [0.102, 0.058], [0.102, 0.120], [0.094, 0.148], [0.070, 0.166], [0.030, 0.174], [0.0, 0.175]], mavi, 32, "parlak")
+	o.torna(x, [[0.0, 0.172], [0.020, 0.172], [0.020, 0.196], [0.012, 0.200], [0.012, 0.216], [0.040, 0.222], [0.046, 0.232], [0.044, 0.240], [0.0, 0.242]], Color("8b8f96"), 24, "metal")
+	o.boru(Vector3(0.012, 0.188, 0.0), Vector3(0.062, 0.188, 0.0), 0.005, Color("8b8f96"), "metal", 8)
+	o.torna(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(0.060, 0.188, 0.0)), [[0.0, 0.0], [0.013, 0.0], [0.014, 0.012], [0.0, 0.014]], Color("b5352c"), 14)      # vana
+	for i in 4:      # ızgara ayakları
+		var d := Vector3(cos(TAU * i / 4.0 + 0.4), 0, sin(TAU * i / 4.0 + 0.4))
+		o.boru(d * 0.040 + Vector3(0, 0.226, 0), d * 0.098 + Vector3(0, 0.246, 0), 0.0045, Color("3a3c42"), "metal", 6)
+		o.boru(d * 0.098 + Vector3(0, 0.246, 0), d * 0.060 + Vector3(0, 0.259, 0), 0.0045, Color("3a3c42"), "metal", 6)
+	o.kur(st)
+	_ocak = Node3D.new()
+	_ocak.visible = false
+	st.add_child(_ocak)
+	for i in 14:
+		var a := TAU * i / 14.0
+		var al := Props.cyl(_ocak, 0.0055, 0.022, Vector3(cos(a) * 0.048, 0.245, sin(a) * 0.048), Color("58a8ff"), Vector3.ZERO, 6, 0.0005, 3.0)
+		al.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _cay_kur() -> void:
@@ -829,12 +904,8 @@ func _cay_kur() -> void:
 	st.name = "TeaStation"
 	st.position = TEA_STOVE
 	add_child(st)
-	Props.box(st, Vector3(0.3, 0.08, 0.3), Vector3(0, 0.04, 0), Color("3a3a40"))
-	_ocak = Props.cyl(st, 0.1, 0.02, Vector3(0, 0.09, 0), Color("ff7a2a"), Vector3.ZERO, 10, -1.0, 2.0)
-	_ocak.visible = false
-	Props.cyl(st, 0.12, 0.16, Vector3(0, 0.18, 0), Color("c0c4cc"), Vector3.ZERO, 12, 0.1)
-	Props.cyl(st, 0.08, 0.12, Vector3(0, 0.33, 0), Color("d8dce4"), Vector3.ZERO, 12, 0.06)
-	Props.cyl(st, 0.012, 0.1, Vector3(0.1, 0.36, 0), Color("c0c4cc"), Vector3(0, 0, 60), 5)
+	_piknik_tupu(st)
+	BuroKoridor.caydanlik(st, Vector3(0, 0.262, 0), Color("b9bec6"), 0.82, deg_to_rad(35.0))
 	for i in 2:
 		var g := _tea_glass()
 		g.position = TEA_STOVE + Vector3(0.18, 0.0, 0.25 + i * 0.12)
@@ -1809,16 +1880,12 @@ func _interrogation() -> void:
 		0:
 			_approach = "rule"
 			_set_persuade(_persuade + 10)
-			await _n("D3_N_RULE")
-			await _h("D3_H_RULE")
-			await _h("D3_H_LIE_RULE")
+			await _sorgu_sozu([["SPK_NIHAT", "D3_N_RULE"], ["SPK_HIKMET", "D3_H_RULE"], ["SPK_HIKMET", "D3_H_LIE_RULE"]])
 		1:
 			_approach = "kind"
 			_set_persuade(_persuade + 15)
-			await _n("D3_N_KIND")
-			await _h("D3_H_KIND")
-			await _h("D3_H_LIE_KIND")
-			await _n("D3_N_LIE_KIND_SLIP")
+			await _sorgu_sozu([["SPK_NIHAT", "D3_N_KIND"], ["SPK_HIKMET", "D3_H_KIND"], ["SPK_HIKMET", "D3_H_LIE_KIND"],
+				["SPK_NIHAT", "D3_N_LIE_KIND_SLIP"]])
 		_:
 			_approach = "tea"
 			_set_persuade(_persuade + 20)
@@ -1880,6 +1947,7 @@ func _interrogation() -> void:
 		await _h("D3_H_END_34")
 		# Nihat çıkar (karartma: kapı, merdiven, ne varsa); Hikmet artık yalnızken telsize fısıldar
 		await hud.fade_to(1.0, 0.8)
+		hud.meters.set_persuade(-1)      # Nihat gitti: yalnız kalan Hikmet'in üstünde "Doğruyu söyletme %0" duruyordu
 		await _fisilti_kadraji()
 		await _h("D3_H_END_34B_KIND" if kind_lie else "D3_H_END_34B")
 		_busy = false
@@ -1998,14 +2066,7 @@ func _paket_kur() -> void:
 	BuroKoridor.daktilo(bureau, y + Vector3(0.02, 0, 0.62), -PI / 2)
 	var o := Ofis.new()
 	var x := Transform3D(Basis(Vector3.UP, -PI / 2), y + Vector3(0.02, 0, -0.5))
-	var k := Color("5a4a3a")
-	o.kutu(x * Transform3D(Basis(), Vector3(0, 0.022, 0)), Vector3(0.34, 0.044, 0.27), 0.02, k)
-	o.kutu(x * Transform3D(Basis(), Vector3(0, 0.054, 0.008)), Vector3(0.325, 0.026, 0.245), 0.013, k.lightened(0.05))
-	o.kutu(x * Transform3D(Basis(), Vector3(0, 0.0675, -0.062)), Vector3(0.075, 0.003, 0.09), 0.001, Color("b9a98a"))      # astar
-	for s: float in [-1.0, 1.0]:      # yaka
-		o.kutu(x * Transform3D(Basis(Vector3.UP, s * 0.42), Vector3(s * 0.045, 0.0695, -0.045)), Vector3(0.038, 0.006, 0.16), 0.003, k.darkened(0.25))
-	for i in 3:
-		o.torna(x * Transform3D(Basis(), Vector3(0.0, 0.067, 0.03 + i * 0.034)), [[0.0, 0.0], [0.008, 0.0], [0.008, 0.003], [0.0, 0.0042]], Color("d2b878"), 12)
+	BuroKoridor.yelek(o, x, Color("5a4a3a"))
 	o.kur(bureau)
 
 
@@ -2043,6 +2104,7 @@ func _sabotage() -> void:
 		var dir := to - hikmet.global_position
 		hud.bark("SPK_HIKMET", "D3_H_SWEEP_" + str(randi() % 3 + 1), 3.0)
 		_sab_uyar(id)
+		_supurge_al()
 		_sab_tw = _walk_hikmet(to, maxf(1.5, dir.length() / 0.9))
 		await _sab_yol()
 		if not _sab_on:
@@ -2054,6 +2116,9 @@ func _sabotage() -> void:
 			continue
 		# Süpürür: ipucuna döner, eğilir, eliyle süpürür; ipucu ayağının dibine kayar
 		hikmet.face_toward(node.global_position)
+		hikmet.set_activity("sweep")
+		if is_instance_valid(_supurge):
+			_supurge.remove_meta("tool_frozen")
 		var slide := node.global_position.lerp(Vector3(hikmet.global_position.x, node.global_position.y, hikmet.global_position.z), 0.5)
 		# Dört vuruş; "Delile gidiyor" uyarısı en az bir saniyedir duyulmuyorsa sürer: ipucu habersiz gitmez (İngilizcede süpürme sözü
 		# 3,9 sn, yol ve dört vuruş 3,96 sn: uyarı ancak ipucu giderken başlıyordu)
@@ -2061,7 +2126,6 @@ func _sabotage() -> void:
 		while k < 4 or (_sab_uyari_t < 1.0 and not _busy):
 			if not _sab_on or _sab_target != id or _clues.has(id):
 				break
-			hikmet.emote("lean")
 			Audio.sfx("paper_tear", -16.0, 0.6 + mini(k, 5) * 0.1)
 			k += 1
 			var st := create_tween()
@@ -2075,6 +2139,7 @@ func _sabotage() -> void:
 			continue
 		if not _clues.has(id) and not _busy:
 			_lost[id] = true
+			_supurme_bitti()
 			_sab_target = ""      # ipucu gitti: bundan sonra yanına varmak "yakalamak" sayılmaz
 			node.visible = false
 			for c in node.get_children():
@@ -2130,9 +2195,32 @@ func _sab_yol() -> void:
 		await get_tree().process_frame
 
 
+## "Bir süpüreyim şurayı": süpürge elinde gider, ipucunun üstünde süpürür (boş elle dikilip duruyordu, ipucu kendi kayıyordu)
+var _supurge: Node3D
+
+func _supurge_al() -> void:
+	if not is_instance_valid(_supurge):
+		_supurge = Items.attach_tool(hikmet, "broom", {"phase": 0.0, "frozen": true, "aim": Vector3(0.06, 0.02, 0.62)})
+
+
+func _supurge_birak() -> void:
+	hikmet.set_activity("")
+	if is_instance_valid(_supurge):
+		_supurge.queue_free()
+	_supurge = null
+
+
+func _supurme_bitti() -> void:
+	hikmet.set_activity("")
+	if is_instance_valid(_supurge):
+		_supurge.set_meta("tool_frozen", true)      # elde, yolda sallanmaz
+
+
 ## Hikmet tezgâha döner, varınca oyuncuya bakar. Yürüyüş _sab_tw'dedir: sorgu başlarsa _sab_stop onu da durdurur.
 func _hikmet_eve(sure: float) -> void:
+	_supurme_bitti()
 	_sab_tw = _walk_hikmet(Vector3(-2.7, 0, -0.9), sure)
+	_sab_tw.finished.connect(_supurge_birak)
 	_sab_tw.finished.connect(_hikmet_bak)
 
 
@@ -2162,6 +2250,8 @@ func _sab_stop(eve := false) -> void:
 		_sab_tw.kill()
 	if eve and disarida:
 		_hikmet_eve(1.6)
+	elif hikmet != null:
+		_supurge_birak()
 
 
 ## Kol/el ekibi (kör tur a1/a2: "sol el sandıktaki tepsinin içine giriyor"): Hikmet telsize atılırken sandığın 17 cm yakınına
@@ -2267,29 +2357,43 @@ func _telsiz_bakisi() -> Vector3:
 	return goz + Vector3(f.x, tan(atan2(f.y, yatay) + deg_to_rad(12.0)) * yatay, f.z)
 
 
-## "(Telsize atılır)": Hikmet telsizin üstüne eğilir, sağ elini üstüne kapar; birak[0] olana dek öyle kalır
+## "(Telsize atılır)": Hikmet telsizin üstüne eğilir, tepsiden uzak elini üstüne kapar; birak[0] olana dek öyle kalır
 func _telsize_kapan(birak: Array) -> void:
 	var r: Rig = hikmet.rig
 	if r == null or GameState.autotest:
 		hikmet.emote("lean")
 		return
-	r.lock += 1
+	r.lock += 2      # biri eğilen gövdenin (emote_govde), biri kolun: tek kilitte kollar boşta sayılıyor, el belinde kalıyordu
 	r.emote_govde += 1
 	var b0 := [r.body.position.y, r.govde_gecikme(), r.leg_l.rotation, r.leg_r.rotation, r.knee_l.rotation.x, r.knee_r.rotation.x]
-	hikmet._uzan_sol = false
-	hikmet._uzan_hedef = _radio.global_position + Vector3(0, 0.17, 0)
+	# Tepsiden uzak el (çayların içinden geçmez); bebeğin kolu da hedefte (Stage.reach gibi)
+	var ust := _radio.global_position + Vector3(0, 0.15, 0)
+	var cay: Vector3 = (_tea[0] as Node3D).global_position if not _tea.is_empty() and is_instance_valid(_tea[0]) else ust
+	var sol := r.arm_l.global_position.distance_to(cay) > r.arm_r.global_position.distance_to(cay)
+	var kol := r.arm_l if sol else r.arm_r
+	var dir := r.elbow_l if sol else r.elbow_r
+	var k0 := [kol.rotation, dir.rotation]
+	hikmet._uzan_sol = sol
+	hikmet._uzan_hedef = ust
+	var kutup := Vector3.DOWN + hikmet.global_basis.x * (-0.6 if sol else 0.6)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
-	tw.tween_method(r._egil_poz.bind(0.34, b0, true), 0.0, 1.0, 0.32)
+	tw.tween_method(func(w: float) -> void:
+		r._egil_poz(w, 0.44, b0, true)
+		Rig.reach(kol, dir, ust, kutup)
+		kol.rotation = (k0[0] as Vector3).lerp(kol.rotation, w)
+		dir.rotation = (k0[1] as Vector3).lerp(dir.rotation, w), 0.0, 1.0, 0.32)
 	tw.tween_property(hikmet, "_uzan_w", 1.0, 0.28)
 	await tw.finished
 	while not birak[0]:
 		await get_tree().process_frame
 	var tg := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
 	tg.tween_property(hikmet, "_uzan_w", 0.0, 0.3)
-	tg.tween_method(r._egil_poz.bind(0.34, b0, false), 1.0, 0.0, 0.4)
+	tg.tween_method(r._egil_poz.bind(0.44, b0, false), 1.0, 0.0, 0.4)
+	tg.tween_property(kol, "rotation", k0[0], 0.35)
+	tg.tween_property(dir, "rotation", k0[1], 0.35)
 	await tg.finished
 	hikmet._uzan_w = 0.0
-	r.lock = maxi(0, r.lock - 1)
+	r.lock = maxi(0, r.lock - 2)
 	r.emote_govde -= 1
 
 
@@ -2343,9 +2447,32 @@ func _fisilti_kadraji() -> void:
 	kam.global_position = yer
 	kam.look_at(bas.lerp(_radio.global_position, 0.25))
 	kam.current = true
-	hikmet.set_activity("lean_down")
-	await _wait(0.5)
+	_telsiz_elde()
+	await _wait(0.9)
 	await hud.fade_to(0.0, 0.6)
+
+
+## Telsiz Hikmet'in elinde, ağzının önünde: "(Telsize, fısıltıyla)" derken telsiz sandıkta duruyor, o boş elini sallıyordu
+func _telsiz_elde() -> void:
+	var r: Rig = hikmet.rig
+	if r == null or r.arm_r == null or r.elbow_r == null:
+		return
+	_radio.visible = false
+	var n := Node3D.new()
+	var t := telsiz_kur()
+	n.add_child(t)
+	t.position = Vector3(0, -0.07, 0)
+	r.hold_item(n, false, false)
+	var sayac := Node3D.new()      # GDeri tuttuğunu dirseğin çocuk sayısı değişince arar (tepsiden kalan sayıyla aynı olmasın)
+	sayac.set_meta("not_held", true)
+	r.elbow_r.add_child(sayac)
+	if is_instance_valid(r._held):
+		r._held.set_meta("esya_tur", "sise")      # yumruk gövdesini sarar (1'deki kumanda gibi)
+	await _wait(0.4)
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(r.arm_r, "rotation", Vector3(-1.0, 0, -0.4), 0.3)
+	tw.tween_property(r.elbow_r, "rotation:x", -1.5, 0.3)
+	r.lock += 1      # fısıldarken el kol oynatmaz: konuşma jesti telsizi ağzından çekip ters çeviriyordu (bölümün son sahnesi, bırakılmaz)
 
 
 ## El koyarken ya da mühürlerken makine direnir: kendi kendine döner, girdap açılır, 1453'ten bir tavuk ve bir ok
@@ -2361,10 +2488,10 @@ func _machine_resists(seize := false) -> void:
 	await _wait(0.8)
 	var core := Garage.PLATFORM_POS + Vector3(0, 1.3, 0)
 	# Ok: girdaptan çıkar, arka duvara saplanır
-	var arrow := Node3D.new()
+	var arrow := MeshInstance3D.new()      # oyunun kendi oku (tüysüz bir çubuktu)
+	arrow.mesh = Assault.arrow_mesh()
+	arrow.material_override = Scenery._vc_mat()
 	add_child(arrow)
-	Props.cyl(arrow, 0.012, 0.7, Vector3.ZERO, Color("6a4a2c"), Vector3(90, 0, 0), 4)
-	Props.prism(arrow, Vector3(0.05, 0.08, 0.05), Vector3(0, 0, 0.38), Color("8a8e96"), Vector3(90, 0, 0))
 	arrow.global_position = core
 	var hit := Vector3(2.6, 1.7, 2.95)
 	arrow.look_at_from_position(core, hit, Vector3.UP)
@@ -2514,6 +2641,13 @@ func _otur_dinle(satirlar: Array) -> void:
 		player.powers.can_cloak = guc[1]
 
 
+## Sorgunun sözleri de serbestken dinlenir (ilk cevaptan telsize dek 20 sn donuktu); gezinen, seçimden önce masaya döner
+func _sorgu_sozu(satirlar: Array) -> void:
+	await _otur_dinle(satirlar)
+	await _sorgu_yerine()
+	await _yavas_bak(hikmet.global_position + Vector3(0, 1.35, 0), 0.35)
+
+
 func _dinle_hedefi() -> void:
 	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_HIKMET"), hikmet, 1.9)
 
@@ -2556,9 +2690,9 @@ func _makineye_don() -> void:
 func _confiscate_fx() -> void:
 	var m := garage.get_node("Zamanator") as Node3D
 	await _yavas_bak(Garage.PLATFORM_POS + Vector3(0, 1.3, 0), 0.4)
-	var tag := Props.label(m, tr("UI_CH3_TAG_CONFISCATED"), Vector3(0, 1.3, 1.05), 40, Color("ff5a4a"), Vector3.ZERO, 1.4)
-	tag.outline_size = 8
-	await _wait(0.6)
+	garage.muhurle(tr("UI_CH3_TAG_CONFISCATED"))      # bant ve künye makineye bağlı (yazı önünde havada asılıydı)
+	Audio.sfx("bant", -2.0, 0.93)
+	await _wait(1.1)
 	var tw := create_tween()
 	tw.tween_property(garage.machine_light, "light_energy", 12.0, 0.5)
 	tw.parallel().tween_property(m, "scale", Vector3(0.01, 1.4, 0.01), 0.6).set_ease(Tween.EASE_IN)
@@ -2577,15 +2711,10 @@ func _card_model() -> Node3D:
 	return c
 
 
-## 3.2: halkalara çapraz kırmızı "MÜHÜRLÜDÜR" bantları.
+## 3.2: halkalara çapraz kırmızı "MÜHÜRLÜDÜR" bantları (Garage.muhurle).
 func _seal_fx() -> void:
-	var m := garage.get_node("Zamanator") as Node3D
 	await _yavas_bak(Garage.PLATFORM_POS + Vector3(0, 1.3, 0), 0.4)
-	for a in [-35.0, 35.0]:
-		Props.box(m, Vector3(2.3, 0.14, 0.02), Vector3(0, 1.25, 1.13), Color("c8323a"), Vector3(0, 0, a))
-	var tag := Props.label(m, tr("UI_CH3_TAG_SEALED"), Vector3(0, 1.25, 1.16), 36, Color("fff3d8"), Vector3.ZERO, 1.0)
-	tag.outline_size = 8
-	garage.spin = 0.0
+	garage.muhurle(tr("UI_CH3_TAG_SEALED"))
 	Audio.sfx("muhur", -4.0)      # mühür şeridi vurulur
 	player.shake(0.3)
 	GameState.flags["machine"] = "sealed"

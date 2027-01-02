@@ -593,10 +593,9 @@ static func _yumusak(l: Array) -> Array:
 
 
 ## Bakır çaydanlık + üstünde demlik (eskiden iki koniydi)
-static func caydanlik(b: Node3D, p: Vector3) -> void:
+static func caydanlik(b: Node3D, p: Vector3, bk := Color("c0703c"), olcek := 1.0, yaw := 0.0) -> void:
 	var o := Ofis.new()
-	var x := Transform3D(Basis(), p)
-	var bk := Color("c0703c")
+	var x := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * olcek), p)
 	var kl := Color("2b2320")
 	o.torna(x, _yumusak([[0.0, 0.0], [0.125, 0.002], [0.150, 0.03], [0.156, 0.075], [0.140, 0.125], [0.100, 0.165], [0.074, 0.176], [0.074, 0.186], [0.0, 0.187]]), bk, 40, "metal")
 	o.torna(x, [[0.0, 0.186], [0.060, 0.188], [0.088, 0.215], [0.092, 0.250], [0.078, 0.290], [0.050, 0.316], [0.052, 0.322], [0.030, 0.336], [0.009, 0.342], [0.008, 0.352], [0.015, 0.362], [0.010, 0.374], [0.0, 0.376]], bk.lightened(0.08), 24, "metal")
@@ -614,6 +613,55 @@ static func caydanlik(b: Node3D, p: Vector3) -> void:
 				o.boru(once, n, 0.0085, kl if i > 2 and i < 7 else bk, "parlak" if i > 2 and i < 7 else "metal", 8)
 			once = n
 	o.kur(b)
+
+
+## Katlanmış erkek yeleği (önü yukarıda, yakası -z'de, 34 x 27 cm): çizgili yünlü, V yakanın içinde saten astar, devrik yaka, iliklenmiş
+## ön, boynuz düğmeler, iki peto cep. Kutudan gövdenin üstüne iki tahta çubuk konmuştu
+static func yelek(o: Ofis, x: Transform3D, renk: Color) -> void:
+	var en := 0.17
+	var bo := 0.135
+	var vz := 0.004      # V yakanın dibi (ilk düğmenin üstü)
+	var v_en := func(z: float) -> float: return 0.056 * pow(clampf((vz - z) / (vz + bo), 0.0, 1.0), 0.8)
+	var ust := func(px: float, pz: float) -> float:
+		var e := pow(maxf(1.0 - pow(absf(px) / en, 9.0), 0.0), 0.42) * pow(maxf(1.0 - pow(absf(pz) / bo, 9.0), 0.0), 0.42)
+		var y := 0.060 + 0.0016 * sin(px * 21.0 + pz * 9.0) + 0.0012 * sin(pz * 34.0 - px * 12.0) - 0.006 * smoothstep(0.10, en, absf(px))
+		y -= 0.006 * (1.0 - smoothstep(-0.006, 0.003, absf(px) - float(v_en.call(pz)))) * smoothstep(vz + 0.004, vz - 0.01, pz)
+		y += 0.0020 * smoothstep(0.010, 0.0125, px) * smoothstep(vz - 0.004, vz + 0.004, pz)      # sol ön sağın üstüne biner
+		return y * e
+	var sik := func(t: float) -> float: return signf(t) * (1.0 - pow(1.0 - absf(t), 1.8))      # kenarda sık örgü: kat yeri yuvarlak dönsün
+	var nokta := func(u: float, v: float) -> Vector3:
+		var px: float = sik.call(u * 2.0 - 1.0) * en
+		var pz: float = sik.call(v * 2.0 - 1.0) * bo
+		return Vector3(px, ust.call(px, pz), pz)
+	var saten := Color("6d2430")
+	o.kabuk(x, nokta, 84, 60, func(u: float, v: float) -> Color:
+		var q: Vector3 = nokta.call(u, v)
+		if q.z < vz and absf(q.x) < float(v_en.call(q.z)) + 0.001:
+			return saten.lightened(0.05 + 0.05 * sin(q.x * 90.0 + q.z * 40.0))
+		if q.y < 0.046 and q.y > 0.004:      # yanda üst üste katlar
+			return renk.darkened(0.42 if fmod(q.y, 0.0145) < 0.0045 else 0.06)
+		if q.z > vz and absf(q.x - 0.011) < 0.0016:
+			return renk.darkened(0.5)
+		return renk.lightened(0.11) if int(u * 84.0) % 4 == 0 else renk, false, false, "mat")
+	for s: float in [-1.0, 1.0]:      # devrik yaka: omuzdan ilk düğmeye daralır, dış kenarında çentik
+		o.kabuk(x, func(u: float, v: float) -> Vector3:
+			var pz := lerpf(-bo * 0.945, vz + 0.010, u)
+			var gen := lerpf(0.030, 0.010, pow(u, 1.4)) * (1.0 - 0.42 * exp(-pow((u - 0.34) / 0.035, 2.0)))
+			var px: float = s * (float(v_en.call(pz)) - 0.002 + gen * v)
+			return Vector3(px, float(ust.call(s * (absf(px) + 0.004), pz)) + 0.0006 + 0.0038 * sin(PI * clampf(0.10 + 0.84 * v, 0.0, 1.0)), pz), 40, 8,
+			func(_u: float, v: float) -> Color: return renk.darkened(0.34 if v > 0.9 or v < 0.1 else 0.16), false, s > 0.0, "mat")
+		o.kabuk(x, func(u: float, v: float) -> Vector3:      # peto cep
+			var px := s * lerpf(0.052, 0.122, u)
+			var pz := 0.062 - 0.010 * u + lerpf(-0.0075, 0.0075, v)
+			return Vector3(px, float(ust.call(px, pz)) + 0.0004 + 0.0018 * sin(PI * v), pz), 14, 6,
+			func(_u: float, v: float) -> Color: return renk.darkened(0.55 if v < 0.18 else 0.14), false, s < 0.0, "mat")
+	for i in 4:      # boynuz düğme: çukur ortası, dört deliği
+		var d := Vector3(0.0, 0.0, vz + 0.017 + i * 0.031)
+		d.y = float(ust.call(d.x, d.z)) - 0.0004
+		var t := x * Transform3D(Basis(Vector3.UP, 0.4 * i), d)
+		o.torna(t, [[0.0, 0.0], [0.0078, 0.0], [0.0084, 0.0014], [0.0076, 0.0027], [0.0060, 0.0026], [0.0048, 0.0019], [0.0, 0.0019]], Color("4a3222").lightened(0.06 * (i % 2)), 18, "parlak")
+		for k in 4:
+			o.torna(t * Transform3D(Basis(), Vector3(0.0017 if k % 2 == 0 else -0.0017, 0.0019, 0.0017 if k < 2 else -0.0017)), [[0.0008, 0.0], [0.0008, 0.0002], [0.0, 0.0002]], Color("140c08"), 8)
 
 
 ## Yazı makinesi: yuvarlak gövde, tuş sıraları, merdane ve takılı kâğıt; yazan -z tarafında oturur (yaw: tuşların baktığı yön)
