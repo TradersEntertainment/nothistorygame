@@ -5,7 +5,7 @@ extends Node3D
 ##   donus: sarılan tur (0 → tur); el: rulonun dünyadaki yeri (ucu oraya gerilir; Vector3.INF: uç gövdede) · b.coz(): bant düşer, kişiler serbest
 ##   (const BantSargi := preload("res://scripts/level/bant_sargi.gd"))
 
-const AYAR := {"alt": 0.98, "ust": 1.24, "tur": 3.0, "en": 0.056, "pay": 0.011, "renk": Color("c98a3a")}
+const AYAR := {"alt": 0.98, "ust": 1.24, "tur": 3.0, "en": 0.056, "pay": 0.018, "renk": Color("c98a3a")}
 const DILIM := 7
 const ACI := 96
 
@@ -29,9 +29,10 @@ static func kur(host: Node, orta: Vector3, kim: Array, ayar := {}) -> Node3D:
 		var rg := Handover.rig_of(k)
 		if rg:
 			rg.lock += 1
-			for u in [rg.arm_l, rg.arm_r, rg.elbow_l, rg.elbow_r]:
-				if u:
-					(u as Node3D).rotation = Vector3.ZERO
+			# Kol dinlenme açısında iner (düz sıfırda el kaftanın içinde kalıyor, dirsek dışarı itiliyordu: elleri belinde bağlanmış gibi)
+			for u: Array in [[rg.arm_r, rg.arm_rest_z], [rg.arm_l, -rg.arm_rest_z], [rg.elbow_r, 0.0], [rg.elbow_l, 0.0]]:
+				if u[0]:
+					(u[0] as Node3D).rotation = Vector3(0, 0, u[1])
 		if "work_focus" in k:
 			k.work_focus += 1      # gövdesi dönmez, yalnız başı döner
 	return b
@@ -113,7 +114,10 @@ func _nokta(aci: float, y: float, ek: float) -> Vector3:
 func sar(donus: float, el := Vector3.INF) -> void:
 	if _mi == null:
 		return
+	var once := _son
 	_son = clampf(donus, 0.0, float(a["tur"]))
+	if int(_son) > int(once):      # her turda gövde yeniden ölçülür: kol, kaftan o arada kıpırdadı
+		_olc()
 	var en := float(a["en"]) * 0.5
 	var n := maxi(1, ceili(_son * ACI))
 	var v := PackedVector3Array()

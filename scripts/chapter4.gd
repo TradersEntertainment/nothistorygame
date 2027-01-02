@@ -19,6 +19,8 @@ const DON := preload("res://scripts/level/donanma.gd")
 const Kapanis := preload("res://scripts/level/kapi_kapanis.gd")
 const KolaTunek := preload("res://scripts/npc/kola_tunek.gd")
 const Yakalanma := preload("res://scripts/level/yakalanma.gd")
+const AcikYer := preload("res://scripts/level/acik_yer.gd")
+const IlkKullanim := preload("res://scripts/level/ilk_kullanim.gd")
 const WATCH_TIME := 5.5
 const ARGUE_TIME := 4.2
 const VIEW_RANGE := 8.5
@@ -119,6 +121,7 @@ func _ready() -> void:
 		_halic_donanmasi()
 		_rihtim_engelleri()
 		walls.niko.equip("bow")       # "Ok atacaktım, ok bitti": elinde oksuz yay
+	IlkKullanim.yer(self, "kapanis", _vista_kur)
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":
@@ -204,7 +207,7 @@ func _run_4a() -> void:
 		# Bölüm 2.4: zincirde kayıp Haliç'e düşen Tolga hâlâ ıslak. Önce çadırın üstündeki "Frenk casusu" tahtasına bakar
 		# Çadırın önüne çıkmış, tahtayı okuyacak kadar geride (35 cm'den bakıyordu)
 		player.global_position = Camp.TENT_SPAWN + Vector3(0.3, 0.0, 2.2)
-		player.face(Camp.TENT_SPAWN + Vector3(0, 1.75, -0.35))
+		player.face(Camp.TENT_SPAWN + Vector3(0.45, 1.72, -0.35))      # tahta ortanın solunda: eldeki eşya yazının üstüne biniyordu
 		if GameState.flags.get("wet", false):
 			hud.wet(4.0)
 		await _ilk_soz("D4A_T_01_WET" if GameState.flags.get("wet", false) else "D4A_T_01")
@@ -472,25 +475,36 @@ func _close_in() -> void:
 		mid += (mid - pp).normalized() * 2.4
 	mid.y = 0.0
 	if mid.distance_to(pp) < 2.3:
+		_bakis(player)
 		return
-	var dir := (mid - pp).normalized()
-	var side := dir.cross(Vector3.UP).normalized()
-	var front := pp + dir * 1.7
-	var tw := create_tween().set_parallel()
-	var dur := 0.05
-	for pair: Array in [[camp.hasan, -0.6], [camp.huseyin, 0.6]]:
+	# Karşısında yan yana, açık yerde (kapının açık kanadının, direğin içinde duruyorlardı)
+	var yerler := AcikYer.karsi(player, mid - pp, {"kisi": 2})
+	var hp := camp.hasan.global_position
+	var up := camp.huseyin.global_position
+	if hp.distance_to(yerler[1]) + up.distance_to(yerler[0]) < hp.distance_to(yerler[0]) + up.distance_to(yerler[1]):      # yolları kesişmesin
+		yerler.reverse()
+	await _ikizler_git(yerler[0], yerler[1], 2.1, pp)
+	_bakis(player)
+
+
+## İkizler birlikte yürür; aradaki sandığı, fıçıyı, mangalı dolaşırlar (düz çizgide içinden geçiyorlardı)
+func _ikizler_git(h: Vector3, u: Vector3, hiz: float, bak := Vector3.INF) -> void:
+	var yolda := [2]
+	for pair: Array in [[camp.hasan, h], [camp.huseyin, u]]:
 		var g: Soldier = pair[0]
-		var to := front + side * float(pair[1])
-		to.y = g.global_position.y
-		var d := g.global_position.distance_to(to)
-		var t := 0.05 if GameState.autotest and not GameState.pace else clampf(d / 1.5, 0.3, 4.5)
-		dur = maxf(dur, t)
-		g.look_at(Vector3(to.x, g.global_position.y, to.z), Vector3.UP)
-		g.rotate_y(PI)
-		tw.tween_property(g, "global_position", to, t)
-	await tw.finished
+		var y := g.global_position.y
+		(func() -> void:
+			await Stage.walk_on_ground(g, pair[1], func(_x: float, _z: float) -> float: return y, hiz, bak)
+			yolda[0] -= 1).call()
+	while yolda[0] > 0 and is_inside_tree():
+		await get_tree().process_frame
+
+
+## İkizlerin olağan bakışı: karşılarındaki oyuncu (gövde ona dönük kalır, söz birbirlerine geçince yalnız başları döner; yoksa biri
+## ötekine dönüyor, elini uzatınca kolu arkasına bükülüyordu). null: serbest
+func _bakis(kime: Node3D) -> void:
 	for g: Soldier in [camp.hasan, camp.huseyin]:
-		g.face_toward(pp)
+		g.look_target = kime
 
 
 ## Bantlama: ikizler sırt sırta durur, Tolga elinde ruloyla çevrelerinde iki kez dolaşır; bant rulodan gergin çıkıp gövdelerine
@@ -499,25 +513,33 @@ const BantSargi := preload("res://scripts/level/bant_sargi.gd")
 var _bant: Node3D
 
 func _tape_guards() -> void:
-	var c := (camp.hasan.global_position + camp.huseyin.global_position) / 2.0
+	# Çevrelerinde iki tur atılır: kapının kanadına, çite, sandığa değmeyen en yakın açıklıkta bağlanırlar
+	var c := AcikYer.orta(camp, (camp.hasan.global_position + camp.huseyin.global_position) / 2.0, 1.75, player.global_position)
 	var yer := {}
 	for g: Soldier in [camp.hasan, camp.huseyin]:
 		yer[g] = g.global_position.y
 		g.look_target = null
 	c.y = 0.0
 	var hizli := Stage.fast()
+	if not hizli and Vector2(c.x - camp.hasan.global_position.x, c.z - camp.hasan.global_position.z).length() > 1.2:
+		await _ikizler_git(c + Vector3(-0.5, 0, 0), c + Vector3(0.5, 0, 0), 1.6)
 	# Kısa adımla sırt sırta gelirler; dönüş en kısa yandan (düz açı ara değeri biri için tam tur dönüyordu)
 	var tw := create_tween().set_parallel()
-	var sn := 0.05 if hizli else 0.9
+	var sn := 0.05 if hizli else clampf(Vector2(c.x - camp.hasan.global_position.x, c.z - camp.hasan.global_position.z).length() / 1.5, 0.9, 3.0)
 	for k: Array in [[camp.hasan, -0.17, -PI / 2.0], [camp.huseyin, 0.17, PI / 2.0]]:
 		var g: Soldier = k[0]
 		tw.tween_property(g, "global_position", Vector3(c.x + k[1], yer[g], c.z), sn)
 		tw.tween_property(g, "rotation:y", g.rotation.y + wrapf(float(k[2]) - g.rotation.y, -PI, PI), sn)
 	await tw.finished
 	_bant = BantSargi.kur(camp, Vector3(c.x, (float(yer[camp.hasan]) + float(yer[camp.huseyin])) / 2.0, c.z), [camp.hasan, camp.huseyin])
+	player.show_prop("tape", 0.5 if hizli else 7.7)
+	if not hizli and Vector2(c.x - player.global_position.x, c.z - player.global_position.z).length() > 2.2:      # uzağa çekildilerse yanlarına yürür
+		await Stage.walk_player(player, c, 1.5, c + Vector3(0, 1.15, 0), 5.0)
+		player.frozen = true
+		player.show_prop("tape", 7.7)
 	if not hizli:
-		await _wait(0.25)      # kollar iner, gövde ölçülür
-	player.show_prop("tape", 0.5 if hizli else 7.0)
+		Stage.oyuncu_don(player, c + Vector3(0, 1.15, 0), 0.5)
+		await _wait(0.7)      # kollar iner, sonra gövde ölçülür (0,25 sn'de kol hâlâ beldeydi: bant kaftanın içinde kalıyordu)
 	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z)
 	var r0 := Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length()
 	_bant.basla(a0)
@@ -577,7 +599,9 @@ func _confront() -> void:
 		await _say("SPK_HASAN", "D4A_HA_STOP" if fez_on else "D4A_HA_STOP_NOFEZ")
 		while not geldi[0]:
 			await get_tree().process_frame
-		Stage.oyuncu_don(player, (camp.hasan.global_position + camp.huseyin.global_position) / 2.0 + Vector3(0, 1.4, 0), 0.3)
+		# Ortalarının biraz soluna bakılır: eldeki eşya sağdakinin yüzünü kapatıyordu
+		var orta := (camp.hasan.global_position + camp.huseyin.global_position) / 2.0
+		Stage.oyuncu_don(player, orta + Vector3.UP.cross(orta - player.global_position).normalized() * 0.28 + Vector3(0, 1.4, 0), 0.3)
 	await _say("SPK_HUSEYIN", "D4A_HU_STOP")
 	if GameState.flags.get("wet", false) and not _wet_noted:      # bir kez şaşırırlar
 		_wet_noted = true
@@ -646,6 +670,7 @@ func _confront() -> void:
 		_outcome = "4a.3"
 		await _say("SPK_HUSEYIN", "D4A_HU_TO_KITCHEN_M" if start == "market" else "D4A_HU_TO_KITCHEN")
 		hud.set_objective("")
+		_bakis(null)
 		var vardi := [true]
 		if not Stage.fast():      # "Mutfağa!": Hüseyin önde, kapıdan çıkarken itiraz eder (yerinde durup dinliyordu)
 			vardi[0] = false
@@ -770,6 +795,7 @@ func _put_fez_on_huseyin() -> void:
 	nh.set_meta("spk", "SPK_HUSEYIN")
 	nh.transform = old.transform
 	camp.add_child(nh)
+	nh.look_target = old.look_target
 	camp.huseyin = nh
 	old.queue_free()
 	_huseyin_fez = nh.hat == "fez"
@@ -799,17 +825,18 @@ func _huseyin_de_yer() -> void:
 
 
 func _guards_defeated(item: String) -> void:
+	_bakis(null)
+	hud.set_objective(tr("UI_OBJ4A_OTAG"), Vector3(3.2, 1.6, Camp.GATE_Z + 7.0))      # iş bitti: "Nöbetçileri atlat" ekranda kalıyordu
 	var tw := create_tween().set_parallel()
 	if item == "thermos":
 		# Mangalın başına oturup mola verirler (varınca otururlar)
-		tw.finished.connect(func():
-			for g in [camp.hasan, camp.huseyin]:
-				if g.rig:
-					g.rig.activity = "sit_ground")
-		tw.tween_property(camp.hasan, "position", Vector3(-0.8, 0, Camp.GATE_Z + 2.9), 1.0)
-		tw.tween_property(camp.huseyin, "position", Vector3(0.8, 0, Camp.GATE_Z + 2.9), 1.0)
-		tw.tween_property(camp.hasan, "rotation:y", PI * 0.75, 1.0)
-		tw.tween_property(camp.huseyin, "rotation:y", -PI * 0.75, 1.0)
+		tw.kill()
+		await _ikizler_git(Vector3(-0.8, 0, Camp.GATE_Z + 2.9), Vector3(0.8, 0, Camp.GATE_Z + 2.9), 1.7, Vector3(0, 0, Camp.GATE_Z + 2.2))
+		for g: Soldier in [camp.hasan, camp.huseyin]:
+			if g.rig:
+				g.rig.activity = "sit_ground"
+		tw = create_tween()
+		tw.tween_interval(0.3)
 	elif item == "tape":
 		tw.kill()
 		await _tape_guards()
@@ -852,6 +879,7 @@ func _walk_to(to: Vector3) -> void:
 var _donen: Array = []         # yerine dönen nöbetçiler: sırtları dönük, sezmezler; ikisi de yerindeyken tartışma yeniden başlar
 
 func _back_to_start(soz: String, caught: bool) -> void:
+	_bakis(null)
 	_guard_t = 0.0
 	_arguing = false
 	if Stage.fast():
@@ -2487,6 +2515,9 @@ func _hucre(cell: Node3D) -> void:
 
 # ---------------------------------------------------------------- Perde I kapanışı
 
+const KAPANIS_ACI := Vector2(2.443, 1.69)      # kameranın Nihat'ın önüne göre açısı (radyan): omzunun ardı → yanı
+const KAPANIS_UZAK := Vector2(3.68, 2.05)
+
 ## Kamera gece gökyüzüne kalkar, bir ışık çakar, tepede Nihat belirir ve daktilosuna yazar.
 func _act_end() -> void:
 	phase = "vista"
@@ -2509,48 +2540,13 @@ func _act_end() -> void:
 	player.move_mode = "walk"
 	player.velocity = Vector3.ZERO
 	player.camera.rotation.z = 0.0
-	var vista := Node3D.new()
-	add_child(vista)
+	# Ova bölüm açılırken perde altında kuruldu ve ısıtıldı (burada kurulunca karartmada iki karede 3,9 sn donuyordu)
+	var vista: Node3D = IlkKullanim.yer_al(self, "kapanis", _vista_kur)
 	Night.environment(vista, 0.0026)
-	# Tepe düzlüğü (yarıçap ~4 m): Nihat ızgara üçgenlerinin üstünde havada kalmasın, yere bassın
-	var hf := func(x: float, z: float) -> float:
-		var hill := clampf(8.2 - Vector2(x, z + 4.0).length() * 0.55, 0.0, 6.0)
-		return hill + sin(x * 0.08) * 1.2 + cos(z * 0.06) * 1.0 - 1.0
-	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
-		return Color("1e2a1a").lerp(Color("2c3a24"), clampf(y / 6.0, 0.0, 1.0))
-	vista.add_child(LowPoly.terrain(-120.0, 120.0, -160.0, 60.0, 40, 36, hf, cf))
-	# Tepenin çevresi: ot öbekleri, uzun ot, taş (Nihat düz yeşil bir levhanın üstündeydi)
-	var vy := func(x: float, z: float) -> float: return LowPoly.surface_y(x, z, -120.0, 120.0, -160.0, 60.0, 40, 36, hf)
-	var off_top := func(x: float, z: float) -> bool: return Vector2(x, z + 4.0).length() > 1.2
-	Nature.ground_detail(vista, Rect2(-16.0, -20.0, 32.0, 32.0), "grass", 1.4, 4031, vy, off_top)
-	Nature.ground_detail(vista, Rect2(-16.0, -20.0, 32.0, 32.0), "tall_grass", 0.12, 4032, vy, off_top)
-	Nature.ground_detail(vista, Rect2(-16.0, -20.0, 32.0, 32.0), "stone", 0.05, 4033, vy, off_top)
-	# Uzakta: ordugâhta (4a) kamp ateşi, kırmızı bir fes ve çadırlar. Şehirdeki rotalarda (4b) Tolga surların içindedir;
-	# orada ordugâh ve fes yerine aynı yönde şehrin bir feneri görünür.
-	var far := Vector3(22.0, hf.call(22.0, -46.0), -46.0)
-	var in_city := branch == "4b"
-	if in_city:
-		if GModel.koy(vista, "otag_ici_fener", far, 20.0, {"uyum": "boy", "boy": 0.7, "kat": "metal"}) != null:
-			Flame.scatter_glows(vista, [Transform3D(Basis.from_scale(Vector3.ONE * 1.6), far + Vector3(0, 0.4, 0))], 1.2, Color("ffe2a8"), Color("ff9a38"))
-		else:
-			Props.box(vista, Vector3(0.3, 0.45, 0.3), far + Vector3(0, 0.22, 0), Color("ffb35a"), Vector3.ZERO, 1.5)
-		var lamp := OmniLight3D.new()
-		lamp.position = far + Vector3(0, 1.2, 0)
-		lamp.light_color = Color("ffb35a")
-		lamp.light_energy = 1.4
-		lamp.omni_range = 14.0
-		vista.add_child(lamp)
-	else:
-		_vista_lights.append(Night.campfire(vista, far, 2.4))
-		if Mutfak.esya(vista, "esya_yedek_fes", far + Vector3(1.8, 1.08, 0.4), Vector3(0.7, 0.58, 0.7), 40.0) == null:
-			Props.cyl(vista, 0.35, 0.45, far + Vector3(1.8, 1.3, 0.4), Color("c8262f"), Vector3.ZERO, 8, 0.28)
-		for i in 12:
-			Night.tent(vista, Vector3(-60 + i * 11.0, 0, -95 - (i % 3) * 8.0), 2.2)
-	# Karşıda gece İstanbul'u: kara surları, meşaleler, pencere ışıkları, Ayasofya
-	_vista_city(vista)
 	# Tepede Nihat
 	# Görünen yüzeyde (ızgara üçgenleri; hf köşeler arasında ondan sapar)
-	var top := Vector3(0, LowPoly.surface_y(0.0, -4.0, -120.0, 120.0, -160.0, 60.0, 40, 36, hf), -4.0)
+	var top := Vector3(0, LowPoly.surface_y(0.0, -4.0, -120.0, 120.0, -160.0, 60.0, 40, 36, _vista_y), -4.0)
+	var far := _vista_uzak()
 	var nihat := Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true, "hair": Color("3a2a1e"), "skin": Color("ecb892")})
 	nihat.position = top
 	# Kapanış arazisi yalnız görüntü (çarpışması yok; kamera arazinin içinden geçebilsin): ayağının altında çarpışma
@@ -2615,12 +2611,76 @@ func _act_end() -> void:
 	var look := create_tween()
 	look.tween_method(func(f: float): player.face((top + Vector3(0.4, 1.2, 0)).lerp(top + Vector3(1.4, 1.0, -1.6), f)), 0.0, 1.0, 1.6)
 	await look.finished
+	# Yazarken kamera omzunun ardından yanına süzülür: yüzü, tuşlardaki elleri ve kâğıt görünür (perde küçük bir sırtla kapanıyordu)
+	var on := nihat.global_transform.basis.z
+	var yan := Vector3.UP.cross(on)
+	var dolan := create_tween()
+	dolan.tween_method(func(f: float) -> void:
+		var a := lerpf(KAPANIS_ACI.x, KAPANIS_ACI.y, f)
+		var r := lerpf(KAPANIS_UZAK.x, KAPANIS_UZAK.y, f)
+		player.global_position = top + (on * cos(a) + yan * sin(a)) * r + Vector3(0, lerpf(-0.5, -0.28, f), 0)
+		player.face((top + Vector3(1.4, 1.0, -1.6)).lerp(top + on * 0.3 + Vector3(0, 1.22, 0), smoothstep(0.0, 0.7, f))), 0.0, 1.0, 0.05 if GameState.autotest else 3.6).set_trans(Tween.TRANS_SINE)
+	await _wait(1.4)
 	await hud.typewriter(tr("UI_ACT1_TYPED"))
+	vur.kill()
+	if dolan.is_running():
+		await dolan.finished
 	await _wait(1.2)
 	await hud.fade_to(1.0, 1.0)
 	await hud.card([[tr("UI_ACT1_END"), 40, Color("f2e6c9")], [tr("UI_ACT1_END_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
 	GameState.flags["act1_done"] = true
+
+
+## Tepe düzlüğü (yarıçap ~4 m): Nihat ızgara üçgenlerinin üstünde havada kalmasın, yere bassın
+func _vista_y(x: float, z: float) -> float:
+	var hill := clampf(8.2 - Vector2(x, z + 4.0).length() * 0.55, 0.0, 6.0)
+	return hill + sin(x * 0.08) * 1.2 + cos(z * 0.06) * 1.0 - 1.0
+
+
+## Nihat'ın baktığı yer: ordugâhta kamp ateşi ve kırmızı fes, şehirde bir fener
+func _vista_uzak() -> Vector3:
+	return Vector3(22.0, _vista_y(22.0, -46.0), -46.0)
+
+
+## Kapanışın ovası ve ufuktaki gece İstanbul'u (IlkKullanim.yer: perde altında kurulur). Ortam ışığı ve Nihat kapanışta eklenir
+func _vista_kur(kok: Node3D) -> Node3D:
+	var vista := Node3D.new()
+	kok.add_child(vista)
+	_vista_lights.clear()
+	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
+		return Color("1e2a1a").lerp(Color("2c3a24"), clampf(y / 6.0, 0.0, 1.0))
+	vista.add_child(LowPoly.terrain(-120.0, 120.0, -160.0, 60.0, 40, 36, _vista_y, cf))
+	# Tepenin çevresi: ot öbekleri, uzun ot, taş (Nihat düz yeşil bir levhanın üstündeydi)
+	var vy := func(x: float, z: float) -> float: return LowPoly.surface_y(x, z, -120.0, 120.0, -160.0, 60.0, 40, 36, _vista_y)
+	var off_top := func(x: float, z: float) -> bool: return Vector2(x, z + 4.0).length() > 1.2
+	Nature.ground_detail(vista, Rect2(-16.0, -20.0, 32.0, 32.0), "grass", 1.4, 4031, vy, off_top)
+	Nature.ground_detail(vista, Rect2(-16.0, -20.0, 32.0, 32.0), "tall_grass", 0.12, 4032, vy, off_top)
+	Nature.ground_detail(vista, Rect2(-16.0, -20.0, 32.0, 32.0), "stone", 0.05, 4033, vy, off_top)
+	# Uzakta: ordugâhta (4a) kamp ateşi, kırmızı bir fes ve çadırlar. Şehirdeki rotalarda (4b) Tolga surların içindedir;
+	# orada ordugâh ve fes yerine aynı yönde şehrin bir feneri görünür.
+	var far := _vista_uzak()
+	var in_city := branch == "4b"
+	if in_city:
+		if GModel.koy(vista, "otag_ici_fener", far, 20.0, {"uyum": "boy", "boy": 0.7, "kat": "metal"}) != null:
+			Flame.scatter_glows(vista, [Transform3D(Basis.from_scale(Vector3.ONE * 1.6), far + Vector3(0, 0.4, 0))], 1.2, Color("ffe2a8"), Color("ff9a38"))
+		else:
+			Props.box(vista, Vector3(0.3, 0.45, 0.3), far + Vector3(0, 0.22, 0), Color("ffb35a"), Vector3.ZERO, 1.5)
+		var lamp := OmniLight3D.new()
+		lamp.position = far + Vector3(0, 1.2, 0)
+		lamp.light_color = Color("ffb35a")
+		lamp.light_energy = 1.4
+		lamp.omni_range = 14.0
+		vista.add_child(lamp)
+	else:
+		_vista_lights.append(Night.campfire(vista, far, 2.4))
+		if Mutfak.esya(vista, "esya_yedek_fes", far + Vector3(1.8, 1.08, 0.4), Vector3(0.7, 0.58, 0.7), 40.0) == null:
+			Props.cyl(vista, 0.35, 0.45, far + Vector3(1.8, 1.3, 0.4), Color("c8262f"), Vector3.ZERO, 8, 0.28)
+		for i in 12:
+			Night.tent(vista, Vector3(-60 + i * 11.0, 0, -95 - (i % 3) * 8.0), 2.2)
+	# Karşıda gece İstanbul'u: kara surları, meşaleler, pencere ışıkları, Ayasofya
+	_vista_city(vista)
+	return vista
 
 
 ## Perde I kapanışının ufku: Nihat'ın arkasında, kameranın baktığı yönde gece Konstantinopolis'i. Surlar ve şehir

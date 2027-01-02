@@ -313,6 +313,7 @@ func _agil_kapisi() -> void:
 		l.append([e + yon * -0.06 + Vector3(0.06, h, 0), e + yon * EN + Vector3(0.06, h + 0.02, 0), 0.042])
 	l.append([e + yon * 0.08 + Vector3(0.1, 0.45, 0), e + yon * (EN - 0.1) + Vector3(0.1, 1.84, 0), 0.036])
 	Mutfak.direkler(self, l, Color("6e5238"), 77).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	Mutfak.kati(self, Vector3(0.16, 2.1, EN), e + yon * EN * 0.5 + Vector3(0, 1.1, 0), rad_to_deg(atan2(yon.x, yon.z)))      # kanadın içinden yürünüyor, nöbetçi içinde duruyordu
 	for s: float in [-1.0, 1.0]:
 		Stage.rope_wrap(self, Vector3(s * X, 2.92, z), 0.17, 0.0, 0.2, 4.0, 0.016, Color("a08256"))
 	for h: float in [0.42, 1.86]:      # menteşe yerine halat
@@ -355,6 +356,7 @@ func _build_gate() -> void:
 		(ml.get_parent() as Node3D).scale = Vector3.ONE * 1.3
 		ml.set_meta("base", 0.95)
 		lights.append(ml)
+		Mutfak.kati(self, Vector3(0.62, 0.8, 0.62), Vector3(0, 0.4, GATE_Z + 2.2), 45.0)
 	else:
 		Props.cyl(self, 0.35, 0.5, Vector3(0, 0.5, GATE_Z + 2.2), Color("3a3a3a"), Vector3.ZERO, 8, 0.45)
 		lights.append(Night.campfire(self, Vector3(0, 0.75, GATE_Z + 2.2), 0.4))

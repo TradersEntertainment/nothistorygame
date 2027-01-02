@@ -841,11 +841,7 @@ func _approach(who: Person) -> void:
 	to.y = who.global_position.y
 	var gap := who.global_position.distance_to(to)
 	if gap > 1.8:
-		who.face_toward(to)
-		var tw := create_tween()
-		tw.tween_property(who, "global_position", who.global_position.move_toward(to, gap - 1.5),
-				0.05 if Handover.instant() else minf(2.4, (gap - 1.5) / 1.3))
-		await tw.finished
+		await Stage.approach(who, to, 1.5, maxf(1.3, (gap - 1.5) / 2.4))      # aradaki eşyayı dolaşır (düz çizgide içinden geçiyordu)
 	player.face(who.global_position + Vector3(0, 1.5, 0))
 
 

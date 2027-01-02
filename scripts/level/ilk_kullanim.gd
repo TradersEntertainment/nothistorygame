@@ -5,12 +5,32 @@ extends Node3D
 ##   IlkKullanim.iste(self, "tas", ["res://…/esya_tas.glb"], func(kok: Node3D) -> void: EsyaModel.tas(kok, 0.15))
 ## Dosyalar iş parçacığında açılır. Perde kalkmadan (kurulum_akisi) `kur` gizli `kok`un altına birer örnek koyar: dosya ve ağ elde kalır, Isitma da
 ## (isitma.gd) görünmeyen örneğin malzemesini çizip derletir. Perde yoksa dosyalar okununca kurulur. Sahne başına bir kez; başsız koşuda iş yapmaz.
+## BÜTÜN BİR YER (bölümün sonunda gösterilecek manzara): perde altında gizli kurulur ve ısıtılır, perde kalkınca ağaçtan alınıp sırasını bekler (oyun
+## sürerken ne çizilir ne işler). 4. bölümün kapanış ovası karartmada iki karede 3,9 sn donduruyordu.
+##   IlkKullanim.yer(self, "kapanis", _ova_kur)                 # _ova_kur(kok) -> Node3D: kok'un altına kurar; ortam (WorldEnvironment) ve kişi koymaz
+##   var v: Node3D = IlkKullanim.yer_al(self, "kapanis", _ova_kur)      # hazırsa o, değilse o anda kurulur; iki hâlde de `self`in altında, görünür
 
 static var _su: Node3D          # şimdiki sahnenin hazırlayıcısı
 static var _su_sahne := 0
 
 var _isler: Array = []          # [dosya yolları, kur]
 var _adlar := {}
+var _yerler := {}               # ad → kurulmuş, sırasını bekleyen yer
+
+
+static func yer(d: Node, ad: String, kur: Callable) -> void:
+	iste(d, "yer_" + ad, [], func(kok: Node3D) -> void: kok._yerler[ad] = kur.call(kok))
+
+
+static func yer_al(d: Node, ad: String, kur: Callable) -> Node3D:
+	var v: Variant = (_su._yerler as Dictionary).get(ad) if is_instance_valid(_su) and d.is_inside_tree() and d.is_ancestor_of(_su) else null
+	if not is_instance_valid(v):
+		return kur.call(d)
+	_su._yerler.erase(ad)
+	if (v as Node).get_parent() != null:
+		(v as Node).get_parent().remove_child(v)
+	d.add_child(v)
+	return v
 
 
 static func iste(d: Node, ad: String, yollar: Array, kur: Callable) -> void:
@@ -62,7 +82,17 @@ func _process(_d: float) -> void:
 			_kur(i)
 			return      # karede bir iş
 	if _isler.is_empty():
+		for v: Variant in _yerler.values():      # ısındı: oyun sürerken çizim ve işlem yükü olmasın
+			if is_instance_valid(v) and (v as Node).get_parent() == self:
+				remove_child(v)
 		set_process(false)
+
+
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE:
+		for v: Variant in _yerler.values():
+			if is_instance_valid(v) and (v as Node).get_parent() == null:
+				(v as Node).free()
 
 
 func _kur(i: Array) -> void:
