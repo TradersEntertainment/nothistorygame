@@ -266,7 +266,7 @@ func _add_loyalty(d: int) -> void:
 
 func _build_camp() -> void:
 	day = CampDay.new()
-	day.set("yaya_yok", [Rect2(-3.2, 3.2, 7.6, 5.2), Rect2(3.6, -28.4, 4.6, 4.8)])      # Büro kapısı ile daktilo, ikizlerin çay sofrası
+	day.yaya_yok = [Rect2(-3.2, 3.2, 7.6, 5.2), Rect2(3.6, -28.4, 4.6, 4.8)]      # Büro kapısı ile daktilo, ikizlerin çay sofrası
 	add_child(day)
 	day.meydan_doldur()
 	day.goat.chase = player
@@ -460,10 +460,10 @@ func _build_city() -> void:
 	_trace("walls", city.sur_global(ByzCity.GIUST_POS + Vector3(-2.8, 0, 3.2)), "thread")      # odun yığınının altında kalıyordu
 	_trace("palace", ByzCity.EMPEROR_POS + Vector3(3.2, 0, 2.5), "wax")
 	_trace("cell", cz + Vector3(0.9, 0, 0), _trace_look("cell"))
-	_trace("outside", city.sur_global(ByzCity.EXIT_POS + Vector3(-2.4, 0, 1.4)), "flag")
+	_trace("outside", city.sur_global(ByzCity.EXIT_POS + Vector3(-3.2, 0, 0.2)), "flag")      # kapı ağzının ortası: açık kanadın dibindeyken kamera tahtaya bakıyor, hologram kanada giriyordu
 	if _truth == "outside":      # "İzler kapıdan çıkıyor": bezin yanından geçide giden ayak izleri
 		var ayak: Array = []
-		Iz.yuru(ayak, [Vector3(-4.6, 0, 0.5), Vector3(-0.3, 0, 0.25), Vector3(2.4, 0, -1.4), Vector3(6.5, 0, -1.4)], 0, 707, 1.0)
+		Iz.yuru(ayak, [Vector3(-3.8, 0, 0.5), Vector3(-0.3, 0, 0.25), Vector3(3.2, 0, -0.2), Vector3(7.3, 0, -0.2)], 0, 707, 1.0)
 		Iz.izler(_traces["outside"]["node"], ayak, Vector3(0.3, 0.8, -0.5).normalized(), func(_x: float, _z: float) -> float: return 0.0)
 	if _truth == "cell":
 		# Tolga bölüm boyunca hücrede (iz repliği "içeriden bir mırıltı" derken içeride kimse yoktu): dipte, sırtı parmaklığa
