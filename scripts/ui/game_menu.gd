@@ -7,6 +7,7 @@ extends Control
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 ## Bu dosya oyun açılırken derlenir: ağır betiğin (Hud, TolgaQuips, Flowchart…) sınıf adı burada geçmez (veri/hazirlik.gd).
+const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
 const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
 const KapakResmi := preload("res://scripts/ui/kapak_resmi.gd")
 const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
@@ -694,9 +695,7 @@ static func _scene_of(data: Dictionary, n: int) -> String:
 ## 4 ve 6'nın iki yolu tek sahnededir (chapter4._ready, chapter6._ready): surların içi yolunda ad ve kapak sahne adının
 ## b'lisinden gelsin diye "chapter6b" döner ("Surların içi", ch6b.jpg). Açılacak dosya yolu değildir.
 static func _yol_sahnesi(n: int, scene: String, outs: Dictionary) -> String:
-	if (n == 4 and str(outs.get(2, "")) == "2.3") or (n == 6 and str(outs.get(4, "")).begins_with("4b")):
-		return "chapter%db.tscn" % n
-	return scene
+	return BolumBilgisi.yol_sahnesi(scene if scene != "" else "chapter%d.tscn" % n, outs) if n in [4, 6] else scene
 
 
 ## Tanığın tarafı kayıttan ("" bilinmiyor): ana menüde GameState.flags boştur, Osmanlı kaydının bölümleri Bizans

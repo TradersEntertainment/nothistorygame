@@ -42,7 +42,8 @@ func _init(path: String) -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	# Kapak: tam ekranı doldurur (kırparak), karartılır; _process'te yavaşça yakınlaşır
-	var key := BolumBilgisi.kapak(path)
+	var yol := BolumBilgisi.yol_sahnesi(path, GameState.chapter_outcomes)      # surların içi yolunda "Ordugâh" adı ve kapağı çıkıyordu
+	var key := BolumBilgisi.kapak(yol)
 	var cp := "res://assets/art/covers/%s.jpg" % key
 	if key != "" and ResourceLoader.exists(cp):
 		_cover = TextureRect.new()
@@ -79,7 +80,7 @@ func _init(path: String) -> void:
 	box.offset_right = -80.0
 	box.add_theme_constant_override("separation", 10)
 	root.add_child(box)
-	var title := _title(path)
+	var title := _title(yol, path)
 	if title != "":
 		var tl := Label.new()
 		tl.text = title
@@ -90,7 +91,7 @@ func _init(path: String) -> void:
 		tl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 		tl.add_theme_constant_override("shadow_offset_y", 2)
 		box.add_child(tl)
-		var sub := _sub(path)
+		var sub := _sub(yol)
 		if sub != "":
 			var sl := Label.new()
 			sl.text = sub
@@ -559,11 +560,12 @@ static func _key(path: String) -> String:
 	return path.get_file().get_basename().trim_prefix("chapter").to_upper()
 
 
-static func _title(path: String) -> String:
+## yol: tek sahnede iki yolu olan bölümde yolun adı (BolumBilgisi.yol_sahnesi); path: açılan sahne (numara ondan)
+static func _title(yol: String, path: String) -> String:
 	if not path.get_file().begins_with("chapter"):
 		return ""
 	var k := _key(path)
-	for key: String in ["UI_CH%s_TITLE" % k, "UI_CH%sA_TITLE" % k]:
+	for key: String in ["UI_CH%s_TITLE" % _key(yol), "UI_CH%s_TITLE" % k, "UI_CH%sA_TITLE" % k]:
 		var t := String(TranslationServer.translate(key))
 		if t != key:
 			return BolumSirasi.fill_number(t, path).replace("  ", " ")
@@ -571,6 +573,10 @@ static func _title(path: String) -> String:
 
 
 static func _sub(path: String) -> String:
-	var key := "UI_CH%s_SUB" % _key(path)
-	var t := String(TranslationServer.translate(key))
-	return t if t != key else ""
+	var k := _key(path)
+	var no := k.trim_suffix("B")
+	for key: String in ["UI_CH%s_SUB" % k, "UI_CH%sA_SUB" % k, "UI_CH%s_SUB_%s" % [no, k if k != no else k + "A"]]:      # 6a/6b, 4a/4b
+		var t := String(TranslationServer.translate(key))
+		if t != key:
+			return t
+	return ""

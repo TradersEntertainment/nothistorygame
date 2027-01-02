@@ -287,7 +287,7 @@ func _update() -> bool:
 
 ## Seçim kutusu açıkken (telsiz çağrısı yürürken de gelir) kutunun altına giren işaret çizilmez: adları düğme yazılarının altından görünüyordu
 func _secimden_kac(hud: Hud) -> void:
-	var z := hud._choice_box.get_global_rect().grow(6.0)
+	var z := hud._choice_box.get_global_rect().grow(20.0)
 	_items = _items.filter(func(it: Dictionary) -> bool:
 		var s: Vector2 = it["screen"]
 		var en := _en(it)

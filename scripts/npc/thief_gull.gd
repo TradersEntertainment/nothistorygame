@@ -34,8 +34,10 @@ func _ready() -> void:
 	paper.position = Vector3(0.05, -0.05, 0.2)
 	paper.rotation_degrees = Vector3(0, 70, -20)
 	_head.add_child(paper)
-	Props.box(paper, Vector3(0.24, 0.16, 0.01), Vector3.ZERO, Color("efe6cf"))
-	Props.cyl(paper, 0.03, 0.012, Vector3(0.04, -0.02, 0.008), Color("b3262d"), Vector3(90, 0, 0), 8)
+	var izin := Items.build("guest_pass")      # Theodoros'un verdiği kâğıdın kendisi: boş bir levhaydı
+	izin.scale = Vector3.ONE * 0.62
+	izin.position = Vector3(0, -0.04, 0)
+	paper.add_child(izin)
 	for s in [-1, 1]:
 		_wings.append([kp["kanat_l" if s < 0 else "kanat_r"], s])
 	scale = Vector3.ONE * 1.6
@@ -50,12 +52,11 @@ func _process(delta: float) -> void:
 	for w in _wings:
 		var pv: Node3D = w[0]
 		if flying:
+			pv.rotation.x = lerpf(pv.rotation.x, 0.0, 1.0 - exp(-21.0 * delta))
 			pv.rotation.y = lerpf(pv.rotation.y, 0.0, 1.0 - exp(-21.0 * delta))
 			pv.rotation.z = sin(_t * 16.0) * 0.8 * w[1]
 		else:
-			# Katlı kanat: geriye, gövdenin yanına yatar
-			pv.rotation.y = lerpf(pv.rotation.y, 1.35 * w[1], 1.0 - exp(-13.0 * delta))
-			pv.rotation.z = lerpf(pv.rotation.z, -0.12 * w[1], 1.0 - exp(-13.0 * delta))
+			pv.rotation = pv.rotation.lerp(CK.kanat_katli(w[1]), 1.0 - exp(-13.0 * delta))
 	if not flying:
 		# Tünekte: baş sağa sola, ara sıra gagalama
 		_head.rotation.y = sin(_t * 1.7) * 0.6
@@ -109,21 +110,19 @@ func fly_to(target: Vector3, speed := 7.0) -> void:
 	landed.emit()
 
 
-## İzni bırakır: kâğıt süzülür (dünyaya taşınır), düğümü döndürür. zemin_y: oyuncunun bastığı yerin yüksekliği; kâğıt
-## onun 0,9 m üstünde (masa, el hizası) durur. Dünya y 0,9'a iniyordu: surdaki parçanın zemini ~7,6 m yukarıda, kâğıt
-## masanın ve toprağın içinden batıyordu. masada = false: martı oyuncunun ayağının dibinde, kâğıt yere düşer ve yatar.
-func drop_paper(zemin_y := 0.0, masada := true) -> Node3D:
+## İzni bırakır: kâğıt gagadan martının önüne (masaya ya da yere) düşer, yazısı bakana dönük yatar. Düğümü döndürür, düştüğü yer
+## "yer" metasında: oyuncu oraya bakar, eli oraya uzanır (kâğıt başka yere süzülüyor, el boş havaya uzanıyordu).
+func drop_paper(bakan: Vector3) -> Node3D:
 	var p := paper
 	var gp := p.global_transform
 	_head.remove_child(p)
 	get_parent().add_child(p)
 	p.global_transform = gp
 	paper = null
+	var yon := Vector3(bakan.x - global_position.x, 0, bakan.z - global_position.z).normalized()
+	var yer := global_position + yon * 0.12 + Vector3.UP * 0.02
+	p.set_meta("yer", yer)
 	var tw := p.create_tween().set_parallel(true)
-	if masada:
-		tw.tween_property(p, "global_position", Vector3(gp.origin.x + 0.4, zemin_y + 0.9, gp.origin.z + 0.5), 0.9).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(p, "rotation_degrees", Vector3(80, 200, 10), 0.9)
-	else:
-		tw.tween_property(p, "global_position", Vector3(gp.origin.x + 0.12, zemin_y + 0.02, gp.origin.z + 0.15), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		tw.tween_property(p, "rotation_degrees", Vector3(-90, 200, 0), 0.5)
+	tw.tween_property(p, "global_position", yer, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(p, "rotation", Vector3(-PI / 2.0, atan2(yon.x, yon.z), 0), 0.4)
 	return p

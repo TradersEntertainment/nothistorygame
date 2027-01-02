@@ -533,6 +533,7 @@ func _otag_kapisi(route: String) -> void:
 	while is_instance_valid(_tepsi) and _dolu_kase() == 0:
 		await get_tree().process_frame
 	hud.set_objective("")
+	_eli_bosalt()      # kaldırılmış leblebi kesesi çavuşun yüzünü örtüyordu
 	if route == "Y":
 		for g: Person in kapi2.kisiler + [_cavus]:
 			g.emote("bow")
@@ -835,7 +836,7 @@ func _radio_call(yolda := false) -> void:
 	if c == 0:
 		GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
 		if not is_instance_valid(_tepsi):
-			player.hand_gesture("ear", 2.4)
+			player.hand_gesture("telsiz", 2.4)
 		await _t("D6_T_ANSWER" if branch == "6a" else "D6B_T_ANSWER")     # 6b: surların içinde, otağa gidilmiyor
 		Audio.sfx("radio_static", -14.0, 0.9)
 		await _h("D6_H_ANSWER" if branch == "6a" else "D6_H_ANSWER_6B")      # 6b'de Padişah'a gidilmiyor
@@ -920,7 +921,7 @@ func _update_objective() -> void:
 		if _chase_left > 0.0:
 			t += "  ·  ⏱ %d" % ceili(_chase_left)
 		if GameState.has_item("chickpeas") and not _lured:
-			t += "\n" + GameState.tr_pad("UI_OBJ6B_LURE")
+			t += "\n" + GameState.tr_pad("UI_OBJ6B_LURE_EL" if player.held_item() == "chickpeas" else "UI_OBJ6B_LURE")
 		hud.set_objective(t, gull)
 		return
 	if not _permit and not _got_permit and not _met.has("niko"):
@@ -1511,6 +1512,7 @@ func _run_6b() -> void:
 		await _say("SPK_NIKO", "D6B_N_CELL_MORNING")
 	if city.saray_kok != null:
 		_sandik_kur()
+	_dis_kapi(false, false)
 	if GameState.autotest:
 		await _t("D6B_T_01")
 		if not cell:
@@ -1540,7 +1542,7 @@ func _run_6b() -> void:
 
 func _niko_cagir() -> void:
 	await hud.soz_bitsin()
-	if is_inside_tree() and phase == "free" and not _busy:
+	if is_inside_tree() and phase == "free" and not _busy and _hdist(city.niko.global_position) > 6.0:      # yanına varana "buraya!" denmez
 		hud.bark("SPK_NIKO", "D6B_N_CALL", 4.0)
 
 
@@ -2063,27 +2065,39 @@ func _gull_caught(at_table: bool) -> void:
 	_chase = false
 	hud.set_objective("")      # izin yerden alınana dek yazı yok ("kançılaryadan çık" görünüyordu); _permit_done yenisini yazar
 	Audio.music("byzantium")   # kovalamaca müziği masadaki konuşma boyunca sürüyordu
-	var pp := gull.drop_paper(player.global_position.y, at_table)
+	_eli_bosalt()
+	var pp := gull.drop_paper(player.global_position)
+	var yer: Vector3 = pp.get_meta("yer")
 	Audio.sfx_at("marti", gull, 4.0, 1.35)
+	player.face(yer)                    # izin düştüğü yere bakılır, el oraya uzanır
 	_gull_leave(Vector3(-40, 30, -60) if city.saray_kok == null else gull.global_position + Vector3(-40, 28, -46))
-	if is_instance_valid(pp):
-		player.face(pp.global_position)                    # düşen izne bakılır (kamera gökyüzünde kalıyordu)
-		await player.reach_grab(pp.global_position)      # yere düşen izin alınır
 	await _wait(0.6)
-	player.release_grab()
+	await player.reach_grab(yer)
 	if is_instance_valid(pp):
+		if not _instant():
+			var al := pp.create_tween()
+			al.tween_property(pp, "global_position", player.camera.global_transform * Vector3(-0.05, -0.32, -0.45), 0.3).set_trans(Tween.TRANS_SINE)
+			await al.finished
 		pp.queue_free()
+	player.release_grab()
 	Audio.sfx("newspaper", -8.0)
 	player.show_prop("guest_pass", 2.2)
 	await _t("D6B_T_CAUGHT")
 	await _permit_done()
 	if at_table:
+		hud.set_objective("")      # Giustiniani karşıda konuşurken "Giustiniani'yi bul" yazıyordu
 		player.face(city.giustiniani.global_position + Vector3(0, 1.45, 0))     # kamera gökyüzünde kalıyordu
 		await _say("SPK_GIUST", "D6B_G_GULL")
 	player.frozen = false
 	_busy = false
 	if at_table:
 		await _giust()
+
+
+## Eldeki çanta eşyası cebe iner: kovalamaca biter bitmez ve huzurda Tolga kese leblebiyi komutanın, İmparator'un yüzüne tutuyordu
+func _eli_bosalt() -> void:
+	if player.held != 0 and not player.hands_free:
+		player.toggle_hands_free()
 
 
 func _gull_leave(to: Vector3) -> void:
@@ -2196,6 +2210,8 @@ func _giust(auto := false) -> void:
 		return
 	_busy = true
 	player.frozen = true
+	_eli_bosalt()
+	hud.set_objective("")
 	player.face(city.giustiniani.global_position + Vector3(0, 1.45, 0))
 	var soz: Array = []
 	if not _met.has("giustiniani"):      # önce eşya gösterildiyse tanışıldı (_on_item_used)
@@ -2263,6 +2279,8 @@ func _emperor() -> void:
 		return
 	_busy = true
 	player.frozen = true
+	_eli_bosalt()
+	hud.set_objective("")
 	# Niko tercüman olarak İmparator'un yanında durur (oraya önden yürüdü); Tolga İmparator'a çaprazdan bakar
 	_yan_oyun(false)
 	if GameState.autotest:
@@ -2314,6 +2332,7 @@ func _exit() -> void:
 		city.niko.global_position = dg + Vector3(-1.4, 0.0, -1.1)
 		player.face(dg.lerp(city.niko.global_position, 0.55) + Vector3(0.0, 1.5, 0.0))
 	city.niko.look_target = player
+	_dis_kapi(true, not _instant())
 	hud.set_objective(tr("UI_OBJ6B_KAPI"), dg + Vector3(1.2, 1.7, 0), 0.0)
 	if GameState.autotest:
 		await _say("SPK_NIKO", "D6B_N_BYE")
@@ -2328,6 +2347,14 @@ func _exit() -> void:
 	_outcome = "6b.1" if _mistakes == 0 else "6b.2"
 	phase = "done"
 	_busy = false
+
+
+## Dış surun kapısı: kuşatmada kapalıdır, mektubu taşıyan elçiye açılır (sabahtan beri ardına kadar açıktı, ova görünüyordu).
+## İç kapı açık kalır: savunanlar iki surun arasına oradan girip çıkar.
+func _dis_kapi(acik: bool, canli: bool) -> void:
+	var kn: Node = (city.sur_hub.get("parca", {}) as Dictionary).get("kapi_kanat")
+	if is_instance_valid(kn):
+		kn.ac(acik, canli, [2, 3])
 
 
 ## Mektup açılırsa: Tolga'nın oyundaki tek ciddi anı. Sonra tavuk gagalar.

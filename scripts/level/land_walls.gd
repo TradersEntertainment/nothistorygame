@@ -1409,7 +1409,7 @@ func _great_gun_model() -> Node3D:
 	for pr: Array in parts:
 		(pr[0] as MeshInstance3D).material_override = pr[1]
 	# ASCI 44: sarı oyuncak boru yerine ordugâhtaki tunç namlu modeli, aynı kutuda (nişan ekseni ve ağız aynı; ağız -z)
-	EsyaModel.degistir(pv, "esya_bombard_namlu", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle"]})
+	preload("res://scripts/level/namlu_ici.gd").koy(EsyaModel.degistir(pv, "esya_bombard_namlu", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle"]}))
 	var mz := Node3D.new()
 	mz.name = "Muzzle"
 	mz.position = Vector3(0, 0, -4.62)
@@ -1544,6 +1544,8 @@ func _great_gun_model() -> Node3D:
 func make_dawn(t := 1.0) -> void:
 	if t < 0.5:
 		dawn_to(0.6, t)
+		if t <= 0.05:      # takılan karede zamanlayıcı ara geçişten önce dolup onu öldürüyordu: perde açılınca gök 35 sn gece gibi kalıyordu
+			_dawn_tw.custom_step(1.0)
 		var gen := _dawn_gen
 		await get_tree().create_timer(t + 0.05, false).timeout
 		if is_inside_tree() and gen == _dawn_gen:

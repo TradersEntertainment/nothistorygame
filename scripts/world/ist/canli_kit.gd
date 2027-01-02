@@ -683,6 +683,15 @@ static func _kus(tur: String, opt: Dictionary) -> Dictionary:
 
 # ================================================================ duruş
 
+## Martı ve güvercinin katlı kanadı (sağ; sol: y ve z ters). Düz yatırılan kanat gövdeden iki yana açılan iki levha gibi duruyordu:
+## hücum kenarı aşağı döner, kanat sırtın yanına yaslanır, uçlar kuyruğun üstünde buluşur.
+const KANAT_KATLI := Vector3(0.62, 1.7, -0.1)
+
+
+static func kanat_katli(s: float) -> Vector3:
+	return Vector3(KANAT_KATLI.x, KANAT_KATLI.y * s, KANAT_KATLI.z * s)
+
+
 ## Duruş: parça adı → Vector3 (euler, radyan); "_govde_y": gövde inişi. adim: yürüyüş evresi (0..1).
 static func poz(tur: String, ad: String, opt := {}) -> Dictionary:
 	var r := {}
@@ -693,8 +702,8 @@ static func poz(tur: String, ad: String, opt := {}) -> Dictionary:
 			r["kanat_l"] = Vector3(0, 0, 0.25)
 			r["kanat_r"] = Vector3(0, 0, -0.25)
 		elif tur != "tavuk":
-			r["kanat_l"] = Vector3(0, -1.3, 0.1)
-			r["kanat_r"] = Vector3(0, 1.3, -0.1)
+			r["kanat_l"] = kanat_katli(-1.0)
+			r["kanat_r"] = kanat_katli(1.0)
 		if ad == "otla":
 			r["bas"] = Vector3(0.7, 0, 0)
 		return r

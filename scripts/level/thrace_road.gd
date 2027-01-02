@@ -1120,7 +1120,7 @@ func _top_model() -> bool:
 	var nr := nk.size.y * nl * 0.5
 	# namlunun altı ekseninden nr aşağıda; model GModel.koy'da tabanı konuma oturur
 	# G30c (madde 8): namlu ve yatakları konvoy içinde TOP_Z kadar geride (ön ucu ilk kağnının korkuluğuna giriyordu)
-	GModel.koy(gun, "esya_bombard_namlu", Vector3(0, 0.8 - nr, TOP_Z), 0.0, {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0, "kabuk": true})
+	preload("res://scripts/level/namlu_ici.gd").koy(GModel.koy(gun, "esya_bombard_namlu", Vector3(0, 0.8 - nr, TOP_Z), 0.0, {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0, "kabuk": true}))
 	# yatak: tabanı kasada (−0,125), oluğu namlunun altında (yatak yüksekliği modelde 0,078 × ölçek; camp_day ölçüsü)
 	var alt := 0.8 - nr + 0.02
 	var ks := clampf((alt + 0.125) / 0.078, 0.6, 2.4)

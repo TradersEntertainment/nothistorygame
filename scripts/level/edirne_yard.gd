@@ -833,7 +833,7 @@ func _gun() -> void:
 		Props.cyl(pivot, BARREL_R * 1.08, 0.18, Vector3(0, 0, z), C_BRONZE.darkened(0.2), Vector3(90, 0, 0), 16)
 	Props.ball(pivot, BARREL_R * 0.95, Vector3(0, 0, BARREL_LEN * 0.5), C_BRONZE.darkened(0.1), Vector3(1, 1, 0.5), 12)
 	# Şahi'nin kendi namlu modeli (28o, 35o ve ordugâhla aynı top), aynı kutuda: düz sarı silindirdi
-	EsyaModel.degistir(pivot, "esya_bombard_namlu", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez"})
+	preload("res://scripts/level/namlu_ici.gd").koy(EsyaModel.degistir(pivot, "esya_bombard_namlu", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez"}))
 	muzzle = Node3D.new()
 	muzzle.name = "Muzzle"
 	muzzle.position = Vector3(0, 0, -BARREL_LEN * 0.5 - 0.05)

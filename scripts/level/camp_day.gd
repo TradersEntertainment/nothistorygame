@@ -300,7 +300,7 @@ func _ready() -> void:
 	_build_market()
 	_build_otag()
 	_build_tents()
-	Dressing.auto(self, {"style": "camp", "seed": 1453, "rect": Rect2(-30, -58, 60, 84), "y_max": 2.0, "walkers": 8,
+	Dressing.auto(self, {"yaya_yok": yaya_yok, "style": "camp", "seed": 1453, "rect": Rect2(-30, -58, 60, 84), "y_max": 2.0, "walkers": 8,
 		"open_gap": 6.0, "open_clear": 3.2, "open_chance": 0.85,
 		# G26b: mutfaktan (Kadri) pazara (Hikmet, 9 / 8.4) görüş şeridi boş kalır: yeni çarpışma boyları (saman yığını, çadırlar)
 		# otomatik yerleşimi kaydırınca at bağı bu şeride düşüp Hikmet'i saklıyordu (VISAUDIT meshhidden D9_H_HERE, tam koşu 1)
@@ -1087,6 +1087,10 @@ func _build_chicken_yard() -> void:
 		add_child(hen)
 
 
+## Dolaşan askerlerin girmediği yerler (Dressing "yaya_yok"; ByzCity'deki gibi). Bölüm add_child'dan önce ekler: 7'de Büro kapısıyla
+## masanın arası (yürüyenler gökten inmiş kapının önünden, daktilonun içinden geçer gibi geçiyordu)
+var yaya_yok: Array = []
+
 func _build_kitchen() -> void:
 	var c := Vector3(-13.0, 0, -8.0)
 	var yeni := Mutfak.acik()
@@ -1359,7 +1363,7 @@ func _build_artillery() -> void:
 		var hn := {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0}
 		var nr := GModel.kutu("esya_bombard_namlu").size.y * nl * 0.5
 		var yatak := 0.078 * KIZAK_OLCEK
-		GModel.koy(cannon, "esya_bombard_namlu", Vector3(0, yatak - 0.02, -0.32), 0.0, hn)
+		preload("res://scripts/level/namlu_ici.gd").koy(GModel.koy(cannon, "esya_bombard_namlu", Vector3(0, yatak - 0.02, -0.32), 0.0, hn))
 		var eks := yatak - 0.02 + nr
 		# çatlak: namlunun sağ üst yüzünde (yüzey ışınla), falya ve fitil arka üstte
 		var hn2 := hn.duplicate()
@@ -1395,7 +1399,7 @@ func _build_artillery() -> void:
 		for i in 5:
 			Props.ball(self, 0.45, c + Vector3(3.2 + (i % 3) * 0.9, 0.45 + (i / 3) * 0.8, 1.5 - (i / 3) * 0.4), Color("6a6a70"), Vector3.ONE, 8)
 	for i in 3:      # x ≈ -2: meydandan otağa giden düz yol (x -1,5…0,4) açık kalır
-		Props.cyl(self, 0.4, 0.9, c + BARUT_FICI + Vector3(0, 0, (i - 1) * 1.0), Color("5a3a24"), Vector3.ZERO, 8)
+		Mutfak.fici(self, c + BARUT_FICI + Vector3(0.06 * (i % 2), -BARUT_FICI.y, (i - 1) * 0.92), i * 70.0)      # çemberli fıçı (sekiz köşe düz sütundu)
 	# Gülle yığını ve barut fıçıları da katı
 	for spec: Array in [[Vector3(2.7, 1.3, 1.4), c + Vector3(4.1, 0.65, 1.3)], [Vector3(0.8, 0.9, 2.8), c + BARUT_FICI]]:
 		var sb := Props.solid(self, spec[0], spec[1], Color.WHITE)

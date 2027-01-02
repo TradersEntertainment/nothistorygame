@@ -6,8 +6,6 @@ extends Node3D
 
 const CK := preload("res://scripts/world/ist/canli_kit.gd")
 const BOY := {"guvercin": 0.4, "karga": 0.56, "marti": 0.7}
-const KAPALI_L := Vector3(0, -1.3, 0.1)      # kanat gövdeye yatık (canli_kit.poz "dur")
-const KAPALI_R := Vector3(0, 1.3, -0.1)
 const GORUS := 55.0
 const BELIR := 0.5         # belirirken ve kaybolurken büyüme/küçülme süresi (gökte birden var ya da yok olmasın)
 
@@ -54,9 +52,9 @@ func _kur(yerler: Array, opt: Dictionary) -> void:
 func _kanat(d: Dictionary, ac: float, vur: float) -> void:
 	var p: Dictionary = d["p"]
 	if p.has("kanat_l"):
-		(p["kanat_l"] as Node3D).rotation = KAPALI_L.lerp(Vector3(0, 0, -vur), ac)
+		(p["kanat_l"] as Node3D).rotation = CK.kanat_katli(-1.0).lerp(Vector3(0, 0, -vur), ac)
 	if p.has("kanat_r"):
-		(p["kanat_r"] as Node3D).rotation = KAPALI_R.lerp(Vector3(0, 0, vur), ac)
+		(p["kanat_r"] as Node3D).rotation = CK.kanat_katli(1.0).lerp(Vector3(0, 0, vur), ac)
 
 
 func _process(dt: float) -> void:
