@@ -1240,6 +1240,7 @@ func _merdiven_dovusu(lad: Ladder, land: Vector3) -> void:
 		dalga["from"] = [ic_merdiven.global_position + ic_merdiven.front_dir() * 0.8]
 		dalga["allies"] = 2
 	kilic.queue_free()
+	hud.set_prompt("")      # tepeye çıkınca yazılan "[E] Merdivenden in" dövüşte de duruyordu
 	var r1: Dictionary = await WaveRunner.run(self, hud, player, [dalga], "spathion")
 	_fights_won += int(r1["won"])
 	thrown_off += int(r1.get("thrown", 0))
@@ -3965,6 +3966,12 @@ func _aya_stage() -> void:
 	yl.shadow_enabled = false
 	fatih.add_child(yl)
 	yl.position = Vector3(0.2, 0.95, 0.95)
+	# Mihraba dönünce sırtı kapkara kalıyordu: açık kapılardan gelen günün zayıf payı
+	var sl := yl.duplicate() as OmniLight3D
+	sl.light_color = Color("dfe6ee")
+	sl.light_energy = 0.3
+	fatih.add_child(sl)
+	sl.position = Vector3(-0.35, 1.15, -1.05)
 	# Baltalı asker: yan dönük, mermer zemine balta indiriyor (Fatih'in "Dur!"u ona); oyuncu onu Fatih'le aynı
 	# kadrajda görür
 	axeman = Soldier.new(Color("2f5fa8"), "stand", "bork")
@@ -4384,7 +4391,7 @@ func _on_focus(id: String) -> void:
 		"sur_okcu":
 			hud.set_prompt(tr("UI_PROMPT26_GIVE_WALL") if phase == "wave1" and carrying == "water" and water == 2 else "")
 		"ic_merdiven":
-			hud.set_prompt(tr("UI_PROMPT26_DOWN") if _surda() and player.ladder == null and _merdiven_var() else "")
+			hud.set_prompt(tr("UI_PROMPT26_DOWN") if _surda() and player.ladder == null and _merdiven_var() and ic_merdiven.inilir else "")
 		"ic_merdiven_alt":
 			hud.set_prompt(tr("UI_PROMPT26_UP") if not _surda() and player.ladder == null and carrying == "" and not _carrying_giust and _merdiven_var() else "")
 		"block_0", "block_1":

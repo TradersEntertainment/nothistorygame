@@ -1436,6 +1436,11 @@ func _sword_pose() -> Array:
 func _pose_sword(delta: float) -> void:
 	if sword_pivot == null:
 		return
+	# Merdivende iki el basamakta: kılıç kında, kalkan sırtta (basamağı tutan iki elin yanında kılıçlı ve kalkanlı iki el daha görünüyordu)
+	if not killcam:
+		sword_pivot.visible = player == null or player.ladder == null
+		if shield_pivot:
+			shield_pivot.visible = sword_pivot.visible
 	if shield_pivot:
 		_shield_hit = maxf(0.0, _shield_hit - delta)
 		var up := blocking
