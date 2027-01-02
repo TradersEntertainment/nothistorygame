@@ -19,6 +19,9 @@ const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const Gecit := preload("res://scripts/level/gedik_gecidi.gd")
 const Yigilma := preload("res://scripts/npc/yigilma.gd")
+const Yuk := preload("res://scripts/level/elde_yuk.gd")
+const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const TOLGA := {"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez", "skin": Color("e6ad88")}
 const START := Vector3(7.0, 0.05, 4.0)
 ## Ok demetlerinin götürüleceği savunucu sırası (gediğin içi)
@@ -50,6 +53,17 @@ const DEMET_OKCU := [2, 0]
 const TESLIM_M := 2.5
 ## Gözcünün bağırışından topun ateşine kadar oyuncunun sipere koşma süresi (sn)
 const SIPER_SN := 3.6
+## Donan karenin patlaması (stage_p'ye göre, x aynalı): topçuların barut fıçıları burada durur, gülle onların üstüne iner
+const PATLAMA := Vector3(5.8, 0.2, 1.3)
+const BARUT := [[Vector3(-0.35, 0, -0.1), 20.0], [Vector3(0.36, 0, 0.12), 95.0], [Vector3(-0.02, 0, 0.62), 210.0]]
+## Büyük topun güllesi: ufuktan kalkar, gediğin kırık kenarına çarpar, oradan fıçılara düşer. Çıkış (gediğe göre), çarptığı yer
+## (gediğin sol kenarına göre), [bekleme, uçuş, düşüş] süreleri (sn)
+const GULLE_CIKIS := Vector3(3.0, 19.0, 42.0)
+const GULLE_KENAR := Vector3(-0.1, 4.6, -0.2)
+const GULLE_SN := [0.28, 0.66, 0.46]
+const GULLE_R := 0.34
+## Oku biten okçular boş durmaz: oyuncuya el eder, ovayı gösterir (sırayla)
+const OKCU_BEKLER := ["wave", "point", "shrug", "wave"]
 ## Hiç kımıldamayan oyuncu: büyük top yine ateşlenir (sn)
 const BEKLEME_SN := 45.0
 ## Yeni sette ek hücum merdivenleri (Assault.ek_merdiven): x, korkuluğun üstüne ek taşma (m). Açılış kadrajında (START → LINE)
@@ -90,6 +104,7 @@ var _carpisan: Array[Duelist] = []
 var phase := "intro"
 var _carry: Node3D
 var _demet: Node3D                    # yerdeki demetler (alınınca kalkar)
+var _barut: Array[Node3D] = []        # patlayacak fıçılar
 var _alindi := false
 var _verilen := 0                     # ok götürülen okçu sayısı (0..2)
 var _alan: Array[Person] = []         # oku gelenler
@@ -190,6 +205,7 @@ func _build() -> void:
 		_savunucular.append(d)
 		if i in OKCU_SIRA:
 			d.equip("bow")
+			d.look_target = player
 			_okcular.append(d)
 		else:
 			d.equip("spear_shield")      # düşmandan iki metre ötede elleri boş duruyorlardı
@@ -280,7 +296,12 @@ func _build() -> void:
 		for m: Vector3 in sur.siperler():
 			chaos.avoid.append([m + Vector3(0, 0, 0.6), 2.0])
 		chaos.avoid_lines.append([sur.depo(), sur.gedik_onu(), 1.6])        # taşıyıcı şeridi
-		chaos.avoid.append([stage_p + Vector3(-5.8, 0, 1.3), 2.4])           # donan karenin patlama yeri
+		chaos.avoid.append([_patlama_yeri(), 2.4])           # donan karenin patlama yeri
+		for b: Array in BARUT:
+			var f: Node3D = Mutfak.esya(world, "esya_barut_fici", sur.on_rubble(_patlama_yeri() * Vector3(1, 0, 1) + b[0]), Vector3(0.62, 0.74, 0.62), b[1])
+			if f:
+				_barut.append(f)
+				Mutfak.kati(world, Vector3(0.5, 0.74, 0.5), f.position + Vector3(0, 0.37, 0), b[1])
 		chaos.avoid.append([Vector3(-3.6, 0, 5.0), 3.2])
 		for c: Array in CARPISAN_YENI:
 			chaos.avoid.append([((c[0] as Vector3) + c[1]) * 0.5, 2.0])
@@ -288,7 +309,7 @@ func _build() -> void:
 	world.add_child(chaos)
 	if GameState.autotest and not sur.eski_mi:
 		# yerleşim denetimi: set noktaları SurOyun.engeller()'in (kule + etek, merdiven, sur gövdesi, poterna…) dışında mı
-		var noktalar := {"demet": demet_p, "start": start_p, "line": line_p, "stage": stage_p, "giust": GIUST_YENI, "patlama": stage_p + Vector3(-5.8, 0, 1.3),
+		var noktalar := {"demet": demet_p, "start": start_p, "line": line_p, "stage": stage_p, "giust": GIUST_YENI, "patlama": _patlama_yeri(),
 			"kamera": stage_p + Vector3(4.2, 0, 0.9), "bolük0": Vector3(-20.0, 0, 7.6), "bolük1": Vector3(22.5, 0, 9.0)}
 		for i in SAVUNUCU_YENI.size():
 			noktalar["savunucu%d" % i] = SAVUNUCU_YENI[i]
@@ -320,32 +341,31 @@ func _build() -> void:
 		var yd := BattleExtras.arrow_bundle(_demet)
 		yd.position = Vector3(k * 0.24 - 0.12, 0.1, k * 0.08)
 		yd.rotation.y = 0.35 - k * 0.5
-	Props.interactable(_demet, "demet", Vector3(1.4, 1.0, 1.4), Vector3(0, 0.4, 0))
+	# Kutu göz boyunu geçer: demetin dibinde karşıya bakan da istemi görür (yalnız yere bakınca çıkıyordu)
+	Props.interactable(_demet, "demet", Vector3(1.4, 1.9, 1.4), Vector3(0, 0.9, 0))
+
+
+func _patlama_yeri() -> Vector3:
+	return stage_p + Vector3(PATLAMA.x * _ayna, PATLAMA.y, PATLAMA.z)
 
 
 func _okcu_yeri(i: int) -> Vector3:
 	return SAVUNUCU_YENI[OKCU_SIRA[DEMET_OKCU[i]]] if not sur.eski_mi else line_p
 
 
-## Demetler kolun altına girer
+## Demetler yerden sağ ele gelir: yumruk ipinden tutar, sol el kalkana boş kalır
 func _demet_al() -> void:
 	if _alindi or phase != "run":
 		return
 	_alindi = true
+	var nereden: Array = []
 	if is_instance_valid(_demet):
+		for d in _demet.get_children():
+			if d is MeshInstance3D:
+				nereden.append((d as Node3D).global_transform)
 		_demet.queue_free()
 	hud.set_prompt("")
-	Audio.sfx("cuval", -18.0, 1.18)
-	player.hand_gesture("reach")
-	_carry = Node3D.new()
-	_carry.position = Vector3(0.27, -0.27, -0.52)      # sağ avucun üstünde
-	_carry.rotation = Vector3(0.2, 0.9, 0.35)
-	player.camera.add_child(_carry)
-	for k in 2:
-		var bd := BattleExtras.arrow_bundle(_carry)
-		bd.position = Vector3(k * 0.14, -k * 0.05, k * 0.06)
-	Props.strip_outlines(_carry)
-	player.speed_mult = 0.9
+	_carry = Yuk.al(player, "demet_sag", {"nereden": nereden})
 	_hedef_yaz()
 
 
@@ -371,7 +391,6 @@ func _ver(k: Person) -> void:
 		var bd := _carry.get_child(_carry.get_child_count() - 1) as Node3D
 		var yer := k.global_position + k.global_transform.basis.x * 0.42 + Vector3(0, 0.1, 0)
 		bd.reparent(world, true)
-		player.hand_gesture("reach")
 		var tw := bd.create_tween().set_trans(Tween.TRANS_SINE)
 		tw.tween_property(bd, "global_position", yer + Vector3(0, 0.55, 0), _hizli(0.22))
 		tw.tween_property(bd, "global_position", yer, _hizli(0.16)).set_ease(Tween.EASE_IN)
@@ -383,7 +402,7 @@ func _ver(k: Person) -> void:
 	_okcu_atar(_okcular[s + 1 if s % 2 == 0 else s - 1], randf_range(0.75, 1.0))
 	if _verilen >= DEMET_OKCU.size():
 		if _carry:
-			_carry.queue_free()
+			Yuk.birak(player, _carry)
 			_carry = null
 		phase = "delivered"
 	else:
@@ -495,6 +514,7 @@ func _run() -> void:
 	_hedef_yaz()
 	if not sur.eski_mi:
 		_emir_ver()
+		_okcu_bekler()
 	hud.bark("SPK_GIUST", "D0_G_ARROWS", 5.0)
 	get_tree().create_timer(5.4, false).timeout.connect(func():
 		if phase == "run":
@@ -588,6 +608,17 @@ func _emir_ver() -> void:
 		giust.emote(["point", "swing", "point", "cheer"][k % 4])
 		k += 1
 		await get_tree().create_timer(2.3, false).timeout
+
+
+## Oku gelmeyen okçular boş yayla dimdik duruyordu: sırayla oyuncuya el eder, ovayı gösterir, ellerini açar
+func _okcu_bekler() -> void:
+	var k := 0
+	while phase == "run":
+		var o := _okcular[k % _okcular.size()]
+		if is_instance_valid(o) and not o.has_node("Nisanci") and not o.has_meta("corpse") and o.rig and o.rig.lock == 0:
+			o.emote(OKCU_BEKLER[k % OKCU_BEKLER.size()])
+		k += 1
+		await get_tree().create_timer(0.9, false).timeout
 
 
 ## Köşedeki kontrol satırı ilk kez oynayana küçük kalıyordu: ilk adıma (2 m) ya da 10 sn'ye kadar ekranın ortasında da durur
@@ -733,13 +764,68 @@ func _hit() -> bool:
 	walls.fire_flash()
 	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	# Top surun ardında: gökyüzü turuncu parlar, yer sarsılır
-	player.face(sur.gedik() + Vector3(0, 16.0, 40.0))
 	player.shake(0.8)
 	hud.set_fade(0.45, Color("ffb45a"))
 	hud.fade_to(0.0, 0.5, Color("ffb45a"))
-	await _shot("c0_02_gun", 0.25)
-	await get_tree().create_timer(1.4, false).timeout
+	if sur.eski_mi:
+		player.face(sur.gedik() + Vector3(0, 16.0, 40.0))
+		await get_tree().create_timer(1.4, false).timeout
+	else:
+		await _gulle_gelir()
+	await _shot("c0_02_gun", 0.0)
 	return saklandi
+
+
+## Gülle görünerek gelir: bakış ufka döner, taş gülle gediğin üstünden aşar, kırık kenardan taş koparır ve barut fıçılarına düşer.
+## (Bakış bir karede göğe sıçrıyor, 1,4 sn boş göğe bakılıyor, patlama nedensiz açılıyordu)
+func _gulle_gelir() -> void:
+	var a := sur.gedik() + GULLE_CIKIS
+	var b := Vector3(sur.gedik().x - sur.gedik_en() * 0.5, 0.0, sur.gedik().z) + GULLE_KENAR
+	var c := _patlama_yeri() + Vector3(0, 0.3, 0)
+	var tas := MeshInstance3D.new()
+	var kure := SphereMesh.new()
+	kure.radius = GULLE_R
+	kure.height = GULLE_R * 2.0
+	kure.radial_segments = 16
+	kure.rings = 8
+	kure.material = Props.mat(Color("8a8478"))
+	tas.mesh = kure
+	var g := Node3D.new()
+	world.add_child(g)
+	g.global_position = a
+	g.add_child(tas)
+	EsyaModel.gulle(tas)      # taş gülle modeli (kürenin yerine geçer)
+	Vfx.iz(g)
+	g.visible = false
+	var t := 0.0
+	var carpti := false
+	var top_t: float = GULLE_SN[0] + GULLE_SN[1] + GULLE_SN[2]
+	while t < top_t:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		var u := clampf((t - float(GULLE_SN[0])) / float(GULLE_SN[1]), 0.0, 1.0)
+		var w := clampf((t - float(GULLE_SN[0]) - float(GULLE_SN[1])) / float(GULLE_SN[2]), 0.0, 1.0)
+		g.visible = u > 0.0
+		g.global_position = a.lerp(b, u) + Vector3(0, 10.0 * u * (1.0 - u), 0) if w <= 0.0 else b.lerp(c, w) + Vector3(0, 2.4 * w * (1.0 - w), 0)
+		g.rotate_x(dt * 7.0)
+		if w > 0.0 and not carpti:
+			carpti = true
+			GulleIzi.tas(walls, b, 1.0, Vector3(-0.3, 0.3, -1.0))
+			Audio.sfx_at("gulle_duvar", b, 0.0)
+			player.shake(0.5)
+		_bak_izle(g.global_position, dt)
+	g.queue_free()
+
+
+## Donuk oyuncunun bakışı hareket eden şeyi yumuşakça izler (bir karede sıçramaz)
+func _bak_izle(yer: Vector3, dt: float) -> void:
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(yer)
+	var k := 1.0 if Stage.fast() else 1.0 - exp(-9.0 * dt)
+	player.rotation.y = lerp_angle(y0, player.rotation.y, k)
+	player.camera.rotation.x = lerpf(x0, player.camera.rotation.x, k)
 
 
 ## Oku alan okçu gediğin üstünden atar: getirdiğin demet işe yarar (gec: hepsi aynı anda çekmesin)
@@ -819,7 +905,9 @@ func _freeze(saklandi := false) -> void:
 	var tp := stage_p + Vector3(0, 0.78, 0)
 	var eye := tp + Vector3(0, 1.2, 0)
 	var cam_p := stage_p + Vector3(-4.2 * _ayna, 0.75, 0.9)
-	var blast := stage_p + Vector3(5.8 * _ayna, 0.2, 1.3)
+	var blast := _patlama_yeri()
+	for f in _barut:
+		f.visible = false      # patlayan onlar
 	var bakis := stage_p + Vector3(0.9 * _ayna, 1.66, 0.08)
 	# Kadrajın önüne giren kalabalık gizlenir
 	for n in world.find_children("*", "Node3D", true, false):
@@ -943,6 +1031,7 @@ func _freeze(saklandi := false) -> void:
 	freeze_cam.global_position = cam_p
 	freeze_cam.look_at(bakis)
 	freeze_cam.make_current()
+	_kenar_temiz(cam_p, bakis)      # patlama anında da: kenardakiler bir an görünüp kayboluyordu
 	_siluet_temiz(_don_yer(0.0, cam_p))      # savrulan biri donmadan önceki bir iki karede Tolga'nın yüzünün önünden geçiyordu
 	# Fes başta kalır: set_cinematic fes kenarını zaten gizler. set_fez(false) kartta Tolga'yı "Fesli olan" derken fessiz gösteriyordu
 	hud.set_cinematic(true)      # film karesi: harita, telsiz göstergesi ve çanta kalkar (altyazı kalır)
@@ -970,6 +1059,7 @@ func _freeze(saklandi := false) -> void:
 	# Kaydırma adımlarından SONRA, kameranın gideceği iki uç için: Tolga'nın siluetine kimse değmez
 	for k: float in [0.0, 1.0]:
 		_siluet_temiz(_don_yer(k, cam_p))
+	_kenar_temiz(cam_p, bakis)
 	_ciglik(tolga, 0.78)      # tam açıkta çene uzuyor, kaşlar inceliyor: yüz başka birinin yüzü gibi duruyordu
 	for g: Array in _geri:
 		if is_instance_valid(g[0]) and (g[0] is Person or g[0] is Soldier) and g[0] != tolga:
@@ -1072,6 +1162,27 @@ func _siluet_temiz(kam: Vector3) -> void:
 			n.visible = false
 
 
+## Kadrajın sağ ya da sol kenarında yarım kalan yakın kişi gizlenir: sağda başı görünmeyen iki kol, solda yarım gövde duruyordu.
+## Kamera dolanırken de (iki uç ve orta) kimse kenardan kesilmez
+const KENAR_UZAK := 9.0
+func _kenar_temiz(kam: Vector3, bakis: Vector3) -> void:
+	var vps := get_viewport().get_visible_rect().size
+	for k: float in [0.0, 0.5, 1.0]:
+		_don_kam(k, kam, bakis)
+		for n in world.find_children("*", "Node3D", true, false):
+			if n == _tolga or not (n is Person or n is Soldier) or not n.visible:
+				continue
+			var p: Vector3 = (n as Node3D).global_transform * Vector3(0, 0.95, 0)
+			var d := -(freeze_cam.global_transform.affine_inverse() * p).z
+			if d < 0.3 or d > KENAR_UZAK:
+				continue
+			var yari := 0.85 * vps.y * 0.5 / tan(deg_to_rad(freeze_cam.fov) * 0.5) / d
+			var x := freeze_cam.unproject_position(p).x
+			if absf(x) < yari or absf(x - vps.x) < yari:
+				n.visible = false
+	_don_kam(0.0, kam, bakis)
+
+
 ## Çığlık: ağız açık, kaşlar yukarıda (dünya durduktan sonra yazılır, üstüne yazan olmaz). Yüzler vesikalık gibi sakindi
 func _ciglik(k: Node3D, ac: float) -> void:
 	var g: Node = k.get_node_or_null("GDeri")
@@ -1139,7 +1250,10 @@ func _rewind() -> void:
 	if is_instance_valid(_savrulan_ok):
 		for ok in _savrulan_ok.get_children():
 			tw.tween_property(ok, "position", (ok as Node3D).position + Vector3(randf_range(-1.0, 1.0), 5.0, 7.0), 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await get_tree().create_timer(1.1, false).timeout
+	await get_tree().create_timer(0.85, false).timeout
+	for f in _barut:
+		f.visible = true      # fıçılar da yerine döner
+	await get_tree().create_timer(0.25, false).timeout
 	await hud.fade_to(1.0, 0.3, Color.WHITE)
 	_pause_world(false)
 	player.gravity_on = true

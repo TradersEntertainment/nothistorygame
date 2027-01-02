@@ -281,6 +281,11 @@ const KALKAN_TUTAR := 0.45
 const KALKAN_TEKME := 0.4
 static var ustun := {"kalkan": 0, "tekme": 0}      # denetim sayacı
 
+## Elindeki talim kılıcı mı (TrainingYard.woodify)
+func _tahta() -> bool:
+	return is_instance_valid(sword) and (sword.has_meta("tahta") or sword.get_meta("gderi_silah", null) is String)
+
+
 func kalkanli() -> bool:
 	return shield != null and is_instance_valid(shield) and shield.is_inside_tree()
 
@@ -304,6 +309,9 @@ func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
 	if state in [St.IDLE, St.RECOVER] and guard == from_dir and randf() < 0.4 + skill * 0.4:
 		_t = 0.0
 		_kb += away * 1.3
+		if _tahta():      # tahta tahtaya vurunca çelik çınlaması ve kıvılcım çıkmaz
+			Audio.sfx_at("tahta_kilic", self, -12.0)
+			return "blocked"
 		Audio.sfx_at("kilic", self, -1.0)
 		Vfx.sparks(get_parent_node_3d(), chest - away * 0.4, 0.6)
 		return "blocked"
@@ -315,7 +323,12 @@ func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
 		Vfx.sparks(get_parent_node_3d(), chest - away * 0.5, 0.4)
 		return "blocked"
 	if practice:
-		Audio.sfx_at("tahta_kilic", self, -15.0)
+		# Can gitmeyen ama gerçek kılıçla dövüşen çift (Bölüm 0, gedik): savaşın ortasında tahta sesi geliyordu
+		if _tahta():
+			Audio.sfx_at("tahta_kilic", self, -15.0)
+		else:
+			Audio.sfx_at("zirh", self, -9.0)
+			Vfx.sparks(get_parent_node_3d(), chest - away * 0.3, 0.35)
 		if state != St.DOWN:
 			state = St.FLINCH
 			_t = 0.0

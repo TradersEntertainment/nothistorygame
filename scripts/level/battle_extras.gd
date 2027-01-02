@@ -372,6 +372,8 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 				_stick(sh, Vector3(rng.randf_range(-0.13, 0.13), rng.randf_range(-0.16, 0.16), 0.05))
 		if rng.randf() < 0.5:
 			_leke.append([to_local(_ground(pos)), rng.randf_range(0.35, 0.55)])
+	if n_dead > 0 and not flat:
+		_yatan_oturt()
 	for i in n_dead * 2:
 		_debris(a.lerp(b, rng.randf()) + perp * rng.randf_range(-width * 0.6, width * 0.6))
 	SavasAlani.lekeler(self, _leke, Color(0.17, 0.07, 0.05, 0.8), n_dead + 4)      # hepsi tek çizim
@@ -398,6 +400,76 @@ func _lay(p: Person, back: bool) -> void:
 		p.get_tree().create_timer(0.5, false).timeout.connect(hold)
 	p.rotation = Vector3(-PI * 0.5 if back else PI * 0.5, rng.randf() * TAU, rng.randf_range(-0.15, 0.15))
 	p.global_position = _ground(p.global_position) + Vector3(0, 0.13, 0)
+	_yatan.append(p)
+	p.add_to_group("yatan")
+
+
+## Yatanlar gerçek zemine oturur. `_ground` yalnız molozu bilir, sur dibinin toprak eteğini bilmez: orada yatanların başı ve göğsü
+## eteğin içindeydi. Çarpışmalar yerleşince ayak, bel ve baş altına ışınla bakılır; yerin en düz, boş (siper, kalas, başka yatan
+## değmeyen) yönüne çevrilir, gerekirse bir adım yana alınır, eğimine yatırılır
+const YATAN_BOY := 1.7
+const YATAN_KALIN := 0.13
+var _yatan: Array[Person] = []
+
+func _yatan_oturt() -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	for i in _yatan.size():
+		var p := _yatan[i]
+		if i % 4 == 3:
+			await get_tree().physics_frame
+		if not is_instance_valid(p) or not p.is_inside_tree() or not p.visible:
+			continue
+		var sirt := p.rotation.x < 0.0
+		var en := INF
+		var sec: Array = []
+		for k in 12 * 9:
+			var kay := Vector3.ZERO if k < 12 else Basis(Vector3.UP, (k / 12) * TAU / 4.0) * Vector3(0.7 if k < 60 else 1.3, 0, 0)
+			var ayak := p.global_position + kay
+			var yaw := p.rotation.y + k * TAU / 12.0
+			var yon := Basis(Vector3.UP, yaw) * (Vector3.FORWARD if sirt else Vector3.BACK)
+			var y0 := Unclip.floor_y(p, ayak, 2.0, 3.0)
+			var y1 := Unclip.floor_y(p, ayak + yon * YATAN_BOY * 0.5, 2.0, 3.0)
+			var y2 := Unclip.floor_y(p, ayak + yon * YATAN_BOY, 2.0, 3.0)
+			if is_nan(y0) or is_nan(y1) or is_nan(y2):
+				continue
+			var tumsek := y1 - (y0 + y2) * 0.5
+			var puan := absf(tumsek) * 3.0 + maxf(0.0, absf(y2 - y0) / YATAN_BOY - 0.2) * 4.0 + k * 0.004
+			if puan < en:
+				var bas := Vector3(ayak.x, y0, ayak.z)
+				puan += _yatan_dolu(p, bas, bas.lerp(Vector3(ayak.x, y2, ayak.z) + yon * YATAN_BOY, 0.5), Vector3(ayak.x, y2, ayak.z) + yon * YATAN_BOY)
+			if puan < en:
+				en = puan
+				sec = [yaw, y0 + maxf(0.0, tumsek), atan2(y2 - y0, YATAN_BOY), ayak]
+			if en < 0.06 + k * 0.004:
+				break
+		if sec.is_empty():
+			continue
+		p.rotation = Vector3((-PI * 0.5 + sec[2]) if sirt else (PI * 0.5 - sec[2]), sec[0], p.rotation.z)
+		p.global_position = Vector3((sec[3] as Vector3).x, float(sec[1]) + YATAN_KALIN, (sec[3] as Vector3).z)
+
+
+## Yatanın yerinde katı ya da başka yatan var mı (0: boş)
+func _yatan_dolu(p: Person, a: Vector3, orta: Vector3, b: Vector3) -> float:
+	var ceza := 0.0
+	var q := PhysicsShapeQueryParameters3D.new()
+	var kure := SphereShape3D.new()
+	kure.radius = 0.2
+	q.shape = kure
+	q.collision_mask = 1
+	for n: Vector3 in [a, orta, b]:
+		q.transform = Transform3D(Basis.IDENTITY, n + Vector3(0, 0.36, 0))
+		for h in p.get_world_3d().direct_space_state.intersect_shape(q, 4):
+			if h["collider"] is StaticBody3D and not (h["collider"] as Node).get_parent() is Person:
+				ceza += 0.6
+				break
+	for o in get_tree().get_nodes_in_group("yatan"):
+		if o != p and is_instance_valid(o) and (o as Node3D).global_position.distance_to(a) < 4.0:
+			var oa := (o as Node3D).global_position
+			var ob := oa + (o as Node3D).global_basis.y.normalized() * YATAN_BOY
+			var c := Geometry3D.get_closest_points_between_segments(a, b, oa, ob)
+			ceza += maxf(0.0, 0.62 - Vector2(c[0].x - c[1].x, c[0].z - c[1].z).length()) * 2.0
+	return ceza
 
 
 var _leke: Array = []       # [yer, yarıçap]: populate sonunda toplu çizilir

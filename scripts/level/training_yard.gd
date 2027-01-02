@@ -514,6 +514,7 @@ func add_sparring_pair(local: Vector3, looks: Array, blade: String) -> Array[Due
 static func woodify(n: Node) -> void:
 	if n == null:
 		return
+	n.set_meta("tahta", true)      # sesi de tahta (Duelist._tahta)
 	# ASCI 44: rakiplerin kılıcı da tahta talim kılıcı modeli (boyanan eski kılıcın üstüne çelik model geliyordu)
 	var egri := n.get_parent() != null and str(n.get_parent().get_meta("esya_tur", "sword")) != "spathion"
 	if n is Node3D and EsyaModel.k38_el(n as Node3D, "tahta_kilic_egri" if egri else "tahta_kilic_duz") != null:

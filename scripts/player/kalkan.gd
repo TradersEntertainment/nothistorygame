@@ -104,7 +104,7 @@ func _olur() -> bool:
 	var p := oyuncu
 	return not p.frozen and not p.is_down and not p.pinned and not p.floating and not p.combat and p.ladder == null \
 		and not p.diving() and p.free_hold == Vector3.INF and p._both_r == Vector3.INF and not p._grab \
-		and not (is_instance_valid(p._prop_item) and p._prop_item.is_inside_tree()) \
+		and not (is_instance_valid(p._prop_item) and p._prop_item.is_inside_tree() and (p._sag_kip == "" or p._sol_esya_tutar())) \
 		and not (p.traversal != null and p.traversal.state != "") and not (p.powers != null and p.powers.flying)
 
 
