@@ -1232,8 +1232,8 @@ func _kenar_temiz(kam: Vector3, bakis: Vector3) -> void:
 					var q := gt.origin + gt.basis.y.normalized() * uc
 					if not freeze_cam.is_position_behind(q):
 						var ux := freeze_cam.unproject_position(q).x
-						x0 = minf(x0, ux - 0.35 * m)
-						x1 = maxf(x1, ux + 0.35 * m)
+						x0 = minf(x0, ux - 0.95 * m)      # savrulan kollar başın ötesine uzanır
+						x1 = maxf(x1, ux + 0.95 * m)
 			if (x0 < 0.0 and x1 > 0.0) or (x0 < vps.x and x1 > vps.x):
 				n.visible = false
 				_kenarda.append(n)
