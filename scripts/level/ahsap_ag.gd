@@ -72,6 +72,8 @@ static func dizi(liste: Array, bas: int, son: int, renk: Color, rn: RandomNumber
 			w = I.size()
 			continue
 		var budak := rn.randi_range(1, hal - 1)
+		var tek := maxi(1, roundi(r / 0.16))      # kalın kütükte damar çevrede 2-3 kez döner: bir döşeme 2,8 m'ye gerilince yakından düz bulanık kahverengiydi
+		var boyca := 1.3 if tek == 1 else 0.95
 		var kazik: bool = l.size() > 3 and float(l[3]) > 0.0
 		for i in S1:
 			var an := TAU * i / SEG
@@ -91,7 +93,7 @@ static func dizi(liste: Array, bas: int, son: int, renk: Color, rn: RandomNumber
 			var t := float(j) / hal
 			var m := a.lerp(b, t) + egri * sin(t * PI)
 			var rr := r * (1.06 - 0.12 * t) * (1.0 + rn.randf_range(-0.035, 0.035) + (0.07 if j == budak else 0.0))
-			var uv := t * uz / 1.3 + don
+			var uv := t * uz / boyca + don
 			for i in S1:
 				var v := hv[i]
 				var ko := i % SEG
@@ -100,7 +102,7 @@ static func dizi(liste: Array, bas: int, son: int, renk: Color, rn: RandomNumber
 					C[p] = ton.darkened(maxf(0.2 if yb else 0.0, 0.34 * smoothstep(-0.25, 0.35, kd[i] + 0.7 * sin(t * 5.0 + float(ko) * 0.9 + don * 9.0))))
 				else:
 					C[p] = ton2 if yb else ton0
-				U[p] = Vector2(float(i) / SEG + don, uv)
+				U[p] = Vector2(float(i) / SEG * tek + don, uv)
 				N[p] = v
 				V[p] = m + v * rr
 				p += 1

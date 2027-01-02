@@ -825,6 +825,14 @@ static func _yorumsuz(c: String) -> String:
 
 # ------------------------------------------------------------------ ortam → küresel değerler
 
+## Ortam birden değişti (suya dalış, sudan çıkış): küresel değerler 4 karede bir yenilendiği için arada sis düzeltmesi eski
+## renkle yapılıyor, sudan her çıkışta kıyı birkaç kare kıpkırmızı parlıyordu. Değiştiren, hemen ardından bunu çağırır
+static func hemen() -> void:
+	if is_instance_valid(ornek) and ornek.is_inside_tree():
+		ornek.call("_ortam_guncelle")
+		ornek.set("_ort_dt", 0.0)
+
+
 func _ortam_guncelle() -> void:
 	var w := get_viewport().find_world_3d()
 	if w == null:

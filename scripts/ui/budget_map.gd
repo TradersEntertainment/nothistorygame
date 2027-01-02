@@ -146,5 +146,5 @@ func _draw() -> void:
 	draw_circle(a, 7.0, C_RED, true, -1.0, true)
 	draw_string(font, a + Vector2(14, -10), from_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
 	# Yazı yolun geldiği yanın karşısında durur (kesik çizgi harflerin üstünden geçiyordu)
-	draw_string(font, _p(0.01, 1.02) if kuzeyden else b + Vector2(-60, -17), to_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
+	draw_string(font, _p(0.01, 0.995) if kuzeyden else b + Vector2(-60, -17), to_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
 	draw_string(Tema.yazi("baslik"), Vector2(0, size.y * 0.085), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, Color("f2e6c9"))

@@ -392,15 +392,15 @@ static func ground_detail(parent: Node3D, area: Rect2, kind: String, density: fl
 		var y := float(height.call(x, z))
 		var s := rng.randf_range(float(spec[0]), float(spec[1]))
 		var b := Basis(Vector3.UP, rng.randf() * TAU)
-		if flat:
+		if flat or kind == "log":      # kütük de yamaca yatar (yamaçta bir ucu havada asılı kalıyordu)
 			var dx := float(height.call(x + 0.4, z)) - float(height.call(x - 0.4, z))
 			var dz := float(height.call(x, z + 0.4)) - float(height.call(x, z - 0.4))
 			var nrm := Vector3(-dx / 0.8, 1.0, -dz / 0.8).normalized()
 			var ax := Vector3.UP.cross(nrm)
 			if ax.length() > 0.0001:
 				b = Basis(ax.normalized(), Vector3.UP.angle_to(nrm)) * b
-			y += 0.025
-		elif kind in ["stone", "pebble", "log"]:
+			y += 0.025 if flat else -0.05 * s
+		elif kind in ["stone", "pebble"]:
 			b = b * Basis.from_euler(Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25)))
 			y -= s * 0.12
 		var sc := Vector3(s * rng.randf_range(0.8, 1.25), s * (rng.randf_range(0.8, 1.3) if not flat else 1.0), s)
@@ -421,6 +421,13 @@ static func ground_detail(parent: Node3D, area: Rect2, kind: String, density: fl
 	if kind in SOFT:
 		mat = _soft(kind == "grease")
 	var mesh: Mesh = tuft() if spec[5] == "grass" else (rock(rng.randi() % 3) if spec[5] == "rock" else detail_mesh(kind))
+	if kind == "log":      # kabuğu ve halkalı alnı olan ortak kütük (sarı, dümdüz bir silindirdi)
+		var k := _kutuk_parcasi()
+		if not k.is_empty():
+			mesh = k[0]
+			mat = k[1]
+			for i in cs.size():
+				cs[i] = Color.WHITE.darkened(0.25 * fposmod(i * 0.618, 1.0))
 	var Kume := preload("res://scripts/level/agac_kume.gd")
 	if kind == "bush" and Kume.acik():      # ASCI 44: üç yeşil toptu → yaprak kümeli çalı; örnek rengi yalnız ton farkı
 		mesh = Kume.ag("cali", 0.8)
@@ -444,6 +451,19 @@ static func ground_detail(parent: Node3D, area: Rect2, kind: String, density: fl
 		mi.set_meta("soft", true)
 		mi.visibility_range_end = 90.0 if kind in ["grass", "pebble", "chips", "footprint", "grease", "foam"] else 200.0
 	return mi
+
+
+## Saçılan kütük parçası: kızağın ortak kütüğü (Slipway.kutuk), 1,1 m, yere yatık. [ağ, malzeme]; modeller kapalıysa boş
+static var _kutuk_p: Array = []
+
+static func _kutuk_parcasi() -> Array:
+	if _kutuk_p.is_empty():
+		var tut := Node3D.new()
+		var m: MeshInstance3D = (load("res://scripts/level/slipway.gd") as GDScript).call("kutuk", tut, 0.16, 1.1, Vector3(0, 0.15, 0), Vector3(0, 0, 90))
+		if m != null:
+			_kutuk_p = [m.mesh, m.material_override]
+		tut.free()
+	return _kutuk_p
 
 
 ## Kıyı bandı: from→to çizgisi boyunca (dünya, kabaca su kenarında) her ~0,7 m'de suyun kenarı aranır (height ile;

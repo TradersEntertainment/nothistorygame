@@ -1050,6 +1050,7 @@ static func sis(n: Node, on: bool) -> void:
 		if _sis_env != null and is_instance_valid(_sis_env):
 			for a: String in _sis_eski:
 				_sis_env.set(a, _sis_eski[a])
+			(load("res://scripts/level/isik.gd") as GDScript).call("hemen")
 		_sis_env = null
 		return
 	if env == null or _sis_env == env:
@@ -1067,6 +1068,7 @@ static func sis(n: Node, on: bool) -> void:
 	env.fog_sky_affect = 1.0
 	env.fog_light_energy = 1.0
 	env.fog_light_color = Color("2f8a86") * clampf(par / 0.5, 0.12, 1.0)
+	(load("res://scripts/level/isik.gd") as GDScript).call("hemen")
 
 
 static var _sis_env: Environment = null

@@ -250,12 +250,7 @@ func _process(delta: float) -> void:
 	if hud == null:
 		return
 	hud.fez.motion = player.horizontal_speed() * 0.6
-	# Sualtı görünümü kameranın gerçek yüksekliğine bağlı (dalış, düşüş)
-	var uw := _dive_uw or player.camera.global_position.y < level.water_y - 0.02
-	if uw != _underwater:
-		_underwater = uw
-		hud.set_underwater(uw)
-		level.set_underwater(uw)
+	_su_alti_bak()
 	if phase not in ["done"] and Input.is_action_just_pressed("fez"):
 		var on: bool = not GameState.flags.get("fez", true)
 		GameState.flags["fez"] = on
@@ -273,6 +268,15 @@ func _process(delta: float) -> void:
 	_swim_fx()
 	_archers_tick(delta)
 	_watchers_tick(delta)
+
+
+## Sualtı görünümü kameranın gerçek yüksekliğine bağlı (dalış, düşüş)
+func _su_alti_bak() -> void:
+	var uw := _dive_uw or player.camera.global_position.y < level.water_y - 0.02
+	if uw != _underwater:
+		_underwater = uw
+		hud.set_underwater(uw)
+		level.set_underwater(uw)
 
 
 ## Yüzüşün görüntüsü ve sesi ortak yerde (scripts/player/yuzme.gd: kulaç, su çırpma, köpük, V dalgası, su çizgisi, damla,
@@ -903,6 +907,9 @@ func _plunge(temiz: bool) -> void:
 		var a := p0.lerp(peak, t)
 		var b := peak.lerp(surf, t)
 		player.global_position = a.lerp(b, t)
+		# Göz su yüzeyine değdiği an sualtı rengi gelir: bir kare boyunca dip, suyun dışındaymış gibi parlak kum görünüyordu
+		_dive_uw = t > 0.6 and a.lerp(b, t).y + Player.EYE < level.water_y + 0.14
+		_su_alti_bak()      # aynı karede: tween _process'ten sonra koşar
 		player.camera.rotation.x = lerpf(pitch0, -0.8 if temiz else -0.35, smoothstep(0.1, 0.9, t))
 		if not temiz:
 			player.camera.rotation.z = yan * 0.55 * smoothstep(0.0, 0.8, t), 0.0, 1.0, 1.25).set_trans(Tween.TRANS_LINEAR)
@@ -931,11 +938,12 @@ func _plunge(temiz: bool) -> void:
 	don.tween_method(func(t: float) -> void: player.rotation.y = lerp_angle(yaw0, yaw, t), 0.0, 1.0, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	don.parallel().tween_property(player.camera, "rotation:z", 0.0, 0.9)
 	await _wait(0.35 if temiz else 0.9)
+	_dive_uw = false      # bundan sonrası gözün gerçek yüksekliği: baş sudan çıkmışken gemi de gökyüzü de mavi camın ardındaydı
 	var up := create_tween()
 	up.tween_property(player, "global_position", _water(land), 0.7).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	up.parallel().tween_property(player.camera, "rotation:x", atan2(look.y - level.water_y, Vector2(to.x, to.z).length()), 0.7)
+	up.parallel().tween_method(func(_k: float) -> void: _su_alti_bak(), 0.0, 1.0, 0.7)
 	await up.finished
-	_dive_uw = false
 	_breath = 1.0 if temiz else 0.35
 	level.splash(surf - fwd * 0.9)
 	level.ripple(surf, 0.4, 2.6, 1.8, 0.55)
@@ -2464,6 +2472,11 @@ func _zincir(dived: bool) -> void:
 			hud.fade_to(0.0, 0.8)
 			await _zincire_yuz(cp)
 			_turn_to(aim, 0.8, 0.02)
+			# Tutunduğu yer hep aynı: kütükten bir kol boyu. Dibine dek yüzenin ekranını kütük duvar gibi kaplıyor, uzaktan E'ye
+			# basanın eli boşluğu tutuyordu
+			var yerles := create_tween()
+			yerles.tween_property(player, "global_position", _water(cp + side * 1.07 - along * 1.1), 0.45).set_trans(Tween.TRANS_SINE)
+			await yerles.finished
 	else:
 		player.face(cp + Vector3(20, 1.0, -60))
 	# Zincire uzanıp tutunur: sol el kütüğü kavrar, Tolga kendini ona doğru çeker
@@ -3100,7 +3113,8 @@ func _swim_free() -> bool:
 					hud.bark("SPK_ROWER", "D2_R_21", 2.5)
 				_boat_push()
 				if _devriye:
-					_devriye.visible = bd < 30.0 and not _kurek and boat_s < boat_len + 6.0
+					# Dalınca ve kayık geçince söner ("altından dal" yazısı uzaklaşan kayığın üstünde, NEFES çubuğuna binerek duruyordu)
+					_devriye.visible = bd < 30.0 and not _kurek and _dive_t <= 0.0 and boat_s < boat_len + 1.0
 					_devriye_yerlestir()
 				if boat_s >= boat_path.get_baked_length() - 1.0 or (boat_s > boat_len + 12.0 and bd > 14.0):
 					boat_state = "done"
