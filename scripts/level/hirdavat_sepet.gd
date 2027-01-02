@@ -23,6 +23,20 @@ const YER := {
 }
 
 
+## Parçayı taşıyan elin tuttuğu yer (modelin yerelinde); yazılmayan ortasından tutulur
+const TUT := {"cutter": Vector3(0.14, 0, 0), "raincoat": Vector3(-0.28, 0.25, 0)}
+
+
+## Cam levha elin yanındaki kenarından tutulur (ortasından tutulunca avuç camın önünde kalıyor)
+static func tutus(id: String, n: Node3D, kam: Camera3D) -> Vector3:
+	var p: Vector3 = TUT.get(id, YER[id][3])
+	if id != "glass":
+		return p
+	var a := p + Vector3(0, 0, 0.24)
+	var b := p - Vector3(0, 0, 0.24)
+	return a if kam.to_local(n.to_global(a)).x > kam.to_local(n.to_global(b)).x else b
+
+
 static func kur() -> Node3D:
 	var s := Node3D.new()
 	s.name = "TelSepet"

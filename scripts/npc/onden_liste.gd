@@ -12,7 +12,7 @@ const KISI := {
 	"chapter3": ["nihat2"],
 	"chapter4": ["nihat2"],
 	"chapter7": ["biz_mizrakci", "tolga2"],
-	"chapter8": ["ajan"],
+	"chapter8": ["ajan", "fotrlu_1920"],
 	"chapter8y": ["biz_kadin3"],
 	"chapter10b": ["ulak"],
 	"chapter10z": ["vezir"],

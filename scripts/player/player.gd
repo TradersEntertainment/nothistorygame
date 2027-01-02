@@ -1331,16 +1331,18 @@ func _animate_hands(delta: float, horiz: float) -> void:
 			pos.z += sin(_stroke) * 0.025
 			pos.x += cos(_stroke) * 0.012
 	else:
+		# Tarayıcı iri: zıplarken boş el gibi savrulunca göz hizasındaki cihaz ekranın köşesinden taşıyordu
+		var savur := 0.25 if _tarayici_elde() else 1.0
 		pos.x += sin(_bob) * 0.012 * s
 		pos.y += sin(_bob * 2.0) * 0.011 * s - 0.012 * run
 		pos.z += cos(_bob) * 0.022 * run
 		rot.z += sin(_bob) * 3.0 * s
 		rot.x += sin(_bob * 2.0) * 7.0 * run
 		if gravity_on and not is_on_floor():
-			pos.y += clampf(-velocity.y * 0.01, -0.04, 0.05)
-			rot.x += clampf(velocity.y * 4.0, -14.0, 14.0)
+			pos.y += clampf(-velocity.y * 0.01, -0.04, 0.05) * savur
+			rot.x += clampf(velocity.y * 4.0, -14.0, 14.0) * savur
 		# Havada kol yana açılır (denge): el dışa ve biraz yukarı, bilek dışa döner
-		var hk := his.hava()
+		var hk := his.hava() * savur
 		pos += Vector3(0.045, 0.025, 0.02) * hk
 		rot.z -= 14.0 * hk
 	pos += kacinma.el()
@@ -1881,6 +1883,11 @@ func reach_grab(world_point: Vector3) -> void:
 	sp.y = clampf(sp.y, vp.y * 0.46, vp.y * 0.62)
 	var dir := camera.global_transform.basis.inverse() * camera.project_ray_normal(sp)
 	_grab_local = dir * 0.5
+	# E'ye basınca sağ el kendiliğinden uzanır; işi sol el görüyorsa sağ hemen iner (kolda, çiftede iki el birden uzanıyordu)
+	if not _grab and _hand_tween and _hand_tween.is_running() and _hand_tween.get_meta("tur", "") == "reach":
+		_hand_tween.kill()
+		_hand_tween = create_tween()
+		_hand_tween.tween_property(hand, "position", _hand_base, 0.1)
 	_grab = true
 	if not GameState.autotest and is_inside_tree():
 		await get_tree().create_timer(0.35, false).timeout
@@ -2261,9 +2268,10 @@ func radio_listen(secs := 4.0) -> void:
 	if (_radio_esya != "" or _radio_el) and _radio_t == id:      # söz sürerken eşya geri çıkmaz
 		var h := get_tree().get_first_node_in_group("hud") as Hud if is_inside_tree() else null
 		var bek := 0.0
-		while h != null and is_instance_valid(h) and h.is_talking() and bek < 12.0 and _radio_t == id and is_inside_tree():
+		# Cevap seçilirken de ("Cevap ver / Şimdi olmaz") elde kalır: eşya geri çıkıyor, Tolga telsize leblebi kesesiyle cevap veriyordu
+		while h != null and is_instance_valid(h) and (h.is_talking() or h.is_choosing()) and bek < 12.0 and _radio_t == id and is_inside_tree():
+			bek += 0.4 if h.is_talking() else 0.0
 			await get_tree().create_timer(0.4, false).timeout
-			bek += 0.4
 	if _radio_t == id:
 		_radyo_kapan(true)
 
@@ -3424,7 +3432,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			Props.box(item, Vector3(0.055, 0.05, 0.055), Vector3(0, 0.085, -0.02), Color("a82a30"))
 			Props.box(item, Vector3(0.055, 0.05, 0.055), Vector3(0, -0.085, -0.02), Color("a82a30"))
 			target = Vector3(-0.23, -0.04, -0.27)
-			item.set_meta("tutus_sap", [Vector3.ZERO, Vector3.UP])
+			item.set_meta("tutus_sap", [Vector3(0, 0, -0.024), Vector3.UP])      # C biçimli ahizenin sapı ortasının gerisinde: yumruk boşluğu kavrıyordu
 		"hammer":
 			# Tokmak (kazık çakmak, 28O): sap ve ahşap baş
 			Props.cyl(item, 0.014, 0.32, Vector3(0, -0.06, 0), Color("6a4a2c"), Vector3.ZERO, 6)
@@ -4079,6 +4087,7 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 		if hand.quaternion.angle_to(duz) > 0.35:
 			create_tween().tween_property(hand, "quaternion", duz, 0.14)
 	_hand_tween = create_tween()
+	_hand_tween.set_meta("tur", kind)
 	_jest = _hand_tween
 	Audio.el(kind)
 	match kind:
@@ -4105,13 +4114,15 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 			_hand_tween.tween_interval(0.5)
 			_hand_tween.tween_property(hand, "position", base, 0.3)
 			_hand_tween.parallel().tween_property(hand, "rotation_degrees:x", 12.0, 0.3)
-		"ear":
-			# Telefonu / telsizi kulağa götürür
-			_hand_tween.tween_property(hand, "position", base + Vector3(-0.02, 0.2, 0.22), 0.3).set_trans(Tween.TRANS_SINE)
-			_hand_tween.parallel().tween_property(hand, "rotation_degrees:z", 70.0, 0.3)
+		"ear", "telsiz":
+			# Kulağa götürür; telsizi ağzının önüne kaldırıp konuşur. Ön kol hep aşağıdan gelir: yana yatınca kol ekrana sağ üstten giriyordu
+			var yer := Vector3(0.31, -0.07, -0.24) if kind == "ear" else Vector3(0.16, -0.13, -0.27)
+			var aci := Vector3(60, -14, 0) if kind == "ear" else Vector3(25, 10, 5)
+			_hand_tween.tween_property(hand, "position", yer, 0.3).set_trans(Tween.TRANS_SINE)
+			_hand_tween.parallel().tween_property(hand, "quaternion", Quaternion.from_euler(aci * (PI / 180.0)), 0.3)
 			_hand_tween.tween_interval(hold)
 			_hand_tween.tween_property(hand, "position", base, 0.3)
-			_hand_tween.parallel().tween_property(hand, "rotation_degrees:z", 0.0, 0.3)
+			_hand_tween.parallel().tween_property(hand, "quaternion", duz, 0.3)
 		"pour":
 			# Kese karşıdakine uzanır ve eğilir (ağzından tane dökülür: spill_chickpeas)
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.12, 0.14, -0.04), 0.25).set_trans(Tween.TRANS_SINE)
