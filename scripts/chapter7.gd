@@ -266,6 +266,7 @@ func _add_loyalty(d: int) -> void:
 
 func _build_camp() -> void:
 	day = CampDay.new()
+	day.set("yaya_yok", [Rect2(-3.2, 3.2, 7.6, 5.2), Rect2(3.6, -28.4, 4.6, 4.8)])      # Büro kapısı ile daktilo, ikizlerin çay sofrası
 	add_child(day)
 	day.meydan_doldur()
 	day.goat.chase = player
@@ -280,7 +281,12 @@ func _build_camp() -> void:
 	elif _route == "A":
 		# Kadri'nin arkasında, bir kancada fes (D7_KADRI_PROTECT, D7_N_KADRI_FEZ): mutfakta bir yamak yoktu, fes vardı
 		var hook := CampDay.KADRI_POS + Vector3(1.15, 1.8, -0.5)      # Kadri'nin yanında (arkasında gövdesi örtüyordu)
-		Props.cyl(self, 0.012, 0.3, hook, Color("3a3a3a"), Vector3(90, 0, 0), 8)
+		# Kanca tentenin sırt direğinden inen ipin ucunda (havada, hiçbir şeye bağlı olmayan bir demir çubuktu)
+		var sirt := Vector3(hook.x, 4.0, hook.z)
+		Stage.rope(self, sirt, hook + Vector3(0, 0.1, 0), 0.0, 0.011, Color("a08256"))
+		Stage.rope_wrap(self, sirt, 0.07, -0.07, 0.07, 3.0, 0.014, Color("a08256"))
+		Props.cyl(self, 0.007, 0.14, hook + Vector3(0, 0.05, 0), Color("3a3a3a"), Vector3.ZERO, 8)
+		Props.cyl(self, 0.007, 0.09, hook + Vector3(0, -0.018, 0.04), Color("3a3a3a"), Vector3(90, 0, 0), 8)
 		var MK := load("res://scripts/level/mutfak.gd")
 		if not MK.acik() or MK.esya(self, "esya_yedek_fes", hook + Vector3(0, -0.2, 0.06), Vector3(0.21, 0.19, 0.21), 20.0) == null:
 			Props.cyl(self, 0.15, 0.2, hook + Vector3(0, -0.14, 0), Color("b3262d"), Vector3.ZERO, 8, 0.12)
@@ -290,13 +296,19 @@ func _build_camp() -> void:
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")
 	hasan.position = g
-	hasan.rotation.y = PI * 0.75
+	hasan.rotation.y = 0.75      # yüzü çay kütüğüne ve gelene (sırtı sofraya ve Nihat'a dönüktü)
 	add_child(hasan)
 	huseyin = Soldier.new(Color("2f5fa8"), "stand", Soldier.huseyin_hat())
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
 	huseyin.position = g + Vector3(1.4, 0, -0.3)
-	huseyin.rotation.y = -PI * 0.8
+	huseyin.rotation.y = -0.65
 	add_child(huseyin)
+	# Kendi kütükleri arkalarında: "Çay molası, otur" deyince onlar da oturur (_ikizler_otur)
+	for s: Soldier in [hasan, huseyin]:
+		var kt := s.position - s.basis.z * KUTUK_ARA
+		s.set_meta("kutuk", kt)
+		if GModel.koy(self, "edirne_kutuk_tabure", kt, s.position.x * 40.0, {"ayak": Vector2(0.46, 0.46), "boy": 0.43, "kat": "ahsap"}) == null:
+			Props.cyl(self, 0.22, 0.43, kt + Vector3(0, 0.215, 0), Color("7a5636"), Vector3.ZERO, 10)
 	if EsyaModel.K38 and EsyaModel.var_mi("esya_cay_bardagi") and GModel.koy(self, "edirne_kutuk_tabure", g + Vector3(0.7, 0, 0.6), 30.0, {"uyum": "boy", "boy": 0.42, "kat": "ahsap"}) != null:
 		var sini := Node3D.new()      # kütüğün üstünde bakır sini, ince belli bardaklar
 		sini.position = g + Vector3(0.7, 0.42, 0.6)
@@ -317,7 +329,7 @@ func _build_camp() -> void:
 	# Nöbetçinin arkasında 4a'da yendiği eşya parlar (D7_HUSEYIN_FAN, _CUBE, _TAPE): küp, bantlı kalkan ya da termos.
 	# Yedek fesle geçildiyse yerde bir şey yok: fes Hüseyin'in başında
 	if GameState.chapter_outcomes.get(4, "") == "4a.2":
-		var b := huseyin.position + Vector3(0.45, 0, 0.6)
+		var b := g + Vector3(1.22, 0, 0.6)      # sofranın yanında
 		if GameState.flags.get("guards_distracted", false):
 			# Küp Hüseyin'in elinde (4a'da ona verildi; "elindeki renkli küpü çeviriyor"): yerde duruyordu
 			var cube := Node3D.new()
@@ -336,10 +348,11 @@ func _build_camp() -> void:
 			huseyin.rig.hold_item(cube)
 		elif GameState.flags.get("guards_taped", false):
 			var sh := Blades.shield(self, Color("8a6440"))
-			sh.position = b + Vector3(0, 0.75, 0)
-			sh.rotation.y = huseyin.rotation.y
+			# Çay kütüğüne dayalı, kenarı yerde (bel hizasında havada duruyordu)
+			sh.position = g + Vector3(0.7, 0.3, 0.6) + Vector3(0.5, 0, 0.87) * 0.33
+			sh.rotation = Vector3(-0.2, 0.52, 0)
 			load("res://scripts/npc/kavrama.gd").model_tak(sh, "shield_osm")
-			Props.box(sh, Vector3(0.6, 0.07, 0.02), Vector3(0, 0, 0.075), Color("9a9a9a"), Vector3(0, 0, 35))   # gri bant
+			_kalkan_bandi(sh)
 		elif GameState.flags.get("guards_break", false) and Mutfak.esya(self, "esya_termos", b, Vector3(0.1, 0.3, 0.1), 40.0) == null:
 			Props.cyl(self, 0.07, 0.3, b + Vector3(0, 0.15, 0), Color("c9ccd4"), Vector3.ZERO, 10, -1.0, 0.4)   # termos
 	# İzler
@@ -358,8 +371,55 @@ func _build_camp() -> void:
 	_tolga = Saha.kur(self, _truth, _tolga_kilik(), _item_suffix("tent", false) if _route == "B" else "")
 
 
+## Kalkanın yüzüne yapışan gri bant: modelin kubbesini izler (kenarları kalkandan taşan, önünde duran düz bir çıtaydı)
+func _kalkan_bandi(sh: Node3D) -> void:
+	const N := 16
+	const BOY := 0.56
+	const EN := 0.056
+	var d := Vector2.from_angle(deg_to_rad(35.0))
+	var z: Array[float] = []
+	z.resize(N + 1)
+	z.fill(-1.0)
+	var ters := sh.global_transform.affine_inverse()
+	for m: MeshInstance3D in sh.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var x := ters * m.global_transform
+		for v in m.mesh.get_faces():
+			var p := x * v
+			var q := Vector2(p.x, p.y)
+			var i := roundi((q.dot(d) / BOY + 0.5) * N)
+			if i >= 0 and i <= N and absf(q.cross(d)) < EN * 0.7:
+				z[i] = maxf(z[i], p.z)
+	for i in range(1, N + 1):
+		if z[i] < 0.0:
+			z[i] = z[i - 1]
+	for i in range(N - 1, -1, -1):
+		if z[i] < 0.0:
+			z[i] = z[i + 1]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var yan := Vector2(-d.y, d.x) * EN * 0.5
+	for i in N + 1:
+		var o := d * (float(i) / N - 0.5) * BOY
+		var egim := (z[mini(i + 1, N)] - z[maxi(i - 1, 0)]) / (BOY / N * (mini(i + 1, N) - maxi(i - 1, 0)))
+		var h := maxf(z[i], (z[maxi(i - 1, 0)] + z[mini(i + 1, N)]) * 0.5) + 0.003
+		for s: float in [-1.0, 1.0]:
+			st.set_normal(Vector3(-d.x * egim, -d.y * egim, 1.0).normalized())
+			st.add_vertex(Vector3(o.x + yan.x * s, o.y + yan.y * s, h))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("9a9c9f")
+	mat.roughness = 0.42
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	sh.add_child(mi)
+
+
 func _build_city() -> void:
 	city = ByzCity.new()
+	city.yaya_yok = [Rect2(ByzCity.START.x - 3.2, ByzCity.START.z - 1.0, 7.6, 5.2)]      # Büro kapısı ile daktilonun önü
 	city.with_cell = true          # Bölüm 6'daki hücrenin kendisi (zindan başka bir evin cephesindeydi)
 	add_child(city)
 	city.niko.look_target = player
@@ -379,7 +439,7 @@ func _build_city() -> void:
 	# İzler
 	_trace("chancery", Vector3(-2.2, 0, -26.5), "ink")
 	# G22: sur tarafının izleri (Giustiniani, çıkış kapısı) surdaki parçada: kök ötelenmişse sahne konumu city.sur_global
-	_trace("walls", city.sur_global(ByzCity.GIUST_POS + Vector3(-3.5, 0, 2.5)), "thread")
+	_trace("walls", city.sur_global(ByzCity.GIUST_POS + Vector3(-2.8, 0, 3.2)), "thread")      # odun yığınının altında kalıyordu
 	_trace("palace", ByzCity.EMPEROR_POS + Vector3(3.2, 0, 2.5), "wax")
 	_trace("cell", cz + Vector3(0.9, 0, 0), _trace_look("cell"))
 	_trace("outside", city.sur_global(ByzCity.EXIT_POS + Vector3(-2.4, 0, 1.4)), "flag")
@@ -901,6 +961,8 @@ func _scan(loc: String) -> void:
 	var kind: String = _traces[loc]["kind"]
 	if is_instance_valid(ta):
 		ta.tara_bitti(tr("UI_IZ_FEATHER" if kind == "cold" else IZ_AD.get(_traces[loc]["look"], "UI_TARA_DIP")), tr({"hot": "UI_TARA_SICAK", "warm": "UI_TARA_ILIK"}.get(kind, "UI_TARA_SOGUK")))
+	if kind != "hot":
+		_update_objective()      # "taranan iz" sayısı söz bitene dek eski kalıyordu
 	player.frozen = kind == "hot"      # sıcak izde hologram izlenecek; ötekilerde söz yürürken duyulur (her izde 12 sn donuktu)
 	# Soğuk iz: Tolga buraya hiç gelmedi; ona ait kanıtı anlatan özel replik okunmaz
 	if kind != "cold" and _kanit(loc):
@@ -1258,11 +1320,15 @@ func _holo(loc: String) -> void:
 	holo.rotation.y = PI * 0.5 if loc == "cell" else atan2(player.global_position.x - spot.x, player.global_position.z - spot.z) + 0.9
 	_bak(spot + Vector3(0, 1.2, 0), 0.4)
 	var holo_key := "D7_N_HOLO_%s" % loc.to_upper() + _item_suffix(loc, false)
+	if player.tarayici:
+		player.tarayici.indir = true
 	_holo_act(holo, loc)
 	if _kanit(loc):
 		await _n(holo_key)       # replik olarak: bark'ken sıcak iz repliği uzun İngilizce anlatımı kesiyordu
 	else:
 		await _wait(3.2)         # anlatılan eşya gösterilmedi (ya da önlük yok): yalnız görüntü
+	if player.tarayici:
+		player.tarayici.indir = false
 	var tw := create_tween()
 	tw.tween_property(holo, "scale", Vector3(1, 0.01, 1), 0.3)
 	await tw.finished
@@ -1282,7 +1348,9 @@ func _talk(npc: String, auto_pick := -1) -> void:
 	player.frozen = true
 	hud.set_chase("", 0.0)
 	var node := _npc_node(npc)
-	if node:
+	if npc == "guards" and node:
+		_ikizlere_don()
+	elif node:
 		player.face(node.global_position + Vector3(0, 1.45, 0))
 	_talked[npc] = true
 	# Gökten inen denetçi: tanık önce huşuyla karşılar
@@ -1476,8 +1544,39 @@ func _guards(auto_pick: int) -> void:
 		await _say("SPK_HUSEYIN", "D7_HUSEYIN_WHO")
 
 
+const KUTUK_ARA := 0.44      # ayakta duran ikizle arkasındaki kütüğün arası
+
+## İkizler gelene döner; ikisi de kadrajda (bütün konuşma Hasan'ın omzuna bakıyordu, Hüseyin ekranda yoktu)
+func _ikizlere_don() -> void:
+	var a := hasan.global_position
+	var b := huseyin.global_position
+	hasan.look_target = player
+	huseyin.look_target = player
+	var n := player.global_position
+	var aci := Vector2(a.x - n.x, a.z - n.z).angle_to(Vector2(b.x - n.x, b.z - n.z))
+	player.face((a.lerp(b, 0.5) if absf(aci) < 1.4 else (a if n.distance_to(a) < n.distance_to(b) else b)) + Vector3(0, 1.35, 0))
+
+
+## Çay molasında ikisi de arkasındaki kütüğe oturur (misafire "otur" deyip ayakta içiyorlardı)
+func _ikizler_otur() -> void:
+	for s: Soldier in [hasan, huseyin]:
+		if not is_instance_valid(s) or not s.has_meta("kutuk"):
+			continue
+		if s.rig and s.rig._held != null:
+			s.rig.release_item()      # küp kuşağa
+		var kt: Vector3 = s.get_meta("kutuk")
+		var hedef := Vector3(kt.x, s.position.y, kt.z) + Vector3(s.position.x - kt.x, 0, s.position.z - kt.z).normalized() * 0.1
+		s.set_meta("no_ground", true)
+		s.set_activity("otur_tabure")
+		if Stage.fast():
+			s.position = hedef
+		else:
+			create_tween().tween_property(s, "position", hedef, 0.55).set_trans(Tween.TRANS_SINE)
+
+
 ## "(Oturur)": boş kütüğe geçer, Hüseyin bardağını uzatır, Nihat içer (ayakta boş elini ağzına götürüyordu)
 func _cay_otur() -> void:
+	_ikizler_otur()
 	(_oturak.get_child(1) as CollisionShape3D).disabled = true
 	var yer := Vector3(_oturak.global_position.x, 0.02, _oturak.global_position.z)
 	yer.y = CampDay.height(yer.x, yer.z) + 0.02
@@ -1490,13 +1589,14 @@ func _cay_otur() -> void:
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", yer, 0.7).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-	await _bak(huseyin.global_position + Vector3(0, 1.3, 0), 0.4)
+	await _bak(hasan.global_position.lerp(huseyin.global_position, 0.6) + Vector3(0, 0.95, 0), 0.4)
 	huseyin.emote("offer_cup")
 	await _wait(1.0)
-	player.show_prop("tea", 9.0)
+	player.show_prop("tea", 60.0)      # kalkana dek elinde
 
 
 func _cay_kalk() -> void:
+	player.drop_prop()      # kalktıktan sonra bir elinde bardak, ötekinde tarayıcı kalıyordu
 	player.sit_view(false)
 	if not Stage.fast():
 		var tw := create_tween()

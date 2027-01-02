@@ -35,14 +35,20 @@ static func kur(kok: Node3D, loc: String, kilik: Dictionary, ek: String) -> Pers
 			if Mutfak.kazan(kok, kz, 0.72, 35.0, {"ayak": 0.26, "icerik": Color("b98a4a")}) != null:
 				Mutfak.kati(kok, Vector3(0.7, 0.8, 0.7), kz + Vector3(0, 0.4, 0))
 			t.give_tool("ladle", {"activity": "stir"})
+			_ruzgarlik(kok)
 		"tent":      # kütükte oturur, elinde Lütfi'ye gösterdiği şey
-			if GModel.koy(kok, "edirne_kutuk_tabure", yer, 25.0, {"ayak": Vector2(0.5, 0.5), "boy": 0.45, "kat": "ahsap"}) == null:
-				Props.cyl(kok, 0.25, 0.45, yer + Vector3(0, 0.225, 0), Color("8a6440"), Vector3.ZERO, 10)
-			t.set_activity("sit")
-			if ek == "":
-				t.hold_item(Items.open_book(), true)
-			else:
-				t.hold_item(Items.build(ek.trim_prefix("_").to_lower()), false, false)
+			if GModel.koy(kok, "edirne_kutuk_tabure", yer - on * 0.1, 25.0, {"ayak": Vector2(0.5, 0.5), "boy": 0.43, "kat": "ahsap"}) == null:
+				Props.cyl(kok, 0.25, 0.43, yer - on * 0.1 + Vector3(0, 0.215, 0), Color("8a6440"), Vector3.ZERO, 10)
+			t.set_activity("otur_tabure")      # "sit" kütüğün önünde, yerden bir karış yukarıda çömelmiş gibi bırakıyordu
+			# Eşya, oturuş yerine geldikten sonra eline verilir: aynı anda verilince tutuş kilidi oturuşu başlatmıyor, kütüğün
+			# içinde ayakta duruyordu
+			kok.get_tree().create_timer(1.4, false).timeout.connect(func() -> void:
+				if not is_instance_valid(t):
+					return
+				if ek == "":
+					t.hold_item(Items.open_book(), true)
+				else:
+					t.hold_item(Items.build(ek.trim_prefix("_").to_lower()), false, false))
 		"artillery":      # fırına kömür atar, kulakları pamuklu
 			var y := yer + on * 1.0
 			var r := RandomNumberGenerator.new()
@@ -62,6 +68,17 @@ static func kur(kok: Node3D, loc: String, kilik: Dictionary, ek: String) -> Pers
 			t.hold_item(Handover.card_model("sigorta") if ek == "kart" else _police(), false, false)
 			m.look_target = t
 	return t
+
+
+## Mutfağın arkasındaki rüzgârlık: tentenin arka kirişinden sarkan yelken bezi. Kadri "yamağım yok" derken Tolga tam onun arkasında,
+## ortada karıştırıyordu: tezgâhtan görünmez, arkaya dolaşan görür
+static func _ruzgarlik(kok: Node3D) -> void:
+	var c := Vector3(-13.0, 0, -8.0)
+	var z := c.z - 2.0
+	Mutfak.kati(kok, Vector3(3.0, 2.5, 0.12), Vector3(-14.4, 1.35, z))
+	for i in 3:
+		var x := -15.4 + i * 1.0
+		load("res://scripts/level/camasir.gd").asili(kok, Vector3(x, 3.1, z), 1.06, 2.75, Color("c9b894").darkened(0.05 * (i % 2)), 3)
 
 
 static func _police() -> Node3D:

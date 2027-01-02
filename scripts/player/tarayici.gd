@@ -264,11 +264,16 @@ func _elde() -> bool:
 
 
 ## Konuşurken ve seçim yaparken cebe girer (elinde aletle muhatabının yüzüne tutuyordu); tarama sürerken elde kalır
+## Söz başladıysa oyuncu serbest kalana dek sürer: iki söz arasında (form uzatılırken, çaya otururken) bir çıkıp bir giriyordu
+var _konustu := false
+
 func _konusuyor() -> bool:
 	if sahip == null or not sahip.frozen:
+		_konustu = false
 		return false
 	var h := get_tree().get_first_node_in_group("hud") as Hud
-	return h != null and (h.line_open or h.is_choosing() or h.chain_busy())
+	_konustu = _konustu or (h != null and (h.line_open or h.is_choosing() or h.chain_busy()))
+	return _konustu
 
 
 const CEP_YER := Vector3(0.05, -0.55, 0.04)
@@ -277,6 +282,15 @@ const KALK_YER := Vector3(-0.045, 0.060, 0.085)      # taranan iz ekranın ortas
 const KALK_DON := Vector3(20, 7, 0)      # ekran göze döner
 
 ## Cebe girme/çıkma: el kadrajın altına iner, alet orada saklanır, el boş (açık) kalkabilir durumda bekler
+## Elde gösterilen bir şey (form, çay) varken cepte bekler: konuşma biter bitmez çıkıp formun önüne geliyor, kollar çapraz duruyordu
+func _gosteriyor() -> bool:
+	var e = sahip._prop_item
+	return is_instance_valid(e) and not e.is_queued_for_deletion() and e.visible
+
+
+## Hologram oynarken göz hizasından iner: cihaz, anlatılan hologramın tam üstünü örtüyordu (bölüm 7)
+var indir := false
+
 func _el(delta: float) -> void:
 	if sahip == null:
 		return
@@ -284,9 +298,9 @@ func _el(delta: float) -> void:
 		_kart_kapat()
 	if _kart != null and is_instance_valid(_kart):
 		_kart.visible = not _konusuyor()      # yüz yüze konuşurken kart çekilir, konuşma bitince geri gelir
-	var ister := isi and (_durum != "" or _dalga_t > 0.0 or not _konusuyor())
+	var ister: bool = isi and (_durum != "" or _dalga_t > 0.0 or not _konusuyor()) and not (cepte and _gosteriyor()) and not sahip.seated
 	_cikis = move_toward(_cikis, 1.0 if ister else 0.0, delta * 3.2)
-	var kalkik := ister and (_durum == "tara" or _dalga_t > 0.0 or _yon_t > 0.6 or (_durum == "bulundu" and _bulundu_t > 2.6))
+	var kalkik := ister and not indir and (_durum == "tara" or _dalga_t > 0.0 or _yon_t > 0.6 or (_durum == "bulundu" and _bulundu_t > 2.6))
 	_kalk = move_toward(_kalk, 1.0 if kalkik else 0.0, delta * 3.6)
 	var c := 1.0 - smoothstep(0.0, 1.0, _cikis)
 	var k := smoothstep(0.0, 1.0, _kalk) * (1.0 - c)
@@ -331,11 +345,28 @@ func tanit(hud: Node) -> void:
 		k.add_child(l)
 	_kart_kapat()
 	_kart = p
+	_ne = null if bilir else k.get_child(1)
+	_ne_t = NE_SN
 	hud.kose_koy(p, 3600.0)      # süreyle değil, oyuncu yapınca kapanır: ilk dalga ya da ilk biten tarama
 
 
 ## Tanıtım kartı: işi görüldü (dalga yayıldı, iz tarandı) ya da tarayıcının işi bitti
 var _kart: Control
+## Ne işe yaradığını anlatan üç satır okunacak süre durur, sonra adı ve tuşu kalır: kart ilk taramaya dek (kimi oyuncuda
+## dakikalarca) ekranın sağ üstünü, Tercüman çadırının adını örtüyordu
+const NE_SN := 14.0
+var _ne: Control
+var _ne_t := 0.0
+
+func _ne_say(delta: float) -> void:
+	if _ne == null or not is_instance_valid(_ne) or not is_instance_valid(_kart) or not _kart.visible:
+		return
+	_ne_t -= delta
+	_ne.modulate.a = clampf(_ne_t, 0.0, 1.0)
+	if _ne_t <= 0.0:
+		_ne.visible = false
+		_ne = null
+		_kart.reset_size()
 
 
 func _kart_kapat() -> void:
@@ -355,6 +386,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_el(delta)
+	_ne_say(delta)
 	_yk = lerpf(_yk, yakin, clampf(delta * 5.0, 0.0, 1.0))
 	_bekle = maxf(0.0, _bekle - delta)
 	_yon_t = maxf(0.0, _yon_t - delta)
