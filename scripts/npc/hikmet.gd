@@ -190,6 +190,8 @@ func set_activity(ne: String) -> void:
 
 
 func emote(kind: String) -> void:
+	if has_meta("jestsiz"):      # bölüm duruşunu kendi kurmuş (3: telsiz ağzında): altyazıdaki sahne notu kolunu kaldırmaz
+		return
 	if not _busy:
 		await rig.emote(kind)
 

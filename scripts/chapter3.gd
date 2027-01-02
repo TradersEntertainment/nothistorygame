@@ -171,6 +171,7 @@ func _load_bureau() -> void:
 	bureau.riza.look_target = player
 	# 1815 kapısının önündeki çamurlu izler: burada yalnız bakılır, izler durur; kimin olduğu Bölüm 17'de anlaşılır
 	load("res://scripts/uc_sekme_1815.gd").izleri_kur(bureau)
+	_paket_kur()
 
 
 func _load_garage() -> void:
@@ -488,7 +489,8 @@ func _brifing_sozu() -> void:
 	_brifing_sonu("D3_M_09B" if c == 1 else "D3_M_09A")
 	while GameState.autotest and _saniye_soyler:
 		await get_tree().process_frame
-	_paket_kur()      # oyuncu daha depoya varmadan tezgâhta (şapka E'ye basılınca gözünün önünde beliriyordu)
+	bureau.fedora_node.visible = true      # oyuncu daha depoya varmadan tezgâhta (şapka E'ye basılınca gözünün önünde beliriyordu)
+	_paket.visible = true
 	_done["mufide"] = true
 
 
@@ -2060,14 +2062,19 @@ func _tavuk_birak() -> void:
 
 
 ## "Fötr şapka, yelek, daktilo. Paket bu.": üçü de tezgâhta (yalnız şapka vardı)
+## Büro yüklenirken kurulur, brifing bitince görünür (ağı örmek sözün ardında bir an takılma yapmasın)
+var _paket: Node3D
+
 func _paket_kur() -> void:
-	bureau.fedora_node.visible = true
+	_paket = Node3D.new()
+	_paket.visible = false
+	bureau.add_child(_paket)
 	var y := bureau.fedora_node.position + Vector3(0, -0.005, 0)
-	BuroKoridor.daktilo(bureau, y + Vector3(0.02, 0, 0.62), -PI / 2)
+	BuroKoridor.daktilo(_paket, y + Vector3(0.02, 0, 0.62), -PI / 2)
 	var o := Ofis.new()
 	var x := Transform3D(Basis(Vector3.UP, -PI / 2), y + Vector3(0.02, 0, -0.5))
 	BuroKoridor.yelek(o, x, Color("5a4a3a"))
-	o.kur(bureau)
+	o.kur(_paket)
 
 
 ## Garajda delil karartma: çay demlenirken Hikmet "ortalık dağınık" diye ipuçlarını süpürmeye gider. Önce tararsan
@@ -2358,6 +2365,7 @@ func _telsiz_bakisi() -> Vector3:
 
 
 ## "(Telsize atılır)": Hikmet telsizin üstüne eğilir, tepsiden uzak elini üstüne kapar; birak[0] olana dek öyle kalır
+const ATILMA := 0.64      # gövdenin öne eğimi: 0,44'te el telsize 20 cm kala duruyordu
 func _telsize_kapan(birak: Array) -> void:
 	var r: Rig = hikmet.rig
 	if r == null or GameState.autotest:
@@ -2378,7 +2386,7 @@ func _telsize_kapan(birak: Array) -> void:
 	var kutup := Vector3.DOWN + hikmet.global_basis.x * (-0.6 if sol else 0.6)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(func(w: float) -> void:
-		r._egil_poz(w, 0.44, b0, true)
+		r._egil_poz(w, ATILMA, b0, true)
 		Rig.reach(kol, dir, ust, kutup)
 		kol.rotation = (k0[0] as Vector3).lerp(kol.rotation, w)
 		dir.rotation = (k0[1] as Vector3).lerp(dir.rotation, w), 0.0, 1.0, 0.32)
@@ -2388,7 +2396,7 @@ func _telsize_kapan(birak: Array) -> void:
 		await get_tree().process_frame
 	var tg := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
 	tg.tween_property(hikmet, "_uzan_w", 0.0, 0.3)
-	tg.tween_method(r._egil_poz.bind(0.44, b0, false), 1.0, 0.0, 0.4)
+	tg.tween_method(r._egil_poz.bind(ATILMA, b0, false), 1.0, 0.0, 0.4)
 	tg.tween_property(kol, "rotation", k0[0], 0.35)
 	tg.tween_property(dir, "rotation", k0[1], 0.35)
 	await tg.finished
@@ -2461,18 +2469,21 @@ func _telsiz_elde() -> void:
 	var n := Node3D.new()
 	var t := telsiz_kur()
 	n.add_child(t)
-	t.position = Vector3(0, -0.07, 0)
+	t.rotation.z = PI      # anten başparmak yanından yukarı çıkar (baş aşağı tutuyordu)
+	t.position = Vector3(0, 0.07, 0)
 	r.hold_item(n, false, false)
+	r.lock += 2      # fısıldarken el kol oynatmaz (bir kilidi tutulan eşya düşüyor): konuşma jesti telsizi ağzından çekiyor, öbür kolu havaya kaldırıyordu. Bölümün son sahnesi, bırakılmaz
 	var sayac := Node3D.new()      # GDeri tuttuğunu dirseğin çocuk sayısı değişince arar (tepsiden kalan sayıyla aynı olmasın)
 	sayac.set_meta("not_held", true)
 	r.elbow_r.add_child(sayac)
 	if is_instance_valid(r._held):
 		r._held.set_meta("esya_tur", "sise")      # yumruk gövdesini sarar (1'deki kumanda gibi)
 	await _wait(0.4)
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(r.arm_r, "rotation", Vector3(-1.0, 0, -0.4), 0.3)
-	tw.tween_property(r.elbow_r, "rotation:x", -1.5, 0.3)
-	r.lock += 1      # fısıldarken el kol oynatmaz: konuşma jesti telsizi ağzından çekip ters çeviriyordu (bölümün son sahnesi, bırakılmaz)
+	hikmet.set_meta("jestsiz", true)      # "(Telsize, fısıltıyla)" notu öbür elini başının üstüne kaldırıyordu
+	r.arm_l.rotation = Vector3(0, 0, -r.arm_rest_z)      # öbür kol yanında (son sözün jestinde, ileri uzanmış kalıyordu)
+	r.elbow_l.rotation = Vector3(-0.25, 0, 0)
+	r.arm_r.rotation = Vector3(-1.05, 0, -0.3)      # eli çenesinde ("think" tepkisinin ölçülü kolu): telsiz ağzının önünde. Ekran karanlıkken kurulur
+	r.elbow_r.rotation = Vector3(-2.05, 0, 0)
 
 
 ## El koyarken ya da mühürlerken makine direnir: kendi kendine döner, girdap açılır, 1453'ten bir tavuk ve bir ok
@@ -2693,6 +2704,7 @@ func _confiscate_fx() -> void:
 	garage.muhurle(tr("UI_CH3_TAG_CONFISCATED"))      # bant ve künye makineye bağlı (yazı önünde havada asılıydı)
 	Audio.sfx("bant", -2.0, 0.93)
 	await _wait(1.1)
+	(_clue_nodes["clue:fez"] as Node3D).visible = false      # platformun üstündeki iz de onunla gider (yerden 13 cm yukarıda asılı kalıyordu)
 	var tw := create_tween()
 	tw.tween_property(garage.machine_light, "light_energy", 12.0, 0.5)
 	tw.parallel().tween_property(m, "scale", Vector3(0.01, 1.4, 0.01), 0.6).set_ease(Tween.EASE_IN)
@@ -2975,6 +2987,7 @@ func _run_shots() -> void:
 	# 4. Kostüm deposu
 	hud.set_fez(true)
 	bureau.fedora_node.visible = true
+	_paket.visible = true
 	player.global_position = Vector3(1.2, 0, -12.6)
 	player.face(bureau.riza.global_position + Vector3(0.3, 1.2, -1.2))
 	hud.bark("SPK_RIZA", "D3_R_13", 30.0)

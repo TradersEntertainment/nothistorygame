@@ -136,7 +136,7 @@ func _setup_garage() -> void:
 		_no_collide(garage.panel_node)      # gizli panelin yerinde görünmez duvar kalıyordu
 		garage.machine_light.visible = false      # gücünü garaj her karede yeniden yazıyor
 		# Makinenin yerinde tozlu bir çember ve bir "EL KONULDU" etiketi
-		Props.ring(garage, 0.95, 1.0, Garage.PLATFORM_POS + Vector3(0, 0.01, 0), Color("6a6e76"))
+		Props.ring(garage, 0.95, 1.0, Garage.PLATFORM_POS + Vector3(0, 0.004, 0), Color("6a6e76")).scale.y = 0.06      # iz yerdedir (boru gibi kabarıktı)
 		Props.label(garage, tr("UI_CH3_TAG_CONFISCATED"), Garage.PLATFORM_POS + Vector3(0, 0.02, 0), 36, Color("ff5a4a"), Vector3(-90, 0, 0), 1.6)
 	else:
 		if machine == "sealed":
