@@ -49,6 +49,34 @@ static func return_path() -> String:
 	return Siege.return_path()
 
 
+## Bu sahneden sonra açılacak sahne, kayda dokunmadan ("": bilinmiyor). Yalnız dosyaları önden okumak içindir (OndenDosya.sessizce):
+## yanılırsa zararı yok, geçişi yine bölümün kendisi yapar
+const DUZ := {"chapter0": "chapter1", "chapter1": "chapter2", "chapter2": "chapter3", "chapter3": "chapter4", "chapter4": "chapter5", "chapter5": "chapter6",
+	"chapter6": "chapter7", "chapter7": "chapter8", "chapter8y": "chapter9", "chapter10": "chapter11", "chapter10b": "chapter11", "chapter10h": "chapter11",
+	"chapter10l": "chapter11", "chapter10z": "chapter11", "chapter13": "chapter14", "chapter14": "chapter15", "chapter16": "chapter14"}
+
+static func sonraki_sahne(sahne: Node) -> String:
+	if sahne == null or sahne.scene_file_path == "":
+		return ""
+	var ad := sahne.scene_file_path.get_file().get_basename()
+	if DUZ.has(ad):
+		return "res://scenes/%s.tscn" % DUZ[ad]
+	var sabit: Dictionary = (sahne.get_script() as Script).get_script_constant_map() if sahne.get_script() != null else {}
+	if sabit.has("NEXT_SCENE"):
+		return String(sabit["NEXT_SCENE"].get(sahne.get("_outcome"), ""))
+	if sahne.has_method("_next_scene"):
+		var f: Dictionary = GameState.flags      # kuşatma kapısı (Siege.gate) bayrak yazar: geri alınır
+		var eski := f.duplicate()
+		var p := String(sahne.call("_next_scene"))
+		f.clear()
+		f.merge(eski)
+		return p
+	if ad in ["chapter12", "chapter12b"]:
+		return "res://scenes/chapter13.tscn" if GameState.flags.get("siege_done", false) else PROLOGUE
+	var no := ad.trim_prefix("chapter").to_int()
+	return next_peek(no) if no in ORDER else ""
+
+
 # ---------------------------------------------------------------- numara ve yazı
 
 static func number_of(ch: int, for_side := "") -> int:

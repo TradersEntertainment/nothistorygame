@@ -202,6 +202,10 @@ func _ready() -> void:
 			gi.hud = self
 			add_child(gi)
 		_denetim17()
+	if not OS.get_environment("ELDENET") in ["", "0"]:
+		var ed: Node = load("res://scripts/npc/el_denet.gd").new()      # el, eşya, gövde ölçüsü (varsayılan kapalı)
+		ed.hud = self
+		add_child(ed)
 	# Yeni sahne kuruldu: önceki sahneden kalan duraklatma ya da geçiş durumu taşınmasın
 	if not LoadingScreen.kapsam_acik():       # G19: bölüm ortası kurulum sürerken bayrak inmez
 		GameState.changing = false
@@ -695,7 +699,7 @@ func _place_choices() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var h := _choice_box.get_combined_minimum_size().y
 	# Altyazı açıksa onun üstünde, değilse ekranın altında (eskiden ekran ortasındaydı: konuşanın yüzünü örtüyordu)
-	var y := ((vs.y - 190.0 - 14.0 - h) if _sub_box.visible else (vs.y - 60.0 - h)) - alt_pay
+	var y := ((vs.y - 190.0 - 27.0 - h) if _sub_box.visible else (vs.y - 60.0 - h)) - alt_pay
 	# Üstte kovalama/merak çubuğu açıksa onun altında kalır (12'de "Sultanın merakı" ilk seçeneği örtüyordu)
 	var top := 70.0
 	if _chase_box.visible:
@@ -1252,7 +1256,7 @@ const TUS_SOZLERI := ["basılı", "hold", "sol", "sağ", "left", "right", "boşl
 
 static func _tus_adi(s: String) -> bool:
 	var ilk := s.strip_edges().get_slice(" ", 0)
-	return (ilk.length() <= 4 and ilk == ilk.to_upper()) or ilk.to_lower() in TUS_SOZLERI
+	return (ilk.length() <= 4 and ilk == ilk.to_upper()) or ilk.to_lower() in TUS_SOZLERI or OS.find_keycode_from_string(ilk) != KEY_NONE
 
 
 ## İstemin arkasındaki kâğıt şerit; baştaki tuş, şeridin ucuna konmuş taş (Osmanlı: çini, Bizans: mermer karo)
@@ -2302,7 +2306,9 @@ func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
 	while bitirici and is_inside_tree():
 		await get_tree().process_frame
 	var p := _panel()
-	var l := _label(text, 20, color)
+	p.add_theme_stylebox_override("panel", Tema.kutu("bildirim"))      # bildirim de dönemin kâğıdında (koyu çağdaş kutuydu)
+	var l := _label(text, 20, Tema.kagitta(color))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 	# Uzun bildirim ("… verildi: Ayasofya'da saray halkının arasında; …") satıra bölünür
 	if l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x > TOAST_W:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3228,7 +3234,7 @@ func _clear_sightline(speaker_key: String) -> void:
 	var pl = sc.get("player") if sc else null
 	if not (pl is Player) or (pl as Player).camera == null:
 		return
-	var who := find_speaker(speaker_key)
+	var who := _portrait_speaker(speaker_key)      # asker de: Hasan ile Hüseyin konuşurken elde uzatılan eşya yüzlerinde kalıyordu
 	if who == null or who == pl:
 		return
 	var eye := (pl as Player).camera.global_position
@@ -4921,6 +4927,8 @@ func choose(option_keys: Array, timeout := 0.0, autotest_pick := 0, soru := "") 
 	_choice_timer.custom_minimum_size = Vector2(520, 6)
 	_choice_box.add_child(_choice_timer)
 	_choice_timer.visible = timeout > 0.0
+	# Seçenekler de dönemin kâğıdında durur (ortak giydirme hazırdı, buradan çağrılmıyordu: koyu, çağdaş düğmeler kalmıştı)
+	Tema.secim_giydir(_choice_box, range(option_keys.size()).map(func(i: int) -> String: return GameState.key_hint(str(i + 1))))
 	_choice_box.visible = true
 	_place_choices.call_deferred()
 	if _fast():
@@ -5760,6 +5768,8 @@ func show_flowchart(chart: Flowchart, can_continue := false) -> String:
 	Audio.ambience("none")
 	add_child(chart)
 	move_child(chart, get_child_count() - 1)
+	if can_continue:
+		preload("res://scripts/veri/onden_dosya.gd").sessizce(BolumSirasi.sonraki_sahne(scene))      # şema okunurken sıradaki bölümün dosyaları
 	if _fast():
 		await get_tree().process_frame
 		return "quit"
