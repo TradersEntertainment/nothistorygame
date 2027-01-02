@@ -1080,6 +1080,7 @@ func _freeze(saklandi := false) -> void:
 		for n in _kenarda:      # kalabalığın kendi düzeni gizleneni bir an geri açıyordu
 			if is_instance_valid(n):
 				n.visible = false
+		_kenar_temiz(cam_p, bakis)      # savrulan gövde bu arada döner: kadraja sonradan giren de
 	# DON: dünya durur, ağızdaki söz de yarıda donar (sonraki replik onu beklemesin)
 	hud.cut_voice(0.02)
 	_pause_world(true)
@@ -1201,16 +1202,18 @@ func _siluet_temiz(kam: Vector3) -> void:
 ## Kamera dolanırken de (iki uç ve orta) kimse kenardan kesilmez
 const KENAR_UZAK := 9.0
 var _kenarda: Array[Node3D] = []
+var _don_kisi: Array = []
 var _kopan: Array = []      # güllenin surdan kopardığı taşlar
 func _kenar_temiz(kam: Vector3, bakis: Vector3) -> void:
 	var vps := get_viewport().get_visible_rect().size
 	var mercek := freeze_cam.fov
-	var kisiler := world.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n != _tolga and (n is Person or n is Soldier))
+	if _don_kisi.is_empty():
+		_don_kisi = world.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n != _tolga and (n is Person or n is Soldier))
 	for u: Vector2 in [Vector2(0.0, DON_MERCEK + 4.0), Vector2(0.0, DON_MERCEK), Vector2(0.5, DON_MERCEK), Vector2(1.0, DON_MERCEK)]:
 		freeze_cam.fov = u.y
 		_don_kam(u.x, kam, bakis)
-		for n: Node3D in kisiler:
-			if not n.visible:
+		for n in _don_kisi:
+			if not is_instance_valid(n) or not n.visible:
 				continue
 			var p: Vector3 = (n as Node3D).global_transform * Vector3(0, 0.95, 0)
 			var d := -(freeze_cam.global_transform.affine_inverse() * p).z
@@ -1220,13 +1223,17 @@ func _kenar_temiz(kam: Vector3, bakis: Vector3) -> void:
 			var x := freeze_cam.unproject_position(p).x
 			var x0 := x - 0.85 * m
 			var x1 := x + 0.85 * m
-			# Yatay uçanın ortası dışarıda, başı ya da ayağı içeride olabilir: uçları da sayılır
-			for uc: float in [0.1, 1.75]:
-				var q: Vector3 = n.global_transform * Vector3(0, uc, 0)
-				if not freeze_cam.is_position_behind(q):
-					var ux := freeze_cam.unproject_position(q).x
-					x0 = minf(x0, ux - 0.35 * m)
-					x1 = maxf(x1, ux + 0.35 * m)
+			# Yatay uçanın ortası dışarıda, başı ya da ayağı içeride olabilir: uçları da sayılır. Çizilen model ani dönen kökü
+			# geriden izler (kök -0,4, model -2,1 rad): ekranda görünen odur, ikisi de ölçülür
+			var gd: Node = n.get_node_or_null("GDeri")
+			var md: Variant = gd.get("model") if gd else null
+			for gt: Transform3D in [n.global_transform, (md as Node3D).global_transform if md is Node3D and is_instance_valid(md) else n.global_transform]:
+				for uc: float in [0.1, 0.95, 1.75]:
+					var q := gt.origin + gt.basis.y.normalized() * uc
+					if not freeze_cam.is_position_behind(q):
+						var ux := freeze_cam.unproject_position(q).x
+						x0 = minf(x0, ux - 0.35 * m)
+						x1 = maxf(x1, ux + 0.35 * m)
 			if (x0 < 0.0 and x1 > 0.0) or (x0 < vps.x and x1 > vps.x):
 				n.visible = false
 				_kenarda.append(n)
