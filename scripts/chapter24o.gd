@@ -292,11 +292,14 @@ func _particles(n: int, size: Vector3, col: Color, grav: float, life: float) -> 
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	var yerine := func() -> void:      # karttan önce de: perde altındaki kurulum ve ısıtma oyuncunun duracağı yere göre olsun (kart kalkarken donuyordu)
+		player.global_position = _gy(CADIRIM) + Vector3(0, 0.05, 0)
+		player.face(day.kadri.global_position + Vector3(0, 1.5, 0))
+	yerine.call()
 	await hud.card([[tr("UI_CH24O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH24O_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
 	# Tolga çadırının önündedir; Nihat telsizde konuşurken mutfağa yürür
-	player.global_position = _gy(CADIRIM) + Vector3(0, 0.05, 0)
-	player.face(day.kadri.global_position + Vector3(0, 1.5, 0))
+	yerine.call()
 	player.show_remote(true)             # Tolga'nın eli açık, elde eşya (kuşatma bölümlerinde el hiç açılmıyordu)
 	player.item_handler = _on_item
 	_capture_mouse()

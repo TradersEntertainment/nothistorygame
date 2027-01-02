@@ -738,7 +738,7 @@ func _process(delta: float) -> void:
 	if _built < agents.size():
 		_warm_skip -= 1
 		if hizli_isinma or _warm_skip <= 0:
-			_warm_skip = 2
+			_warm_skip = 1 if _ekran_karanlik() else 2      # kart sürerken her karede biri: ekran açıldığında bitmiş olsun
 			var n := 8 if hizli_isinma else 1
 			for ag in agents:
 				if n <= 0:
@@ -829,6 +829,14 @@ func _flat(p: Vector3) -> Vector2:
 
 
 # ---------------------------------------------------------------- akış (doğuş / havuza dönüş)
+
+## Bölüm kartı ya da kararma sürüyor: o karede yapılan iş oyunu takmaz
+func _ekran_karanlik() -> bool:
+	if _hud == null or not is_instance_valid(_hud):
+		return false
+	var f := _hud.get("_fade") as ColorRect
+	return f != null and f.visible and f.color.a > 0.95
+
 
 ## Akış adımlarını hemen çalıştırır (önizleme, ışınlanma, bölüm girişi): n adım
 func doldur(n := 6) -> void:

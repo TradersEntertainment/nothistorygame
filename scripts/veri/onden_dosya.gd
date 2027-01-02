@@ -7,6 +7,8 @@ extends RefCounted
 ## gibi sırası gelince. ONDEN0=1: kapalı. Ekransız koşuda çalışmaz (GModel.on_yukle notu).
 
 const TABLO := "res://scripts/veri/onden_dosya.json"      # {"dosya": [yol, …], "bolum": {"chapter5": [dosyadaki sıra, …]}}
+const BOS_EN_AZ := 2500 << 20       # boş RAM bundan azsa önden okunmaz
+const KART_EN_COK := 2500 << 20     # ekran belleği bundan doluysa da
 const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
 
 static var _tablo := {}
@@ -15,6 +17,8 @@ static var _istenen := PackedStringArray()
 static var _tut := {}                          # yol → kaynak (bölüm kurulana dek bellekte kalsın)
 static var _sira := PackedStringArray()        # daha istenmemiş olanlar (sondan alınır)
 static var _yolda := PackedStringArray()       # şu an iş parçacığında okunanlar
+static var _say := 0
+static var _son := 0
 const YOLDA_EN := 2                            # menüde aynı anda en çok bu kadar: dokunun ekran kartına geçişi ana işe düşer, menü takılmasın
 
 
@@ -56,15 +60,26 @@ static func birak() -> void:
 	_tut.clear()
 
 
-## MENÜDE BEKLERKEN: oyuncunun büyük olasılıkla açacağı bölümün dosyaları ikişer ikişer okunur; "Devam Et" deyince hazır olur.
-## Başka bölüm seçilirse zararı yok: ortak dosyalar işe yarar, gerisi bölüm kurulunca bırakılır. (hazirlik.gd çağırır)
+## SAKİN ANDA (menü beklerken: hazirlik.gd · bölüm sonu şeması okunurken: hud.show_flowchart · sıradaki göreve yürürken: ortu_yukle.gd):
+## oyuncunun büyük olasılıkla açacağı bölümün dosyaları ikişer ikişer okunur; "Devam" deyince hazır olur. Başka bölüm seçilirse zararı yok:
+## ortak dosyalar (ana kişiler, eller, çanta, kumaşlar) işe yarar, gerisi bölüm kurulunca bırakılır. Boş bellek azsa durur.
+## Ölçüm (2 Ocak, menü 45 sn): ardından "varsayilan" listesini de okumak 18 dosya ekledi, kazancı ölçülemedi: eklenmedi
 static func sessizce(sahne: String) -> void:
-	if not acik() or not _sira.is_empty() or not _yolda.is_empty():
+	if not acik() or mesgul() or sahne == "":
 		return
 	_sira = _liste(sahne)
 	_sira.reverse()
 	if not _sira.is_empty():
 		(Engine.get_main_loop() as SceneTree).process_frame.connect(_damla)
+
+
+static func mesgul() -> bool:
+	return not _sira.is_empty() or not _yolda.is_empty()
+
+
+## Önden okumaya yer var mı: boş RAM (sayfa dosyası değil, gerçek bellek) ve ekran belleği
+static func yer_var() -> bool:
+	return int(OS.get_memory_info().get("free", 0)) > BOS_EN_AZ and int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) < KART_EN_COK
 
 
 static func _damla() -> void:
@@ -73,6 +88,15 @@ static func _damla() -> void:
 			_tut[y] = ResourceLoader.load_threaded_get(y)
 			_yolda.remove_at(_yolda.find(y))
 			return                             # bir karede en çok bir dosya alınır
+	_say += 1
+	if _say % 30 == 1 and not _sira.is_empty() and not yer_var():
+		_sira.clear()
+	# Oyun sürerken de çalışır (örtülü geçişe yürürken): kare uzadıysa o karede iş alınmaz, yavaş makinede yine de ilerler
+	var t := Time.get_ticks_msec()
+	var uzun := t - _son > 33
+	_son = t
+	if uzun and _say % 8 != 0:
+		return
 	while _yolda.size() < YOLDA_EN and not _sira.is_empty():
 		var y := _sira[-1]
 		_sira.remove_at(_sira.size() - 1)

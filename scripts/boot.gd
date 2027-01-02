@@ -19,6 +19,7 @@ func _ready() -> void:
 	if not GameState.autotest and GameState.shots_dir == "" and not GameState.exitcheck and not (ilk and GameState.start_verildi):
 		_menu_ac(ilk)
 		return
+	Hazirlik.menude = false
 	# --chapter=0: soğuk açılış (yeni oyunun ilk dakikası)
 	var ch := GameState.start_chapter if GameState.start_chapter == 0 and GameState.start_scene == "" else maxi(GameState.start_chapter, 1)
 	var path := GameState.start_scene if GameState.start_scene != "" else "res://scenes/chapter%d.tscn" % ch

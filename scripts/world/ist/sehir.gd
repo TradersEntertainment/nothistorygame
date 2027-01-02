@@ -820,6 +820,10 @@ func _cam_pos() -> Vector3:
 	return to_local(cam.global_position)
 
 
+func _enter_tree() -> void:
+	add_to_group("kurulum_akisi")
+
+
 func _process(delta: float) -> void:
 	var cp := _cam_pos()
 	if cp == Vector3.INF:
@@ -829,16 +833,39 @@ func _process(delta: float) -> void:
 		_t = 0.25
 		_last_cam = cp
 		_plan(cp)
+	_sira_ilerle(BUDGET_US)
+
+
+## Yükleme perdesi kalkmadan (GameState._akis_bitir): oyuncunun çevresindeki yakın katmanlar perde altında kurulur, en çok AKIS_MS (kalanı
+## eskisi gibi oyunda akar). Perde kalkınca kurulurken 12b ilk 4 saniye saniyede 8 kareye düşüyordu; ilk çizimleri de Isitma'ya yetişmiyordu
+const AKIS_MS := 3000
+
+func akis_bitir() -> void:
+	var cp := _cam_pos()
+	if cp == Vector3.INF:
+		return
+	var son := Time.get_ticks_msec() + AKIS_MS
+	_last_cam = cp
+	_plan(cp)
+	while not _queue.is_empty() and Time.get_ticks_msec() < son:
+		LoadingScreen.nabiz("sehir")
+		if _sira_ilerle(50000) > 0:
+			Bekle.bosalt()
+			OS.delay_usec(300)
+
+
+## Sıradaki işler bütçe dolana dek; döner: ağı daha iş parçacığında birleşen hücre sayısı
+func _sira_ilerle(butce: int) -> int:
 	var t0 := Time.get_ticks_usec()
 	var bekleyen: Array = []      # ağı iş parçacığında birleşen hücreler: sıradaki yerleri korunur
-	while not _queue.is_empty() and Time.get_ticks_usec() - t0 < BUDGET_US:
+	while not _queue.is_empty() and Time.get_ticks_usec() - t0 < butce:
 		var job: Array = _queue.front()
 		# Ağır iş (önceki ölçümü bütçenin kalanını aşan) karenin başına ertelenir: aynı karede ikinci iş olmaz
 		if Time.get_ticks_usec() - t0 > 0 and job[0] == "item":
 			var key := "%s/%d" % [String(job[1]["mod"]), int(job[2])]
 			if int(job[2]) == 0 and (job[1] as Dictionary).has("sub") and Time.get_ticks_usec() - t0 > 300:
 				break
-			if float(_cost.get(key, 0.0)) * 1000.0 > BUDGET_US - (Time.get_ticks_usec() - t0) and Time.get_ticks_usec() - t0 > 300:
+			if float(_cost.get(key, 0.0)) * 1000.0 > butce - (Time.get_ticks_usec() - t0) and Time.get_ticks_usec() - t0 > 300:
 				break
 		_queue.pop_front()
 		if v2 and (job[0] == "cell" or job[0] == "ara") and not _on_hazir(job[1], 0 if job[0] == "cell" else 1):
@@ -866,11 +893,13 @@ func _process(delta: float) -> void:
 		_queue = bekleyen + _queue
 	elif _queue.is_empty() and _on_acik.is_empty():
 		BIRLES.birak()
+	return bekleyen.size()
 
 
 ## Hücrenin birleşik ağı (yakın: 0, ara: 1) iş parçacığında hazırlanır; hazırsa true. Eskiden ağ, hücre kurulurken ana iş parçacığında
 ## toplanıyordu: bölüm açıldıktan sonraki ilk saniyelerde her kareye 30-60 ms biniyordu
 const BIRLES := preload("res://scripts/world/ist/ag_birlestir.gd")
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const ON_EN := 8                  # aynı anda en çok bu kadar hücre hazırlanır
 var _on_acik: Array = []
 

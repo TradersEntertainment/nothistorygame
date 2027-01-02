@@ -859,6 +859,15 @@ static func build_filo_nisan20(host: Node3D, lod := 0, tohum := 1453) -> Node3D:
 
 ## Bölümde (IstBaglama etkin) filolar ilk karelerden sonra kurulur (yükleme süresi); gezi/önizlemede hemen
 static var ertele := true
+static var _kalan_isler: Array = []      # ertelenen filolar (attach'taki sıranın kendisi)
+static var _kalan_kok: Node3D
+static var _kalan_lod := 0
+
+## Yükleme perdesi kalkmadan (IstDunya.akis_bitir): ertelenen filolar perde altında biter; kart sürerken karede bir filo 80-240 ms tutuyordu
+static func akis_bitir() -> void:
+	while not _kalan_isler.is_empty() and is_instance_valid(_kalan_kok):
+		LoadingScreen.nabiz("gemiler")
+		(_kalan_isler.pop_front() as Callable).call(_kalan_kok, _kalan_lod)
 
 ## Şehre bağlama: IstGemiler.attach(dunya, gece). İsteğe bağlı 20 Nisan sahnesi varsayılan KAPALI.
 static func attach(dunya: Node3D, gece := false, nisan20 := false, lod := 0) -> Node3D:
@@ -879,6 +888,9 @@ static func attach(dunya: Node3D, gece := false, nisan20 := false, lod := 0) -> 
 		if nisan20:
 			isler.append(build_filo_nisan20)
 		var adim: Array = []
+		_kalan_isler = isler
+		_kalan_kok = kok
+		_kalan_lod = lod
 		adim.append(func() -> void:
 			if not is_instance_valid(kok):
 				tree.process_frame.disconnect(adim[0])

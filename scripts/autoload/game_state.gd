@@ -1291,9 +1291,8 @@ func change_scene(path: String, jump := true) -> void:
 			var donus := "UI_JUMP_CAP_IN" if BolumSirasi.tutuklu() else "UI_JUMP_CAP_RETURN"
 			pending_jump = {"from": from, "to": to, "caption": TranslationServer.translate(
 				donus if back else "UI_JUMP_CAP_%d" % (1 + absi(hash(path)) % 4))}
-	# Sahne değişince bayrak kendiliğinden iner (yeni sahnede Hud yoksa da: yoksa sonraki her değişim yutulurdu)
-	if get_tree().has_signal("scene_changed") and not get_tree().is_connected("scene_changed", _on_scene_changed):
-		get_tree().connect("scene_changed", _on_scene_changed)
+	# Bayrağı iki yolun kendisi indirir (_change_with_loader, _unlock_after_change). Motorun scene_changed sinyaline BAĞLANMAZ: 4.4'te yoktu,
+	# 4.8'de var; işlev iki kez koşuyor, perde çizim hazırlığından (Isitma) ÖNCE kalkıyordu: çark donuk kalıyor, sırasını bekleyen yerler ısınmıyordu
 	changing = true
 	gidilen_sahne = path
 	_yerlesme_bitir()

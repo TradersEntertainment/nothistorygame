@@ -584,13 +584,16 @@ func _run() -> void:
 	_sinematik = true
 	hud.set_fade(1.0)
 	Audio.music("byzantium_evening" if ResourceLoader.exists("res://assets/audio/music/byzantium_evening.ogg") else "tender")
+	var yerine := func() -> void:      # karttan önce de: perde altındaki kurulum ve ısıtma oyuncunun duracağı yere göre olsun (kart kalkarken donuyordu)
+		player.gravity_on = false
+		player.global_position = WALL_TOP
+		player.face((Vector3(90.0, 8.0, -12.0) + OFS))
+	yerine.call()
 	await hud.card([[tr("UI_CH12B_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH12B_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
 	if not GameState.autotest and GameState.shots_dir == "":
 		preload("res://scripts/autoload/fare.gd").kilitle()      # imleç ekranda kalıyor, yürürken fareyle bakılamıyordu
-	player.gravity_on = false
-	player.global_position = WALL_TOP
-	player.face((Vector3(90.0, 8.0, -12.0) + OFS))
+	yerine.call()
 	await hud.fade_to(0.0, 1.4)
 	await _wait(1.5)
 	player.face(city.emperor.global_position + Vector3(0, 1.5, 0))

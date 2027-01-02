@@ -185,6 +185,7 @@ func _ayrinti(son_us: int) -> void:
 ## Yükleme perdesi kalkmadan (GameState): bakılan yerin arazi ayrıntısı ve çarpışması biter (en çok AKIS_MS)
 const AKIS_MS := 1500
 func akis_bitir() -> void:
+	IstGemiler.akis_bitir()
 	var son := Time.get_ticks_usec() + AKIS_MS * 1000
 	var p := _bakan()
 	_lod_guncelle(p)

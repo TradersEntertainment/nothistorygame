@@ -15,6 +15,7 @@ extends RefCounted
 
 const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const DIZIN := "res://assets/models/g/esya/%s.glb"
 
 const TABLO := {
@@ -89,7 +90,7 @@ static func _sahne(ad: String) -> PackedScene:
 		# soruluyor, boş dönüyor ve eşya sonraki bölümde görünmüyordu
 		ps = ResourceLoader.load_threaded_get(dosya(ad)) if _istek.erase(ad) else null
 		if ps == null:
-			ps = load(dosya(ad))
+			ps = Bekle.yukle(dosya(ad))
 		_ps[ad] = ps
 		yukleme_us += Time.get_ticks_usec() - t0
 	return ps

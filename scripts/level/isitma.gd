@@ -16,12 +16,15 @@ extends RefCounted
 ## değişiminde de (GameState._yerlesme_bitir) koşulur; aynı bölümde bir kez ısıtılan parça ve tür yeniden çizilmez
 ## ISITDOK=1 (ölçüm): parçalar tek tek çizilir, en uzun sürenler günlüğe yazılır (hangi ağ, doku, gölgelendirici)
 
-const ILK := 12             # ilk adımda çizilen parça
+const ILK := 2              # ilk adımda çizilen parça: ilk açılışta tek parçanın derlenmesi 0,3-3 sn sürebilir, perde o sırada cevap vermez
 const HIZLI_MS := 40        # adım bundan kısaysa sıradaki iki kat
 const YAVAS_MS := 110       # bundan uzunsa yarısı
-const GERI_MS := 4000       # görüş dışında kalanlara ayrılan en uzun süre
-const ISIK_MS := 6000       # ışıklı hâllere ayrılan en uzun süre (yalnız ilk açılışta dolar: sonuç diske yazılır, sonraki açılış okur)
+const TUR_MS := 30000       # görüş dışındaki her malzeme TÜRÜNÜN birer parçasına ayrılan en uzun süre (ilk açılışta; sonra 0,1 sn)
+const GIZLI_MS := 15000     # gizli duranların türlerine (bölüm sonunda gösterilecek yer, sonra belirecek kişi)
+const GERI_MS := 4000       # türü derlenmiş kalanlara ayrılan en uzun süre
+const ISIK_MS := 12000      # ışıklı hâllere ayrılan en uzun süre (yalnız ilk açılışta dolar: sonuç diske yazılır, sonraki açılış okur)
 static var DOK := OS.has_environment("ISITDOK")
+static var SINIRSIZ := OS.has_environment("ISITSINIRSIZ")      # ölçüm: süre sınırı yok (bütün derlemenin tutarı)
 static var _dok: Array = []      # [us, parça]
 static var _bolum := 0           # ısıtılanlar hangi sahnenin
 static var _isinan := {}         # parça kimliği -> true
@@ -92,27 +95,53 @@ static func kos(perde: Node) -> void:
 			_dok.append([_us, gor[i - 1]])
 			continue
 		n = n * 2 if ms < HIZLI_MS else (maxi(1, n / 2) if ms > YAVAS_MS else n)
-	var gn := _gerisi(kok, kam, geri, perde) if not geri.is_empty() else [0, 0, 0]
+	var gor_ms := Time.get_ticks_msec() - t0
+	var turler := {}      # parça -> malzeme türleri (geridekiler ve ışıklı hâller aynı soruyu sorar)
+	var gn := _gerisi(kok, kam, gor, geri, turler, perde) if not geri.is_empty() else [0, 0, 0, 0, 0, 0]
 	en = maxi(en, gn[1])
 	if OS.get_environment("ISITISIK0") != "1":
-		en = maxi(en, _isikli(kok, kam, gor + geri, sahne, perde))
+		en = maxi(en, _isikli(kok, kam, gor + geri, turler, sahne, perde))
 	for g in gor + geri:
 		RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers)
 	var son_ms := _ciz(perde)      # hepsi birlikte
 	for r in baska:
 		RenderingServer.viewport_set_active(r, true)
-	print("ISITMA parca=%d adim=%d toplam_ms=%d en_uzun_adim_ms=%d son_kare_ms=%d geri=%d/%d geri_ms=%d" % [gor.size(), adim, Time.get_ticks_msec() - t0, en, son_ms,
-		gn[0], geri.size(), gn[2]])
+	print("ISITMA parca=%d adim=%d toplam_ms=%d en_uzun_adim_ms=%d son_kare_ms=%d geri=%d/%d geri_ms=%d tur=%d/%d tur_ms=%d gor_ms=%d" % [gor.size(), adim, Time.get_ticks_msec() - t0, en, son_ms,
+		gn[0], geri.size(), gn[2], gn[3], gn[4], gn[5], gor_ms])
 
 
 ## Görüş dışında kalanlar: hepsini tepeden gören dik izdüşümlü geçici kamera, uzaklık sınırı geçici olarak kalkmış → [çizilen, en uzun adım, süre]
-static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D], perde: Node) -> Array:
+static func _gerisi(kok: Window, kam: Camera3D, gor: Array[GeometryInstance3D], geri: Array[GeometryInstance3D], turler: Dictionary, perde: Node) -> Array:
 	var t0 := Time.get_ticks_msec()
 	var o := kam.global_position
 	var uz := {}
 	for g in geri:
 		uz[g] = g.global_position.distance_squared_to(o)
 	geri.sort_custom(func(a: GeometryInstance3D, b: GeometryInstance3D) -> bool: return uz[a] < uz[b])
+	# Süre dolarsa (ilk açılış: her gölgelendirici sıfırdan derlenir) kalanlar türü zaten derlenmiş olanlar olsun: önce daha çizilmemiş
+	# her türden birer parça, yakındaki başta. Eskiden aynı türün yüzlerce parçası sırayı dolduruyor, öbür türler oyunda takılarak derleniyordu
+	var turu := {}
+	var gordu := {}
+	for g in gor:
+		turler[g] = _turleri(g, turu)
+		for a: String in turler[g]:
+			gordu[a] = true
+	var once: Array[GeometryInstance3D] = []
+	var sonra: Array[GeometryInstance3D] = []
+	for g in geri:
+		turler[g] = _turleri(g, turu)
+		var yeni := false
+		for a: String in turler[g]:
+			if not gordu.has(a):
+				gordu[a] = true
+				yeni = true
+		if yeni:
+			once.append(g)
+		else:
+			sonra.append(g)
+	var tur_son := once.size()
+	once.append_array(sonra)
+	geri.assign(once)
 	var c := RenderingServer.camera_create()
 	RenderingServer.camera_set_orthogonal(c, 30000.0, 1.0, 40000.0)
 	RenderingServer.camera_set_transform(c, Transform3D(Basis.from_euler(Vector3(-PI / 2.0, 0, 0)), o + Vector3.UP * 20000.0))
@@ -124,14 +153,17 @@ static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D],
 	var i := 0
 	var n := 1 if DOK else ILK
 	var en := 0
-	while i < geri.size() and (DOK or Time.get_ticks_msec() - t0 < GERI_MS):
-		var son := mini(i + n, geri.size())
+	var t1 := t0      # türler bitince
+	while i < geri.size() and (DOK or SINIRSIZ or Time.get_ticks_msec() - t1 < (TUR_MS if i < tur_son else GERI_MS)):
+		var son := mini(i + n, tur_son if i < tur_son else geri.size())
 		for k in range(i, son):
 			_goster(geri[k], true)
 		var ms := _ciz(perde)
 		for k in range(i, son):
 			_goster(geri[k], false)
 		i = son
+		if i == tur_son:
+			t1 = Time.get_ticks_msec()
 		en = maxi(en, ms)
 		if DOK:
 			_dok.append([_us, geri[i - 1]])
@@ -141,7 +173,7 @@ static func _gerisi(kok: Window, kam: Camera3D, geri: Array[GeometryInstance3D],
 	RenderingServer.free_rid(c)
 	if DOK:
 		_dok_yaz()
-	return [i, en, Time.get_ticks_msec() - t0]
+	return [i, en, Time.get_ticks_msec() - t0, mini(i, tur_son), tur_son, (t1 if i >= tur_son else Time.get_ticks_msec()) - t0]
 
 
 ## Uzaklık sınırı geçici olarak kalkmış hâlde göster; sonra sınırı geri koyup yine gizle
@@ -213,7 +245,7 @@ static func _kopya(g: GeometryInstance3D, senaryo: RID, yer: Transform3D) -> RID
 
 ## Her malzeme türünden bir parça, oyuncunun açabileceği ışıkların altında bir kez çizilir (yakındaki önce) → en uzun adım ms.
 ## Işıklar yalnız çizim katmanında, çok geniş ve sönük: hiçbir şeyin rengi değişmez, perde de önde durur
-static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, sahne: Node, perde: Node) -> int:
+static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, turler: Dictionary, sahne: Node, perde: Node) -> int:
 	var t0 := Time.get_ticks_msec()
 	var o := kam.global_position
 	var uz := {}
@@ -222,7 +254,7 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, sahne: Node, perde
 	var ornek := {}      # malzeme türü -> parça
 	var turu := {}       # malzeme -> türü (binlerce parça aynı malzemeyi taşır)
 	for g: GeometryInstance3D in hepsi:
-		for a in _turleri(g, turu):
+		for a: String in (turler[g] if turler.has(g) else _turleri(g, turu)):
 			if not _isinan_tur.has(a) and (not ornek.has(a) or uz[g] < uz[ornek[a]]):
 				ornek[a] = g
 	# Ağaçta olup görünmeyenler: türü hiç görülmemiş olanların kopyası
@@ -246,6 +278,8 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, sahne: Node, perde
 			gz[bek[a]] = true
 			kopyalar.append(_kopya(bek[a], kok.world_3d.scenario, Transform3D(Basis(), o)))
 	l.append_array(kopyalar)
+	if OS.get_environment("TAKILMA") == "1":      # ölçüm: yalnız gizli duranlarda görülen türler
+		print("ISITMA gizli turler: ", " ".join(bek.keys().map(func(a: String) -> String: return "%s(%s)" % [(bek[a] as Node).name, a])))
 	if l.is_empty():
 		return 0
 	var c := RenderingServer.camera_create()
@@ -282,14 +316,24 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, sahne: Node, perde
 	var sureler := []
 	# [huzme, nokta, gölgeli huzme, gölgeli nokta]: önce nokta (silah, patlama, kandil), sonra telefonun flaşı + feneri birlikte, sonra yalnız fener (telefon çantaya sonradan da girer).
 	# Oyuncunun yanındakiler bütün hâllerde önce: süre dolarsa kalan uzaktakiler olsun, onları sonraki açılış tamamlar
-	# Gizlilerin ışıksız hâli de ilk kez çiziliyor
 	var haller: Array = [[false, true, false, false], [true, true, false, false], [true, false, false, false]]
 	if golgeli[1]:
 		haller.push_front([false, false, false, true])
 	if golgeli[0]:
 		haller.push_front([false, false, true, false])
-	if not kopyalar.is_empty():
-		haller.push_front([false, false, false, false])
+	# Önce gizlilerin ışıksız hâli: bölümde kesin görünecekler. Eskiden listenin sonundaydılar; ilk açılışta süre dolunca hiç çizilmiyorlardı
+	for k in 4:
+		RenderingServer.instance_set_visible(gov[k], false)
+	var gizli_n := 0
+	for r in kopyalar:
+		if not SINIRSIZ and Time.get_ticks_msec() - t0 > GIZLI_MS:
+			break
+		_goster(r, true)
+		en = maxi(en, _ciz(perde))
+		_goster(r, false)
+		gizli_n += 1
+	var gizli_ms := Time.get_ticks_msec() - t0
+	t0 = Time.get_ticks_msec()
 	var yakin := mini(40, l.size())
 	for x: Array in [[0, yakin], [yakin, l.size()]]:
 		for hal: Array in haller:
@@ -298,7 +342,7 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, sahne: Node, perde
 				RenderingServer.instance_set_visible(gov[k], hal[k])
 			var i: int = x[0]
 			var n := 2
-			while i < int(x[1]) and Time.get_ticks_msec() - t0 < ISIK_MS:
+			while i < int(x[1]) and (SINIRSIZ or Time.get_ticks_msec() - t0 < ISIK_MS):
 				var son := mini(i + n, x[1])
 				for k in range(i, son):
 					_goster(l[k], true)
@@ -318,7 +362,7 @@ static func _isikli(kok: Window, kam: Camera3D, hepsi: Array, sahne: Node, perde
 			_isinan_tur[a] = true
 		for a: String in bek:
 			_isinan_tur[a] = true
-	print("ISITMA isikli tur=%d gizli=%d ornek=%d cizilen=%d/%d ms=%d hal_ms=%s en_uzun=%d" % [ornek.size(), kopyalar.size(), l.size(), cizilen, l.size() * haller.size(), Time.get_ticks_msec() - t0, sureler, en])
+	print("ISITMA isikli tur=%d gizli=%d/%d gizli_ms=%d ornek=%d cizilen=%d/%d ms=%d hal_ms=%s en_uzun=%d" % [ornek.size(), gizli_n, kopyalar.size(), gizli_ms, l.size(), cizilen, l.size() * haller.size(), Time.get_ticks_msec() - t0, sureler, en])
 	return en
 
 
@@ -342,6 +386,7 @@ static func _dok_yaz() -> void:
 		for si in (me.get_surface_count() if me else 0):
 			mlz.append(g.get_active_material(si) if g is MeshInstance3D else me.surface_get_material(si))
 		var dokular := PackedStringArray()
+		var adlar := PackedStringArray()
 		for m0 in mlz:
 			var m: Material = m0
 			while m != null:
@@ -352,6 +397,7 @@ static func _dok_yaz() -> void:
 					if not gordu.has(anah):
 						gordu[anah] = true
 						yeni.append("golgelendirici")
+						adlar.append((m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader else str(anah))
 					for pr in m.get_property_list():
 						if pr["type"] == TYPE_OBJECT:
 							var t := m.get(pr["name"]) as Texture2D
@@ -366,7 +412,7 @@ static func _dok_yaz() -> void:
 			top[tk] = [0, 0]
 		top[tk][0] += 1
 		top[tk][1] += ek
-		sat.append([ek, "%s | %s | %s" % [ad, String(g.get_path()).right(90), ", ".join(dokular)]])
+		sat.append([ek, "%s | %s | %s | %s" % [ad, " ".join(adlar), String(g.get_path()).right(90), ", ".join(dokular)]])
 	sat.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	print("ISITDOK parca=%d bos_kare_ms=%.2f %s" % [_dok.size(), bos / 1000.0, str(top)])
 	for i in mini(60, sat.size()):

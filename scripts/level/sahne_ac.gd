@@ -5,16 +5,18 @@ extends RefCounted
 ##   var n := SahneAc.ornek("res://assets/models/….glb")
 ## Ayarı yok. Yüklenip yüklenmediğini bilmek isteyen SahneAc.acilir(yol) sorar.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")      # önden istenmiş, hâlâ okunan dosya ana işte güvenli alınır
+
 static var _yazildi := {}
 
 
 static func ornek(yol: String) -> Node3D:
 	LoadingScreen.nabiz("dosya " + yol.get_file())      # art arda model okunurken yükleme perdesi donmasın
-	return dugum(load(yol) as PackedScene if ResourceLoader.exists(yol) else null, yol)
+	return dugum(Bekle.yukle(yol) as PackedScene if ResourceLoader.exists(yol) else null, yol)
 
 
 static func acilir(yol: String) -> bool:
-	return ResourceLoader.exists(yol) and load(yol) is PackedScene
+	return ResourceLoader.exists(yol) and Bekle.yukle(yol) is PackedScene
 
 
 ## Sahnesi zaten yüklenmiş olan (kendi önbelleği olan parçalar: EsyaModel) bununla örnekler

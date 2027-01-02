@@ -7,6 +7,7 @@ extends Node
 
 const ES := 2
 const LISTE := preload("res://scripts/acikdunya/gecis_liste.gd")
+const ONDEN := preload("res://scripts/veri/onden_dosya.gd")
 const KADRO := "res://assets/models/g/kadro/%s.glb"
 
 var yol := ""
@@ -78,6 +79,8 @@ func _process(_d: float) -> void:
 	if _suren.is_empty():
 		if ms == 0:
 			ms = Time.get_ticks_msec() - _t0
+			if yol != "":
+				ONDEN.sessizce(yol)      # kapının beklediği liste bitti: oyuncu yürürken bölümün öbür dosyaları da okunur (kapı bunları beklemez)
 		set_process(not _yetim.is_empty())
 
 
@@ -94,6 +97,8 @@ func birak() -> void:
 	_bekleyen.clear()
 	_tut.clear()
 	_hepsi = 0
+	if yol != "" and not GameState.changing:
+		ONDEN.birak()      # bölüm açılmadan vazgeçildi: önden okunanlar bellekte kalmasın
 	yol = ""
 	_yetim.append_array(_suren)
 	_suren.clear()

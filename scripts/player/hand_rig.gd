@@ -7,6 +7,7 @@ extends Node3D
 ## Yerel eksen (sağ el): parmaklar -Z, el sırtı +Y (avuç -Y'ye bakar), başparmak -X yanında. Bilek orijinde, avuç
 ## ortası (0, 0, -PALM_L/2). Kıvrım açıları derece; eksi = parmak avuca doğru bükülür.
 
+const Bekle := preload("res://scripts/veri/bekle.gd")
 const PALM_W := 0.078
 const PALM_T := 0.026
 const PALM_L := 0.082
@@ -486,7 +487,7 @@ static func _sahne(ad: String) -> PackedScene:
 		_istek.erase(ad)
 	if ps == null and var_mi(ad):
 		LoadingScreen.nabiz("kol_" + ad)
-		ps = load(KOL_DIZIN + ad + ".glb") as PackedScene
+		ps = Bekle.yukle(KOL_DIZIN + ad + ".glb") as PackedScene
 		LoadingScreen.nabiz("kol_" + ad)
 	_sahneler[ad] = ps
 	return ps
@@ -496,7 +497,7 @@ static func _sahne(ad: String) -> PackedScene:
 static var _yenler := {}
 static func _yen(p: String) -> Resource:
 	if not _yenler.has(p):
-		_yenler[p] = ResourceLoader.load_threaded_get(p) if _istek.erase(p) else load(p)
+		_yenler[p] = ResourceLoader.load_threaded_get(p) if _istek.erase(p) else Bekle.yukle(p)
 	return _yenler[p]
 
 
