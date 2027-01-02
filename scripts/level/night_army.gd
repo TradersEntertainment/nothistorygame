@@ -566,10 +566,12 @@ func _dalgalar(delta: float) -> void:
 					s.sure = -rng.randf_range(DIPTE.x, DIPTE.y) if s.evre == DIP else -rng.randf_range(TOPLANMA.x, TOPLANMA.y)
 					if s.evre == TOPLAN:      # hücumdan dönen siperini ovaya diker, ardına siner (açıkta sura bakıp dikiliyordu)
 						var o := Vector3.ZERO
+						var onde := INF      # en öndekinin önüne dikilir (ortalamaya dikilince önde çömelenin eli tahtadan çıkıyordu)
 						for no in s.kisi:
 							o += _run[no].bas / s.kisi.size()
+							onde = minf(onde, _run[no].bas.z)
 						s.toplu = true
-						tasi.siper_yeri(g, _dunya(o + Vector3(0, 0, -0.8)))
+						tasi.siper_yeri(g, _dunya(Vector3(o.x, o.y, onde - 0.8)))
 					elif s.esli == ES_KOSAN:
 						s.esli = ES_YOK
 					tasi.dik(g, true)
@@ -984,7 +986,7 @@ func _kosan_adim(i: int, delta: float) -> void:
 	if hal == "dur" and (_cekiliyor and i % 3 != 0 or r.ph <= 0.0 and i % 5 == 2 and gerilim <= 0.0      # toplanırken kimi diz üstünde bekler; işaret gelince kalkar
 			or s.toplu and fposmod(_t * 0.09 + i * 0.618, 1.0) > 0.22      # hücumdan dönen siperinin ardında soluklanır, arada doğrulup bakar
 			or r.siner > _t
-			or r.ph >= 1.0 and (evre == HUCUM or fposmod(_t * 0.11 + i * 0.618, 1.0) > 0.16)):      # siperin ardındaki siner, arada kalkıp sura bakar; siperi daha gelmeyen hep çömelir
+			or r.ph >= 1.0 and (evre == HUCUM or s.yer.z < wall_z + 2.6 or fposmod(_t * 0.11 + i * 0.618, 1.0) > 0.16)):      # siperin ardındaki siner, arada kalkıp sura bakar; siperi daha gelmeyen ve surun dibinde siperi başının üstünde tutan hep çömelir
 		hal = "comel"
 	var p := _yolda(r, hal == "kac")
 	if hal == "dur" and r.ph <= 0.0 and gerilim > 0.0 and s.esli != ES_SIRA:

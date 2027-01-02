@@ -1025,9 +1025,9 @@ func _takim_adim(i: int, r: Array, t: Takim, delta: float) -> void:
 	if _down.has(i):
 		return
 	var dur := "comel"
-	if t.s < 0 and fposmod(_t * 0.13 + i * 0.618, 1.0) < 0.6 or t.s >= 0 and t.evre > 0 and fposmod(_t * 0.11 + i * 0.618, 1.0) < 0.14 \
+	if t.s < 0 and fposmod(_t * 0.13 + i * 0.618, 1.0) < 0.6 or t.s >= 0 and not t.cati and t.evre > 0 and fposmod(_t * 0.11 + i * 0.618, 1.0) < 0.14 \
 			and to_local(tasi.siper_yer(t.s)).distance_squared_to(r[1]) < 5.0:
-		dur = "dur"      # merdiveni tutan çoğu zaman ayaktadır; siperdeki arada doğrulup bakar (siperi gelmeyen ya da yolda kalan çömelip bekler)
+		dur = "dur"      # merdiveni tutan çoğu zaman ayaktadır; siperdeki arada doğrulup bakar, siperi başının üstünde tutan bakmaz (siperi gelmeyen ya da yolda kalan çömelip bekler)
 	agi.koy(i, to_global(r[1]), PI + global_rotation.y, dur)
 
 

@@ -15,6 +15,7 @@ extends RefCounted
 ##          "rally": 16.0 (alarm yarıçapı; 0 kapalı), "rally_foes": 0 (karşı taraftan kalkacak en çok),
 ##          "ally_from": Vector3 (taze dostların koşup geldiği yer; yoksa oyuncunun arkası),
 ##          "ladders": [{"base", "top", "land"}] (rakipler bu merdivenlerden tırmanıp mazgaldan atlar),
+##          "katinda": true (sur yolu, kule: aşağı düşen oyuncunun dibine rakip ışınlanmaz; dönüş yolunu level/kat_yolu.gd gösterir),
 ##          "intro": Callable (dalga başında beklenir, ör. replik)}]
 ## Süre dolduğunda oyuncu ayaktaysa dalga tutulmuş sayılır. Dalga arasında +35 can.
 ## Hiç katılmayan oyuncu (vurmuyor, karşılamıyor, rakibe gitmiyor) dalgayı yine kaybetmez, ama nasıl kazanıldığını görür
@@ -51,6 +52,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, waves: Array, p_blade :
 		var st := {"queue": (w["specs"] as Array).duplicate(), "won": false, "lost": false, "n": 0}
 		var max_active: int = w.get("max_active", 3)
 		melee.max_on_player = max_active
+		melee.katinda = bool(w.get("katinda", false))
 		# Sura dayalı merdivenler: [[Ladder, sur yolunda atlanacak yer], ...]
 		for ln: Array in w.get("ladder_nodes", []):
 			if melee.ladders.filter(func(l): return l["node"] == ln[0]).is_empty():
@@ -219,7 +221,7 @@ static func _is_tak(scene: Node3D, hud: Hud, player: Player, melee: Melee, vurus
 	var kalan := func() -> int: return duel.alive_enemies().size() + maxi(0, duel.reserve)
 	return IsDurumu.tak(scene, {"ad": "dalga%d" % (wi + 1), "oyuncu": player, "hud": hud, "say": kalan,
 		"yaz": func(n: int, _g: int) -> void:
-			if n > 0 and (yazi[0] == "" or hud._hedef_ham == yazi[0]):      # bölüm araya kendi hedefini koyduysa ezilmez
+			if n > 0 and (yazi[0] == "" or hud.bolum_hedefi() == yazi[0]):      # bölüm araya kendi hedefini koyduysa ezilmez
 				yazi[0] = TranslationServer.translate("UI_OBJ_WAVE") % [wi + 1, kac, n]
 				hud.set_objective(yazi[0]),
 		"iz": func() -> Array: return [vurus[0], duel.kicks, duel.parries, duel.blocks, duel.finishers, melee.pushed_ladders],

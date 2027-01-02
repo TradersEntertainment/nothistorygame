@@ -993,6 +993,11 @@ func hedef_tutan_yaz(kim: Object, text: String, target: Variant = null, h := 1.6
 	_hedef_tutan = kim.get_instance_id()
 
 
+## Bölümün kendi hedef yazısı: araya giren iş satırı tutuyorsa saklanan, yoksa ekrandaki
+func bolum_hedefi() -> String:
+	return str(_hedef_sakli[0]) if _hedef_tutan != 0 and is_instance_id_valid(_hedef_tutan) and not _hedef_sakli.is_empty() else _hedef_ham
+
+
 func hedef_birak(kim: Object) -> void:
 	if _hedef_tutan != kim.get_instance_id():
 		return

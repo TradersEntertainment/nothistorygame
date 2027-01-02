@@ -25,6 +25,7 @@ var soldier: Soldier
 var player: Player
 var active := true
 var damage := 9.0
+var son_can := 0.0         # dürtme canı bunun altına indirmez, yalnız iter. Oyuncudan dövüş değil iş (tespit karesi) beklenen yerde 25
 var pokes := 0
 var _cool := 0.0
 var _home := Vector3.ZERO
@@ -527,11 +528,13 @@ func _poke(dir: Vector3) -> void:
 		if bool(player.get_meta("kalkan_yukari", false)) and is_instance_valid(player.kalkan) and player.kalkan._kapsar(yer):
 			player.kalkan._darbe(yer, 0.7, "mizrak")
 		else:
-			player.hurt(damage, yer)
-			player.stagger(0.35)
+			var can := minf(damage, maxf(0.0, player.hp - son_can))
+			if can > 0.0:
+				player.hurt(can, yer)
+				player.stagger(0.35)
 			Audio.sfx("darbe", -10.5, 1.07)
 			# İtilir: sur yolunda adamın önünden geri
-			var push := dir * 0.7
+			var push := dir * (0.7 if can > 0.0 else 1.1)
 			var col := player.move_and_collide(push, true)
 			if col == null:
 				player.global_position += push

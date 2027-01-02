@@ -988,8 +988,8 @@ func merdiven_inis() -> bool:
 	if ladder != null or merdiven_yok or is_down or frozen or pinned or floating or not is_on_floor():
 		return false
 	var hk := get_tree().get_first_node_in_group("hud") as Hud
-	if hk and hk.e_sozde():
-		return false      # E sözü geçiyor (soz_akisi "is" kipinde E işindir: söz sürerken de inilir)
+	if hk and (hk.e_sozde() or hk.tus.kamera):
+		return false      # E sözü geçiyor (soz_akisi "is" kipinde E işindir: söz sürerken de inilir) ya da vizör açık, E deklanşörün
 	for n in get_tree().get_nodes_in_group("ladder"):
 		var l := n as Ladder
 		if l == null or not l.inilir or not l.is_visible_in_tree():
@@ -1037,6 +1037,8 @@ func _ladder_physics(delta: float) -> bool:
 			# Tepede (merdivenden yeni çıkmış, surun üstünde): yeniden tutunup geri çekilmesin
 			if rel.dot(l.up_dir()) > l.height - 1.0:
 				continue
+			if combat and Ladder.rakip_onunde(self):
+				break
 			ladder = l
 			ladder_side = 0.0
 			_ladder_t = clampf(rel.dot(l.up_dir()), 0.0, l.height - 0.5)

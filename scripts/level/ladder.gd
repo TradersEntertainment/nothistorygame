@@ -122,6 +122,29 @@ func _dovus_burada() -> bool:
 	return false
 
 
+## Dövüşürken rakibe yürüyen oyuncu yolunun üstündeki merdivene tutunmaz (30o: sur yolunda savunana koşan, kule merdivenine yapışıp
+## kılıç elinde yukarı çıkıyordu): önünde, kendi katında, UZAK'tan yakın ayakta bir rakip var mı
+const RAKIP_UZAK := 5.5
+
+static func rakip_onunde(p: Node3D) -> bool:
+	var d := p.get_tree().get_first_node_in_group("active_duel") if p.is_inside_tree() else null
+	if d == null:
+		return false
+	for e in d.get("enemies"):
+		if not is_instance_valid(e) or float(e.hp) <= 0.0 or not (e as Node3D).is_visible_in_tree() or not (e.get("_climb") as Dictionary).is_empty():
+			continue
+		var f: Vector3 = (e as Node3D).global_position - p.global_position
+		if absf(f.y) < 2.0 and Vector2(f.x, f.z).length() < RAKIP_UZAK and f.normalized().dot(-p.global_transform.basis.z) > 0.35:
+			return true
+	return false
+
+
+## Ekrandaki istem bir merdivenin "in" istemi mi. Tespit makinesi bunu beklemez: hedefine bakan oyuncunun E'si deklanşördür (30o:
+## İmparator'un durduğu yer merdivenin başıydı, vizör hiç açılmıyor, E oyuncuyu surdan aşağı indiriyordu)
+static func istemi_mi(yazi: String, agac: SceneTree) -> bool:
+	return yazi != "" and agac.get_nodes_in_group("ladder").any(func(l: Node) -> bool: return l is Ladder and (l as Ladder)._istem == yazi)
+
+
 func _process(_delta: float) -> void:
 	if not inilir and _istem == "":
 		return

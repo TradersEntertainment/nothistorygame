@@ -18,6 +18,7 @@ var side := "byz"                 # oyuncunun tarafı: "byz" (spathion) | "osm" 
 var foes: Array[Duelist] = []
 var allies: Array[Duelist] = []
 var max_on_player := 2
+var katinda := false              # surda, kulede: rakip kendi katında kalır. Aşağı düşen oyuncunun dibine ışınlanmaz, dostlarla çarpışır, başından bakar
 var water_y := -INF               # güverte savaşında deniz: düşen suya gömülür
 var _t := 0.0
 ## Ayaklanan askerler: {"d": Duelist, "src": kaynak asker (gövdesi d'nin içinde), "home": Vector3, "act": String, "back": bool}
@@ -52,6 +53,7 @@ static func of(p_scene: Node3D, p_duel: Duel, p_player: Player, blade: String) -
 
 func add_foe(d: Duelist) -> void:
 	d.team = 1
+	d.katinda = katinda
 	d.water_y = water_y
 	if not d in foes:
 		foes.append(d)
@@ -191,7 +193,7 @@ func _assign() -> void:
 		if d != _benim and _engaged(d) and int(on_ally.get(d.target, 0)) < 2:
 			on_ally[d.target] = int(on_ally[d.target]) + 1
 			continue
-		if on_player < max_on_player:
+		if on_player < max_on_player and not (katinda and absf(p.y - d.global_position.y) > 2.4):
 			_set_target(d, player)
 			d.hold_back = false
 			on_player += 1
@@ -824,6 +826,12 @@ func _climbers_on(l: Dictionary) -> Array[Duelist]:
 	return out
 
 
+## Basamaklara çıkmış mı (t < 0: dipte sırasını bekliyor). Yalnız bekleyenler varken de "merdiveni it" yazıyordu: yeni dayanan boş
+## merdiven hemen itiliyor, bekleyenlerin sırası baştan başlıyor, kimse çıkmadan bir dakika böyle geçiyordu (26, ilk dalga)
+static func _basamakta(d: Duelist) -> bool:
+	return float(d._climb["t"]) >= 0.0
+
+
 ## Oyuncu bir merdivenin tepesindeyken (sur yolunda, 2 m içinde) E basılı: merdiven itilir. Testte bot, tırmanan
 ## yarıyı geçince iter (yürüyüş yolunda merdivenin başında duruyorsa).
 func _tick_ladders(delta: float) -> void:
@@ -836,7 +844,7 @@ func _tick_ladders(delta: float) -> void:
 				_raise_ladder(l)
 			continue
 		var land: Vector3 = l["land"]
-		if Vector2(pp.x - land.x, pp.z - land.z).length() < 2.2 and absf(pp.y - land.y) < 1.5 and not _climbers_on(l).is_empty():
+		if Vector2(pp.x - land.x, pp.z - land.z).length() < 2.2 and absf(pp.y - land.y) < 1.5 and _climbers_on(l).any(_basamakta):
 			near = l
 	var active := duel != null and duel.active and not near.is_empty()
 	# "Merdiveni it" yalnız merdiven bakışın önündeyken (45 derece); arkadaysa istem yok, soluk ok yönünü söyler

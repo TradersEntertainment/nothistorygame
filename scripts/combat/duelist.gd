@@ -1722,6 +1722,7 @@ func ladder_pushed(out: Vector3) -> void:
 	fall_off(out.normalized() if out.length() > 0.01 else Vector3.BACK, false)
 
 
+var katinda := false              # kendi katını bırakmaz: düşen oyuncunun dibinde belirmez (Melee.katinda)
 var _stuck_t := 0.0
 var _stuck_best := INF
 var _unstick_n := 0
@@ -1762,6 +1763,9 @@ func _unstick(to: Vector3) -> void:
 			path.clear()
 			path.append(w)
 			return
+	if katinda and _ayri_kat():
+		_unstick_n = 0
+		return
 	# Son çare: ekranda değilse hedefin yakınında (görüş dışında kalan) boş bir yere geçer. Kadrajın içinde ama duvarın
 	# ardındaki de görünmez: surun öbür yüzünde takılan rakip 20 sn "ekranda" sayılıyordu
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null

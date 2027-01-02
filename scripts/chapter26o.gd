@@ -1003,12 +1003,14 @@ func _wall_climb() -> void:
 	# Arkadan azaplar aynı merdivenden çıkıp yanına atlar; sur yolundaki nöbetçi de kılıca davranır
 	var al := _ally_ladder(climb_ladder)
 	# Talimin hocası Hızır (41o) 37o'da kurtarıldıysa arkadan aynı merdivenle çıkan azaplardan biri odur
-	var w1 := {"specs": specs, "max_active": 2, "skill": 0.45, "limit": 60.0, "allies": 2, "ally_ladder": al, "rally_foes": 1}
+	var w1 := {"specs": specs, "max_active": 2, "skill": 0.45, "limit": 60.0, "allies": 2, "ally_ladder": al, "rally_foes": 1, "katinda": true}
 	w1["intro"] = func(): _hasan_dovus()
 	hucum.carp()
+	# Sur yolundan düşen dayalı merdivenden geri çıkar (sancak dikilene dek)
+	_kat_yolu = preload("res://scripts/level/kat_yolu.gd").kur(self, player, hud, {"y": y, "yazi": tr("UI_OBJ26_CLIMB"), "hedef": climb_ladder.point_at(climb_ladder.height) + Vector3(0, 1.0, 0)})
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [
 		w1,
-		{"specs": more, "max_active": 2, "skill": 0.45, "limit": 60.0, "allies": 2, "ally_ladder": al,
+		{"specs": more, "max_active": 2, "skill": 0.45, "limit": 60.0, "allies": 2, "ally_ladder": al, "katinda": true,
 		"intro": func(): hud.bark("SPK_HASAN", "D26O_H_MORE", 3.5)}], "kilij")
 	await gn.settle_test()
 	gunner_shots += gn.shots
@@ -1027,6 +1029,9 @@ func _wall_climb() -> void:
 		son.append(["SPK_AZAP", "D26O_HZ_TOP"])
 	await _zincir(son)
 	player.frozen = true
+
+
+var _kat_yolu: Node
 
 
 ## Surdan atılan taş: oyuncunun 1,1 m üstüne iner. Yere inerken oyuncu o yükseklikteyse başına gelir.
@@ -1705,6 +1710,8 @@ func _o_wave3() -> void:
 	# Sancak: Hasan burca çıkar, Tolga direği kaldırmasına yardım eder
 	player.face(BANNER_TOWER + Vector3(0, 2.0, 0))
 	await _raise_banner()
+	if is_instance_valid(_kat_yolu):
+		_kat_yolu.queue_free()
 	Audio.sfx("crowd_gasp", -2.0)
 	# Sancak burca dikilir: zaman ağırlaşır, davul ve kalabalığın sesi, müzik bir an kısılır
 	Fx.slowmo(0.35, 2.2, 0.6)

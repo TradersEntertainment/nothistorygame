@@ -22,6 +22,8 @@ const Kumas := preload("res://scripts/world/ist/kumas.gd")
 const EN := 1.7
 const BOY := 1.45
 const GIZLI := Transform3D(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(0, 0, 0.001), Vector3(0, -300, 0))
+const ON := 0.76                # m: elde taşınırken en öndekinin önünde (0,6'da öne uzanan el tahtadan çıkıyordu)
+const CATI_Y := 0.8             # m: çatı gibi tutulan siperin alt kenarı; çömelenin elleri altına değer, başı ve omzu tahtaya girmez (0,5'te giriyordu)
 const KATI := 6                 # oyuncunun çevresinde aynı anda katı olan siper
 
 var agi: Node3D
@@ -43,7 +45,7 @@ class S:
 	var gom := -1.0             # >= 0: devrik siper toprağa iniyor
 	var son := Vector3.INF
 	var yazildi := false
-	var on := 0.62              # m: elde taşınırken takımın ortasından bu kadar önde (en öndekinin önünde kalır)
+	var on := 0.76              # m: elde taşınırken takımın ortasından bu kadar önde (en öndekinin önünde kalır)
 	var sonra: Array = []       # [yer, cati]: dikili dururken verilen yeni yer, siper elden ele geçince işler
 
 
@@ -204,7 +206,7 @@ func _adim(i: int, s: S, dt: float) -> void:
 		for no in s.kisi:
 			if _ayakta(no):
 				bas = maxf(bas, (agi.yer(no) - o / n).dot(f))
-		s.on = move_toward(s.on, minf(bas, 1.5) + 0.6, dt * 2.5) if s.son != Vector3.INF else minf(bas, 1.5) + 0.6
+		s.on = move_toward(s.on, minf(bas, 1.5) + ON, dt * 2.5) if s.son != Vector3.INF else minf(bas, 1.5) + ON
 		var p := o / n + f * s.on
 		if s.son == Vector3.INF:
 			s.son = p
@@ -213,7 +215,7 @@ func _adim(i: int, s: S, dt: float) -> void:
 		s.son = p
 		var kos := clampf(s.hiz / 2.6, 0.0, 1.0)
 		p.y = float(zemin.call(p.x, p.z)) + kos * (0.36 + 0.05 * sin(_saat * 10.5 + i * 1.7))
-		elde = Transform3D(don * Basis(Vector3.RIGHT, lerpf(-0.12, 0.16, kos)) * Basis(Vector3.BACK, kos * 0.05 * sin(_saat * 5.2 + i)), p)
+		elde = Transform3D(don * Basis(Vector3.RIGHT, lerpf(-0.12, 0.08, kos)) * Basis(Vector3.BACK, kos * 0.05 * sin(_saat * 5.2 + i)), p)
 	else:      # tutanı kalmadı: olduğu yere devrilir
 		var p := s.xf.origin
 		if s.gom >= 0.0:
@@ -223,7 +225,7 @@ func _adim(i: int, s: S, dt: float) -> void:
 		elde = s.xf.interpolate_with(elde, clampf(dt * 5.0, 0.0, 1.0)) if s.son != Vector3.INF else elde
 	var dik_: Transform3D
 	if s.cati:      # sur dibinde: ayağı dizlerin önünde, tepesi arkaya yatık, başların üstünde
-		dik_ = Transform3D(don * Basis(Vector3.RIGHT, 0.72 + 0.1 * s.sars), s.yer + Vector3(0, 0.5 - 0.08 * s.sars, 0))
+		dik_ = Transform3D(don * Basis(Vector3.RIGHT, 0.72 + 0.1 * s.sars), s.yer + Vector3(0, CATI_Y - 0.08 * s.sars, 0))
 	else:
 		dik_ = Transform3D(don * Basis(Vector3.RIGHT, -0.2 + 0.16 * s.sars), s.yer)
 	s.xf = elde if s.w <= 0.0 else dik_ if s.w >= 1.0 else elde.interpolate_with(dik_, smoothstep(0.0, 1.0, s.w))

@@ -474,7 +474,7 @@ func _sira_bende() -> bool:
 	if player == null or not is_instance_valid(player) or player.combat or player.is_down or player.ladder != null or hud.is_faded():
 		return false
 	var p: String = hud.prompt_text()
-	if p == "" or p == _yazi or player.focus_id.begins_with("npc:"):
+	if p == "" or p == _yazi or player.focus_id.begins_with("npc:") or Ladder.istemi_mi(p, get_tree()):
 		return true
 	return not hud.tus._e_var(hud._istem_ham)
 

@@ -166,8 +166,9 @@ static func merdivenle(hedef: Variant, yukseklik := 1.6) -> Callable:
 		return (l.global_position if h.y > pl.global_position.y else l.point_at(l.height)) + Vector3(0, MERDIVEN_GOZ, 0)
 
 
-## `ayak` katından `hedef` (göz hizası) katına götüren en yakın merdiven; aynı kattaysa ya da öylesi yoksa null
-static func merdiven_sec(ayak: Vector3, hedef: Vector3, merdivenler: Array) -> Ladder:
+## `ayak` katından `hedef` (göz hizası) katına götüren en yakın merdiven; aynı kattaysa ya da öylesi yoksa null. Oraya tek merdivenle
+## varılmıyorsa arka arkaya çıkılan merdivenlerin ilki (30o: surun dibinden sur yoluna, oradan kulenin tepesine)
+static func merdiven_sec(ayak: Vector3, hedef: Vector3, merdivenler: Array, derinlik := 2) -> Ladder:
 	var fark := hedef.y - (ayak.y + 1.5)
 	if absf(fark) < YOL_KAT:
 		return null
@@ -185,6 +186,22 @@ static func merdiven_sec(ayak: Vector3, hedef: Vector3, merdivenler: Array) -> L
 			continue
 		var d := Vector2(bu.x - ayak.x, bu.z - ayak.z).length()
 		if d < en:
+			en = d
+			sec = l
+	if sec != null or derinlik <= 0:
+		return sec
+	for n: Node in merdivenler:
+		var l := n as Ladder
+		if l == null or not l.is_visible_in_tree() or (fark < 0.0 and not l.inilir):
+			continue
+		var dip := l.global_position
+		var bas := l.point_at(l.height)
+		var bu := dip if fark > 0.0 else bas
+		var obur := bas if fark > 0.0 else dip
+		if absf(bu.y - ayak.y) > 1.5 or (hedef.y - 1.0 - obur.y) * signf(fark) < YOL_KAT:      # hedefin katını aşan merdiven ara yol değildir
+			continue
+		var d := Vector2(bu.x - ayak.x, bu.z - ayak.z).length()
+		if d < en and merdiven_sec(obur, hedef, merdivenler, derinlik - 1) != null:
 			en = d
 			sec = l
 	return sec
@@ -383,6 +400,10 @@ func _kutulardan_kac(hud: Hud) -> void:
 			var t := hud._signal_box.get_global_rect().grow(14.0)
 			if t.has_point(s):
 				s.x = t.position.x - 6.0
+		if s.y <= EDGE + 1.0 and hud._held_label and hud._held_label.visible and hud._held_label.text != "" and hud._held_label.self_modulate.a > 0.05:      # üst kenarda "Elde: …" satırı okun uzaklık yazısının üstüne biniyordu
+			var e := hud._held_label.get_global_rect()
+			if s.x > e.position.x - 60.0 and s.x < e.end.x + 20.0:
+				s.y = e.end.y + 14.0
 		if hud._objective_box and hud._objective_box.visible:
 			var k := Rect2(hud._objective_box.position, hud._objective_box.size).grow(26.0)
 			if k.has_point(s):
