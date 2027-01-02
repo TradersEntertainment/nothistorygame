@@ -94,7 +94,14 @@ static func kur(kok: Node) -> void:
 	kok.add_child(ornek)
 
 
+var _ek_lamba: Node = null      # ek_kamera_lamba.gd: ana dünyayı ikinci bir kamera da çizerken lambalar yanıp sönmesin
+
+
 func _ready() -> void:
+	_ek_lamba = (load("res://scripts/level/ek_kamera_lamba.gd") as GDScript).new()
+	_ek_lamba.name = "EkKameraLamba"
+	_ek_lamba.isik = self
+	add_child(_ek_lamba)
 	get_tree().node_added.connect(_eklendi)
 	_eklendi_agac(get_tree().root)
 
@@ -127,6 +134,8 @@ func _eklendi(n: Node) -> void:
 	elif n is OmniLight3D or n is SpotLight3D:
 		if not n in lambalar:
 			lambalar.append(n)
+	elif n is SubViewport:
+		_ek_lamba.ekle(n)
 	elif _temas_olur and _gderi_mi(n):
 		_temas_kur()
 		if _temas != null:
@@ -144,6 +153,8 @@ func _eklendi_agac(k: Node) -> void:
 		for n in k.find_children("*", tip, true, false):
 			if not n in lambalar:
 				lambalar.append(n)
+	for n in k.find_children("*", "SubViewport", true, false):
+		_ek_lamba.ekle(n)
 	if _temas != null:
 		for n in k.find_children("GDeri", "", true, false):
 			if _gderi_mi(n):
