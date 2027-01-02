@@ -1704,7 +1704,7 @@ func _hikmet_kick_spot() -> Vector3:
 	var n := Vector3(-d.z, 0, d.x).normalized()
 	if n.dot(hikmet.global_position - k) < 0.0:
 		n = -n
-	var yer := k + n * 1.06 - d.normalized() * 0.15      # 0,8 m'de baldırı panelin içine giriyordu
+	var yer := k + n * 0.95 - d.normalized() * 0.15      # 0,8 m'de baldırı panelin içine giriyor, 1,06'da ayağı panele değmiyordu
 	# Hep panelin önünden: öbür yan bobin sütununun ve platformun içi
 	if yer.z < -0.4 or Vector2(yer.x - Garage.PLATFORM_POS.x, yer.z - Garage.PLATFORM_POS.z).length() < 1.3:
 		yer = Vector3(0.95, k.y, -0.2)

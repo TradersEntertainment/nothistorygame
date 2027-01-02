@@ -36,9 +36,9 @@ static func _r(t: float) -> float:
 static func _nokta(a: float, t: float) -> Vector3:
 	var r := _r(t)
 	var diz := exp(-pow((t - 0.52) / 0.07, 2.0))
-	r += 0.0050 * diz * sin(t * 92.0 + 1.3 * sin(a)) * (0.45 - 0.55 * cos(a))      # dizin arkasında sık kırışık
-	r += 0.0045 * smoothstep(0.80, 0.97, t) * (1.0 - smoothstep(0.985, 1.0, t)) * sin(t * 74.0 + 1.8 * sin(a + 0.7))      # paça yığılması
-	r += 0.0035 * sin(a * 3.0 + t * 7.0) * smoothstep(0.05, 0.3, t)      # boydan bol kıvrım
+	r += 0.0062 * diz * sin(t * 86.0 + 1.6 * sin(a + 0.4)) * (0.62 - 0.38 * cos(a))      # dizde kırışık, arkasında daha sık
+	r += 0.0060 * smoothstep(0.78, 0.95, t) * (1.0 - smoothstep(0.985, 1.0, t)) * sin(t * 74.0 + 1.8 * sin(a + 0.7))      # paça yığılması
+	r += 0.0050 * sin(a * 2.0 + t * 15.0 + 0.8 * sin(t * 9.0)) * smoothstep(0.02, 0.2, t) * (1.0 - 0.5 * diz)      # boydan çapraz bol kıvrım
 	r += 0.0030 * diz * maxf(cos(a), 0.0)      # diz kapağı
 	return Vector3(sin(a) * r, -t * BOY, -cos(a) * r * 1.06)
 
@@ -55,13 +55,13 @@ static func _yap() -> ArrayMesh:
 			if n.dot(Vector3(sin(a), 0, -cos(a))) < 0.0:
 				n = -n
 			var acik := 0.20 * maxf(cos(a), 0.0) * (0.55 + 0.45 * exp(-pow((t - 0.5) / 0.16, 2.0)))      # önde ve dizde solmuş
-			var c := KOT.lightened(acik)
+			var c := KOT.lightened(acik).darkened(0.07 * (0.5 + 0.5 * sin(a * 5.0 + t * 31.0) * sin(t * 23.0 - a * 3.0)))      # yıkanmış kumaşın dalgası
 			if absf(absf(a) - PI / 2.0) < 0.12:
 				c = c.darkened(0.28)      # yan dikiş
 			if t > 0.972:
 				c = c.darkened(0.14) if t < 0.99 else c.lightened(0.10)      # baskı dikişi, yıpranmış ağız
 			st.set_normal(n)
-			st.set_uv(Vector2(i / float(N) * 14.0, t * 28.0))
+			st.set_uv(Vector2(i / float(N) * 15.0, t * 30.0))
 			st.set_color(c)
 			st.add_vertex(_nokta(a, t))
 	for j in M:
@@ -79,7 +79,7 @@ static func _malzeme() -> StandardMaterial3D:
 	rg.seed = 1453
 	for y in 32:
 		for x in 32:
-			var v := 0.84 + 0.13 * float((x + y) % 4 < 2) + rg.randf_range(-0.05, 0.05)
+			var v := 0.90 + 0.05 * float((x + y) % 4 < 2) + rg.randf_range(-0.05, 0.05)
 			im.set_pixel(x, y, Color(v, v, minf(v * 1.02, 1.0)))
 	im.generate_mipmaps()
 	var m := StandardMaterial3D.new()
