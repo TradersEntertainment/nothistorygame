@@ -62,8 +62,8 @@ static func inis_yeri(l: Ladder, sur: SurSet, player: Player) -> Vector3:
 
 
 ## Mazgal açıklığının dibine tahta basamak (tüfekle ovaya bakan dişin ardında kalmasın); meta "ust": basılan nokta
-static func basamak(sahne: Node3D, sur: SurSet, at: Vector3) -> Node3D:
-	var h := 0.45
+## h: yüksekliği; 0,6'dan yüksekse önüne yarı boyda bir ön basamak gelir (sur dibine dik bakılan yer)
+static func basamak(sahne: Node3D, sur: SurSet, at: Vector3, h := 0.45) -> Node3D:
 	var n := Node3D.new()
 	sahne.add_child(n)
 	var on_z := sur.dis_yol_on_z()
@@ -79,6 +79,13 @@ static func basamak(sahne: Node3D, sur: SurSet, at: Vector3) -> Node3D:
 		kl.append([Mutfak.kalas_xf(Vector3(0.09, 0.08, 0.86), c + Vector3(sx, h - 0.085, 0)), dark])
 		for sz: float in [-0.36, 0.36]:
 			kl.append([Mutfak.kalas_xf(Vector3(0.08, h - 0.12, 0.08), c + Vector3(sx, (h - 0.12) * 0.5, sz)), dark])
+	if h > 0.6:
+		var on := c + Vector3(0, 0, -0.63)
+		Props.solid(n, Vector3(1.1, h * 0.5, 0.32), on + Vector3(0, h * 0.25, 0), wood).get_child(0).visible = false
+		for k in 2:
+			kl.append([Mutfak.kalas_xf(Vector3(1.12 - 0.05 * k, 0.045, 0.16), on + Vector3(0, h * 0.5 - 0.0225, -0.08 + k * 0.165)), wood.darkened(0.05 + 0.1 * k)])
+		for sx: float in [-0.46, 0.46]:
+			kl.append([Mutfak.kalas_xf(Vector3(0.07, h * 0.5 - 0.045, 0.26), on + Vector3(sx, h * 0.25 - 0.02, 0)), dark])
 	Mutfak.kalaslar(n, kl)
 	n.set_meta("ust", Vector3(at.x, sur.dis_yol_y() + h + 0.05, on_z - 0.05))
 	return n

@@ -61,6 +61,7 @@ var repair := 0
 var carrying := ""
 var _carry_node: Node3D
 const Yuk := preload("res://scripts/level/elde_yuk.gd")
+const BarikatYuku := preload("res://scripts/level/barikat_yuku.gd")
 var _gun_t := 20.0
 var _warn := false
 var _knocks := 0
@@ -193,6 +194,8 @@ func _build() -> void:
 	if not sur.eski_mi:
 		var ix := _ic_merdiven_x()
 		bos.append(Vector2(ix - 1.2, ix + 1.2))
+		bos[0] = Vector2(-12.3, -3.9)     # merdivenden gedik başındaki atış yerine giden yol
+		bos.append(Vector2(_kazan_x() - 1.8, _kazan_x() + 1.8))
 		_ic_merdiven_kur(ix)
 	Garrison.land_walls(self, bos, [Vector2(-32.0, 32.0)], [Vector2(-14.0, 14.0)], 20, 47.0, true, false, false, sur)
 	Garrison.sakin_yap(self)      # hücum başlayana dek boşluğa mızrak, taş ve ok atılmaz
@@ -202,7 +205,7 @@ func _build() -> void:
 	fight.sur = sur
 	add_child(fight)
 	for sx: float in [-1.0, 1.0]:
-		fight.add_cauldron(Vector3(sx * 8.6, sur.dis_yol_y(), sur.dis_yol_z()), 2040 + int(sx))
+		fight.add_cauldron(Vector3(_kazan_x() if sx < 0.0 else 8.6, sur.dis_yol_y(), sur.dis_yol_z()), 2040 + int(sx))
 	# yeni sette taşıyıcıların varışı teslim yerinin 0,4 m gerisi: şerit, barikatın dibindeki işçilerden 1,4 m uzak geçer
 	fight.add_carriers(sur.depo() + Vector3(-2.6, 0, 2.6), sur.gedik_onu() + (Vector3.ZERO if sur.eski_mi else Vector3(0, 0, -0.4)), 5, 2050)
 	if GameState.flags.get("niko_friend", false):
@@ -245,6 +248,10 @@ func _build() -> void:
 	var rings: Array = [[Vector3(-22.0, 0, 8.5), 5], [Vector3(23.0, 0, 9.0), 5]] if sur.eski_mi else [[Vector3(-33.0, 0, 6.6), 5], [Vector3(24.0, 0, 6.2), 5]]
 	for spec in rings:
 		walls.lights.append(Garrison.fire_ring(self, spec[0], spec[1], 2000 + int(spec[0].x)))
+	if not sur.eski_mi:
+		# Gece çalışan depo ve sura çıkılan merdivenin dibi aydınlık: fıçı, ok sandığı ve basamaklar karanlıkta seçilmiyordu
+		for m: Vector3 in [Vector3(-14.5, 0, 0.9), Vector3(_ic_merdiven_x() - 1.7, 0, sur.dis_sur_z0() - 1.5)]:
+			walls.lights.append(Night.torch(self, m, 2.3))
 	# Hücumda sur içi kargaşa: yedekler gediğe ve merdivenlere koşar, halk taş taşır, yaralılar geri (Bölüm 26 gibi).
 	# Koşanlar hücumla gelir, püskürtülünce çekilir; yerde yatan yaralılar ve dua edenler baştan beri orada (önceki geceler)
 	chaos = SiegeChaos.new()
@@ -388,7 +395,7 @@ func _update_objective() -> void:
 	var want := tr("UI_ITEM20_" + needed().to_upper())
 	# Sıra yük eldeyken değiştiyse (gülle bir sırayı yıktı, Niko bir sıra getirdi) hedef doğru malzemeyi söyler
 	if carrying == "" or carrying != needed():
-		hud.set_objective(tr("UI_OBJ20_FETCH2" if _dokuntu.has(needed()) and not GameState.autotest else "UI_OBJ20_FETCH") % [want, repair, LandWalls.STAGES], sur.depo() + Vector3(0, 1.2, 0))
+		hud.set_objective(tr("UI_OBJ20_FETCH2" if _dokuntu.has(needed()) and not GameState.autotest else "UI_OBJ20_FETCH") % [want, repair, LandWalls.STAGES], (_yigin(needed())[1] as Vector3) + Vector3(0, 0.7, 0))      # istenen yığının üstünde (deponun ortası, toprak yığını gösteriliyordu)
 	else:
 		hud.set_objective(tr("UI_OBJ20_BRING") % [tr("UI_ITEM20_" + carrying.to_upper()), repair, LandWalls.STAGES], sur.barikat())
 
@@ -447,7 +454,7 @@ func _process(delta: float) -> void:
 				_niko_t = NIKO_EVERY
 				repair += 1
 				_niko_loads += 1
-				Gecit.kur(walls, repair)
+				_barikat_kur()
 				Audio.sfx("cuval", -15.0, 1.04)
 				if _nk_selam and not _nk_dendi:      # selamdan sonraki ilk yükte: açılış sözleri sürerken gelen yük bu sözü yutuyordu
 					_nk_dendi = true
@@ -490,6 +497,7 @@ func _fire() -> void:
 	if repair > 0 and repair < LandWalls.STAGES:
 		repair -= 1
 		walls.set_repair(repair)
+		BarikatYuku.kur(walls, repair)
 		hud.bark("SPK_GIUST", "D20_G_LOSS", 2.5)
 	if _exposed():
 		_knock()
@@ -589,6 +597,9 @@ func _start_assault() -> void:
 	fight.geri_cek(false)
 	phase = "assault"
 	if _time > 0.0 and repair < LandWalls.STAGES:
+		player.sheathe_blade()      # işe dönülür: kılıç gece boyu ve şafak fotoğrafında elde kalıyordu
+		giust.look_target = player
+		Stage.approach(giust, player.global_position, 2.2, 3.0, Vector3.ZERO, _rubble_y)      # söz sürerken yanına gelir (8 m öteden konuşuyordu)
 		await hud.say("SPK_GIUST", "D20_G_REPELLED")
 	# Püskürtüldüler: ordu geri çekilir (ova yine sessiz)
 	assault.visible = false
@@ -692,6 +703,7 @@ func _breach_duel() -> void:
 		# "Gedik yine açıldı": barikatın üst sırası gerçekten devrilir; kalan gecede yeniden kurulmalı
 		repair = maxi(0, repair - 2)
 		walls.set_repair(repair)
+		BarikatYuku.kur(walls, repair)
 		Vfx.dust(self, sur.gedik() + Vector3(0, 1.0, 0), 1.2)
 		Audio.sfx("cave_in", -6.0, 1.1)
 		_update_objective()
@@ -742,6 +754,25 @@ func _leon_dovus() -> void:
 		d.hp = d.max_hp
 
 
+## Ok sandığı okçuların önüne, yere konur ve orada kalır (elden yok oluyordu)
+func _sandik_yeri() -> Transform3D:
+	var p := archers_p + Vector3(0.1, 0.0, -0.45)
+	p.y = _rubble_y(p.x, p.z) + 0.2
+	return Transform3D(Basis(Vector3.UP, 0.12), p)
+
+
+func _sandik_birak(n: Node3D) -> void:
+	var cabuk := GameState.autotest and not GameState.pace
+	Yuk.indir(player, n, self, _sandik_yeri().origin, cabuk, _sandik_yeri(), true)
+	if cabuk:
+		return
+	await get_tree().create_timer(Yuk.OTURT_SN, false).timeout
+	Audio.sfx("sandik", -12.0, 0.96)
+	Vfx.dust(self, _sandik_yeri().origin, 0.3)
+	var kati := Props.solid(self, Vector3(0.8, 0.4, 0.45), _sandik_yeri().origin, Color.WHITE)
+	kati.get_child(0).visible = false
+
+
 ## Oku alan okçular gediğe koşar, barikatın üstünden atar: getirdiğin sandık işe yarar (surun dibinde bekliyorlardı,
 ## oradan ova görünmez)
 func _okcular_gedige() -> void:
@@ -750,10 +781,17 @@ func _okcular_gedige() -> void:
 	for i in okcular.size():
 		var k := okcular[i]
 		if is_instance_valid(k):
-			_okcu_gedige(k, [Vector3(-3.9, 0, 10.9), Vector3(-2.7, 0, 10.3), Vector3(3.3, 0, 10.8)][i])
+			_okcu_gedige(k, i, [Vector3(-3.9, 0, 10.9), Vector3(-2.7, 0, 10.3), Vector3(3.3, 0, 10.8)][i])
 
 
-func _okcu_gedige(k: Person, yer: Vector3) -> void:
+func _okcu_gedige(k: Person, i: int, yer: Vector3) -> void:
+	if not Stage.fast():      # sandıktan sırayla bir avuç ok alır, sonra koşar (sandığa dokunmadan gidiyorlardı)
+		await get_tree().create_timer(0.55 + i * 0.4, false).timeout
+		if not is_instance_valid(k) or k.get_parent() is Duelist:
+			return
+		await Stage.reach(k, _sandik_yeri().origin + Vector3((i - 1) * 0.15, 0.25, 0), 0.3)
+		if not is_instance_valid(k) or not phase in ["assault", "gun"] or k.get_parent() is Duelist:
+			return
 	await Stage.approach(k, sur.on_rubble(yer), 0.0, 3.4, Vector3.ZERO, _rubble_y)
 	if not is_instance_valid(k) or not phase in ["assault", "gun"] or k.get_parent() is Duelist:
 		return
@@ -802,8 +840,10 @@ func _yarik_ac() -> void:
 	if repair >= LandWalls.STAGES:
 		repair = LandWalls.STAGES - 1
 		walls.set_repair(repair)
+		BarikatYuku.kur(walls, repair)
 		hud.bark("SPK_GIUST", "D20_G_LOSS", 2.5)
 	Gecit.ac(walls)
+	BarikatYuku.orta_ac(walls)
 	_update_objective()
 
 
@@ -901,19 +941,41 @@ func _giust_acik_yer() -> Vector3:
 	return Vector3.INF
 
 
-## Tüfek yeri: dış korkuluğun x0'a en yakın mazgal açıklığının hemen arkası. Sahibi (27 Kasım): "duvara ateş atıyoruz";
-## x = −10 bir dişin tam arkasına düşüyordu, kamera taşa dayanıyor, namlu taşın içinden ateş ediyordu.
-func _gun_spot(x0: float) -> Vector3:
-	var best := Vector3.INF
-	for m: Dictionary in sur.a.mazgallar("dis"):
-		var q: Vector3 = sur.c((m["ayak"] as Dictionary)["yerel"])      # SurOyun noktası {yerel, dunya}
-		if best == Vector3.INF or absf(q.x - x0) < absf(best.x - x0):
-			best = q
-	var x := x0 if best == Vector3.INF else best.x
-	if GameState.autotest:
-		print("GUNSPOT x=%.2f (istenen %.2f)" % [x, x0])
-	# z yolun ortası: korkuluğa 0,3 m yaklaşınca doldururken kamera taşın yüzüne bakıyordu
-	return Vector3(x, sur.dis_yol_y() + 0.05, sur.dis_yol_z())
+## Tüfek yeri: dış korkuluğun gediğe bakan dişsiz ucu. Mazgal açıklığından (x = -10) koşanların yolu hep yandaki dişin ve surun
+## arkasında kalıyordu: işaret taşın üstünde duruyor, oyuncu duvara nişan alıyordu. Uçtan hem dolgu hem gediğin dibi görünür
+func _gun_spot() -> Vector3:
+	return Vector3(sur.gedik().x - sur.gedik_en() * 0.5 - 0.72, sur.dis_yol_y() + 0.05, sur.dis_yol_z())
+
+
+## Soldaki yağ kazanı merdivenin ötesinde: merdivenle atış yerinin arasındaki dar yolu kapatmaz
+func _kazan_x() -> float:
+	if sur.eski_mi:
+		return -8.6
+	var dolu: Array = sur.stauroma_xs(walls)
+	for x: float in [-16.6, -17.3, -18.0, -18.7]:
+		if sur.dis_yol_bos(x) and dolu.all(func(f: float) -> bool: return absf(f - x) > 2.3):
+			return x
+	return -16.6
+
+
+## Kırık uçta aşağı düşülmesin: iki kazığa bağlı iki sırık (basamakla birlikte kurulur) ve görünmez sınır
+func _kenar_korkulugu(n: Node3D) -> void:
+	var x := sur.gedik().x - sur.gedik_en() * 0.5 - 0.07
+	var y := sur.dis_yol_y()
+	var z0 := sur.dis_yol_ic_z() - 0.2
+	var z1 := sur.dis_yol_on_z() + 0.25
+	var t := Color("6a4a2c")
+	Mutfak.direkler(n, [[Vector3(x, y - 0.1, z0), Vector3(x - 0.03, y + 1.05, z0 + 0.02), 0.05], [Vector3(x, y - 0.1, z1), Vector3(x - 0.02, y + 1.0, z1 - 0.03), 0.05],
+		[Vector3(x - 0.07, y + 0.9, z0 - 0.15), Vector3(x - 0.06, y + 0.86, z1 + 0.12), 0.035], [Vector3(x - 0.07, y + 0.48, z0 - 0.1), Vector3(x - 0.06, y + 0.52, z1 + 0.15), 0.032]], t, 61)
+	var kati := StaticBody3D.new()
+	kati.add_to_group("player_only")
+	var c := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(0.12, 2.6, z1 - z0 + 0.6)
+	c.shape = b
+	kati.add_child(c)
+	kati.position = Vector3(x, y + 1.3, (z0 + z1) * 0.5)
+	n.add_child(kati)
 
 
 const IcMerdiven := preload("res://scripts/level/ic_merdiven.gd")
@@ -958,6 +1020,13 @@ func _surda() -> bool:
 func _sura_cik(yer: Vector3) -> bool:
 	if ic_merdiven == null or GameState.autotest:
 		return false
+	ic_merdiven.inilir = false      # hedef "basamağa çık" iken tepede "Merdivenden in" denmez (basan, atış yerine varmadan geri iniyordu)
+	var cikti := await _sura_cik_ic(yer)
+	ic_merdiven.inilir = true
+	return cikti
+
+
+func _sura_cik_ic(yer: Vector3) -> bool:
 	player.frozen = false
 	var t := 0.0
 	var evre := -1
@@ -970,12 +1039,18 @@ func _sura_cik(yer: Vector3) -> bool:
 		if _surda() and player.ladder == null and Vector2(p.x - yer.x, p.z - yer.z).length() < 1.3:
 			player.frozen = true
 			hud.set_objective("")
-			player.global_position = yer      # basamağın üstü (son yarım metre)
+			var goz := player.camera.global_position
+			player.global_position = yer      # basamağın üstü (son adım); göz kayarak yetişir
+			player.his.kamera_yetis(goz)
 			return true
 		var e := 2 if _surda() and player.ladder == null else (1 if player.ladder == ic_merdiven else 0)
 		if e != evre:
+			var tepede := evre == 1 and e == 2
 			evre = e
 			hud.set_objective(tr("UI_OBJ20_GUNSPOT" if e == 2 else "UI_OBJ26_CLIMB"), [ic_merdiven.point_at(1.5), ic_merdiven.point_at(ic_merdiven.height), yer + Vector3(0, 1.2, 0)][e])
+			if tepede:      # yüzü mazgal taşına dönük çıkıyordu, basılı W fıçılara sürtüyordu: sur yoluna, basamağa döner
+				await GunRange.don(player, yer + Vector3(0, 1.2, 0))
+				player.frozen = false
 	player.frozen = true
 	hud.set_objective("")
 	return false
@@ -1016,7 +1091,10 @@ func _gedige_in() -> bool:
 ## görünmüyorlardı, tüfek taşa nişan alıyordu. Basamaktan göz mazgal dişlerinin hizasında, açıklıktan aşağı bakılır.
 ## Dört tahta, iki kiriş, dört ayak (düz kutu değil); çarpışma tek görünmez gövde. Döner: düğüm ("ust": oyuncunun yeri).
 func _gun_step(at: Vector3) -> Node3D:
-	return IcMerdiven.basamak(self, sur, at)
+	var n := IcMerdiven.basamak(self, sur, at, 0.85)      # 0,45'te korkuluğun üstü koşanları yolun yarısında örtüyordu
+	n.set_meta("ust", (n.get_meta("ust") as Vector3) + Vector3(0.2, 0, 0))
+	_kenar_korkulugu(n)
+	return n
 
 
 ## Hücumun sonu: Giustiniani bir Ceneviz tüfeği verir; Tolga dış surun yürüyüş yolundan, gediğe koşan dört azabı
@@ -1029,6 +1107,7 @@ func _gun_phase() -> void:
 	# Tüfek sahnesinde gece saati durur (yoksa gedik onarımı sabaha yetişmeyebilir)
 	var was := phase
 	phase = "gun"
+	hud.set_chase("", 0.0)          # saat duruyor: tüfek ve dövüş boyunca boş çubuk, hedef kutusunun ve uyarının üstüne biniyordu
 	# Ovayı surdan izleyen oyuncu: komutan tüfeği surun dibinden, bir sur boyu aşağıdan uzatıyordu
 	if not GameState.autotest and (_surda() or player.ladder != null):
 		player.ladder = null
@@ -1042,7 +1121,7 @@ func _gun_phase() -> void:
 	var tufek := Handover.tufek_goster(giust)      # "Tut şunu" derken tüfek elinde
 	await hud.say("SPK_GIUST", "D20_G_GUN")
 	await Handover.hand_rifle(self, player, giust, tufek)
-	var yer := Vector3(-10.0, sur.dis_yol_y() + 0.05, 15.3) if sur.eski_mi else _gun_spot(-10.0)
+	var yer := Vector3(-10.0, sur.dis_yol_y() + 0.05, 15.3) if sur.eski_mi else _gun_spot()
 	var step: Node3D = null if sur.eski_mi else _gun_step(yer)
 	if step:
 		yer = step.get_meta("ust")
@@ -1097,6 +1176,14 @@ func _gun_phase() -> void:
 	player.frozen = false
 
 
+var _azar := ""                   # komutanın "önce bu" diye azarladığı yük
+
+
+## Komutan bu sırada ne istediğini söyledi: yanlış yığın artık "Al" demez (istem çıkıyor, E her seferinde geri çevriliyordu)
+func _yanlis(kind: String) -> bool:
+	return _azar != "" and _azar == needed() and kind != needed()
+
+
 func _pick(kind: String) -> void:
 	if carrying != "" and phase == "work" and carrying != needed() and kind == needed():
 		_drop()          # eldeki yük artık istenmiyor: doğru yığında yenisiyle değiştirilir
@@ -1111,10 +1198,13 @@ func _pick(kind: String) -> void:
 	# Yanlış yığın baştan geri çevrilir (yanlış yük gediğe kadar taşınıyor, orada da bırakılamıyordu)
 	if phase in ["work", "giris"] and kind != needed() and repair < LandWalls.STAGES:
 		hud.bark("SPK_GIUST", "D20_G_WRONG_" + needed().to_upper(), 3.0)
+		_azar = needed()
+		_on_focus(player.focus_id)
 		return
 	carrying = kind
 	_carry_node = Yuk.al(player, kind, {"hiz": 0.75,
 		"agirlik": 0.8 if kind in ["barrel", "plank"] else 0.6, "ses": "al", "ses_db": -4.0, "ton": 0.93})
+	_on_focus(player.focus_id)      # eldeyken "Al: fıçı" yazısı kalıyordu
 	_update_objective()
 
 ## fall: top oyuncuyu devirdiğinde yük sessizce silinmez; elden fırlar, yere düşer, "güm" diye yatar, birkaç sn sonra kalkar.
@@ -1144,13 +1234,13 @@ func _deliver() -> void:
 	# Yük elden gediğe iner (anında siliniyordu); barikat o inince bir sıra yükselir
 	# Otomatik testin anlık kipinde uzanma atlanır: bölüm birkaç gerçek kareyle geçtiği için bırakma zamanlayıcısı
 	# sonraki yük alınmadan dolmuyor, sol el gözün önünde "yumruk" olarak donup kalıyordu (kare çekimlerinde)
-	Yuk.indir(player, _carry_node, self, _teslim(), GameState.autotest and not GameState.pace)
+	var cabuk := GameState.autotest and not GameState.pace
+	Yuk.indir(player, _carry_node, self, _teslim(), cabuk, BarikatYuku.yer(walls, repair + 1))
 	_carry_node = null
 	var tur := carrying
 	_drop()
 	repair += 1
-	Gecit.kur(walls, repair)          # güllenin açtığı yarık da bu yükle kapanır
-	Audio.sfx("cuval", -10.5, 1.07)
+	_barikat_kur(0.0 if cabuk else Yuk.OTURT_SN, tur)
 	_benim = _benim + 1 if tur == _benim_tur else 1
 	_benim_tur = tur
 	if _benim >= 2 and needed() == tur and repair < LandWalls.STAGES and not GameState.autotest:
@@ -1192,10 +1282,27 @@ func _ekip_tamamlar(tur: String) -> void:
 	if needed() != tur or repair >= LandWalls.STAGES:
 		return
 	repair += 1
-	Gecit.kur(walls, repair)
+	_barikat_kur()
 	Audio.sfx("cuval", -13.0, 1.04)
 	Vfx.dust(self, _teslim() + Vector3(0, 0.6, 0), 0.4)
 	_update_objective()
+
+
+## Barikatın görünüşü sayaca uyar (güllenin açtığı yarık da kapanır). gecik: elden çıkan yük yerine varınca; tur: o yükün sesi, tozu
+func _barikat_kur(gecik := 0.0, tur := "") -> void:
+	if gecik > 0.0:
+		await get_tree().create_timer(gecik, false).timeout
+		if phase == "duel":      # o arada dövüş başladı: geçit açık kalır
+			return
+	Gecit.kur(walls, repair)
+	BarikatYuku.kur(walls, repair)
+	if tur != "":
+		Audio.sfx("cuval", -10.5, 1.07)
+		if tur != "earth":
+			Audio.sfx("sandik", -15.5, 0.96)
+		if gecik > 0.0:
+			var kondu := BarikatYuku.yer(walls, repair).origin
+			Vfx.dust(self, kondu if kondu.is_finite() else _teslim(), 0.35)
 
 
 ## Yükün bırakıldığı yer (eski: gediğin ortası 1 m; yeni: barikatın önü)
@@ -1218,6 +1325,10 @@ func _dawn() -> void:
 		await _yarik_ac()
 		await get_tree().create_timer(0.1 if Stage.fast() else 2.4, false).timeout      # "Bir sıra gitti. Yeniden."
 	var complete := repair >= LandWalls.STAGES and player.downs < 2      # düello kaybı barikatı söker (yukarıda)
+	player.sheathe_blade()
+	await Stage.settle(giust)
+	await Stage.approach(giust, player.global_position, 2.2, 3.4, Vector3.ZERO, _rubble_y)      # "Kapandı"yı 10 m öteden, kalabalığın içinden söylüyordu
+	player.face(giust.global_position + Vector3(0, 1.5, 0))
 	await _giust_hatti_ac()
 	if complete:
 		await hud.say("SPK_GIUST", "D20_G_DONE")
@@ -1234,6 +1345,7 @@ func _dawn() -> void:
 		await get_tree().process_frame
 	repair = LandWalls.STAGES
 	Gecit.kur(walls, repair)
+	BarikatYuku.kur(walls, repair)
 	if not sur.eski_mi:
 		fight.paydos_yap([niko] if niko else [])      # iş bitti: ekip iki yanda dinlenir, kapanan gediğin önü boş
 	if sur.eski_mi:
@@ -1287,6 +1399,7 @@ func _dawn() -> void:
 	hud.add_child(cam)
 	cam.max_dist = 30.0
 	cam.cone_deg = 14.0
+	cam.yakin_r = 2.2      # işarete yürüyüp barikata dayanan da çekebilsin
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
@@ -1378,13 +1491,14 @@ func _dokuntu_al(tur: String) -> void:
 func _on_focus(id: String) -> void:
 	match id:
 		"dokuntu_barrel", "dokuntu_earth", "dokuntu_plank":
-			hud.set_prompt(tr("UI_PROMPT20_TAKE") % tr("UI_ITEM20_" + id.trim_prefix("dokuntu_").to_upper()) if phase in ["giris", "work"] else "")
+			hud.set_prompt(tr("UI_PROMPT20_TAKE") % tr("UI_ITEM20_" + id.trim_prefix("dokuntu_").to_upper()) if phase in ["giris", "work"] and not _yanlis(id.trim_prefix("dokuntu_")) else "")
 		"ic_merdiven":
-			hud.set_prompt(tr("UI_PROMPT26_DOWN") if _surda() and player.ladder == null else "")
+			hud.set_prompt(tr("UI_PROMPT26_DOWN") if _surda() and player.ladder == null and ic_merdiven.inilir else "")
 		"ic_merdiven_alt":
 			hud.set_prompt(tr("UI_PROMPT26_UP") if phase == "gun" and not _surda() and player.ladder == null else "")
-		"pile_barrel", "pile_earth", "pile_plank":
-			hud.set_prompt(tr("UI_PROMPT20_TAKE") % tr("UI_ITEM20_" + id.trim_prefix("pile_").to_upper()))
+		"pile_barrel", "pile_earth", "pile_plank":      # yük eldeyken ve dövüşte "Al" yazmaz
+			hud.set_prompt(tr("UI_PROMPT20_TAKE") % tr("UI_ITEM20_" + id.trim_prefix("pile_").to_upper()) \
+				if phase in ["giris", "work"] and (carrying == "" or carrying != needed()) and not _yanlis(id.trim_prefix("pile_")) else "")
 		"pile_arrows":
 			hud.set_prompt(tr("UI_PROMPT20_TAKE") % tr("UI_ITEM20_ARROWS") if phase == "assault" and not _arrows_ok and carrying == "" else "")
 		"breach":
@@ -1406,7 +1520,7 @@ func _on_interact(id: String) -> void:
 		return
 	# Merdiven tüfek evresinde ("gun") kullanılır: evre denetiminden önce (E hiç çalışmıyordu, 40 sn sonra ışınlıyordu)
 	if id == "ic_merdiven":
-		if _surda() and player.ladder == null and not player.frozen:
+		if _surda() and player.ladder == null and not player.frozen and ic_merdiven.inilir:
 			player.merdiven_inis()
 		return
 	if id == "ic_merdiven_alt":
@@ -1427,8 +1541,10 @@ func _on_interact(id: String) -> void:
 		"archers":
 			if carrying == "arrows":
 				_arrows_ok = true
+				var n := _carry_node
+				_carry_node = null
 				_drop()
-				player.hand_gesture("give")
+				_sandik_birak(n)
 				hud.bark("SPK_TOLGA", "D20_T_ARROWS_2", 2.5)
 				_okcular_gedige()
 

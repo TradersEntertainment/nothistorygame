@@ -31,6 +31,7 @@ var hepsi: Array = []                 # kişiler: verilirse hepsinin başı viz�
 var max_dist := 80.0
 var yakin := 0.86                      # 8 m'deki hedefte yakınlaştırma (küçüğü daha yakın); 8-11 m'deki tek kişi karede küçük kalıyorsa düşür
 var cone_deg := 9.0
+var yakin_r := 0.0            # hedef büyük bir yapıysa yarıçapı (m): dibine gelince koni açılır, "Tespit et" istemi kaybolmaz
 var boy := 0.0                        # hedefin metre boyu; 0: kişiyse KISI_BOY, değilse yalnız uzaklığa bakılır
 var active := false
 var done := false
@@ -220,7 +221,7 @@ func _aim() -> int:
 	var cam := player.camera
 	var to := target.global_position - cam.global_position
 	var fwd := -cam.global_transform.basis.z
-	if rad_to_deg(fwd.angle_to(to.normalized())) >= cone_deg:
+	if rad_to_deg(fwd.angle_to(to.normalized())) >= maxf(cone_deg, rad_to_deg(atan2(yakin_r, to.length()))):
 		return 0
 	_dist = to.length()
 	return 1 if _dist > max_dist else 2
