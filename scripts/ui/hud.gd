@@ -79,6 +79,8 @@ var _red_box: Panel
 var _keypad_box: PanelContainer
 var _keypad_display: Label
 var _keypad_value := ""
+var _keypad_baslik: Label
+var _keypad_ipucu: Label      # yalnız eldeki aygıtın tuşları (klavye ya da kol)
 var _keypad_active := false
 var _fade: ColorRect
 var _card: VBoxContainer
@@ -436,16 +438,15 @@ func _ready() -> void:
 	var kv := VBoxContainer.new()
 	kv.add_theme_constant_override("separation", 10)
 	_keypad_box.add_child(kv)
-	kv.add_child(_label(tr("UI_KEYPAD_TITLE"), 18, C_ACCENT))
+	_keypad_baslik = _label(tr("UI_KEYPAD_TITLE"), 18, C_ACCENT)
+	kv.add_child(_keypad_baslik)
 	_keypad_display = _label("----", 72, C_ACCENT)
 	_keypad_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keypad_display.custom_minimum_size = Vector2(420, 90)
 	kv.add_child(_keypad_display)
-	var ipucu := _label(tr("UI_KEYPAD_HINT") + " · " + tr("UI_KEYPAD_ESC"), 14, Color(1, 1, 1, 0.6))
-	ipucu.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # tek satır kutuyu 650 birime açıyor, kutu sağa kayıyordu
-	ipucu.custom_minimum_size.x = 420.0
-	ipucu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kv.add_child(ipucu)
+	_keypad_ipucu = _label("", 17, Color(1, 1, 1, 0.85))
+	_keypad_ipucu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kv.add_child(_keypad_ipucu)
 	_keypad_box.visible = false
 	add_child(_keypad_box)
 
@@ -660,7 +661,7 @@ func _relayout() -> void:
 		_held_yer(vs)
 	_place_bag_box()
 	relayout_corner()
-	_keypad_box.position = Vector2((vs.x - 452) * 0.5, vs.y * 0.5 - 130)
+	_keypad_yer()
 	_controls.position = Vector2(24, vs.y - 34)
 	var c := vs * 0.5
 	# 0.99.139: ortanın altında (altyazının üstünde): ortanın üstünde konuşanın yüzüne biniyordu (17e değnek)
@@ -1020,15 +1021,14 @@ func _hedef_yaz(text: String) -> void:
 		return
 	var out: PackedStringArray = []
 	for line in text.split("\n"):
-		var cur := ""
-		for w in line.split(" "):
-			var t := w if cur == "" else cur + " " + w
-			if cur != "" and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 540.0:
-				out.append(cur)
-				cur = w
-			else:
-				cur = t
-		out.append(cur)
+		var kelime := _hedef_bol(line, " ", f, fs)
+		# " · " ile ayrılmış parçalar bütün kalır: satır "raporla ·" ile bitiyor, "Saat" bir satırda "14:00" ötekinde duruyordu.
+		# Satır sayısı artacaksa kelimeden bölünür, yalnız sondaki ayraç düşer
+		var parca := _hedef_bol(line, " · ", f, fs) if " · " in line else kelime
+		if parca.size() > kelime.size() or Array(parca).any(func(s: String) -> bool: return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 540.0):
+			parca = kelime
+		for s in parca:
+			out.append(s.trim_suffix(" ·").trim_prefix("· ") if parca.size() > 1 else s)
 	_objective.text = "\n".join(out)
 	_hedef_son = text
 	_hedef_f = f
@@ -1036,6 +1036,20 @@ func _hedef_yaz(text: String) -> void:
 	_hedef_bolunmus = _objective.text
 	_objective_box.reset_size()
 	_place_chase()
+
+
+static func _hedef_bol(line: String, ayrac: String, f: Font, fs: int) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var cur := ""
+	for w in line.split(ayrac):
+		var t := w if cur == "" else cur + ayrac + w
+		if cur != "" and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 540.0:
+			out.append(cur)
+			cur = w
+		else:
+			cur = t
+	out.append(cur)
+	return out
 
 
 var _hedef_son := ""         # _hedef_yaz'ın son yazdığı (tuş adları çevrilmiş) yazı, yazı tipi, boyu ve bölünmüş hali
@@ -1226,6 +1240,16 @@ func _nisangah_ciz() -> void:
 	_crosshair.draw_circle(c, 2.4, Color(1, 1, 1, 0.8))
 
 
+## İki noktadan önceki söz tuş mu, başlık mı? "Daktilo: rapora yazacak bir şey yok", "Yan görev: …", "Yürü: halatı bırak"
+## istemlerinde başlık tuş kapağının içinde, basılacak bir tuşmuş gibi duruyordu
+const TUS_SOZLERI := ["basılı", "hold", "sol", "sağ", "left", "right", "boşluk", "space", "shift", "ctrl", "enter", "esc", "tab", "alt", "tekerlek", "wheel",
+	"fare", "mouse", "select", "start", "tetikler", "triggers"]
+
+static func _tus_adi(s: String) -> bool:
+	var ilk := s.strip_edges().get_slice(" ", 0)
+	return (ilk.length() <= 4 and ilk == ilk.to_upper()) or ilk.to_lower() in TUS_SOZLERI
+
+
 ## İstemin arkasındaki kâğıt şerit; baştaki tuş, şeridin ucuna konmuş taş (Osmanlı: çini, Bizans: mermer karo)
 func _istem_ciz() -> void:
 	var t := _prompt.text
@@ -1241,31 +1265,47 @@ func _istem_ciz() -> void:
 	var orta := _prompt.position.x + _prompt.size.x * 0.5
 	var sh := float(_prompt.get_line_height()) + _prompt.get_theme_constant("line_spacing")
 	var a := _istem_t * _prompt.modulate.a
-	var i := t.find(" · ")
+	var satirlar := t.split("\n")
+	var ilk := satirlar[0]
+	var i := ilk.find(" · ")
+	var sinir := 12 if " / " in ilk.left(12) else 9      # "Sağ tık / G · …": iki tuş adı da kapakta
 	var ara := 3
-	var kose := t.find("] ")
-	if t.begins_with("[") and kose > 0 and kose <= 12:      # "[E] Al: hançer": fiil tuş kapağının içine giriyordu
+	var kose := ilk.find("] ")
+	if ilk.begins_with("[") and kose > 0 and kose <= 12:      # "[E] Al: hançer": fiil tuş kapağının içine giriyordu
 		i = kose + 1
 		ara = 1
-	elif i <= 0 or i > 9:
-		i = t.find(": ")      # iki yazım da var: "E · Konuş", "E: Kapıyı aç"
+	elif i <= 0 or i > sinir:
+		i = ilk.find(": ")      # iki yazım da var: "E · Konuş", "E: Kapıyı aç"
 		ara = 2
-	# Tuşlu tek satır: kapak ve yazı burada çizilir (nokta kapağın kenarına yapışıyordu); yazının kendisi saklanır
-	_istem_tuslu = satir == 1 and i > 0 and (i <= 9 or ara == 1)
+		if i > 0 and not _tus_adi(ilk.left(i)):
+			i = -1
+	# Tuşlu istem: kapak ve yazı burada çizilir (nokta kapağın kenarına yapışıyordu); yazının kendisi saklanır. Altındaki açıklama
+	# satırları da burada: çok satırlı istemde ("[E] Al: Termos Çay" ve ne işe yaradığı) tuş düz yazı kalıyordu
+	_istem_tuslu = satir == satirlar.size() and i > 0 and (i <= sinir or ara == 1)
 	_prompt.self_modulate.a = 0.0 if _istem_tuslu else _istem_t
 	_istem_zemin.modulate.a = a      # kutular paylaşılan resim: belirme bütün düğümle olur
 	var serit := Tema.kutu("istem")
 	if not _istem_tuslu:
 		_istem_zemin.draw_style_box(serit, Rect2(orta - en * 0.5 - 16.0, _prompt.position.y - 7.0, en + 32.0, sh * satir + 13.0))
 		return
-	var tk := t.substr(0, i).trim_prefix("[").trim_suffix("]")
-	var kalan := t.substr(i + ara)
+	var tk := ilk.substr(0, i).trim_prefix("[").trim_suffix("]")
+	var kalan := ilk.substr(i + ara)
 	var tw := Tema.tus_boyu(tk).x
 	var kw := f.get_string_size(kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	var x := orta - (tw + 9.0 + kw) * 0.5
 	var y := _prompt.position.y
 	var taban := y + f.get_ascent(boy)
-	_istem_zemin.draw_style_box(serit, Rect2(x + tw * 0.5, y - 7.0, tw * 0.5 + 9.0 + kw + 20.0, sh + 14.0))
+	if satir == 1:
+		_istem_zemin.draw_style_box(serit, Rect2(x + tw * 0.5, y - 7.0, tw * 0.5 + 9.0 + kw + 20.0, sh + 14.0))
+	else:
+		var pay := 8.0      # kapak ilk satırdan uzun: açıklama ona değmesin
+		for k in range(1, satir):
+			en = maxf(en, f.get_string_size(satirlar[k], HORIZONTAL_ALIGNMENT_LEFT, -1, boy - 2).x)
+		en = maxf(en, tw + 9.0 + kw)
+		_istem_zemin.draw_style_box(serit, Rect2(orta - en * 0.5 - 18.0, y - 11.0, en + 36.0, sh * satir + pay + 22.0))
+		for k in range(1, satir):
+			var sw := f.get_string_size(satirlar[k], HORIZONTAL_ALIGNMENT_LEFT, -1, boy - 2).x
+			_istem_zemin.draw_string(f, Vector2(orta - sw * 0.5, taban + sh * k + pay), satirlar[k], HORIZONTAL_ALIGNMENT_LEFT, -1, boy - 2, Color(Tema.renk("yazi"), 0.82))
 	Tema.tus(_istem_zemin, Vector2(x + tw * 0.5, y + sh * 0.5), tk)
 	_istem_zemin.draw_string(f, Vector2(x + tw + 9.0, taban), kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, Tema.renk("yazi"))
 
@@ -1457,8 +1497,11 @@ func set_signal(level: int) -> void:
 var _qte_ham := ""      # tuş adları çevrilmeden (tus_sahibi E'nin işte olduğunu bundan anlar)
 
 
-func set_qte(text: String) -> void:
+## ustte: uyarı karartmanın üstünde durur (gözü oyuncu kararttığı hâlde yapacağı işin yazısı da kararıp okunmuyordu, 1)
+func set_qte(text: String, ustte := false) -> void:
 	_qte_ham = text
+	if _fade != null and ustte != (_qte.get_index() > _fade.get_index()):
+		move_child(_qte, (_sub_box if ustte else _fade).get_index())
 	text = GameState.pad_text(text)        # kolda yırtma tuşu X, Space → A
 	_qte.text = text
 	_qte.visible = text != ""
@@ -1686,7 +1729,7 @@ func update_bag(bag: Array) -> void:
 	for i in 5:
 		var slot := ColorRect.new()
 		slot.custom_minimum_size = Vector2(52, 52)
-		slot.color = Color(1, 1, 1, 0.08)
+		slot.color = Color(1, 1, 1, 0.0 if bag.is_empty() else 0.08)      # çanta boşken gökyüzünde beş soluk kare duruyordu
 		if i < bag.size():
 			slot.color = Color(0, 0, 0, 0)
 			var ic := TextureRect.new()
@@ -3229,6 +3272,9 @@ func _line_prop(speaker_key: String, text_key: String) -> void:
 	var spec: Array = LINE_PROPS[text_key]
 	if spec[1] == "self" and _SPEAKER_STYLE.get(speaker_key, "") != (pl as Player).hand_style:
 		return
+	var elde = (pl as Player).get("_prop_item")
+	if is_instance_valid(elde) and not (elde as Node).is_queued_for_deletion() and str((elde as Node).get_meta("tur", "")) == str(spec[0]):
+		return      # aynı eşya zaten elinde: üstüne ikincisi çıkıyordu (7: iki çay bardağı)
 	(pl as Player).show_prop(spec[0], 2.6)
 
 
@@ -4970,10 +5016,16 @@ func choose_cancel() -> void:
 
 # ---------------------------------------------------------------- tuş takımı
 
-func keypad(autotest_value := "1453") -> String:
+## ekran verilirse (Callable(yazı)) rakamlar makinenin kendi ekranında belirir, kutuda yalnız tuşlar yazar: kutu, yılın yazılacağı
+## ekranın tam önünde duruyordu.   await hud.keypad("1453", func(t: String) -> void: panel_screen.text = t)
+func keypad(autotest_value := "1453", ekran := Callable()) -> String:
 	_keypad_value = ""
 	_keypad_display.text = "----"
+	_keypad_baslik.visible = not ekran.is_valid()
+	_keypad_display.visible = not ekran.is_valid()
+	_keypad_ipucu.text = GameState.tr_pad("UI_KEYPAD_KB")
 	_keypad_box.visible = true
+	_keypad_yer()
 	if _fast():
 		await get_tree().process_frame
 		_keypad_box.visible = false
@@ -4987,10 +5039,31 @@ func keypad(autotest_value := "1453") -> String:
 		_keypad_box.visible = false
 		return autotest_value
 	_keypad_active = true
+	var once := ""
 	while _keypad_active:
+		_keypad_yer()
+		if _keypad_display.text != once:
+			if once != "":
+				Audio.sfx("radio_beep", -16.0, 1.5)      # her rakam öter (tuşlar sessizdi)
+			once = _keypad_display.text
+			if ekran.is_valid():
+				ekran.call(once)
 		await get_tree().process_frame
 	_keypad_box.visible = false
 	return _keypad_value
+
+
+## Ortada; yalnız tuş satırıysa ortanın altında, altyazının üstünde
+func _keypad_yer() -> void:
+	if not is_inside_tree():
+		return
+	var vs := get_viewport().get_visible_rect().size
+	_keypad_box.reset_size()
+	var b := _keypad_box.size
+	var y := vs.y * 0.5 - 130.0 if _keypad_display.visible else vs.y * 0.5 + 110.0
+	if _sub_box.visible:
+		y = minf(y, _sub_box.position.y - b.y - 10.0)
+	_keypad_box.position = Vector2((vs.x - b.x) * 0.5, y)
 
 
 func keypad_visible(on: bool) -> void:
@@ -5122,8 +5195,13 @@ func card(lines: Array, hold: float) -> void:
 	if is_title:
 		_show_cover()
 	var sigan := get_viewport().get_visible_rect().size.x - 100.0
+	# Beyaz perdede açık renkli yazı mürekkebe döner ("DOSYA AÇIK KALDI", "Öğle" bembeyaz ekranda okunmuyordu)
+	var beyaz := _fade.color.a > 0.6 and _fade.color.get_luminance() > 0.6 and not _cover.visible
 	for spec in lines:
-		var l := _label(BolumSirasi.fill_number(String(spec[0])), spec[1], spec[2] if spec.size() > 2 else Color.WHITE)
+		var renk: Color = spec[2] if spec.size() > 2 else Color.WHITE
+		if beyaz and renk.get_luminance() > 0.45:
+			renk = Color(0.165, 0.165, 0.19, renk.a)
+		var l := _label(BolumSirasi.fill_number(String(spec[0])), spec[1], renk)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if int(spec[1]) >= 34 and _title_font != null:
 			l.add_theme_font_override("font", _title_font)
@@ -5155,7 +5233,7 @@ func card(lines: Array, hold: float) -> void:
 			gec = _label(GameState.tr_pad("UI_CONTINUE"), 15, Color(1, 1, 1, 0.5))
 			gec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			gec.modulate.a = 0.0
-			if lines.size() > 0 and lines[0].size() > 2 and (lines[0][2] as Color).get_luminance() < 0.4:
+			if beyaz or (lines.size() > 0 and lines[0].size() > 2 and (lines[0][2] as Color).get_luminance() < 0.4):
 				gec.add_theme_color_override("font_color", Color(0.15, 0.15, 0.2, 0.55))      # beyaz perdede koyu yazı
 			_card.add_child(gec)
 		await _okuma_payi(hold, 1.2 if is_title else 0.6, gec)

@@ -818,6 +818,8 @@ func gidenler_rafta_yok() -> void:
 			set_item_visible(id, false)
 
 
+const CANTA_YOLU := [Vector3(0.17, -0.2, -0.62), Vector3(0.1, -0.85, -0.45)]      # kameranın yerelinde: uzanan avuç, kalçadaki çanta
+
 func set_item_visible(id: String, on: bool, animate := false) -> void:
 	var entry: Dictionary = items[id]
 	var node := entry["node"] as Node3D
@@ -825,14 +827,20 @@ func set_item_visible(id: String, on: bool, animate := false) -> void:
 	if on or not animate or not node.is_inside_tree() or GameState.autotest:
 		node.visible = on
 		return
-	# Alınan eşya çantaya süzülür: kalkar, küçülür, kaybolur (sonra yerine döner, görünmez kalır)
+	# Alınan eşya oyuncunun uzanan eline gelir, elle birlikte aşağı, çantaya iner (rafın üstünde dönüp küçülerek yok oluyordu).
+	# Sonra yerine döner, görünmez kalır
 	var p0 := node.position
 	var r0 := node.rotation
 	var s0 := node.scale
 	var tw := node.create_tween()
-	tw.tween_property(node, "position", p0 + Vector3(0, 0.3, 0), 0.18).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(node, "rotation:y", node.rotation.y + PI, 0.3)
-	tw.tween_property(node, "scale", s0 * 0.05, 0.15).set_ease(Tween.EASE_IN)
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	if pl != null and pl.camera != null:
+		var g0 := node.global_position
+		tw.tween_method(func(k: float) -> void:
+			var el := pl.camera.global_transform * CANTA_YOLU[0]
+			var alt := pl.camera.global_transform * CANTA_YOLU[1]
+			node.global_position = g0.lerp(el, smoothstep(0.0, 0.5, k)).lerp(alt, smoothstep(0.55, 1.0, k))
+			node.rotation = r0 + Vector3(0.5 * k, 0.9 * k, 0.0), 0.0, 1.0, 0.46)
 	tw.tween_callback(func():
 		node.visible = false
 		node.position = p0

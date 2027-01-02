@@ -179,6 +179,7 @@ func _run() -> void:
 	hud.say_chain([["SPK_TOLGA", "D1_T_DEMO_3"], ["SPK_HIKMET", "D1_H_DEMO_4"]])
 	while hud.chain_busy():
 		await get_tree().process_frame
+	_hikmet_git(HIKMET_KENAR, 0.0)      # tezgâhın yolundan çekilir: platformla tezgâhın tam arasında duruyor, yüzü ekranı ve hedef işaretini kaplıyordu
 	_tezgah_kutu = Props.interactable(garage, "tezgah_terlik", Vector3(0.9, 0.7, 1.0), TERLIK_YERI + Vector3(0.1, 0.2, 0))
 	hud.set_objective(tr("UI_OBJ1_BENCH"), garage.to_global(TERLIK_YERI), 0.35)
 	var costume: Array = [["SPK_TOLGA", "D1_T_07"]]
@@ -290,8 +291,30 @@ func _run() -> void:
 			return
 		if not _panel_sozde and not hud.chain_busy():
 			break
-		await get_tree().process_frame
+		await _makine_isinir()
 	await _departure()
+
+
+## Hikmet sözünü bitirmeden platforma çıkan: üstünde durduğu hâlde hedef "Platforma çık" diyor, 17 sn hiçbir şey olmuyordu. Makine ısınır
+## (halkalar hızlanır, ışık artar), hedef kalmasını söyler; inerse makine söner, hedef geri gelir
+const ISINMA := {"hiz": 3.4, "isik": 2.0, "sn": 9.0}
+
+func _makine_isinir() -> void:
+	hud.set_objective(tr("UI_OBJ1_ISIN"))
+	var h0 := garage.spin
+	var i0 := garage.machine_light.light_energy
+	while phase == "platform" and (_panel_sozde or hud.chain_busy()) \
+			and Vector2(player.global_position.x - Garage.PLATFORM_POS.x, player.global_position.z - Garage.PLATFORM_POS.z).length() <= Garage.PLATFORM_BIN + 0.2:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time() / float(ISINMA["sn"])
+		garage.spin = move_toward(garage.spin, ISINMA["hiz"], dt * (float(ISINMA["hiz"]) - h0))
+		garage.machine_light.light_energy = move_toward(garage.machine_light.light_energy, ISINMA["isik"], dt * (float(ISINMA["isik"]) - i0))
+	if phase == "platform" and (_panel_sozde or hud.chain_busy()):      # platformdan indi
+		garage.spin = h0
+		garage.machine_light.light_energy = i0
+		hud.set_objective(tr("UI_OBJ_PLATFORM"), Garage.PLATFORM_POS + Vector3(0, 0.3, 0))
 
 
 ## Yıl girildi: "Saat mi kurdun evlât?" oyuncu platforma yürürken akar (panelin başında 10 sn donuktu). Uyarılar sürüyorsa onların ardından
@@ -586,6 +609,7 @@ func _departure() -> void:
 	hud.set_red_progress(0.0)
 	var vortex := preload("res://scripts/ui/time_vortex.gd").new()
 	add_child(vortex)
+	vortex.layer = TimeVortex.SOZ_ALTI      # Hikmet'in son sözü sürüyor: altyazı ve başarım yazısı girdapla burulup okunmuyordu
 	await vortex.play(2026, 1453, 0.4 if GameState.autotest else 3.4)
 	hud.set_fade(1.0, Color.WHITE)
 	vortex.queue_free()
@@ -849,7 +873,7 @@ func _goz_kapa() -> void:
 		await hud.fade_to(0.85, 0.2)
 		_goz_kapandi = true
 		return
-	hud.set_qte(GameState.tr_pad("UI_PROMPT1_SLEEP"))
+	hud.set_qte(GameState.tr_pad("UI_PROMPT1_SLEEP"), true)
 	hud.konusurken_is = true      # E bu sürede gözün işi, repliği geçmez (Boşluk ve tık geçer)
 	var k := 0.0
 	var t := 0.0
@@ -1367,6 +1391,7 @@ func _hikmet_calis() -> void:
 	hikmet.rig.activity = ""
 
 
+const HIKMET_KENAR := Vector3(-1.35, 0.0, 0.85)      # platformla tezgâh, tezgâhla ayna arasındaki yolun kenarı
 const ELDEN_ARA := 1.15            # m: elden ele eşya verirken aralarındaki açıklık (daha yakında yüzü ekranı kaplıyor)
 const HIKMET_HIZ := 1.4              # m/sn, terlikle
 const MAKINE_ACIK := 1.3             # m: halkaların çevresinde yürünmeyen yarıçap
@@ -2012,9 +2037,13 @@ func _use_panel() -> void:
 	player.frozen = true
 	hud.toggle_bag(false)
 	_kirmizi_birak()
+	if not GameState.autotest:
+		await Stage.oyuncu_don(player, garage.panel_screen.global_position + Vector3(0, -0.06, 0), 0.25)
 	while true:
-		var v := await hud.keypad("1453")
+		# Rakamlar makinenin kendi ekranında yanar (koyu bir kutu ekranın önünü kapatıyordu)
+		var v := await hud.keypad("1453", func(t: String) -> void: garage.panel_screen.text = t)
 		if v == "":
+			garage.panel_screen.text = "----"
 			# Vazgeçti (Esc / Start, _process): aşama "panel" kalır, E ile yeniden girilir
 			player.frozen = false
 			_panel_busy = false

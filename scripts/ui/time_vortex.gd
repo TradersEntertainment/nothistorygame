@@ -8,6 +8,10 @@ extends CanvasLayer
 ## altında Nihat'ın telsizinden bir satır.
 ## Bittiğinde ekran beyazdır; çağıran bölüm beyazdan açılır ya da sahneyi değiştirir.
 
+## Söz sürerken açılan tünel: `v.layer = TimeVortex.SOZ_ALTI` (add_child'dan sonra). Tünel arayüzün (Hud, katman 10) altında kalır,
+## altyazı burulup okunmaz olmaz. Varsayılan 20: her şeyin üstünde.
+const SOZ_ALTI := 9
+
 var _rect: ColorRect
 var _mat: ShaderMaterial
 var _year: Label
