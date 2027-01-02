@@ -206,8 +206,9 @@ func _build() -> void:
 	add_child(fight)
 	for sx: float in [-1.0, 1.0]:
 		fight.add_cauldron(Vector3(_kazan_x() if sx < 0.0 else 8.6, sur.dis_yol_y(), sur.dis_yol_z()), 2040 + int(sx))
-	# yeni sette taşıyıcıların varışı teslim yerinin 0,4 m gerisi: şerit, barikatın dibindeki işçilerden 1,4 m uzak geçer
-	fight.add_carriers(sur.depo() + Vector3(-2.6, 0, 2.6), sur.gedik_onu() + (Vector3.ZERO if sur.eski_mi else Vector3(0, 0, -0.4)), 5, 2050)
+	# yeni sette taşıyıcıların varışı teslim yerinin 0,9 m gerisi: şerit, barikatın dibindeki işçilerden ≥1,2 m uzak geçer
+	# (0,4'te dış şeritler işçiye 0,8-0,95 m'den sürtüyordu: taşıyıcı işçinin kolunun içinde duruyordu)
+	fight.add_carriers(sur.depo() + Vector3(-2.6, 0, 2.6), sur.gedik_onu() + (Vector3.ZERO if sur.eski_mi else Vector3(0, 0, -0.9)), 5, 2050)
 	if GameState.flags.get("niko_friend", false):
 		niko = fight.swap_carrier(4, Person.new({"face": "niko", "coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hair": Color("2a1e14"),
 			"hat": "helm", "mustache": true, "beard": true, "skin": Color("d9a07a")}), "plank")
