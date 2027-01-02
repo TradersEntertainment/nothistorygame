@@ -3079,10 +3079,11 @@ func _particles(pos: Vector3, amount: int, color: Color, radius: float) -> CPUPa
 	var m := SphereMesh.new()
 	m.radius = radius
 	m.height = radius * 2.0
-	m.radial_segments = 6
-	m.rings = 3
+	m.radial_segments = 10
+	m.rings = 5
 	p.mesh = m
 	var mat := StandardMaterial3D.new()
+	Vfx._yakin_sol(mat)      # göze yakın damla solar: dalan oyuncunun ekranını köşeli, soluk bir çokgen kaplıyordu
 	mat.albedo_color = color
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if color.a < 1.0:
@@ -3098,8 +3099,8 @@ func _particles(pos: Vector3, amount: int, color: Color, radius: float) -> CPUPa
 ## Eskiden 15 m'ye açılan dolu bir simit (sert kenarlı beyaz üçgenler, ekranı kaplayan levha) vardı.
 func splash(pos: Vector3, big := false) -> void:
 	var at := Vector3(pos.x, water_y + 0.1, pos.z)
-	# Damlalar küçük ve yarı saydam (2-3 cm), kısa ömürlü
-	var drops := _particles(at, 80 if big else 44, Color(0.92, 0.97, 1.0, 0.6), 0.036 if big else 0.026)
+	# Damlalar küçük ve yarı saydam (2-4 cm), kısa ömürlü (Vfx.splash ile aynı boy: eskiden 9 cm'e varıyordu)
+	var drops := _particles(at, 80 if big else 44, Color(0.92, 0.97, 1.0, 0.6), 0.016 if big else 0.013)
 	drops.gravity = Vector3(0, -12.0, 0)
 	drops.one_shot = true
 	drops.explosiveness = 0.92

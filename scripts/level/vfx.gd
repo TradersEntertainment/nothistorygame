@@ -1357,9 +1357,12 @@ static func _drop_particles(parent: Node, n: int, r: float) -> CPUParticles3D:
 		_drop_mesh = SphereMesh.new()
 		_drop_mesh.radius = 1.0
 		_drop_mesh.height = 2.6       # damla biçimi: dikine uzun
-		_drop_mesh.radial_segments = 5
-		_drop_mesh.rings = 3
+		_drop_mesh.radial_segments = 8
+		_drop_mesh.rings = 4
 		var m := StandardMaterial3D.new()
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # göze değen damla köşeli beyaz bir lekeydi: 20 cm'de solar
+		m.distance_fade_min_distance = 0.2
+		m.distance_fade_max_distance = 0.7
 		m.albedo_color = Color(0.85, 0.93, 1.0, 0.55)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

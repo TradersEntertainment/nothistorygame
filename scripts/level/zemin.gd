@@ -973,7 +973,7 @@ class Ortu extends Node3D:
 			if tut.is_valid() and not tut.call(x, z):
 				continue
 			var y: float = yukseklik.call(x, z)
-			if y < su_y + 0.2:
+			if y < maxf(su_y, _kendi_su) + 0.2:
 				continue
 			var sr: Vector2 = MODEL[t][2]
 			var s := r.randf_range(sr.x, sr.y)
@@ -986,6 +986,7 @@ class Ortu extends Node3D:
 				continue
 			_ekle(out[t], Vector3(x, y, z), yon, olc, Color.WHITE, sira)
 
+	var _kendi_su := -10000.0      # arazinin kendi malzemesindeki su yüksekliği (yoksa çok aşağıda)
 	var _kisiler: PackedVector2Array
 	func _kisi_yakin(x: float, z: float, d: float) -> bool:
 		for p in _kisiler:
@@ -1027,6 +1028,12 @@ class Ortu extends Node3D:
 		var Z = load("res://scripts/level/zemin.gd")
 		var yog: float = ayar.get("yogunluk", 1.0)
 		var su_y := float(Z.malzeme().get_shader_parameter("su_y"))
+		# Kıyı arazisi kendi zemin kopyasıyla çizilir (kiyi_zemin.gd) ve suyu yalnız o bilir; ortak malzemedeki su sonradan kurulan
+		# dünyayla siliniyordu: deniz dibinde deve dikeni ve ot bitiyordu
+		_kendi_su = -10000.0
+		var am := get_parent() as GeometryInstance3D
+		if am != null and am.material_override is ShaderMaterial and (am.material_override as ShaderMaterial).get_shader_parameter("su_y") != null:
+			_kendi_su = float((am.material_override as ShaderMaterial).get_shader_parameter("su_y"))
 		var kar_var := float(Z.malzeme().get_shader_parameter("kar")) > 0.3
 		var c_yore := Color("7d8a59")      # örtü otu yörenin çimeniyle aynı tonda
 		if Z.malzeme().get_shader_parameter("c_ot") is Color:
@@ -1042,7 +1049,7 @@ class Ortu extends Node3D:
 				if not alan.has_point(Vector2(cx, cz)):
 					continue
 				var gy: float = yukseklik.call(cx, cz)
-				if gy < su_y + 0.25 or _dolu(cx, gy, cz):
+				if gy < maxf(su_y, _kendi_su) + 0.25 or _dolu(cx, gy, cz):
 					continue
 				var ip: Color = renk.call(cx, cz) if renk.is_valid() else Color("6c8644")
 				var otp: float = Z.ot_payi(cx, cz, ip)
