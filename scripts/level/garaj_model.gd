@@ -122,14 +122,37 @@ vec4 baklava(vec3 p) {                       // malz.py izgara() ile aynı desen
 	float b = v / 0.0225;
 	return vec4(normalize(vec3(-dk * (a + b), 1.0, dk * s * (a - b))), 1.0 - q * q * (3.0 - 2.0 * q));
 }
+uniform vec2 bos = vec2(0.0);                // zemin: makine (x), panel (y) yerinde değilse 1. Altları pişmiş ışıkta kapkaraydı: makine götürülünce yerde siyah bir sekizgen kalıyordu
+vec2 bos_pay(vec2 p) {                       // p: makinenin ortasına göre. Makineyle sütunlarının ve panelin yeri, arkalarına düşen gölgeyle
+	vec2 q = vec2(max(abs(p.x) - mix(1.75, 1.30, smoothstep(-0.3, 0.3, p.y)), 0.0), max(p.y - 0.95, 0.0));
+	vec2 a = vec2(1.45, 0.75);
+	vec2 b = vec2(1.20, -1.85);
+	float u = clamp(dot(p - a, b) / dot(b, b), 0.0, 1.0);
+	return bos * (1.0 - vec2(smoothstep(0.12, 0.50, length(q)), smoothstep(0.50, 0.85, length(p - a - b * u))));
+}
+// Orada hiçbir şey dururken zemine düşecek ışık: çevredeki açık zeminden oturtuldu (arac: gecici/b3/zemin_dolgu2.py; sapma %1–6)
+vec3 bos_taban(vec2 p) {
+	return max(vec3(0.3592, 0.1816, 0.0741) + vec3(-0.0214, -0.0061, 0.0023) * p.x + vec3(0.0478, 0.0170, 0.0031) * p.y + vec3(-0.0102, -0.0035, -0.0008) * p.x * p.x
+		+ vec3(-0.0132, -0.0029, 0.0014) * p.x * p.y + vec3(0.0022, -0.0025, -0.0028) * p.y * p.y, vec3(0.0));
+}
+vec3 bos_kat(vec2 p) {                       // floresan, dolaylı, makinenin parlayıp sönerkenki ışığı
+	return vec3(0.520 * pow(1.0 + 0.0781 * p.x * p.x + 0.0844 * (p.y - 1.903) * (p.y - 1.903), -2.414), 0.0091 + 0.0014 * p.y, 1.45 * (1.0 - smoothstep(1.0, 1.9, length(p))));
+}
 float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / (max(dot(g, d), 0.0) + 0.3), 0.45, 1.6); }""")
 	# Taban ışığı: is0 = ortalama renk (EXR), oran = üç RNM yönünün payı (JPG, 0…3): üç EXR'nin yarı boyu
 	k = _yerine(k, "vec3 L = (texture(is0, UV).rgb * w.x + texture(is1, UV).rgb * w.y + texture(is2, UV).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;",
 		"vec3 L = texture(is0, UV).rgb * (dot(texture(oran, UV).rgb, w) * 3.0 / max(w.x + w.y + w.z, 1e-4) * isik_guc);")
 	k = _yerine(k, "uniform sampler2D is1 : hint_default_black, filter_linear_mipmap, repeat_disable;\nuniform sampler2D is2 : hint_default_black, filter_linear_mipmap, repeat_disable;",
 		"uniform sampler2D oran : hint_default_white, filter_linear_mipmap, repeat_disable;")
-	k = _yerine(k, "	L = doy(L);", """	vec3 tb = doy(L);
-	vec3 kt = texture(is3, UV).rgb;
+	k = _yerine(k, "	L = doy(L);", """	vec3 kt = texture(is3, UV).rgb;
+	if (bos.x + bos.y > 0.0) {
+		vec2 bp = dn.xz - mk_yer.xz;
+		vec2 bk2 = bos_pay(bp);
+		float bd = max(bk2.x, bk2.y);
+		L = mix(L, max(L, bos_taban(bp) * isik_guc), bd);
+		kt = mix(kt, max(kt, bos_kat(bp)), bd);
+	}
+	vec3 tb = doy(L);
 	kt.b /= 1.0 + mk_diz * kt.b;
 	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, 0.0)).xyz);
 	vec3 gd = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -155,9 +178,9 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	k = _yerine(k, "//RENK_SONU", KOD_DISARI)
 	k = _yerine(k, "	vec3 nm = texture(kabart, UV).rgb;", """	float islak = 0.0;
 	if (delik > 0.0) {      // deliğin içi boya değil boşluk: açık rengi kapı lambasıyla aydınlanıp hepsi aynı krem lekeye dönüyordu
-		float bos = 1.0 - 0.94 * smoothstep(0.05, 0.5, texture(yayin, UV).r);
-		a0 *= bos;
-		a *= bos;
+		float gz = 1.0 - 0.94 * smoothstep(0.05, 0.5, texture(yayin, UV).r);
+		a0 *= gz;
+		a *= gz;
 	}
 	if (disari > 0.0 && yer) {
 		islak = islaklik(dn - oda);
@@ -807,6 +830,7 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 	e.name = "IsikEsle"
 	e.g = g
 	e.mal = mal
+	e.yansi_guc = float(OS.get_environment("GI")) if OS.has_environment("GI") else 1.0
 	e.kisi = k
 	e.zm = zm
 	e.esya_sh = Shader.new()
@@ -1005,6 +1029,23 @@ void fragment() {
 			_temas.set("material_override", null)
 			_temas = null
 
+	## Makine ya da panel götürülmüşse (3.1, 5) yeri açık zemin gibi aydınlanır, cilalı duvarda ve yerde yansıması da kalmaz
+	var _bos := Vector2.ZERO
+	var yansi_guc := 1.0
+
+	static func _yok(n: Node3D) -> float:
+		return 1.0 - clampf(n.scale.x, 0.0, 1.0) if n != null and n.visible else 1.0
+
+	func _bos_bak() -> void:
+		var sok := g.get_node_or_null("Sokum") as Node3D      # 5: sökülürken parçalar yerinde durur
+		var b := Vector2(_yok(zm), _yok(g.panel_node)) if sok == null or not sok.visible else Vector2.ZERO
+		if b.is_equal_approx(_bos):
+			return
+		_bos = b
+		mal[0].set_shader_parameter("bos", b)
+		for i in 2:
+			mal[i].set_shader_parameter("yansi_guc", yansi_guc * lerpf(1.0, 0.3, b.x))
+
 	func _process(_d: float) -> void:
 		_temas_bak(_d)
 		if g.outside and not _cephe:
@@ -1052,6 +1093,7 @@ void fragment() {
 		fl = lerpf(0.16, 1.0, clampf((fl - 0.27) / 0.73, 0.0, 1.0)) if fl > 0.0 else 0.0
 		var var_mi := g.machine_light != null and (zm == null or zm.is_visible_in_tree())
 		var mk := (1.0 + (g.machine_light.light_energy / 0.7 - 1.0) * 0.32) if var_mi else 0.0
+		_bos_bak()
 		if not is_equal_approx(fl, _fl):
 			_fl = fl
 			for m in mal:
