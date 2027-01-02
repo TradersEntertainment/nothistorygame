@@ -1578,7 +1578,9 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		_kol_don(free_hand, _sol_q(free_hand.position, roll, tilt, sap), w)
 	_free_curl = lerpf(_free_curl, curl, w)
 	if free_rig.palm:
-		if _sol_r > 0.0 and free_hold != Vector3.INF and not holding and not cam_held:
+		if holding and _esya_r() > 0.0:
+			free_rig.kavra(_esya_r())
+		elif _sol_r > 0.0 and free_hold != Vector3.INF and not holding and not cam_held:
 			free_rig.kavra(_sol_r)
 		elif _cubuk_r > 0.0 and _both_r != Vector3.INF:
 			free_rig.kavra(_cubuk_r)
@@ -1586,6 +1588,11 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 			free_rig.curl(_free_curl)
 	if not show and free_hand.visible and free_hand.position.y < _free_base.y - 0.4:
 		free_hand.visible = false
+
+## Gösterilen eşyanın sapının yarıçapı (m, meta "tutus_r"; 0: 13 mm'lik ince sap, sıkı yumruk). Kalın sapta parmaklar sapın içinden geçiyordu
+func _esya_r() -> float:
+	return float(_prop_item.get_meta("tutus_r", 0.0)) if is_instance_valid(_prop_item) else 0.0
+
 
 ## Sol elin bir şeyi tutarkenki yeri (gösterilen eşya, uzanılan kenar, sap ya da yük, tespit makinesi): [yer, yuvarlanma, eğim, parmak
 ## kıvrımı, sapın ekseni]; boş dizi: hiçbir şey tutmuyor
@@ -1604,8 +1611,9 @@ func _sol_tutus(holding: bool, cam_held: bool) -> Array:
 			var nk := _prop_item.transform * (ts[0] as Vector3)
 			sap = _prop_item.basis.orthonormalized() * (ts[1] as Vector3)
 			pos = nk
+			var yr := _esya_r()
 			for i in 4:
-				pos = nk - _sol_q(pos, -20.0, 30.0, sap) * _yumruk()
+				pos = nk - _sol_q(pos, -20.0, 30.0, sap) * (HandRig.kavra_yeri(yr) if yr > 0.0 else _yumruk())
 		elif _prop_item.has_meta("tutus"):
 			pos = _prop_item.position + (_prop_item.get_meta("tutus") as Vector3)      # G38: sapından kavranan (denge sırığı)
 		elif kb.size.x > 0.01:
@@ -3435,6 +3443,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			Props.box(item, Vector3(0.055, 0.05, 0.055), Vector3(0, -0.085, -0.02), Color("a82a30"))
 			target = Vector3(-0.23, -0.04, -0.27)
 			item.set_meta("tutus_sap", [Vector3(0, 0, -0.024), Vector3.UP])      # C biçimli ahizenin sapı ortasının gerisinde: yumruk boşluğu kavrıyordu
+			item.set_meta("tutus_r", 0.021)      # sap 45 x 35 mm
 		"hammer":
 			# Tokmak (kazık çakmak, 28O): sap ve ahşap baş
 			Props.cyl(item, 0.014, 0.32, Vector3(0, -0.06, 0), Color("6a4a2c"), Vector3.ZERO, 6)
