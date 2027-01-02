@@ -300,6 +300,12 @@ func _update_objective() -> void:
 		target = hud.spot("cemil")
 		choices = []
 		th = 0.7
+	elif _bant_kaldi() and not _bant_acik and not _bant_one:
+		# Listedeki her şeyin yanında ✓ varken "Parçaları topla" 20 sn boş duruyordu: bandı Cemil'e sormaya gidebilir
+		head = tr("UI_OBJ8_CEMIL")
+		target = hud.spot("cemil")
+		choices = []
+		th = 0.7
 	hud.set_objective(head, target, th, choices)
 	_saat_yaz()
 
@@ -525,6 +531,8 @@ func _siradaki() -> Array:
 	var alinan: Array = ["aldim", "SPK_HIKMET", _aldim[0]] if not _aldim.is_empty() else []
 	if not _sirada("liste").is_empty():
 		return _sirada("liste")
+	if _bant_one and _ajan_icerde and not _sirada("bant").is_empty():      # tezgâha gelip sordu: cevap öbür sözleri beklemez
+		return _sirada("bant")
 	if not _sirada("uyari").is_empty():
 		if not alinan.is_empty() and not str(_dendi[-1] if not _dendi.is_empty() else "").begins_with("D8_H_GOT"):      # parçanın sözü 28 sn sonra geliyordu; üst üste ikisi ajanları bekletmez
 			return alinan
@@ -811,6 +819,8 @@ func _patrol(delta: float) -> void:
 		var st: Dictionary = _state[k]
 		if not st["aktif"]:
 			continue        # daha kapıda, sözünü söylüyor
+		if k == 0 and not _suren.is_empty() and _suren[0] == "selam":      # oyuncuya bakarak selam verir (alet panosuna "İyi sabahlar" diyordu)
+			Person.Donus.bak_yaz(a, player.camera.global_position, 0.3)
 		if not (st["gel"] as Array).is_empty():
 			_walk(a, st["gel"], st["gel_hiz"], delta)      # yakaladığı oyuncunun yanına (_caught)
 		elif st["wait"] > 0.0:
@@ -1140,6 +1150,7 @@ func _talk_cemil() -> void:
 	# Bandın yeri daha söylenmediyse önce onu söyler (oyuncu serbest): "Bir de bant lazım" / "Bant mı? Bitti."
 	if not _sirada("bant").is_empty() and not _bant_one:
 		_bant_one = true
+		_update_objective()
 		return
 	_busy = true
 	player.frozen = true
@@ -1453,7 +1464,7 @@ func _garage_finale() -> void:
 	# Kartta oyuncunun gerçek saati: dükkândan çıkış + 15 dk yol + 40 dk tamir ("Kırk dakikada" sözü). En geç 07:10 (Bölüm 13
 	# aynı sabah 07:15'te başlar), ama dükkândan çıkış saatinden geri kalmaz
 	var at := maxf(minf(_clock + 55.0, 430.0), minf(_clock, END_MIN - 1.0))
-	await hud.card([[tr("UI_CH8_GARAGE") % ["%02d:%02d" % [int(at) / 60, int(at) % 60], int(END_MIN - at)], 30, Color("f2e6c9")]], 1.6)
+	await hud.card([[tr("UI_CH8_GARAGE") % ["%02d:%02d" % [int(at) / 60, int(at) % 60], int(END_MIN) - int(at)], 30, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
 	hud.set_objective("")          # dükkânın "Cemil'e öde" hedefi garajda kalıyordu
 	await hud.fade_to(0.0, 0.8)
@@ -1665,8 +1676,11 @@ func _telsiz_ac() -> void:
 	await _bekle_sn(0.5)
 	await hud.soz_bitsin()           # "Halkalar dönüyor. Panel: 1453" yarıda kesilmez, telsiz cızırdar
 	if GameState.telsiz_bag > 0:
+		hud.set_objective(tr("UI_OBJ8_DINLE"), yer, 0.35)      # 8 sn hedefsiz dinleniyordu
 		var ch6: String = GameState.chapter_outcomes.get(6, "6a.1")
-		await hud.soz_akisi([["SPK_TOLGA", "D8_T_RADIO_B" if ch6.begins_with("6b") else "D8_T_RADIO_A"], ["SPK_HIKMET", "D8_H_G3"]])
+		await hud.soz_akisi([["SPK_TOLGA", "D8_T_RADIO_B" if ch6.begins_with("6b") else "D8_T_RADIO_A"]])
+		hud.set_objective("")
+		await hud.soz_akisi([["SPK_HIKMET", "D8_H_G3"]])
 	else:
 		await hud.soz_akisi([["SPK_HIKMET", "D8_H_G3_NO"]])
 
@@ -1728,7 +1742,7 @@ func _ride() -> void:
 			if u != ustunde:
 				ustunde = u
 				if u:      # erken varan neyi beklediğini görür (12 sn hedef boştu)
-					hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_HIKMET"))
+					hud.set_objective(tr("UI_OBJ1_ISIN"))      # "Dinle: Hikmet Amca" yazıyordu, oyuncu zaten Hikmet
 				else:
 					hud.set_objective(tr("UI_OBJ8_BOARD"), Garage.PLATFORM_POS + Vector3(0, 0.4, 0), 0.5)
 			await get_tree().process_frame
