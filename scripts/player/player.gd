@@ -4095,7 +4095,9 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.08, 0.06, -0.14), 0.12).set_ease(Tween.EASE_OUT)
 			_hand_tween.tween_property(hand, "position", base, 0.2).set_trans(Tween.TRANS_SINE)
 		"show":
-			_hand_tween.tween_property(hand, "position", base + Vector3(-0.16, 0.1, -0.12), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			# Boş el aşağıda beklerken geri tepme yolun boyuyla büyüyor: kol göz hizasına çıkıp kamerayı içine alıyor, ekranın ortasında ten rengi bir top görünüyordu
+			var yakin := hand.position.distance_to(base + Vector3(-0.16, 0.1, -0.12)) < 0.3
+			_hand_tween.tween_property(hand, "position", base + Vector3(-0.16, 0.1, -0.12), 0.2).set_trans(Tween.TRANS_BACK if yakin else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			_hand_tween.parallel().tween_property(hand, "quaternion", _uzanan_q(base + Vector3(-0.16, 0.1, -0.12)), 0.2)
 			_hand_tween.tween_interval(0.9)
 			_hand_tween.tween_property(hand, "position", base, 0.25)
