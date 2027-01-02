@@ -8,6 +8,7 @@ const CK = preload("res://scripts/world/ist/canli_kit.gd")
 var bounds := Rect2(-6, 4, 12, 10)     # x, z alanı
 var chase: Node3D                       # yaklaşınca kaçacağı kişi
 var follow: Node3D                      # peşine takıldığı kişi (Bölüm 9, 8.4: pijamalı Hikmet'i kovalar)
+var takip_ara := 1.4                    # peşindekine bundan çok sokulmaz (oyuncuya sokulan keçi yazı kutusunun altında kalıyordu)
 var caught := false
 ## Yakalandı ve bölüm onu yürütüyor (6a: tüccara götürülür): sekmenin ortasında havada kalmaz, yere iner; yer değiştirdiği
 ## hızda adım atar, durunca bacakları düzelir. Kapalıyken yakalanan keçi eskisi gibi donuk (10B onu havaya uçuruyor).
@@ -147,6 +148,16 @@ func _goturulur(delta: float) -> void:
 
 
 ## Durur: zemine iner, bacaklar dinlenmeye döner
+## Peşindekinin yüzüne bakar ("Keçi beni süzüyor" denirken başını eğip yeri kokluyordu)
+var _suzdu := false
+
+func _suz(kim: Node3D) -> void:
+	if _hm and _hm.has_method("bakis"):
+		_suzdu = true
+		var goz = kim.get("camera")
+		_hm.bakis((goz as Node3D).global_position if goz is Node3D else kim.global_position + Vector3(0, 1.5, 0), 0.9)
+
+
 func _yerinde(delta: float, eg: float) -> void:
 	position.y = lerpf(position.y, _taban(), clampf(delta * 8.0, 0.0, 1.0))
 	for leg in _legs:
@@ -177,12 +188,17 @@ func _process(delta: float) -> void:
 		Audio.sfx_at("goat", self, -10.0)
 	var speed := 1.2
 	var kacar := false
+	if _suzdu and not is_instance_valid(follow):      # peşini bıraktı: baş yerine döner
+		_suzdu = false
+		_hm.bak = 0.0
+		_hm.egil = 0.0
 	if follow and is_instance_valid(follow):
 		# Peşinden gelir: yanına kadar sokulur, orada durup ona bakar, ara sıra dürtmek için bir adım daha atar
 		var to_f := follow.global_position - global_position
 		to_f.y = 0.0
-		if to_f.length() > 1.4:
-			_target = follow.global_position - to_f.normalized() * 1.0
+		_suz(follow)
+		if to_f.length() > takip_ara:
+			_target = follow.global_position - to_f.normalized() * (takip_ara - 0.4)
 			speed = 2.2 if to_f.length() > 3.0 else 1.4
 		else:
 			_target = global_position

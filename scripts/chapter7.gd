@@ -1927,6 +1927,7 @@ func _lost(loc: String) -> void:
 	await _yerine_git(func() -> bool: return _yakininda(spot, 4.2) or _yakininda(hayvan.global_position, 3.4), "UI_OBJ7_BAK", spot, spot + Vector3(2.2, 0.05, 2.2))
 	await _bak(hayvan.global_position + Vector3(0, 0.5, 0))
 	if day:      # "Keçi beni süzüyor": iki adım sokulur, gözünü ayırmaz (put gibi duruyordu)
+		day.goat.takip_ara = 2.7
 		day.goat.follow = player
 	# "Tarayıcı ötüyor": alet elde kalır, ibresi hayvanın üstünde
 	phase = "lost"
